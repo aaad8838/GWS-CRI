@@ -143,6 +143,12 @@ header{position:relative;border-bottom:1px solid var(--line);overflow:hidden}
 .vids .play{position:relative}.vids .play:after{content:"▶";position:absolute;left:12px;bottom:12px;width:40px;height:40px;border-radius:50%;background:rgba(216,57,43,.92);color:#fff;display:grid;place-items:center;font-size:14px}
 .call{display:none}
 @media(max-width:860px){.vids{grid-template-columns:1fr}.call{display:flex;position:fixed;right:16px;bottom:16px;z-index:10;align-items:center;gap:8px;min-height:52px;padding:0 20px;border-radius:999px;background:var(--red);color:#fff;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.45)}footer{padding-bottom:96px}}
+.mm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);margin-top:36px}
+.mm>div{padding:clamp(22px,3vw,36px)}.mm>div+div{border-left:1px solid var(--line)}
+.mm .hz{font-family:"Noto Serif KR",serif;font-size:56px;line-height:1;color:#fff}.mm .hz+span{display:block;color:var(--yel);font-weight:700;margin:10px 0 16px}
+.mm ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.mm li{padding:12px 0;border-bottom:1px solid var(--line)}.mm li a{border-bottom:1px solid #6b6b66}.mm li small{display:block;color:var(--dim);font-size:13px}
+.mmq{margin:28px 0 0;padding:18px 22px;border-left:3px solid var(--yel);background:#141619;font-size:18px}
+@media(max-width:860px){.mm{grid-template-columns:1fr}.mm>div+div{border-left:0;border-top:1px solid var(--line)}#audiobook .wrap,#reels .wrap{grid-template-columns:1fr!important;gap:16px!important}}
 .cta{border-top:1px solid var(--line)}
 .cta .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:end}
 .cta h2{font-size:clamp(32px,5vw,58px)}
@@ -337,6 +343,25 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
  </div>
  <div class="kicker mono" style="margin-top:56px">유튜브 최신 영상</div>
  <div class="vids"><!--VIDS--><a href="https://www.youtube.com/watch?v=y-6wh9Dq4Go"><div class="play"><img src="https://i.ytimg.com/vi/y-6wh9Dq4Go/hqdefault.jpg" alt="무예도보통지 해설판 · 정조의 무예 교본 영상 미리보기" loading="lazy" width="480" height="360"></div><strong>무예도보통지 해설판 · 정조의 무예 교본</strong><span>오디오북 · 2026.12.21</span></a><a href="https://www.youtube.com/watch?v=GuLUgEm4TSE"><div class="play"><img src="https://i.ytimg.com/vi/GuLUgEm4TSE/hqdefault.jpg" alt="어린이 오디오북 4편 · 전쟁놀이 대장 순신이 영상 미리보기" loading="lazy" width="480" height="360"></div><strong>어린이 오디오북 4편 · 전쟁놀이 대장 순신이</strong><span>어린이 오디오북 · 2026.12.19</span></a><a href="https://www.youtube.com/watch?v=DkzbyVDOoUQ"><div class="play"><img src="https://i.ytimg.com/vi/DkzbyVDOoUQ/hqdefault.jpg" alt="대중의 미망과 광기 낭독판 · 튤립 한 알의 값 영상 미리보기" loading="lazy" width="480" height="360"></div><strong>대중의 미망과 광기 낭독판 · 튤립 한 알의 값</strong><span>오디오북 · 2026.12.20</span></a><!--/VIDS--></div>
+</div></section>
+
+<section id="munmu" class="band"><div class="wrap">
+ <div class="kicker mono">문무지체 · 文과 武를 한 몸에</div>
+ <h2>검을 드는 손,<br>글을 읽는 마음</h2>
+ <p style="color:#bdbbb4;max-width:36em;margin:18px 0 0">충무공은 전장에서도 날마다 일기를 썼습니다. 이순신검도는 몸으로 익히는 검과 마음으로 익히는 글을 한 몸에 담는 「문무지체」를 수련의 목표로 삼습니다.</p>
+ <div class="mm">
+  <div><div class="hz">武</div><span>몸으로 익히는 검</span><ul>
+   <li><a href="#dojo">도장 수련</a><small>일곡본관 · 용두도장, 어린이부터 가족까지</small></li>
+   <li><a href="#history">시범과 강습회</a><small>1999년부터 이어 온 특별강습회와 공개시범</small></li>
+   <li><a href="#game">검의 박자 · 일기당천</a><small>휴대폰으로 먼저 잡아 보는 검, 게임 3종</small></li>
+  </ul></div>
+  <div><div class="hz">文</div><span>마음으로 익히는 글</span><ul>
+   <li><a href="#audiobook">매일 마음의 바다로</a><small>날마다 한 편, 무예서와 고전을 우리말·영어로 읽는 오디오북</small></li>
+   <li><a href="#reels">잠시 잠깐의 행복한 두뇌 자극</a><small>1분 안팎의 한·영 인스타 짤</small></li>
+   <li><a href="#history">스포츠군자 서화반 · 민족정기 강의</a><small>검화서 휘호, 고전 원문 강의</small></li>
+  </ul></div>
+ </div>
+ <p class="mmq">오디오북, 짤, 게임, 도장 수련. 이 모든 것은 이순신검도가 문무지체를 실현하려 애써 온 노력의 결과입니다.</p>
 </div></section>
 
 <section id="audiobook" class="band"><div class="wrap" style="display:grid;grid-template-columns:1fr 1.4fr;gap:40px">

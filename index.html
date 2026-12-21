@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이순신검도</title>
+<meta name="claude:search" content="해동검도 이순신검도 홈페이지 시안. 검은 바탕에 환도를 설계도처럼 그린 첫 화면, 숫자 띠, 오방 나침반 모양의 수련 안내, 사진이 있는 연혁, 지도자 프로필, 두 도장의 주소와 수련 시간, 유튜브·블로그·밴드 링크와 게임 바로가기가 이어진다. 무술 도장 소개 사이트.">
+<meta name="description" content="해동검도 이순신검도 — 광주 북구 일곡본관·용두도장. 6세부터 어른까지 가족이 함께 수련하는 검도장.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700;900&family=Noto+Serif+KR:wght@700&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#0e0f11;--line:#2a2d32;--txt:#eceae4;--dim:#9a9a94;
+--blue:#2f7fe0;--red:#d8392b;--yel:#e8b21a;--wht:#f1efe9;--paper:#f2f1ed}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--ink);color:var(--txt);font:16px/1.65 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+a{color:inherit;text-decoration:none}
+svg{max-width:100%}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:max(4vw,16px)}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px;color:var(--dim)}
+.band{padding-block:clamp(56px,8vw,112px)}
+h1,h2,h3{margin:0;line-height:1.1}
+h2{font-size:clamp(30px,4.4vw,48px);font-weight:900;letter-spacing:-.01em}
+.kicker{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.kicker:before{content:"";width:40px;height:1px;background:currentColor}
+nav{position:sticky;top:0;z-index:9;background:rgba(14,15,17,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:22px;min-height:64px;flex-wrap:wrap}
+.logo{margin-right:auto;line-height:1}
+.logo b{font-family:"Noto Serif KR",serif;font-size:21px}
+.logo small{display:block;font-size:10px;letter-spacing:.12em;color:var(--dim);margin-top:3px;font-family:"IBM Plex Mono",monospace}
+nav a.m{font-size:15px;color:#d5d3cc;padding:10px 0}
+nav a.m:hover{color:#fff}
+.pill{background:var(--wht);color:var(--ink);border-radius:999px;padding:10px 18px;font-weight:700;font-size:15px}
+header{position:relative;border-bottom:1px solid var(--line);overflow:hidden}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:center;min-height:min(86vh,760px);padding-block:48px}
+.top{position:absolute;inset:28px 0 auto;text-align:center}
+.big{font-weight:300;font-size:clamp(40px,8vw,104px);letter-spacing:.32em;margin:10px 0 0 .32em;color:#fff;line-height:1}
+.hero h1{font-size:clamp(34px,4.6vw,54px);font-weight:900;margin-top:clamp(120px,16vw,170px)}
+.hero p{color:#bdbbb4;max-width:28em;margin:18px 0 28px}
+.doors{display:flex;gap:12px;flex-wrap:wrap}
+.door{display:flex;align-items:center;gap:14px;border:1px solid #3a3d43;border-radius:999px;padding:10px 20px 10px 16px;min-height:56px;background:#141619}
+.door:hover,.door:focus-visible{border-color:#fff}
+.door i{width:9px;height:9px;border-radius:50%;flex:none}
+.door span{display:block;font-size:12px;color:var(--dim);line-height:1.3}
+.door b{display:block;font-size:15px;line-height:1.3}
+.draw{position:relative}
+.draw svg{display:block;width:100%;height:auto}
+.draw text{font-family:"IBM Plex Mono",monospace;font-size:11px;fill:#9a9a94;letter-spacing:.06em}
+.draw text.k{font-family:"Noto Sans KR";font-size:13px;fill:#eceae4;font-weight:700;letter-spacing:0}
+.plate{position:absolute;right:0;bottom:0;display:flex;border:1px solid #3a3d43;font-family:"IBM Plex Mono",monospace;font-size:11px;color:#bdbbb4;background:#121417}
+.plate div{padding:8px 12px;border-right:1px solid #3a3d43;line-height:1.4}
+.plate div:last-child{background:var(--red);color:#fff;font-size:22px;display:grid;place-items:center;padding:0 14px;border:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.stats div{padding:28px max(2vw,16px) 30px;border-right:1px solid var(--line)}
+.stats div:last-child{border:0}
+.stats b{display:block;font-weight:300;font-size:clamp(40px,5vw,64px);line-height:1;margin:14px 0 10px;color:#fff}
+.stats b small{font-size:.38em;margin-left:4px}
+.light{background:var(--paper);color:#17181a}
+.light .mono{color:#6c6c66}
+.light p.lead{color:#4b4b47;max-width:34em}
+.ob{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,72px);margin-top:40px;align-items:start}
+.ob svg text{font-family:"Noto Sans KR";font-weight:700;fill:#17181a;font-size:15px}
+.ob svg text.s{font-family:"IBM Plex Mono";font-weight:400;font-size:10px;fill:#77776f}
+.rows{border-top:2px solid #17181a}
+.row{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:16px;padding:24px 0;border-bottom:1px solid #cfcdc6}
+.row .d{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;align-self:start;padding-top:4px}
+.row .d i{width:9px;height:9px;border-radius:50%;border:1px solid #17181a}
+.row h3{font-size:22px;font-weight:900;margin-bottom:6px}
+.row p{margin:0 0 12px;color:#4b4b47}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tags span{border:1px solid #cfcdc6;border-radius:999px;padding:3px 12px;font-size:13px;color:#4b4b47;background:#fff}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-top:40px}
+.steps div{padding:22px 20px 26px;color:#111}
+.steps div:nth-child(1){background:#e4e2db}.steps div:nth-child(2){background:#e8b21a}.steps div:nth-child(3){background:#2f7fe0;color:#fff}.steps div:nth-child(4){background:#d8392b;color:#fff}
+.steps b{display:block;font-family:"IBM Plex Mono";font-weight:400;font-size:13px;opacity:.75}
+.steps strong{display:block;font-size:22px;margin:10px 0 4px}
+.steps span{font-size:15px}
+.note{margin-top:14px}
+.hhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:32px;align-items:end}.hhead figure{margin:0}.hhead img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:50% 20%;border:1px solid var(--line)}.hhead figcaption{margin-top:8px}
+@media(max-width:860px){.hhead{grid-template-columns:1fr}}
+.galhead{display:flex;justify-content:space-between;align-items:center;margin-top:40px;gap:12px}
+.galhead button{width:44px;height:44px;border-radius:50%;border:1px solid #3a3d43;background:#141619;color:#fff;font-size:18px;cursor:pointer;margin-left:6px}
+.galhead button:hover{border-color:#fff}
+.gal{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 0 18px}
+.gal figure{flex:none;width:min(78vw,340px);margin:0;scroll-snap-align:start}
+.gal img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid var(--line);background:#16181b}
+.gal figcaption{font-size:14px;color:#bdbbb4;margin-top:8px}
+.gal figcaption b{font-family:"IBM Plex Mono";font-weight:400;color:var(--yel);margin-right:8px}
+.hist{border-top:1px solid var(--line);margin-top:40px}
+.hist div{display:grid;grid-template-columns:8em minmax(0,1fr);gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}
+.hist b{font-family:"IBM Plex Mono";font-weight:400;color:var(--yel)}
+.coach{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:clamp(24px,5vw,64px);margin-top:40px;align-items:start}
+.photo{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border:1px solid var(--line)}
+.coach h3{font-family:"Noto Serif KR",serif;font-size:34px}
+.coach .ti{color:var(--yel);font-weight:700;margin:8px 0 20px}
+.coach ul{margin:0 0 20px;padding:0;list-style:none;border-top:1px solid var(--line)}
+.coach li{padding:12px 0;border-bottom:1px solid var(--line)}
+.coach .y{display:inline-block;width:3.6em;font-family:"IBM Plex Mono";font-weight:400;color:var(--yel)}
+.dan{display:flex;gap:0;border:1px solid var(--line);margin-bottom:20px}.dan div{flex:1;padding:12px 16px;border-right:1px solid var(--line)}.dan div:last-child{border:0}.dan b{font-weight:300;font-size:40px;color:#fff;margin-right:2px}.dan span{display:block;color:var(--dim);font-size:13px}
+.coach blockquote{margin:0;padding:18px 22px;border-left:3px solid var(--red);background:#141619;font-size:18px}
+@media(max-width:860px){.coach{grid-template-columns:1fr}.photo{max-width:320px}}
+.dojos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:40px;border:1px solid var(--line)}
+.dojo{padding:clamp(22px,3vw,40px)}
+.dojo+.dojo{border-left:1px solid var(--line)}
+.dojo h3{font-family:"Noto Serif KR",serif;font-size:30px}
+.dojo .days{color:var(--yel);font-weight:700;margin:8px 0 22px}
+.dojo dl{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:10px 14px;margin:0 0 24px}
+.dojo dt{color:var(--dim)}.dojo dd{margin:0}
+.times{display:flex;gap:6px;flex-wrap:wrap}
+.times span{border:1px solid #3a3d43;border-radius:4px;padding:2px 10px;font-family:"IBM Plex Mono";font-size:14px}
+.todo{color:var(--dim);font-style:italic}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+.links a{border-bottom:1px solid #fff;padding:8px 0;margin-right:14px;min-height:44px;display:inline-flex;align-items:center;font-weight:700}
+.links a:after{content:"→";margin-left:6px}
+.ch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);margin-top:40px}
+.ch a{padding:24px 20px 28px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ch a:last-child{border-right:0}
+.ch a:hover{background:#16181b}
+.ch strong{display:block;font-size:19px;margin:12px 0 6px}
+.ch span{color:var(--dim);font-size:14px}
+.cta{border-top:1px solid var(--line)}
+.cta .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:end}
+.cta h2{font-size:clamp(32px,5vw,58px)}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border-radius:999px;background:var(--red);color:#fff;font-weight:700}
+.btn.w{background:var(--wht);color:var(--ink)}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--dim)}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:28px}
+footer b{color:var(--txt)}
+footer a{display:block;padding:3px 0}
+a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3px}
+@media(max-width:860px){.hero{grid-template-columns:1fr}.hero h1{margin-top:110px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div:nth-child(2){border-right:0}.stats div{border-bottom:1px solid var(--line)}
+.ob,.dojos,.cta .wrap,footer .wrap{grid-template-columns:1fr}.dojo+.dojo{border-left:0;border-top:1px solid var(--line)}.ch{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}nav a.m{display:none}.hist div{grid-template-columns:1fr;gap:2px}}
+@media(prefers-reduced-motion:no-preference){.spin{transform-origin:310px 300px;animation:spin 60s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+ <a class="logo" href="#"><b>이순신검도</b><small>EAST SEA SWORD</small></a>
+ <a class="m" href="#way">수련</a><a class="m" href="#history">연혁</a><a class="m" href="#coach">지도자</a><a class="m" href="#dojo">도장 안내</a><a class="m" href="#channel">소식</a><a class="m" href="#game">게임</a>
+ <a class="pill" href="tel:0626818838">체험 문의</a>
+</div></nav>
+
+<header>
+ <div class="top"><div class="mono">THE SPIRIT OF THE EAST SEA · HAEDONG KUMDO</div><div class="big">EAST SEA</div></div>
+ <div class="wrap hero">
+  <div>
+   <h1>충무공의 바다에서<br>검을 배웁니다</h1>
+   <p>광주 북구 일곡본관과 용두도장. 여섯 살 어린이부터 어른까지, 가족이 같은 시간에 함께 검을 수련합니다.</p>
+   <div class="mono" style="margin-bottom:10px">어느 쪽을 찾으시나요?</div>
+   <div class="doors">
+    <a class="door" href="#dojo"><i style="background:var(--yel)"></i><div><span>어린이 · 학부모</span><b>아이 수련을 알아봅니다</b></div></a>
+    <a class="door" href="#dojo"><i style="background:var(--blue)"></i><div><span>성인 · 가족</span><b>직접 배우고 싶습니다</b></div></a>
+   </div>
+  </div>
+  <div class="draw" aria-hidden="true">
+   <svg viewBox="0 0 620 600">
+    <g stroke="#2a2d32" fill="none"><path d="M310 20V580M30 300H590"/><circle cx="310" cy="300" r="250" stroke-dasharray="2 6"/><circle cx="310" cy="300" r="170"/></g>
+    <g class="spin" fill="none" stroke-width="1.4">
+     <g stroke="#2f7fe0"><path d="M310 130 q40 60 0 120 q-40-60 0-120z"/><path d="M310 470 q40-60 0-120 q-40 60 0 120z"/></g>
+     <g stroke="#d8392b"><path d="M140 300 q60-40 120 0 q-60 40-120 0z"/><path d="M480 300 q-60-40-120 0 q60 40 120 0z"/></g>
+     <g stroke="#e8b21a"><path d="M190 180 q70 10 85 85 q-75-15-85-85z"/><path d="M430 420 q-70-10-85-85 q75 15 85 85z"/><path d="M430 180 q-10 70-85 85 q15-75 85-85z"/><path d="M190 420 q10-70 85-85 q-15 75-85 85z"/></g>
+    </g>
+    <circle cx="310" cy="300" r="34" fill="none" stroke="#e8b21a"/><circle cx="310" cy="300" r="9" fill="#e8b21a"/>
+    <g transform="translate(310 300) rotate(-38)">
+     <path d="M0 -6 L262 -4 Q282 -2 290 4 Q276 6 262 5 L0 6Z" fill="#d9dde2"/>
+     <path d="M0 0 H270" stroke="#8d96a1" stroke-width="1"/>
+     <ellipse cx="-4" cy="0" rx="6" ry="24" fill="#e8b21a"/>
+     <rect x="-96" y="-7" width="88" height="14" rx="5" fill="#5a1d1d"/>
+     <path d="M-90 -7l8 14M-74 -7l8 14M-58 -7l8 14M-42 -7l8 14M-26 -7l8 14" stroke="#c49a3c" stroke-width="1.5"/>
+     <circle cx="-100" cy="0" r="6" fill="#e8b21a"/>
+    </g>
+    <g stroke="#9a9a94" fill="none" stroke-width=".8">
+     <path d="M520 128 L560 90 H610"/><circle cx="520" cy="128" r="3" fill="#fff"/>
+     <path d="M307 302 L200 470 H20"/><circle cx="307" cy="302" r="3" fill="#fff"/>
+     <path d="M232 362 L140 362 H20"/><circle cx="232" cy="362" r="3" fill="#fff"/>
+    </g>
+    <text class="k" x="480" y="70">칼끝 · 찌르기</text><text x="480" y="84">TIP · POINT</text>
+    <text class="k" x="20" y="462">검막이 · 막기</text><text x="20" y="490">GUARD</text>
+    <text class="k" x="20" y="352">자루 · 두 손 파지</text><text x="20" y="380">GRIP · 2 HANDS</text>
+    <text x="566" y="250" transform="rotate(90 566 250)">劍 · 禮 · 心</text>
+   </svg>
+   <div class="plate"><div>EAST SEA SWORD<br>D-01 · 환도 설계</div><div>GWANGJU<br>BUK-GU</div><div>劍</div></div>
+  </div>
+ </div>
+</header>
+
+<section class="stats wrap" style="padding-inline:0">
+ <div><span class="mono">/ 01 · DOJANG</span><b>2<small>곳</small></b>일곡본관 · 용두도장</div>
+ <div><span class="mono">/ 02 · DAYS</span><b>5<small>일</small></b>월요일부터 금요일까지</div>
+ <div><span class="mono">/ 03 · CLASS</span><b>4<small>부</small></b>일곡본관 하루 네 번, 각 50분</div>
+ <div><span class="mono">/ 04 · AGE</span><b>6<small>세+</small></b>어린이부터 어른·가족까지</div>
+</section>
+
+<section id="way" class="band light"><div class="wrap">
+ <div class="kicker mono">01 · 오방</div>
+ <h2>다섯 방위에 놓은 수련</h2>
+ <p class="lead">가운데에 충무공의 정신을 두고, 네 갈래 수련이 그 위에 섭니다.</p>
+ <div class="ob">
+  <svg viewBox="0 0 400 400" aria-hidden="true">
+   <g fill="none" stroke="#cfcdc6"><circle cx="200" cy="200" r="160"/><circle cx="200" cy="200" r="110" stroke-dasharray="2 5"/><path d="M200 30V370M30 200H370"/></g>
+   <path d="M200 200V40" stroke="#17181a" stroke-width="1.5"/><path d="M200 200V360" stroke="#d8392b" stroke-width="1.5"/><path d="M200 200H360" stroke="#2f7fe0" stroke-width="1.5"/>
+   <circle cx="200" cy="40" r="7" fill="#17181a"/><circle cx="200" cy="360" r="7" fill="#d8392b"/><circle cx="360" cy="200" r="7" fill="#2f7fe0"/><circle cx="40" cy="200" r="7" fill="#fff" stroke="#17181a"/>
+   <circle cx="200" cy="200" r="26" fill="none" stroke="#e8b21a"/><circle cx="200" cy="200" r="14" fill="#e8b21a"/>
+   <text x="192" y="22">北</text><text x="192" y="392">南</text><text x="374" y="206">東</text><text x="8" y="206">西</text>
+   <text class="s" x="172" y="244">CHUNGMU</text>
+  </svg>
+  <div class="rows">
+   <div class="row"><div class="d"><i style="background:#e8b21a"></i>中 · 黃</div><div><h3>이순신검도의 정신</h3><p>모든 수련의 한가운데. 바다를 지킨 충무공처럼 바른 자세와 예절, 끝까지 버티는 마음을 기릅니다.</p><div class="tags"><span>예절</span><span>바른 자세</span><span>인내</span></div></div></div>
+   <div class="row"><div class="d"><i style="background:#2f7fe0"></i>東 · 靑</div><div><h3>어린이 수련</h3><p>해가 뜨는 쪽. 처음 검을 잡는 아이가 기본 동작과 띠 진급으로 자신감을 쌓습니다.</p><div class="tags"><span>6세부터</span><span>띠 진급</span><span>방과 후 시간</span></div></div></div>
+   <div class="row"><div class="d"><i style="background:#d8392b"></i>南 · 丹</div><div><h3>해동검도</h3><p>볕이 가장 센 쪽. 베기·찌르기·막기의 기본을 몸에 익히며 검술의 깊이를 더합니다.</p><div class="tags"><span>베기</span><span>찌르기</span><span>막기</span></div></div></div>
+   <div class="row"><div class="d"><i style="background:#fff"></i>西 · 白</div><div><h3>음악줄넘기</h3><p>신나게 거두는 쪽. 음악에 맞춘 줄넘기로 체력과 리듬감을 함께 키웁니다. (일곡본관)</p><div class="tags"><span>체력</span><span>리듬</span></div></div></div>
+   <div class="row"><div class="d"><i style="background:#17181a"></i>北 · 黑</div><div><h3>가족 · 성인 수련</h3><p>깊고 고요한 쪽. 부모와 아이가 같은 시간에, 어른은 어른대로 마음을 가다듬습니다.</p><div class="tags"><span>남녀노소</span><span>가족 함께</span></div></div></div>
+  </div>
+ </div>
+
+ <div class="kicker mono" style="margin-top:80px">02 · 띠</div>
+ <h2>한 단씩 쌓아 올립니다</h2>
+ <div class="steps">
+  <div><b>STEP 1</b><strong>처음 잡기</strong><span>인사와 바른 자세, 검 잡는 법</span></div>
+  <div><b>STEP 2</b><strong>기본 익히기</strong><span>베기·찌르기·막기를 몸에</span></div>
+  <div><b>STEP 3</b><strong>이어 하기</strong><span>동작을 이어 한 흐름으로</span></div>
+  <div><b>STEP 4</b><strong>모범 되기</strong><span>후배를 이끄는 선배로</span></div>
+ </div>
+ <p class="note mono">띠 색과 심사 일정은 도장에서 안내합니다.</p>
+</div></section>
+
+<section id="history" class="band"><div class="wrap">
+ <div class="kicker mono">03 · 연혁</div>
+ <div class="hhead"><div><h2>1986년부터 걸어온 길</h2><p class="mono" style="margin:14px 0 0">사단법인 세계 EAST SEA 동해스포츠검도연맹 · 「민족정기는 민족전통무예를 통해 실현된다」</p></div><figure><img src="img/history.jpg" alt="총재가 龍飛大海·大道無門·龜龍壽 세 폭 휘호 앞에서 검을 머리 위로 든 모습" width="900" height="1200"><figcaption class="mono">세 폭 휘호 앞 검세 시범</figcaption></figure></div>
+ <div class="galhead"><span class="mono">사진으로 보는 연혁 · 1999–2021</span><span><button id="gp" aria-label="이전 사진">←</button><button id="gn" aria-label="다음 사진">→</button></span></div>
+ <div class="gal" id="gal"><figure><img src="img/h/1999.jpg" alt="1999년 특별강습회, 대나무숲 수련" loading="lazy"><figcaption><b>1999</b>특별강습회, 대나무숲 수련</figcaption></figure><figure><img src="img/h/2000.jpg" alt="2000년 특별강습회 단체 사진" loading="lazy"><figcaption><b>2000</b>특별강습회 단체 사진</figcaption></figure><figure><img src="img/h/2001.jpg" alt="2001년 특별강습회, 줄지어 앉은 수련생들" loading="lazy"><figcaption><b>2001</b>특별강습회, 줄지어 앉은 수련생들</figcaption></figure><figure><img src="img/h/2002.jpg" alt="2002년 특별강습회, 지도자와 어린이 자세 수련" loading="lazy"><figcaption><b>2002</b>특별강습회, 지도자와 어린이 자세 수련</figcaption></figure><figure><img src="img/h/2003.jpg" alt="2003년 특별강습회, 앉아서 하는 수련" loading="lazy"><figcaption><b>2003</b>특별강습회, 앉아서 하는 수련</figcaption></figure><figure><img src="img/h/2004.jpg" alt="2004년 특별강습회, 도장을 가득 채운 수련생" loading="lazy"><figcaption><b>2004</b>특별강습회, 도장을 가득 채운 수련생</figcaption></figure><figure><img src="img/h/2005.jpg" alt="2005년 특별강습회, 검을 곁에 둔 어린이들" loading="lazy"><figcaption><b>2005</b>특별강습회, 검을 곁에 둔 어린이들</figcaption></figure><figure><img src="img/h/2006.jpg" alt="2006년 금당산 특별수련회" loading="lazy"><figcaption><b>2006</b>금당산 특별수련회</figcaption></figure><figure><img src="img/h/2007.jpg" alt="2007년 특별강습회" loading="lazy"><figcaption><b>2007</b>특별강습회</figcaption></figure><figure><img src="img/h/2008.jpg" alt="2008년 특별강습회, 줄지어 선 수련생들" loading="lazy"><figcaption><b>2008</b>특별강습회, 줄지어 선 수련생들</figcaption></figure><figure><img src="img/h/2009.jpg" alt="2009년 특별강습회" loading="lazy"><figcaption><b>2009</b>특별강습회</figcaption></figure><figure><img src="img/h/2010.jpg" alt="2010년 특별강습회" loading="lazy"><figcaption><b>2010</b>특별강습회</figcaption></figure><figure><img src="img/h/2011.jpg" alt="2011년 특별강습회, 도장 검 수련" loading="lazy"><figcaption><b>2011</b>특별강습회, 도장 검 수련</figcaption></figure><figure><img src="img/h/2012.jpg" alt="2012년 특별강습회, 촛불 앞 목검 수련" loading="lazy"><figcaption><b>2012</b>특별강습회, 촛불 앞 목검 수련</figcaption></figure><figure><img src="img/h/2013.jpg" alt="2013년 특별강습회, 어린이 동작 수련" loading="lazy"><figcaption><b>2013</b>특별강습회, 어린이 동작 수련</figcaption></figure><figure><img src="img/h/2014.jpg" alt="2014년 5·18 전국휘호대회 시상식" loading="lazy"><figcaption><b>2014</b>5·18 전국휘호대회 시상식</figcaption></figure><figure><img src="img/h/2015.jpg" alt="2015년 지도자 세미나, 맞대련" loading="lazy"><figcaption><b>2015</b>지도자 세미나, 맞대련</figcaption></figure><figure><img src="img/h/2016.jpg" alt="2016년 모둠북 시범단 지도" loading="lazy"><figcaption><b>2016</b>모둠북 시범단 지도</figcaption></figure><figure><img src="img/h/2017.jpg" alt="2017년 장성 청소년문화센터 특별시범" loading="lazy"><figcaption><b>2017</b>장성 청소년문화센터 특별시범</figcaption></figure><figure><img src="img/h/2018.jpg" alt="2018년 광주 상무역 공개시범" loading="lazy"><figcaption><b>2018</b>광주 상무역 공개시범</figcaption></figure><figure><img src="img/h/2019.jpg" alt="2019년 문체부 전통무예 화보 촬영, 검 겨루기" loading="lazy"><figcaption><b>2019</b>문체부 전통무예 화보 촬영, 검 겨루기</figcaption></figure><figure><img src="img/h/2020.jpg" alt="2020년 스포츠군자 서화반 특별수련회" loading="lazy"><figcaption><b>2020</b>스포츠군자 서화반 특별수련회</figcaption></figure><figure><img src="img/h/2021.jpg" alt="2021년 동신대학교 전통무예 특별지도" loading="lazy"><figcaption><b>2021</b>동신대학교 전통무예 특별지도</figcaption></figure></div>
+ <div class="hist">
+  <div><b>1986</b><span>동해검도 평권 연구 시작 (2016년 완성)</span></div>
+  <div><b>1999</b><span>10월 20일, 연맹 특별강습회 첫 기록. 이후 2011년까지 해마다 강습회</span></div>
+  <div><b>2000</b><span>동해스포츠검도 모둠북 시범단 시작</span></div>
+  <div><b>2012</b><span>미국 엔지니어 방문, 단체경기용 전자검 연구포럼</span></div>
+  <div><b>2013</b><span>영어검도교실 개설(3년간 매주 토요일) · 스포츠검도 교본 저작권 등록, 제1권 영문판 등록</span></div>
+  <div><b>2014</b><span>4월 28일 충무공 탄신 기념 검화서 휘호(한산도가) 시작, 이후 해마다 4월 28일</span></div>
+  <div><b>2015</b><span>교본 제2권 저작권 등록 · 실전스포츠형 지도자 세미나 · 8월 7일 연맹 현판식</span></div>
+  <div><b>2016</b><span>동해검도 평권 완성 · 광주 메트로갤러리 검화서 전시</span></div>
+  <div><b>2017</b><span>민족정기 특허검 연구 · 미국 워싱턴DC 첫 승급자 · 나주혁신도시 공개시범 · 윤동주 탄생 100주년 연길·백두산 탐방</span></div>
+  <div><b>2018</b><span>민족정기 전용검 「진가검」 완성 · 민족정기 도복 휘호 완성 · 제1차 입승단심사</span></div>
+  <div><b>2019</b><span>전통무예 종목별 대표자 MOU · KBS예술과학원 스포츠검도 개설 · 제2차 입승단심사</span></div>
+  <div><b>2020</b><span>스포츠검도 전용검 특허 출원 · 6월 6일 AI 기업 텐스페이스 협약 · 학교폭력예방 캠페인</span></div>
+  <div><b>2021</b><span>동신대학교 뮤지컬 실용음악과 전통무예 동해검도 특별지도</span></div>
+  <div><b>2022</b><span>2월 15일 스포츠검도 전용검 특허 등록 · 임인년 사인검 제작행사(광주·안동)</span></div>
+  <div><b>2024</b><span>이순신검도 수완동 개관 · 제1회 세계 EAST SEA 스포츠검도 세계대회 개최</span></div>
+  <div><b>2025</b><span>수완동 도장을 일곡으로 옮겨 해동검도 + 이순신검도 일곡본관 개관</span></div>
+  <div><b>2026</b><span>8월, 해동검도 이순신검도 용두도장 개관 (광주 북구 용두동)</span></div>
+ </div>
+ 
+</div></section>
+
+<section id="coach" class="band" style="padding-top:0"><div class="wrap">
+ <div class="kicker mono">04 · 지도자</div>
+ <h2>가르치는 사람</h2>
+ <div class="coach">
+  <img class="photo" src="img/profile.jpg" alt="무덕 정덕규 총재가 大道無門 휘호 앞에서 검을 쥐고 선 모습" width="900" height="1200">
+  <div>
+   <div class="mono">HEAD INSTRUCTOR · 武德 鄭德圭</div>
+   <h3>무덕 정덕규</h3>
+   <p class="ti">사단법인 세계 EAST SEA(동해) 스포츠검도연맹 총재 · 해동검도 + 이순신검도 일곡본관 본관장</p>
+   <div class="dan"><div><b>7</b>단<span>해동검도</span></div><div><b>9</b>단<span>동해검도</span></div><div><b>52</b>단<span>공인 도합</span></div></div>
+   <ul><li><b class="y">1995</b>대한해동검도 호남협회 수석사범</li><li><b class="y">1999</b>해동검도 풍암본관 개관 · 광주 전통무예 EAST SEA 동해검도 창시</li><li><b class="y">2013</b>EAST SEA 스포츠검도 교본(한·영) 저작권자</li><li><b class="y">2014</b>사단법인 동해(EAST SEA) 스포츠검도 총재</li><li><b class="y">2018</b>전통무예 포럼 종목별 대표자 모임(127개 무예단체) 사무총장</li><li><b class="y">2019</b>KBS 예술과학원 스포츠검도 총괄 지도교수</li><li><b class="y">2020</b>학교폭력 예방 영화 「부메랑의 귀환: 예쁜상처」 무술감독</li><li><b class="y">2021</b>동신대학교 외래교수</li><li><b class="y">2022</b>사) 전통무예 해동검도 호남협회장</li><li><b class="y">2024</b>이순신검도 수완동 개관, 그곳에서 제1회 세계 EAST SEA 스포츠검도 세계대회 개최</li><li><b class="y">2025</b>해동검도 + 이순신검도 일곡본관 본관장 (수완동에서 이전)</li><li><b class="y">2026</b>해동검도 이순신검도 용두도장 개관</li></ul>
+   <p style="color:var(--dim);font-size:14px;line-height:1.8">공인 단증 · 해동검도 7단 · 동해검도 9단 · 백제유술 8단 · 합기유술 6단 · 시오다합기도 6단 · 도봉술 6단 · 한국거합(발도도) 5단 · 태권도 5단<br>자격 · 활법지도사 1급 · 범죄예방심리상담사 1급 · 학교폭력예방지도사 1급 · 법무부 청소년범죄예방위원<br>표창 · 광주광역시장 표창(2021) · 광주지방검찰청 검사장 표창(2020) · 자연보호중앙연맹 총재 표창(2020)</p>
+   <blockquote>「민족정기는 민족전통무예를 통해 실현된다.」</blockquote>
+  </div>
+ </div>
+</div></section>
+
+<section id="dojo" class="band" style="padding-top:0"><div class="wrap">
+ <div class="kicker mono">05 · 도장</div>
+ <h2>가까운 도장을 고르세요</h2>
+ <div class="dojos">
+  <article class="dojo">
+   <div class="mono">DOJANG 01 · ILGOK</div>
+   <h3>일곡본관</h3>
+   <p class="days">화요일 · 목요일</p>
+   <dl>
+    <dt>주소</dt><dd>광주 북구 일곡마을로 9, 2층 (컴포즈커피 2층)</dd>
+    <dt>전화</dt><dd>062-681-8838</dd>
+    <dt>종목</dt><dd>해동검도 · 이순신검도 · 음악줄넘기</dd>
+    <dt>수련</dt><dd><div class="times"><span>1부 15:30</span><span>2부 17:00</span><span>3부 18:30</span><span>4부 20:00</span></div></dd>
+   </dl>
+   <div class="links"><a href="tel:0626818838">전화 걸기</a><a href="https://m.place.naver.com/place/16068941">네이버 플레이스</a><a href="https://band.us/band/93383279">밴드</a></div>
+  </article>
+  <article class="dojo">
+   <div class="mono">DOJANG 02 · YONGDU</div>
+   <h3>용두도장</h3>
+   <p class="days">월요일 · 수요일 · 금요일</p>
+   <dl>
+    <dt>주소</dt><dd>광주 북구 임방울대로1041번길 16, 3층 (용두동)</dd>
+    <dt>전화</dt><dd class="todo">번호 확정 후 기입</dd>
+    <dt>종목</dt><dd>해동검도 · 이순신검도</dd>
+    <dt>수련</dt><dd>15:30 ~ 20:50 <span class="mono">부별 시간 확정 후 기입</span></dd>
+   </dl>
+   <div class="links"><a href="https://map.naver.com/p/search/%ED%95%B4%EB%8F%99%EA%B2%80%EB%8F%84%20%EC%9D%B4%EC%88%9C%EC%8B%A0%EA%B2%80%EB%8F%84%20%EC%9A%A9%EB%91%90">네이버 지도</a></div>
+  </article>
+ </div>
+</div></section>
+
+<section id="channel" class="band" style="padding-top:0"><div class="wrap">
+ <div class="kicker mono">06 · 소식</div>
+ <h2>이순신검도의 요즘</h2>
+ <div class="ch">
+  <a href="https://www.youtube.com/@eastseasword"><span class="mono">YOUTUBE</span><strong>유튜브 채널</strong><span>수련 영상 · 쇼츠 · 오디오북</span></a>
+  <a href="https://blog.naver.com/aaad8838"><span class="mono">BLOG</span><strong>네이버 블로그</strong><span>도장 소식과 수련 이야기</span></a>
+  <a href="https://band.us/band/93383279"><span class="mono">BAND</span><strong>일곡본관 밴드</strong><span>관원 · 학부모 공지</span></a>
+  <a href="https://m.place.naver.com/place/16068941"><span class="mono">PLACE</span><strong>네이버 플레이스</strong><span>위치 · 사진 · 리뷰</span></a>
+ </div>
+</div></section>
+
+<section id="game" class="band cta"><div class="wrap">
+ <div><div class="kicker mono">07 · 게임</div><h2>화면 속에서 먼저<br>검을 잡아 보세요</h2></div>
+ <div><p style="color:#bdbbb4">이순신검도 게임 「일기당천」. 혼자서 천 명을 당해 내는 검객이 되어 봅니다. 휴대폰에서 바로 됩니다.</p>
+ <div class="doors"><a class="btn" href="https://claude.ai/artifact/7FgKUc2dq9ShbK5LBX2bHR">게임 시작 →</a><a class="btn w" href="tel:0626818838">체험 문의 062-681-8838</a></div></div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+ <div><b style="font-family:'Noto Serif KR',serif;font-size:20px">해동검도 이순신검도</b><p>바다를 지킨 정신으로 검을 배우는 도장.<br>일곡본관 · 광주 북구 일곡마을로 9, 2층 · 062-681-8838<br>용두도장 · 광주 북구 임방울대로1041번길 16, 3층</p></div>
+ <div><b>도장</b><a href="#dojo">일곡본관</a><a href="#dojo">용두도장</a><a href="#way">수련 안내</a><a href="#history">연혁</a></div>
+ <div><b>채널</b><a href="https://www.youtube.com/@eastseasword">유튜브</a><a href="https://blog.naver.com/aaad8838">블로그</a><a href="https://band.us/band/93383279">밴드</a></div>
+</div><div class="wrap mono" style="margin-top:32px">© 2026 EAST SEA SWORD · eastseasword.com</div></footer>
+<script>{const g=document.getElementById('gal');const step=d=>g.scrollBy({left:d*(g.querySelector('figure').offsetWidth+14),behavior:'smooth'});document.getElementById('gp').onclick=()=>step(-1);document.getElementById('gn').onclick=()=>step(1);g.tabIndex=0;g.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)})}</script>
+</body>
+</html>

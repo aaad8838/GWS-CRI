@@ -40,7 +40,9 @@ META = {
 MARK = '<!--i18n-->'
 CSS = ('nav .lng{display:flex;gap:2px;font:12px/1 "IBM Plex Mono",monospace;flex-wrap:wrap}'
        'nav .lng a{padding:7px 6px;color:#8d8b84;border:1px solid transparent;border-radius:3px}'
-       'nav .lng a.on{color:#fff;border-color:#55534d}nav .lng a:hover{color:#fff}')
+       'nav .lng a.on{color:#fff;border-color:#55534d}nav .lng a:hover{color:#fff}'
+       'nav .lng button{display:none;background:none;border:1px solid #55534d;border-radius:3px;color:#fff;font:inherit;padding:6px 8px;cursor:pointer}'
+       '@media(max-width:700px){nav .lng button{display:inline-block}nav .lng a{display:none}nav .lng.open a{display:inline-block}nav .lng.open{flex-basis:100%}nav .lng.open a.on{display:none}}')
 SAVE_JS = ("<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.lng a');"
            "if(a)try{localStorage.setItem('lang',a.dataset.l)}catch(_){}});</script>")
 # 한국어 첫 화면: 고른 언어가 저장돼 있으면 그쪽으로, 처음이고 브라우저가 한국어가 아니면 외국어판으로.
@@ -67,7 +69,9 @@ def switcher(cur, prefix):
         on = ' class="on"' if code == cur else ''
         path = '' if code == 'ko' else code + '/'
         a.append(f'<a{on} href="{prefix}{path}" hreflang="{hl}" data-l="{code}">{lab}</a>')
-    return '<span class="lng" translate="no">' + ''.join(a) + '</span>'
+    cur_lab = next(l[1] for l in LANGS if l[0] == cur)
+    btn = f'<button type="button" aria-label="Language" onclick="this.parentNode.classList.toggle(\'open\')">🌐 {cur_lab} ▾</button>'
+    return '<span class="lng" translate="no">' + btn + ''.join(a) + '</span>'
 
 
 ALTS = ''.join(f'<link rel="alternate" hreflang="{hl}" href="{SITE}{"" if c == "ko" else c + "/"}">'

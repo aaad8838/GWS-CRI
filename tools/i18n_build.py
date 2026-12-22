@@ -76,6 +76,9 @@ ALTS = ''.join(f'<link rel="alternate" hreflang="{hl}" href="{SITE}{"" if c == "
 
 def common(s, cur, prefix):
     s = s.replace('</style>', tag(CSS) + '</style>', 1)
+    me = next(l[4] for l in LANGS if l[0] == cur)
+    ogalt = ''.join(f'<meta property="og:locale:alternate" content="{l[4]}">' for l in LANGS if l[4] != me)
+    s = s.replace('<meta name="twitter:card"', tag(ogalt + '\n') + '<meta name="twitter:card"', 1)
     s = s.replace('<link rel="canonical"', tag(ALTS + '\n') + '<link rel="canonical"', 1)
     s = s.replace('<a class="pill"', tag(switcher(cur, prefix) + '\n ') + '<a class="pill"', 1)
     s = s.replace('</body>', tag(SAVE_JS + '\n') + '</body>', 1)

@@ -45,6 +45,8 @@ CSS = ('nav .lng{display:flex;gap:2px;font:12px/1 "IBM Plex Mono",monospace;flex
        '@media(max-width:700px){nav .lng button{display:inline-block}nav .lng a{display:none}nav .lng.open a{display:inline-block}nav .lng.open{flex-basis:100%}nav .lng.open a.on{display:none}}')
 SAVE_JS = ("<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.lng a');"
            "if(a)try{localStorage.setItem('lang',a.dataset.l)}catch(_){}});</script>")
+# 방문자 집계(GoatCounter, 쿠키 없음): 대시보드 https://eastseasword.goatcounter.com/
+GC = '<script data-goatcounter="https://eastseasword.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>'
 # 한국어 첫 화면: 고른 언어가 저장돼 있으면 그쪽으로, 처음이고 브라우저가 한국어가 아니면 외국어판으로.
 REDIRECT = ("<script>(function(){try{if(/bot|crawl|spider|slurp|yeti|daum|lighthouse/i.test(navigator.userAgent))return;"
             "if(location.search.indexOf('lang=ko')>-1){localStorage.setItem('lang','ko');return}"
@@ -85,7 +87,7 @@ def common(s, cur, prefix):
     s = s.replace('<meta name="twitter:card"', tag(ogalt + '\n') + '<meta name="twitter:card"', 1)
     s = s.replace('<link rel="canonical"', tag(ALTS + '\n') + '<link rel="canonical"', 1)
     s = s.replace('<a class="pill"', tag(switcher(cur, prefix) + '\n ') + '<a class="pill"', 1)
-    s = s.replace('</body>', tag(SAVE_JS + '\n') + '</body>', 1)
+    s = s.replace('</body>', tag(SAVE_JS + '\n' + GC + '\n') + '</body>', 1)
     return s
 
 

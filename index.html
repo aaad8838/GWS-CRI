@@ -175,6 +175,11 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
 .hy strong{display:block;font-size:21px;margin:8px 0 2px;color:#fff}.hy em{display:block;font-style:normal;font-size:13px;color:#e8b21a;margin-bottom:8px}
 .hy p{font-size:14.5px;line-height:1.65;color:#cfccc4;margin:0}
 .seq{display:flex;flex-wrap:wrap;gap:6px;margin-top:22px}.seq span{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px}.seq i{color:var(--dim);font-style:normal;align-self:center}
+.jin{margin-top:40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:32px;border-top:1px solid var(--line);padding-top:32px}.jin h3{margin:0;font-family:"Noto Serif KR",serif;font-size:26px;line-height:1.35}.jin p{margin:0 0 12px;color:#cfccc4}
+.eye{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.eye span{border:1px solid var(--line);padding:6px 12px;font-size:14px}.eye b{color:var(--yel)}
+.sib{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;counter-reset:s}.sib li{counter-increment:s;padding:12px 0 12px 44px;border-bottom:1px solid var(--line);position:relative;font-size:15.5px}.sib li:before{content:counter(s);position:absolute;left:0;top:10px;font-family:"Noto Serif KR",serif;color:var(--yel);font-size:20px}
+.motto{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.motto span{background:#141619;border-left:3px solid var(--red);padding:12px 18px;font-weight:700}
+@media(max-width:860px){.jin{grid-template-columns:1fr}.sib{grid-template-columns:1fr}}
 .tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px}.tri div{border:1px solid var(--line);padding:20px}.tri strong{display:block;font-size:18px;margin-bottom:6px}.tri p{font-size:14.5px;color:#cfccc4;line-height:1.7;margin:0}
 @media(max-width:860px){.hy{grid-template-columns:repeat(2,minmax(0,1fr))}.tri{grid-template-columns:1fr}}
 @media(max-width:480px){.hy{grid-template-columns:1fr}}
@@ -285,9 +290,34 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
  <div class="tri">
   <div><strong>① 기본집중수련 1~12</strong><p>견적세에서 머리·손목 공격과 막기를 둘이 짝지어 익힙니다. 작고 빠른 움직임이 핵심입니다.</p></div>
   <div><strong>② 피하기집중수련 1~13</strong><p>실전에 필요한 절대 거리감각을 기릅니다. 검의 거리에 대한 자신감이 한층 높아집니다.</p></div>
-  <div><strong>③ 실전집중수련</strong><p>두 동작씩 연속 공격과 방어로 가장 빠른 공방을 익히고, 비기에 가까운 기술까지 닦습니다. 반드시 헤드기어를 씁니다.</p></div>
+  <div><strong>③ 실전집중수련 1~20</strong><p>두 동작씩 연속 공격과 방어로 가장 빠른 공방을 익히고, 비기에 가까운 기술까지 닦습니다. 반드시 헤드기어를 씁니다.</p></div>
  </div>
  <p style="color:var(--dim);font-size:14px;margin-top:16px">겨루기는 10m×10m 경기장에서 헤드기어와 장갑을 갖추고, 시작과 끝에 상대·심판·관중에게 경례합니다. 스포츠맨십을 어기면 블랙카드로 모든 승리가 취소됩니다.</p>
+
+ <div class="jin">
+  <div><div class="mono">교본 제3권 · 검형</div><h3>안전검에서<br>진검으로</h3></div>
+  <div><p>교본 1·2권의 스포츠형은 집중 12형, 피하기 13형, 실전 20형을 더해 모두 45형이고, 여기서 2,000가지가 넘는 응용형이 나옵니다. 이것을 스펀지 안전검으로 몸에 익힌 다음, 제3권에서는 목검·가검·진검을 들고 검형으로 검의 이치를 닦습니다.</p>
+  <p>이순신검도 검형은 예로 시작해 예로 마칠 때까지 눈을 놓지 않습니다. 고개 숙여 인사하는 순간에도 마음의 눈으로 상대의 발끝을 살핍니다.</p>
+  <div class="eye"><span><b>육안</b> 눈으로 상대의 기세를 읽고</span><span><b>심안</b> 허리 숙여 마음으로 경계하고</span><span><b>육안</b> 다시 눈으로 돌아옵니다</span></div></div>
+ </div>
+
+ <div class="kicker mono" style="margin-top:64px">李舜臣劍道 十二訓</div>
+ <h2>이순신검도 십이훈</h2>
+ <ol class="sib">
+  <li>내가 나를 위하여 내 몸과 마음을 단련시킨다.</li>
+  <li>모든 인류를 이롭게 한다.</li>
+  <li>모든 무도를 이롭게 한다.</li>
+  <li>나를 낮추고 낮추어 하심(下心)에 이르러, 보지 못한 세상을 보는 혜안에 이른다.</li>
+  <li>제자로서 스승에 대한 예와 도리를, 스승으로서 귀한 제자에 대한 예와 도리를 다한다.</li>
+  <li>도장 질서는 선후배 간의 차례와 예, 신의를 지키는 데서 비롯된다.</li>
+  <li>만남의 축복에 감사하며, 너와 나를 이롭게 할지언정 결코 해하지 않는다.</li>
+  <li>사람과 사람 사이를 가르는 이간질을 가장 경계해야 할 악행으로 삼는다.</li>
+  <li>스승과 제자 사이의 이간질은 도의 근본을 무너뜨리는 일임을 명심한다.</li>
+  <li>검도 제일 경지에 달하도록 한결같은 마음으로 몸을 단련한다.</li>
+  <li>검도 제이 경지에 달하도록 한결같이 마음을 단련한다.</li>
+  <li>모난 그릇을 깨고 넓혀 제삼 경지의 혜안에 이르고, 한결같은 검으로 일생을 산다.</li>
+ </ol>
+ <div class="motto"><span>지구촌을 즐겁게!</span><span>스포츠 군자 육성!</span><span>민족정기는 전통무예로 실현된다!</span></div>
 </div></section>
 
 <section id="history" class="band"><div class="wrap">

@@ -81,7 +81,11 @@ ALTS = ''.join(f'<link rel="alternate" hreflang="{hl}" href="{SITE}{"" if c == "
 
 
 def common(s, cur, prefix):
-    s = s.replace('</style>', tag(CSS) + '</style>', 1)
+    css = CSS
+    if cur != 'ko':
+        # 한국어용 keep-all 은 띄어쓰기 없는 일본어·중국어를 줄바꿈 못 하게 막는다. 외국어판은 보통 줄바꿈.
+        css += 'body,body *{word-break:normal;overflow-wrap:anywhere}.dojo dl{grid-template-columns:max-content minmax(0,1fr)}'
+    s = s.replace('</style>', tag(css) + '</style>', 1)
     me = next(l[4] for l in LANGS if l[0] == cur)
     ogalt = ''.join(f'<meta property="og:locale:alternate" content="{l[4]}">' for l in LANGS if l[4] != me)
     s = s.replace('<meta name="twitter:card"', tag(ogalt + '\n') + '<meta name="twitter:card"', 1)
@@ -133,6 +137,8 @@ def translate(code, T, src):
         parts[i] = p
     body = ''.join(parts)
     body = re.sub(r'(src|poster)="img/', r'\1="../img/', body)
+    # 외국에서 거는 전화: 국가번호를 붙인다
+    body = body.replace('href="tel:0626818838"', 'href="tel:+82626818838"').replace('>062-681-8838<', '>+82-62-681-8838<')
     return common(head + '<body' + body, code, '../'), miss
 
 

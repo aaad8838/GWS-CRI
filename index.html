@@ -185,12 +185,18 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
 @media(max-width:860px){.hy{grid-template-columns:repeat(2,minmax(0,1fr))}.tri{grid-template-columns:1fr}}
 @media(max-width:480px){.hy{grid-template-columns:1fr}}
 .hy .pd{display:block;margin-top:12px;padding-top:10px;border-top:1px dashed #33363b;font-size:13.5px;color:#e4e2db;line-height:1.6}.hy .pd b{font-family:inherit;color:#e8b21a;font-size:13.5px;margin-right:4px}.hy .pd span{color:var(--dim)}
+.logo{display:flex;align-items:center;gap:8px}.logo .lg{width:30px;height:auto;flex:none;opacity:.9}
+.cur{position:relative;overflow:hidden}.cur>*{position:relative}.cur .chr{position:absolute;right:-20px;bottom:-10px;width:180px;height:auto;opacity:.22;filter:grayscale(.4);pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 55%,transparent);mask-image:radial-gradient(closest-side,#000 55%,transparent)}
+.root{display:flex;align-items:center;gap:12px;margin:16px 0 0;color:var(--dim);font-size:13px}.root img{width:56px;height:auto;opacity:.45;filter:grayscale(1)}
+.ghs{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--dim);font-size:13px}.ghs img{width:16px;height:auto;opacity:.5}
+.flogo{display:flex;align-items:center;gap:14px;margin-top:24px}.flogo img{height:28px;width:auto;opacity:.35;filter:grayscale(1)}.flogo img.v{height:40px}
+@media(max-width:860px){.cur .chr{width:120px;opacity:.14}}
 .cur{margin-top:56px;padding:28px;border:1px solid #e8b21a;background:linear-gradient(135deg,#1b1a14,#121316)}.cur h3{font-size:clamp(22px,2.6vw,30px);margin:8px 0 12px;color:#fff}.cur p{color:#d6d3cb;line-height:1.8;max-width:52em}.cur ul{list-style:none;padding:0;margin:18px 0 22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.cur li{font-size:15px;color:#cfccc4}.cur li b{display:block;color:#e8b21a;font-size:13px;margin-bottom:4px}.cur .btn{display:inline-block;background:#d8392b;color:#fff;font-weight:700;padding:12px 20px;border-radius:999px}@media(max-width:860px){.cur ul{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <nav><div class="wrap">
- <a class="logo" href="#"><b>이순신검도</b><small>EAST SEA SWORD</small></a>
+ <a class="logo" href="#"><img class="lg" src="img/brand/logo-yisunsin.png" alt="" width="360" height="202"><span><b>이순신검도</b><small>EAST SEA SWORD</small></span></a>
  <a class="m" href="#way">수련</a><a class="m" href="#hyeong">검형</a><a class="m" href="#history">연혁</a><a class="m" href="#coach">지도자</a><a class="m" href="#dojo">도장 안내</a><a class="m" href="#faq">질문</a><a class="m" href="#channel">소식</a><a class="m" href="#audiobook">오디오북</a><a class="m" href="#reels">짤</a><a class="m" href="#game">게임</a>
  <a class="pill" href="tel:0626818838">첫 체험 무료</a>
 </div></nav>
@@ -295,6 +301,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
  </div>
 
  <div class="cur">
+  <img class="chr" src="img/brand/character.jpg" alt="" width="600" height="438" loading="lazy">
   <div class="mono">부모님께 · 우리 아이 커리큘럼</div>
   <h3>검을 배우며, 충무공의 마음을 닮아 갑니다</h3>
   <p>이 모든 과정은 우리 소중한 아이들이 이순신 장군의 정신, 곧 민족정기를 본받도록 짜인 커리큘럼입니다. 해전의 이야기로 역사를 배우고, 여덟 형으로 몸을 단련하며, 팔덕으로 마음을 다집니다.</p>
@@ -324,7 +331,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
 
 <section id="history" class="band"><div class="wrap">
  <div class="kicker mono">04 · 연혁</div>
- <div class="hhead"><div><h2>1986년부터 걸어온 길</h2><p class="mono" style="margin:14px 0 0">사단법인 세계 EAST SEA 동해스포츠검도연맹 · 「민족정기는 민족전통무예를 통해 실현된다」</p></div><figure><img src="img/history.jpg" fetchpriority="high" alt="총재가 龍飛大海·大道無門·龜龍壽 세 폭 휘호 앞에서 검을 머리 위로 든 모습" width="900" height="1200"><figcaption class="mono">세 폭 휘호 앞 검세 시범</figcaption></figure></div>
+ <div class="hhead"><div><h2>1986년부터 걸어온 길</h2><p class="mono" style="margin:14px 0 0">사단법인 세계 EAST SEA 동해스포츠검도연맹 · 「민족정기는 민족전통무예를 통해 실현된다」</p><div class="root"><img src="img/brand/logo-eastsea.png" alt="세계 EAST SEA 스포츠검도연맹 로고" width="360" height="201" loading="lazy"><span>이순신검도의 뿌리 · 2014 사단법인 EAST SEA 스포츠검도연맹</span></div></div><figure><img src="img/history.jpg" fetchpriority="high" alt="총재가 龍飛大海·大道無門·龜龍壽 세 폭 휘호 앞에서 검을 머리 위로 든 모습" width="900" height="1200"><figcaption class="mono">세 폭 휘호 앞 검세 시범</figcaption></figure></div>
  <div class="galhead"><span class="mono">사진으로 보는 연혁 · 1999–2021</span><span><button id="gp" aria-label="이전 사진">←</button><button id="gn" aria-label="다음 사진">→</button></span></div>
  <div class="gal" id="gal"><figure><img src="img/h/1999.jpg" alt="1999년 특별강습회, 대나무숲 수련" loading="lazy" width="900" height="675"><figcaption><b>1999</b>특별강습회, 대나무숲 수련</figcaption></figure><figure><img src="img/h/2000.jpg" alt="2000년 특별강습회 단체 사진" loading="lazy" width="900" height="675"><figcaption><b>2000</b>특별강습회 단체 사진</figcaption></figure><figure><img src="img/h/2001.jpg" alt="2001년 특별강습회, 줄지어 앉은 수련생들" loading="lazy" width="900" height="675"><figcaption><b>2001</b>특별강습회, 줄지어 앉은 수련생들</figcaption></figure><figure><img src="img/h/2002.jpg" alt="2002년 특별강습회, 지도자와 어린이 자세 수련" loading="lazy" width="900" height="675"><figcaption><b>2002</b>특별강습회, 지도자와 어린이 자세 수련</figcaption></figure><figure><img src="img/h/2003.jpg" alt="2003년 특별강습회, 앉아서 하는 수련" loading="lazy" width="900" height="675"><figcaption><b>2003</b>특별강습회, 앉아서 하는 수련</figcaption></figure><figure><img src="img/h/2004.jpg" alt="2004년 특별강습회, 도장을 가득 채운 수련생" loading="lazy" width="900" height="675"><figcaption><b>2004</b>특별강습회, 도장을 가득 채운 수련생</figcaption></figure><figure><img src="img/h/2005.jpg" alt="2005년 특별강습회, 검을 곁에 둔 어린이들" loading="lazy" width="900" height="675"><figcaption><b>2005</b>특별강습회, 검을 곁에 둔 어린이들</figcaption></figure><figure><img src="img/h/2006.jpg" alt="2006년 금당산 특별수련회" loading="lazy" width="900" height="675"><figcaption><b>2006</b>금당산 특별수련회</figcaption></figure><figure><img src="img/h/2007.jpg" alt="2007년 특별강습회" loading="lazy" width="900" height="675"><figcaption><b>2007</b>특별강습회</figcaption></figure><figure><img src="img/h/2008.jpg" alt="2008년 특별강습회, 줄지어 선 수련생들" loading="lazy" width="900" height="675"><figcaption><b>2008</b>특별강습회, 줄지어 선 수련생들</figcaption></figure><figure><img src="img/h/2009.jpg" alt="2009년 특별강습회" loading="lazy" width="900" height="675"><figcaption><b>2009</b>특별강습회</figcaption></figure><figure><img src="img/h/2010.jpg" alt="2010년 특별강습회" loading="lazy" width="900" height="675"><figcaption><b>2010</b>특별강습회</figcaption></figure><figure><img src="img/h/2011.jpg" alt="2011년 특별강습회, 도장 검 수련" loading="lazy" width="900" height="675"><figcaption><b>2011</b>특별강습회, 도장 검 수련</figcaption></figure><figure><img src="img/h/2012.jpg" alt="2012년 특별강습회, 촛불 앞 목검 수련" loading="lazy" width="900" height="675"><figcaption><b>2012</b>특별강습회, 촛불 앞 목검 수련</figcaption></figure><figure><img src="img/h/2013.jpg" alt="2013년 특별강습회, 어린이 동작 수련" loading="lazy" width="900" height="675"><figcaption><b>2013</b>특별강습회, 어린이 동작 수련</figcaption></figure><figure><img src="img/h/2014.jpg" alt="2014년 5·18 전국휘호대회 시상식" loading="lazy" width="900" height="506"><figcaption><b>2014</b>5·18 전국휘호대회 시상식</figcaption></figure><figure><img src="img/h/2015.jpg" alt="2015년 지도자 세미나, 맞대련" loading="lazy" width="900" height="506"><figcaption><b>2015</b>지도자 세미나, 맞대련</figcaption></figure><figure><img src="img/h/2016.jpg" alt="2016년 모둠북 시범단 지도" loading="lazy" width="900" height="675"><figcaption><b>2016</b>모둠북 시범단 지도</figcaption></figure><figure><img src="img/h/2017.jpg" alt="2017년 장성 청소년문화센터 특별시범" loading="lazy" width="900" height="675"><figcaption><b>2017</b>장성 청소년문화센터 특별시범</figcaption></figure><figure><img src="img/h/2018.jpg" alt="2018년 광주 상무역 공개시범" loading="lazy" width="900" height="596"><figcaption><b>2018</b>광주 상무역 공개시범</figcaption></figure><figure><img src="img/h/2019.jpg" alt="2019년 문체부 전통무예 화보 촬영, 검 겨루기" loading="lazy" width="900" height="675"><figcaption><b>2019</b>문체부 전통무예 화보 촬영, 검 겨루기</figcaption></figure><figure><img src="img/h/2020.jpg" alt="2020년 스포츠군자 서화반 특별수련회" loading="lazy" width="900" height="506"><figcaption><b>2020</b>스포츠군자 서화반 특별수련회</figcaption></figure><figure><img src="img/h/2021.jpg" alt="2021년 동신대학교 전통무예 특별지도" loading="lazy" width="900" height="506"><figcaption><b>2021</b>동신대학교 전통무예 특별지도</figcaption></figure></div>
  <div class="hist">
@@ -421,6 +428,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
  <div class="kicker mono">문무지체 · 文과 武를 한 몸에</div>
  <h2>검을 드는 손,<br>글을 읽는 마음</h2>
  <p style="color:#bdbbb4;max-width:36em;margin:18px 0 0">충무공은 전장에서도 날마다 일기를 썼습니다. 이순신검도는 몸으로 익히는 검과 마음으로 익히는 글을 한 몸에 담는 「문무지체」를 수련의 목표로 삼습니다.</p>
+ <div class="ghs"><img src="img/brand/logo-geomhwaseo.png" alt="검화서 붓글씨" width="109" height="400" loading="lazy"><span>검화서(劍畵書) · 검과 그림과 글</span></div>
  <div class="mm">
   <div><div class="hz">武</div><span>몸으로 익히는 검</span><ul>
    <li><a href="#dojo">도장 수련</a><small>일곡본관 · 용두도장, 어린이부터 가족까지</small></li>
@@ -465,7 +473,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
  <div><b style="font-family:'Noto Serif KR',serif;font-size:20px">이순신검도 · 해동검도 겸수</b><p>바다를 지킨 정신으로 검을 배우는 도장.<br>일곡본관 · 광주 북구 일곡마을로 9, 2층 · 062-681-8838<br>용두도장 · 광주 북구 임방울대로1041번길 16, 3층</p></div>
  <div><b>도장</b><a href="#dojo">일곡본관</a><a href="#dojo">용두도장</a><a href="#way">수련 안내</a><a href="#history">연혁</a></div>
  <div><b>채널</b><a href="https://www.youtube.com/@eastseasword">유튜브</a><a href="https://blog.naver.com/aaad8838">블로그</a><a href="https://band.us/band/93383279">밴드</a></div>
-</div><div class="wrap mono" style="margin-top:32px">© 2026 EAST SEA SWORD · eastseasword.com</div></footer>
+</div><div class="wrap mono" style="margin-top:32px">© 2026 EAST SEA SWORD · eastseasword.com<div class="flogo"><img src="img/brand/logo-yisunsin.png" alt="이순신검도 로고" width="360" height="202" loading="lazy"><img src="img/brand/logo-eastsea.png" alt="세계 EAST SEA 스포츠검도연맹 로고" width="360" height="201" loading="lazy"><img class="v" src="img/brand/logo-geomhwaseo.png" alt="검화서" width="109" height="400" loading="lazy"></div></div></footer>
 <a class="call" href="tel:0626818838" aria-label="전화 걸기 062-681-8838">☎ 첫 체험 무료</a>
 <script>{const g=document.getElementById('gal');const step=d=>g.scrollBy({left:d*(g.querySelector('figure').offsetWidth+14),behavior:'smooth'});document.getElementById('gp').onclick=()=>step(-1);document.getElementById('gn').onclick=()=>step(1);g.tabIndex=0;g.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)})}</script>
 </body>

@@ -93,7 +93,7 @@ def translate(code, T, src):
     _, _, hl, htmllang, locale = next(l for l in LANGS if l[0] == code)
     title, desc, site = META[code]
     head, body = src.split('<body', 1)
-    head = head.replace('<html lang="ko">', f'<html lang="{htmllang}">')
+    head = head.replace('<html lang="ko">', f'<html lang="{htmllang}" translate="no">').replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="google" content="notranslate">', 1)
     head = re.sub(r'<meta name="claude:search"[^>]*>\n?', '', head)
     head = re.sub(r'<script type="application/ld\+json">\{"@context": "https://schema.org", "@type": "FAQPage".*?</script>\n?', '', head, flags=re.S)
     head = re.sub(r'<title>.*?</title>', f'<title>{title}</title>', head)

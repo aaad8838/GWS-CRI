@@ -22,7 +22,7 @@
 <!--i18n--><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
-{"@type":"SportsOrganization","@id":"https://eastseasword.com/#org","name":"이순신검도","alternateName":["해동검도 이순신검도","EAST SEA 스포츠검도","EAST SEA SWORD","사단법인 세계 EAST SEA 동해스포츠검도연맹"],"url":"https://eastseasword.com/","logo":"https://eastseasword.com/favicon.svg","image":"https://eastseasword.com/img/og.jpg","sport":["이순신검도","해동검도"],"founder":{"@type":"Person","name":"정덕규"},"sameAs":["https://www.youtube.com/@eastseasword","https://blog.naver.com/aaad8838","https://band.us/band/93383279","https://m.place.naver.com/place/16068941"]},
+{"@type":"SportsOrganization","@id":"https://eastseasword.com/#org","name":"이순신검도","alternateName":["해동검도 이순신검도","EAST SEA 스포츠검도","EAST SEA SWORD","사단법인 세계 EAST SEA 동해스포츠검도연맹"],"url":"https://eastseasword.com/","logo":"https://eastseasword.com/favicon.svg","image":"https://eastseasword.com/img/og.jpg","sport":["이순신검도","해동검도"],"founder":{"@type":"Person","name":"정덕규"},"sameAs":["https://www.youtube.com/@eastseasword","https://blog.naver.com/eastseasword","https://blog.naver.com/aaad8838","https://band.us/band/93383279","https://m.place.naver.com/place/16068941"]},
 {"@type":"SportsActivityLocation","name":"해동검도 이순신검도 일곡본관","parentOrganization":{"@id":"https://eastseasword.com/#org"},"telephone":"+82-62-681-8838","address":{"@type":"PostalAddress","streetAddress":"일곡마을로 9, 2층","addressLocality":"광주광역시 북구","addressCountry":"KR"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Tuesday","Thursday"],"opens":"15:30","closes":"20:50"}],"url":"https://eastseasword.com/#dojo"},
 {"@type":"SportsActivityLocation","name":"해동검도 이순신검도 용두도장","parentOrganization":{"@id":"https://eastseasword.com/#org"},"address":{"@type":"PostalAddress","streetAddress":"임방울대로1041번길 16, 3층","addressLocality":"광주광역시 북구 용두동","addressCountry":"KR"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Wednesday","Friday"],"opens":"15:30","closes":"20:50"}],"url":"https://eastseasword.com/#dojo"}]}
 </script>
@@ -125,6 +125,8 @@ header{position:relative;border-bottom:1px solid var(--line);overflow:hidden}
 .dojo+.dojo{border-left:1px solid var(--line)}
 .dojo h3{font-family:"Noto Serif KR",serif;font-size:30px}
 .dojo .days{color:var(--yel);font-weight:700;margin:8px 0 22px}
+.dojo .perk{display:inline-block;margin:-10px 0 22px;padding:6px 12px;border:1px solid var(--red);border-radius:3px;background:rgba(216,57,43,.15);color:#fff;font-size:15px;font-weight:700}
+.perks{list-style:none;padding:0;margin:0 0 24px;display:grid;gap:8px;max-width:560px}.perks li{border-left:3px solid var(--red);padding:8px 12px;background:rgba(216,57,43,.12);font-size:15px}.perks b{color:var(--yel);margin-right:8px}
 .dojo dl{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:10px 14px;margin:0 0 24px}
 .dojo dt{color:var(--dim)}.dojo dd{margin:0}
 .times{display:flex;gap:6px;flex-wrap:wrap}
@@ -133,7 +135,7 @@ header{position:relative;border-bottom:1px solid var(--line);overflow:hidden}
 .links{display:flex;gap:8px;flex-wrap:wrap}
 .links a{border-bottom:1px solid #fff;padding:8px 0;margin-right:14px;min-height:44px;display:inline-flex;align-items:center;font-weight:700}
 .links a:after{content:"→";margin-left:6px}
-.ch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);margin-top:40px}
+.ch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);margin-top:40px}
 .ch a{padding:24px 20px 28px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .ch a:last-child{border-right:0}
 .ch a:hover{background:#16181b}
@@ -209,6 +211,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
   <div>
    <h1>在忠武公的大海上<br>學習劍道</h1>
    <p>以李舜臣劍道為核心、兼修海東劍道的韓國光州北區 Ilgok 本館與 Yongdu 道場。從六歲孩子到成人，一家人可以在同一時間一起練劍。</p>
+   <ul class="perks"><li><b>Ilgok 本館</b>Wepark Ilgok 公園住戶 · 入住賀禮：一個月免費體驗</li><li><b>Yongdu 道場</b>開館紀念 · 一個月免費體驗</li></ul>
    <div class="mono" translate="no" style="margin-bottom:10px">您在尋找哪一類？</div>
    <div class="doors">
     <a class="door" href="#dojo"><i style="background:var(--yel)"></i><div><span>兒童 · 家長</span><b>瞭解孩子的修煉</b></div></a>
@@ -383,25 +386,27 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
    <div class="mono" translate="no">DOJANG 01 · ILGOK</div>
    <h3>Ilgok 本館</h3>
    <p class="days">週二 · 週四</p>
+   <p class="perk">Wepark Ilgok 公園住戶 · 入住賀禮：一個月免費體驗</p>
    <dl>
     <dt>地址</dt><dd>光州北區 Ilgongmaeul-ro 9號 2樓（Compose Coffee 2樓）</dd>
     <dt>電話</dt><dd>+82-62-681-8838</dd>
     <dt>專案</dt><dd>李舜臣劍道（兼修海東劍道）· 音樂跳繩</dd>
     <dt>修煉</dt><dd><div class="times"><span>第1節 15:30</span><span>第2節 17:00</span><span>第3節 18:30</span><span>第4節 20:00</span></div></dd>
    </dl>
-   <div class="links"><a href="tel:+82626818838">撥打電話</a><a href="https://m.place.naver.com/place/16068941">Naver Place</a><a href="https://band.us/band/93383279">Band</a></div>
+   <div class="links"><a href="tel:+82626818838">撥打電話</a><a href="https://m.place.naver.com/place/16068941">Naver Place</a><a href="https://band.us/band/93383279">Band</a><a href="https://blog.naver.com/eastseasword">部落格</a></div>
   </article>
   <article class="dojo">
    <div class="mono" translate="no">DOJANG 02 · YONGDU</div>
    <h3>Yongdu 道場</h3>
    <p class="days">週一 · 週三 · 週五</p>
+   <p class="perk">開館紀念 · 一個月免費體驗</p>
    <dl>
     <dt>地址</dt><dd>光州北區 Imbangul-daero 1041beon-gil 16號 3樓（Yongdu 洞）</dd>
     <dt>電話</dt><dd>+82-62-681-8838</dd>
     <dt>專案</dt><dd>李舜臣劍道（兼修海東劍道）</dd>
     <dt>修煉</dt><dd><div class="times"><span>第1節 15:30</span><span>第2節 17:00</span><span>第3節 18:30</span><span>第4節 20:00 成人</span></div></dd>
    </dl>
-   <div class="links"><a href="tel:+82626818838">撥打電話</a><a href="https://www.instagram.com/yongduyisunsin/">Instagram</a><a href="https://map.naver.com/p/search/%ED%95%B4%EB%8F%99%EA%B2%80%EB%8F%84%20%EC%9D%B4%EC%88%9C%EC%8B%A0%EA%B2%80%EB%8F%84%20%EC%9A%A9%EB%91%90">Naver 地圖</a></div>
+   <div class="links"><a href="tel:+82626818838">撥打電話</a><a href="https://www.instagram.com/yongduyisunsin/">Instagram</a><a href="https://blog.naver.com/aaad8838">部落格</a><a href="https://map.naver.com/p/search/%ED%95%B4%EB%8F%99%EA%B2%80%EB%8F%84%20%EC%9D%B4%EC%88%9C%EC%8B%A0%EA%B2%80%EB%8F%84%20%EC%9A%A9%EB%91%90">Naver 地圖</a></div>
   </article>
  </div>
 </div></section>
@@ -409,7 +414,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
 <section id="faq" class="band" style="padding-top:0"><div class="wrap">
  <div class="kicker mono" translate="no">常見問題 · FAQ</div>
  <h2>初次來訪者<br>最常問的問題</h2>
- <div class="faq"><details><summary>幾歲可以開始學？</summary><p>從六歲到成人都可以學。也有父母與孩子同時一起修煉的家庭班。</p></details><details><summary>可以先體驗嗎？費用多少？</summary><p>首次體驗免費。請撥打 +82-62-681-8838，告訴我們您想去的道場和時間。</p></details><details><summary>第一次去需要準備什麼？</summary><p>穿便於活動的衣服即可。道服和劍在報名後另行說明。</p></details><details><summary>Ilgok 本館和 Yongdu 道場有什麼不同？</summary><p>Ilgok 本館週二、週四修煉李舜臣劍道（兼修海東劍道）和音樂跳繩，Yongdu 道場週一、三、五修煉李舜臣劍道（兼修海東劍道）。兩處都從第1節15:30到第4節20:00。</p></details><details><summary>成人也能從零開始嗎？</summary><p>可以。第4節（20:00）以成人為主。即使很久沒運動，也會從端正姿勢開始循序漸進。</p></details></div>
+ <div class="faq"><details><summary>幾歲可以開始學？</summary><p>從六歲到成人都可以學。也有父母與孩子同時一起修煉的家庭班。</p></details><details><summary>可以先體驗嗎？費用多少？</summary><p>首次體驗免費。Ilgok 本館為 Wepark Ilgok 公園住戶提供入住賀禮一個月免費體驗，Yongdu 道場則提供開館紀念一個月免費體驗。請撥打 +82-62-681-8838，告訴我們您想去的道場和時間。</p></details><details><summary>第一次去需要準備什麼？</summary><p>穿便於活動的衣服即可。道服和劍在報名後另行說明。</p></details><details><summary>Ilgok 本館和 Yongdu 道場有什麼不同？</summary><p>Ilgok 本館週二、週四修煉李舜臣劍道（兼修海東劍道）和音樂跳繩，Yongdu 道場週一、三、五修煉李舜臣劍道（兼修海東劍道）。兩處都從第1節15:30到第4節20:00。</p></details><details><summary>成人也能從零開始嗎？</summary><p>可以。第4節（20:00）以成人為主。即使很久沒運動，也會從端正姿勢開始循序漸進。</p></details></div>
  <div class="doors" style="margin-top:28px"><a class="btn" href="tel:+82626818838">首次體驗免費 · +82-62-681-8838 →</a></div>
 </div></section>
 
@@ -418,7 +423,8 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
  <h2>李舜臣劍道近況</h2>
  <div class="ch">
   <a href="https://www.youtube.com/@eastseasword"><span class="mono" translate="no">YOUTUBE</span><strong>YouTube 頻道</strong><span>修煉影片 · Shorts · 有聲書</span></a>
-  <a href="https://blog.naver.com/aaad8838"><span class="mono" translate="no">BLOG</span><strong>Naver 部落格</strong><span>道場訊息與修煉故事</span></a>
+  <a href="https://blog.naver.com/eastseasword"><span class="mono" translate="no">BLOG · ILGOK</span><strong>Ilgok 本館部落格</strong><span>Ilgok 本館訊息與修煉故事</span></a>
+  <a href="https://blog.naver.com/aaad8838"><span class="mono" translate="no">BLOG · YONGDU</span><strong>Yongdu 道場部落格</strong><span>Yongdu 道場訊息與修煉故事</span></a>
   <a href="https://band.us/band/93383279"><span class="mono" translate="no">BAND</span><strong>Ilgok 本館 Band</strong><span>學員 · 家長通知</span></a>
   <a href="https://m.place.naver.com/place/16068941"><span class="mono" translate="no">PLACE</span><strong>Naver Place</strong><span>位置 · 照片 · 評價</span></a>
  </div>
@@ -468,7 +474,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
 <footer class="band"><div class="wrap">
  <div><b style="font-family:'Noto Serif KR',serif;font-size:20px">李舜臣劍道 · 兼修海東劍道</b><p>以守護大海的精神學習劍道的道場。<br>Ilgok 本館 · 光州北區 Ilgongmaeul-ro 9號 2樓 · +82-62-681-8838<br>Yongdu 道場 · 光州北區 Imbangul-daero 1041beon-gil 16號 3樓</p></div>
  <div><b>道場</b><a href="#dojo">Ilgok 本館</a><a href="#dojo">Yongdu 道場</a><a href="#way">修煉介紹</a><a href="#history">沿革</a></div>
- <div><b>頻道</b><a href="https://www.youtube.com/@eastseasword">YouTube</a><a href="https://blog.naver.com/aaad8838">部落格</a><a href="https://band.us/band/93383279">Band</a></div>
+ <div><b>頻道</b><a href="https://www.youtube.com/@eastseasword">YouTube</a><a href="https://blog.naver.com/eastseasword">Ilgok 本館部落格</a><a href="https://blog.naver.com/aaad8838">Yongdu 道場部落格</a><a href="https://band.us/band/93383279">Band</a></div>
 </div><div class="wrap mono" translate="no" style="margin-top:32px">© 2026 EAST SEA SWORD · eastseasword.com<div class="flogo"><video class="loop" autoplay muted loop playsinline preload="none" poster="../img/brand/logo-loop.jpg" width="320" height="320" aria-label="EAST SEA 聯盟、李舜臣劍道、劍畫書標誌依次變換的短影片"><source src="../img/brand/logo-loop.webm" type="video/webm"><source src="../img/brand/logo-loop.mp4" type="video/mp4"></video><img src="../img/brand/logo-yisunsin.png" alt="李舜臣劍道標誌" width="360" height="202" loading="lazy"><img src="../img/brand/logo-eastsea.png" alt="世界 EAST SEA 運動劍道聯盟標誌" width="360" height="201" loading="lazy"><img class="v" src="../img/brand/logo-geomhwaseo.png" alt="劍畫書" width="109" height="400" loading="lazy"></div></div></footer>
 <a class="call" href="tel:+82626818838" aria-label="撥打電話 +82-62-681-8838">☎ 首次體驗免費</a>
 <script>{const g=document.getElementById('gal');const step=d=>g.scrollBy({left:d*(g.querySelector('figure').offsetWidth+14),behavior:'smooth'});document.getElementById('gp').onclick=()=>step(-1);document.getElementById('gn').onclick=()=>step(1);g.tabIndex=0;g.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)})}</script>

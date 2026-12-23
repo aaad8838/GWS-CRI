@@ -22,7 +22,7 @@
 <!--i18n--><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
-{"@type":"SportsOrganization","@id":"https://eastseasword.com/#org","name":"이순신검도","alternateName":["해동검도 이순신검도","EAST SEA 스포츠검도","EAST SEA SWORD","사단법인 세계 EAST SEA 동해스포츠검도연맹"],"url":"https://eastseasword.com/","logo":"https://eastseasword.com/favicon.svg","image":"https://eastseasword.com/img/og.jpg","sport":["이순신검도","해동검도"],"founder":{"@type":"Person","name":"정덕규"},"sameAs":["https://www.youtube.com/@eastseasword","https://blog.naver.com/aaad8838","https://band.us/band/93383279","https://m.place.naver.com/place/16068941"]},
+{"@type":"SportsOrganization","@id":"https://eastseasword.com/#org","name":"이순신검도","alternateName":["해동검도 이순신검도","EAST SEA 스포츠검도","EAST SEA SWORD","사단법인 세계 EAST SEA 동해스포츠검도연맹"],"url":"https://eastseasword.com/","logo":"https://eastseasword.com/favicon.svg","image":"https://eastseasword.com/img/og.jpg","sport":["이순신검도","해동검도"],"founder":{"@type":"Person","name":"정덕규"},"sameAs":["https://www.youtube.com/@eastseasword","https://blog.naver.com/eastseasword","https://blog.naver.com/aaad8838","https://band.us/band/93383279","https://m.place.naver.com/place/16068941"]},
 {"@type":"SportsActivityLocation","name":"해동검도 이순신검도 일곡본관","parentOrganization":{"@id":"https://eastseasword.com/#org"},"telephone":"+82-62-681-8838","address":{"@type":"PostalAddress","streetAddress":"일곡마을로 9, 2층","addressLocality":"광주광역시 북구","addressCountry":"KR"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Tuesday","Thursday"],"opens":"15:30","closes":"20:50"}],"url":"https://eastseasword.com/#dojo"},
 {"@type":"SportsActivityLocation","name":"해동검도 이순신검도 용두도장","parentOrganization":{"@id":"https://eastseasword.com/#org"},"address":{"@type":"PostalAddress","streetAddress":"임방울대로1041번길 16, 3층","addressLocality":"광주광역시 북구 용두동","addressCountry":"KR"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Wednesday","Friday"],"opens":"15:30","closes":"20:50"}],"url":"https://eastseasword.com/#dojo"}]}
 </script>
@@ -125,6 +125,8 @@ header{position:relative;border-bottom:1px solid var(--line);overflow:hidden}
 .dojo+.dojo{border-left:1px solid var(--line)}
 .dojo h3{font-family:"Noto Serif KR",serif;font-size:30px}
 .dojo .days{color:var(--yel);font-weight:700;margin:8px 0 22px}
+.dojo .perk{display:inline-block;margin:-10px 0 22px;padding:6px 12px;border:1px solid var(--red);border-radius:3px;background:rgba(216,57,43,.15);color:#fff;font-size:15px;font-weight:700}
+.perks{list-style:none;padding:0;margin:0 0 24px;display:grid;gap:8px;max-width:560px}.perks li{border-left:3px solid var(--red);padding:8px 12px;background:rgba(216,57,43,.12);font-size:15px}.perks b{color:var(--yel);margin-right:8px}
 .dojo dl{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:10px 14px;margin:0 0 24px}
 .dojo dt{color:var(--dim)}.dojo dd{margin:0}
 .times{display:flex;gap:6px;flex-wrap:wrap}
@@ -133,7 +135,7 @@ header{position:relative;border-bottom:1px solid var(--line);overflow:hidden}
 .links{display:flex;gap:8px;flex-wrap:wrap}
 .links a{border-bottom:1px solid #fff;padding:8px 0;margin-right:14px;min-height:44px;display:inline-flex;align-items:center;font-weight:700}
 .links a:after{content:"→";margin-left:6px}
-.ch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);margin-top:40px}
+.ch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);margin-top:40px}
 .ch a{padding:24px 20px 28px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .ch a:last-child{border-right:0}
 .ch a:hover{background:#16181b}
@@ -209,6 +211,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
   <div>
    <h1>Learn the sword<br>in Admiral Yi's sea</h1>
    <p>Ilgok Main Dojang and Yongdu Dojang in Buk-gu, Gwangju, Korea — Yi Sun-sin Gumdo at the core, with Haidong Gumdo trained alongside. From age six to adults, whole families train with the sword in the same class.</p>
+   <ul class="perks"><li><b>Ilgok Main Dojang</b>Wepark Ilgok Park residents · Move-in gift: one-month free trial</li><li><b>Yongdu Dojang</b>Opening celebration · One-month free trial</li></ul>
    <div class="mono" translate="no" style="margin-bottom:10px">Who is this for?</div>
    <div class="doors">
     <a class="door" href="#dojo"><i style="background:var(--yel)"></i><div><span>Children · Parents</span><b>Training for my child</b></div></a>
@@ -383,25 +386,27 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
    <div class="mono" translate="no">DOJANG 01 · ILGOK</div>
    <h3>Ilgok Main Dojang</h3>
    <p class="days">Tuesday · Thursday</p>
+   <p class="perk">Wepark Ilgok Park residents · Move-in gift: one-month free trial</p>
    <dl>
     <dt>Address</dt><dd>2F, 9 Ilgongmaeul-ro, Buk-gu, Gwangju (above Compose Coffee)</dd>
     <dt>Phone</dt><dd>+82-62-681-8838</dd>
     <dt>Programs</dt><dd>Yi Sun-sin Gumdo (with Haidong Gumdo) · Music jump rope</dd>
     <dt>Training</dt><dd><div class="times"><span>1st 15:30</span><span>2nd 17:00</span><span>3rd 18:30</span><span>4th 20:00</span></div></dd>
    </dl>
-   <div class="links"><a href="tel:+82626818838">Call</a><a href="https://m.place.naver.com/place/16068941">Naver Place</a><a href="https://band.us/band/93383279">Band</a></div>
+   <div class="links"><a href="tel:+82626818838">Call</a><a href="https://m.place.naver.com/place/16068941">Naver Place</a><a href="https://band.us/band/93383279">Band</a><a href="https://blog.naver.com/eastseasword">Blog</a></div>
   </article>
   <article class="dojo">
    <div class="mono" translate="no">DOJANG 02 · YONGDU</div>
    <h3>Yongdu Dojang</h3>
    <p class="days">Monday · Wednesday · Friday</p>
+   <p class="perk">Opening celebration · One-month free trial</p>
    <dl>
     <dt>Address</dt><dd>3F, 16 Imbangul-daero 1041beon-gil, Buk-gu, Gwangju (Yongdu-dong)</dd>
     <dt>Phone</dt><dd>+82-62-681-8838</dd>
     <dt>Programs</dt><dd>Yi Sun-sin Gumdo (with Haidong Gumdo)</dd>
     <dt>Training</dt><dd><div class="times"><span>1st 15:30</span><span>2nd 17:00</span><span>3rd 18:30</span><span>4th 20:00 adults</span></div></dd>
    </dl>
-   <div class="links"><a href="tel:+82626818838">Call</a><a href="https://www.instagram.com/yongduyisunsin/">Instagram</a><a href="https://map.naver.com/p/search/%ED%95%B4%EB%8F%99%EA%B2%80%EB%8F%84%20%EC%9D%B4%EC%88%9C%EC%8B%A0%EA%B2%80%EB%8F%84%20%EC%9A%A9%EB%91%90">Naver Map</a></div>
+   <div class="links"><a href="tel:+82626818838">Call</a><a href="https://www.instagram.com/yongduyisunsin/">Instagram</a><a href="https://blog.naver.com/aaad8838">Blog</a><a href="https://map.naver.com/p/search/%ED%95%B4%EB%8F%99%EA%B2%80%EB%8F%84%20%EC%9D%B4%EC%88%9C%EC%8B%A0%EA%B2%80%EB%8F%84%20%EC%9A%A9%EB%91%90">Naver Map</a></div>
   </article>
  </div>
 </div></section>
@@ -409,7 +414,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
 <section id="faq" class="band" style="padding-top:0"><div class="wrap">
  <div class="kicker mono" translate="no">FAQ</div>
  <h2>What first-time visitors<br>ask most</h2>
- <div class="faq"><details><summary>From what age can children start?</summary><p>From age six through adults. Families can also train together, parent and child in the same class.</p></details><details><summary>Can I try a class first? What does it cost?</summary><p>The first class is free. Call +82-62-681-8838 and tell us which dojang and time you prefer.</p></details><details><summary>What should I bring the first time?</summary><p>Comfortable clothes are enough. Uniform and sword are arranged after you register.</p></details><details><summary>How do Ilgok and Yongdu differ?</summary><p>Ilgok Main Dojang trains Yi Sun-sin Gumdo (with Haidong Gumdo) and music jump rope on Tue and Thu; Yongdu Dojang trains Yi Sun-sin Gumdo (with Haidong Gumdo) on Mon, Wed and Fri. Both run from the 1st class at 15:30 to the 4th at 20:00.</p></details><details><summary>Can adults start from zero?</summary><p>Yes. The 4th class (20:00) is mainly for adults. Even if you haven't exercised in a while, you start from correct posture, step by step.</p></details></div>
+ <div class="faq"><details><summary>From what age can children start?</summary><p>From age six through adults. Families can also train together, parent and child in the same class.</p></details><details><summary>Can I try a class first? What does it cost?</summary><p>The first class is free. Ilgok Main Dojang offers Wepark Ilgok Park residents a one-month free trial as a move-in gift, and Yongdu Dojang offers a one-month free trial to celebrate its opening. Call +82-62-681-8838 and tell us which dojang and time you prefer.</p></details><details><summary>What should I bring the first time?</summary><p>Comfortable clothes are enough. Uniform and sword are arranged after you register.</p></details><details><summary>How do Ilgok and Yongdu differ?</summary><p>Ilgok Main Dojang trains Yi Sun-sin Gumdo (with Haidong Gumdo) and music jump rope on Tue and Thu; Yongdu Dojang trains Yi Sun-sin Gumdo (with Haidong Gumdo) on Mon, Wed and Fri. Both run from the 1st class at 15:30 to the 4th at 20:00.</p></details><details><summary>Can adults start from zero?</summary><p>Yes. The 4th class (20:00) is mainly for adults. Even if you haven't exercised in a while, you start from correct posture, step by step.</p></details></div>
  <div class="doors" style="margin-top:28px"><a class="btn" href="tel:+82626818838">Free first class · +82-62-681-8838 →</a></div>
 </div></section>
 
@@ -418,7 +423,8 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
  <h2>What's new</h2>
  <div class="ch">
   <a href="https://www.youtube.com/@eastseasword"><span class="mono" translate="no">YOUTUBE</span><strong>YouTube channel</strong><span>Training videos · Shorts · Audiobooks</span></a>
-  <a href="https://blog.naver.com/aaad8838"><span class="mono" translate="no">BLOG</span><strong>Naver Blog</strong><span>Dojang news and training stories</span></a>
+  <a href="https://blog.naver.com/eastseasword"><span class="mono" translate="no">BLOG · ILGOK</span><strong>Ilgok Main Dojang blog</strong><span>Ilgok Main Dojang news and training stories</span></a>
+  <a href="https://blog.naver.com/aaad8838"><span class="mono" translate="no">BLOG · YONGDU</span><strong>Yongdu Dojang blog</strong><span>Yongdu Dojang news and training stories</span></a>
   <a href="https://band.us/band/93383279"><span class="mono" translate="no">BAND</span><strong>Ilgok Band</strong><span>Notices for students and parents</span></a>
   <a href="https://m.place.naver.com/place/16068941"><span class="mono" translate="no">PLACE</span><strong>Naver Place</strong><span>Location · Photos · Reviews</span></a>
  </div>
@@ -468,7 +474,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
 <footer class="band"><div class="wrap">
  <div><b style="font-family:'Noto Serif KR',serif;font-size:20px">Yi Sun-sin Gumdo · with Haidong Gumdo</b><p>A dojang where you learn the sword in the spirit that defended the sea.<br>Ilgok Main Dojang · 2F, 9 Ilgongmaeul-ro, Buk-gu, Gwangju · +82-62-681-8838<br>Yongdu Dojang · 3F, 16 Imbangul-daero 1041beon-gil, Buk-gu, Gwangju</p></div>
  <div><b>Dojangs</b><a href="#dojo">Ilgok Main Dojang</a><a href="#dojo">Yongdu Dojang</a><a href="#way">Training</a><a href="#history">History</a></div>
- <div><b>Channels</b><a href="https://www.youtube.com/@eastseasword">YouTube</a><a href="https://blog.naver.com/aaad8838">Blog</a><a href="https://band.us/band/93383279">Band</a></div>
+ <div><b>Channels</b><a href="https://www.youtube.com/@eastseasword">YouTube</a><a href="https://blog.naver.com/eastseasword">Ilgok Main Dojang blog</a><a href="https://blog.naver.com/aaad8838">Yongdu Dojang blog</a><a href="https://band.us/band/93383279">Band</a></div>
 </div><div class="wrap mono" translate="no" style="margin-top:32px">© 2026 EAST SEA SWORD · eastseasword.com<div class="flogo"><video class="loop" autoplay muted loop playsinline preload="none" poster="../img/brand/logo-loop.jpg" width="320" height="320" aria-label="Short loop of the EAST SEA, Yi Sun-sin Gumdo and Geomhwaseo logos"><source src="../img/brand/logo-loop.webm" type="video/webm"><source src="../img/brand/logo-loop.mp4" type="video/mp4"></video><img src="../img/brand/logo-yisunsin.png" alt="Yi Sun-sin Gumdo logo" width="360" height="202" loading="lazy"><img src="../img/brand/logo-eastsea.png" alt="World EAST SEA Sport Gumdo Federation logo" width="360" height="201" loading="lazy"><img class="v" src="../img/brand/logo-geomhwaseo.png" alt="Geomhwaseo" width="109" height="400" loading="lazy"></div></div></footer>
 <a class="call" href="tel:+82626818838" aria-label="Call +82-62-681-8838">☎ Free first class</a>
 <script>{const g=document.getElementById('gal');const step=d=>g.scrollBy({left:d*(g.querySelector('figure').offsetWidth+14),behavior:'smooth'});document.getElementById('gp').onclick=()=>step(-1);document.getElementById('gn').onclick=()=>step(1);g.tabIndex=0;g.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)})}</script>

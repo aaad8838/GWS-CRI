@@ -22,7 +22,7 @@
 <!--i18n--><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
-{"@type":"SportsOrganization","@id":"https://eastseasword.com/#org","name":"이순신검도","alternateName":["해동검도 이순신검도","EAST SEA 스포츠검도","EAST SEA SWORD","사단법인 세계 EAST SEA 동해스포츠검도연맹"],"url":"https://eastseasword.com/","logo":"https://eastseasword.com/favicon.svg","image":"https://eastseasword.com/img/og.jpg","sport":["이순신검도","해동검도"],"founder":{"@type":"Person","name":"정덕규"},"sameAs":["https://www.youtube.com/@eastseasword","https://blog.naver.com/aaad8838","https://band.us/band/93383279","https://m.place.naver.com/place/16068941"]},
+{"@type":"SportsOrganization","@id":"https://eastseasword.com/#org","name":"이순신검도","alternateName":["해동검도 이순신검도","EAST SEA 스포츠검도","EAST SEA SWORD","사단법인 세계 EAST SEA 동해스포츠검도연맹"],"url":"https://eastseasword.com/","logo":"https://eastseasword.com/favicon.svg","image":"https://eastseasword.com/img/og.jpg","sport":["이순신검도","해동검도"],"founder":{"@type":"Person","name":"정덕규"},"sameAs":["https://www.youtube.com/@eastseasword","https://blog.naver.com/eastseasword","https://blog.naver.com/aaad8838","https://band.us/band/93383279","https://m.place.naver.com/place/16068941"]},
 {"@type":"SportsActivityLocation","name":"해동검도 이순신검도 일곡본관","parentOrganization":{"@id":"https://eastseasword.com/#org"},"telephone":"+82-62-681-8838","address":{"@type":"PostalAddress","streetAddress":"일곡마을로 9, 2층","addressLocality":"광주광역시 북구","addressCountry":"KR"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Tuesday","Thursday"],"opens":"15:30","closes":"20:50"}],"url":"https://eastseasword.com/#dojo"},
 {"@type":"SportsActivityLocation","name":"해동검도 이순신검도 용두도장","parentOrganization":{"@id":"https://eastseasword.com/#org"},"address":{"@type":"PostalAddress","streetAddress":"임방울대로1041번길 16, 3층","addressLocality":"광주광역시 북구 용두동","addressCountry":"KR"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Wednesday","Friday"],"opens":"15:30","closes":"20:50"}],"url":"https://eastseasword.com/#dojo"}]}
 </script>
@@ -125,6 +125,8 @@ header{position:relative;border-bottom:1px solid var(--line);overflow:hidden}
 .dojo+.dojo{border-left:1px solid var(--line)}
 .dojo h3{font-family:"Noto Serif KR",serif;font-size:30px}
 .dojo .days{color:var(--yel);font-weight:700;margin:8px 0 22px}
+.dojo .perk{display:inline-block;margin:-10px 0 22px;padding:6px 12px;border:1px solid var(--red);border-radius:3px;background:rgba(216,57,43,.15);color:#fff;font-size:15px;font-weight:700}
+.perks{list-style:none;padding:0;margin:0 0 24px;display:grid;gap:8px;max-width:560px}.perks li{border-left:3px solid var(--red);padding:8px 12px;background:rgba(216,57,43,.12);font-size:15px}.perks b{color:var(--yel);margin-right:8px}
 .dojo dl{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:10px 14px;margin:0 0 24px}
 .dojo dt{color:var(--dim)}.dojo dd{margin:0}
 .times{display:flex;gap:6px;flex-wrap:wrap}
@@ -133,7 +135,7 @@ header{position:relative;border-bottom:1px solid var(--line);overflow:hidden}
 .links{display:flex;gap:8px;flex-wrap:wrap}
 .links a{border-bottom:1px solid #fff;padding:8px 0;margin-right:14px;min-height:44px;display:inline-flex;align-items:center;font-weight:700}
 .links a:after{content:"→";margin-left:6px}
-.ch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);margin-top:40px}
+.ch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);margin-top:40px}
 .ch a{padding:24px 20px 28px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .ch a:last-child{border-right:0}
 .ch a:hover{background:#16181b}
@@ -209,6 +211,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
   <div>
    <h1>李舜臣将軍の海で<br>剣を学ぶ</h1>
    <p>李舜臣剣道（イ・スンシン コムド）を中心に海東剣道（ヘドン コムド）を併修する、韓国・光州市北区のイルゴク本館とヨンドゥ道場。6歳の子どもから大人まで、家族が同じ時間に一緒に剣を稽古します。</p>
+   <ul class="perks"><li><b>イルゴク本館</b>ウィパーク・イルゴク公園の入居者様 · 入居お祝い 1か月無料体験</li><li><b>ヨンドゥ道場</b>開館記念 · 1か月無料体験</li></ul>
    <div class="mono" translate="no" style="margin-bottom:10px">どなたをお探しですか？</div>
    <div class="doors">
     <a class="door" href="#dojo"><i style="background:var(--yel)"></i><div><span>子ども・保護者</span><b>子どもの稽古を知りたい</b></div></a>
@@ -383,25 +386,27 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
    <div class="mono" translate="no">DOJANG 01 · ILGOK</div>
    <h3>イルゴク本館</h3>
    <p class="days">火曜 · 木曜</p>
+   <p class="perk">ウィパーク・イルゴク公園の入居者様 · 入居お祝い 1か月無料体験</p>
    <dl>
     <dt>住所</dt><dd>光州市北区 イルゴンマウル路9、2階（コンポーズコーヒー2階）</dd>
     <dt>電話</dt><dd>+82-62-681-8838</dd>
     <dt>種目</dt><dd>李舜臣剣道（海東剣道 併修）· 音楽縄跳び</dd>
     <dt>稽古</dt><dd><div class="times"><span>1部 15:30</span><span>2部 17:00</span><span>3部 18:30</span><span>4部 20:00</span></div></dd>
    </dl>
-   <div class="links"><a href="tel:+82626818838">電話する</a><a href="https://m.place.naver.com/place/16068941">NAVERプレイス</a><a href="https://band.us/band/93383279">バンド</a></div>
+   <div class="links"><a href="tel:+82626818838">電話する</a><a href="https://m.place.naver.com/place/16068941">NAVERプレイス</a><a href="https://band.us/band/93383279">バンド</a><a href="https://blog.naver.com/eastseasword">ブログ</a></div>
   </article>
   <article class="dojo">
    <div class="mono" translate="no">DOJANG 02 · YONGDU</div>
    <h3>ヨンドゥ道場</h3>
    <p class="days">月曜 · 水曜 · 金曜</p>
+   <p class="perk">開館記念 · 1か月無料体験</p>
    <dl>
     <dt>住所</dt><dd>光州市北区 イムバンウル大路1041番ギル16、3階（ヨンドゥ洞）</dd>
     <dt>電話</dt><dd>+82-62-681-8838</dd>
     <dt>種目</dt><dd>李舜臣剣道（海東剣道 併修）</dd>
     <dt>稽古</dt><dd><div class="times"><span>1部 15:30</span><span>2部 17:00</span><span>3部 18:30</span><span>4部 20:00 大人</span></div></dd>
    </dl>
-   <div class="links"><a href="tel:+82626818838">電話する</a><a href="https://www.instagram.com/yongduyisunsin/">インスタ</a><a href="https://map.naver.com/p/search/%ED%95%B4%EB%8F%99%EA%B2%80%EB%8F%84%20%EC%9D%B4%EC%88%9C%EC%8B%A0%EA%B2%80%EB%8F%84%20%EC%9A%A9%EB%91%90">NAVER地図</a></div>
+   <div class="links"><a href="tel:+82626818838">電話する</a><a href="https://www.instagram.com/yongduyisunsin/">インスタ</a><a href="https://blog.naver.com/aaad8838">ブログ</a><a href="https://map.naver.com/p/search/%ED%95%B4%EB%8F%99%EA%B2%80%EB%8F%84%20%EC%9D%B4%EC%88%9C%EC%8B%A0%EA%B2%80%EB%8F%84%20%EC%9A%A9%EB%91%90">NAVER地図</a></div>
   </article>
  </div>
 </div></section>
@@ -409,7 +414,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
 <section id="faq" class="band" style="padding-top:0"><div class="wrap">
  <div class="kicker mono" translate="no">よくある質問 · FAQ</div>
  <h2>初めての方が<br>最もよく尋ねること</h2>
- <div class="faq"><details><summary>何歳から習えますか？</summary><p>6歳から大人まで習えます。親子が同じ時間に一緒に稽古する家族稽古もあります。</p></details><details><summary>まず体験できますか？費用は？</summary><p>初回体験は無料です。+82-62-681-8838 にお電話いただき、ご希望の道場と時間をお伝えください。</p></details><details><summary>初めて行くとき、何を準備すればいいですか？</summary><p>動きやすい服で十分です。道着と剣は登録後にご案内します。</p></details><details><summary>イルゴク本館とヨンドゥ道場はどう違いますか？</summary><p>イルゴク本館は火・木に李舜臣剣道（海東剣道併修）と音楽縄跳びを、ヨンドゥ道場は月・水・金に李舜臣剣道（海東剣道併修）を稽古します。どちらも1部15:30から4部20:00までです。</p></details><details><summary>大人も初めから始められますか？</summary><p>はい。4部（20:00）は大人中心の時間です。運動を休んでいた方も正しい姿勢から一歩ずつ始めます。</p></details></div>
+ <div class="faq"><details><summary>何歳から習えますか？</summary><p>6歳から大人まで習えます。親子が同じ時間に一緒に稽古する家族稽古もあります。</p></details><details><summary>まず体験できますか？費用は？</summary><p>初回体験は無料です。イルゴク本館ではウィパーク・イルゴク公園の入居者様に入居お祝いとして1か月無料体験を、ヨンドゥ道場では開館記念として1か月無料体験をご用意しています。+82-62-681-8838 にお電話いただき、ご希望の道場と時間をお伝えください。</p></details><details><summary>初めて行くとき、何を準備すればいいですか？</summary><p>動きやすい服で十分です。道着と剣は登録後にご案内します。</p></details><details><summary>イルゴク本館とヨンドゥ道場はどう違いますか？</summary><p>イルゴク本館は火・木に李舜臣剣道（海東剣道併修）と音楽縄跳びを、ヨンドゥ道場は月・水・金に李舜臣剣道（海東剣道併修）を稽古します。どちらも1部15:30から4部20:00までです。</p></details><details><summary>大人も初めから始められますか？</summary><p>はい。4部（20:00）は大人中心の時間です。運動を休んでいた方も正しい姿勢から一歩ずつ始めます。</p></details></div>
  <div class="doors" style="margin-top:28px"><a class="btn" href="tel:+82626818838">初回体験無料 · +82-62-681-8838 →</a></div>
 </div></section>
 
@@ -418,7 +423,8 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
  <h2>李舜臣剣道の今</h2>
  <div class="ch">
   <a href="https://www.youtube.com/@eastseasword"><span class="mono" translate="no">YOUTUBE</span><strong>YouTubeチャンネル</strong><span>稽古動画 · ショート · オーディオブック</span></a>
-  <a href="https://blog.naver.com/aaad8838"><span class="mono" translate="no">BLOG</span><strong>NAVERブログ</strong><span>道場のお知らせと稽古の話</span></a>
+  <a href="https://blog.naver.com/eastseasword"><span class="mono" translate="no">BLOG · ILGOK</span><strong>イルゴク本館ブログ</strong><span>イルゴク本館のお知らせと稽古の話</span></a>
+  <a href="https://blog.naver.com/aaad8838"><span class="mono" translate="no">BLOG · YONGDU</span><strong>ヨンドゥ道場ブログ</strong><span>ヨンドゥ道場のお知らせと稽古の話</span></a>
   <a href="https://band.us/band/93383279"><span class="mono" translate="no">BAND</span><strong>イルゴク本館バンド</strong><span>修練生・保護者へのお知らせ</span></a>
   <a href="https://m.place.naver.com/place/16068941"><span class="mono" translate="no">PLACE</span><strong>NAVERプレイス</strong><span>場所 · 写真 · レビュー</span></a>
  </div>
@@ -468,7 +474,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
 <footer class="band"><div class="wrap">
  <div><b style="font-family:'Noto Serif KR',serif;font-size:20px">李舜臣剣道 · 海東剣道 併修</b><p>海を守った精神で剣を学ぶ道場。<br>イルゴク本館 · 光州市北区 イルゴンマウル路9、2階 · +82-62-681-8838<br>ヨンドゥ道場 · 光州市北区 イムバンウル大路1041番ギル16、3階</p></div>
  <div><b>道場</b><a href="#dojo">イルゴク本館</a><a href="#dojo">ヨンドゥ道場</a><a href="#way">稽古案内</a><a href="#history">沿革</a></div>
- <div><b>チャンネル</b><a href="https://www.youtube.com/@eastseasword">YouTube</a><a href="https://blog.naver.com/aaad8838">ブログ</a><a href="https://band.us/band/93383279">バンド</a></div>
+ <div><b>チャンネル</b><a href="https://www.youtube.com/@eastseasword">YouTube</a><a href="https://blog.naver.com/eastseasword">イルゴク本館ブログ</a><a href="https://blog.naver.com/aaad8838">ヨンドゥ道場ブログ</a><a href="https://band.us/band/93383279">バンド</a></div>
 </div><div class="wrap mono" translate="no" style="margin-top:32px">© 2026 EAST SEA SWORD · eastseasword.com<div class="flogo"><video class="loop" autoplay muted loop playsinline preload="none" poster="../img/brand/logo-loop.jpg" width="320" height="320" aria-label="EAST SEA連盟、李舜臣剣道、剣画書のロゴが順に変わる短い動画"><source src="../img/brand/logo-loop.webm" type="video/webm"><source src="../img/brand/logo-loop.mp4" type="video/mp4"></video><img src="../img/brand/logo-yisunsin.png" alt="李舜臣剣道 ロゴ" width="360" height="202" loading="lazy"><img src="../img/brand/logo-eastsea.png" alt="世界EAST SEAスポーツ剣道連盟 ロゴ" width="360" height="201" loading="lazy"><img class="v" src="../img/brand/logo-geomhwaseo.png" alt="剣画書" width="109" height="400" loading="lazy"></div></div></footer>
 <a class="call" href="tel:+82626818838" aria-label="電話する +82-62-681-8838">☎ 初回体験無料</a>
 <script>{const g=document.getElementById('gal');const step=d=>g.scrollBy({left:d*(g.querySelector('figure').offsetWidth+14),behavior:'smooth'});document.getElementById('gp').onclick=()=>step(-1);document.getElementById('gn').onclick=()=>step(1);g.tabIndex=0;g.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)})}</script>

@@ -22,7 +22,7 @@
 <!--i18n--><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
-{"@type":"SportsOrganization","@id":"https://eastseasword.com/#org","name":"이순신검도","alternateName":["해동검도 이순신검도","EAST SEA 스포츠검도","EAST SEA SWORD","사단법인 세계 EAST SEA 동해스포츠검도연맹"],"url":"https://eastseasword.com/","logo":"https://eastseasword.com/favicon.svg","image":"https://eastseasword.com/img/og.jpg","sport":["이순신검도","해동검도"],"founder":{"@type":"Person","name":"정덕규"},"sameAs":["https://www.youtube.com/@eastseasword","https://blog.naver.com/aaad8838","https://band.us/band/93383279","https://m.place.naver.com/place/16068941"]},
+{"@type":"SportsOrganization","@id":"https://eastseasword.com/#org","name":"이순신검도","alternateName":["해동검도 이순신검도","EAST SEA 스포츠검도","EAST SEA SWORD","사단법인 세계 EAST SEA 동해스포츠검도연맹"],"url":"https://eastseasword.com/","logo":"https://eastseasword.com/favicon.svg","image":"https://eastseasword.com/img/og.jpg","sport":["이순신검도","해동검도"],"founder":{"@type":"Person","name":"정덕규"},"sameAs":["https://www.youtube.com/@eastseasword","https://blog.naver.com/eastseasword","https://blog.naver.com/aaad8838","https://band.us/band/93383279","https://m.place.naver.com/place/16068941"]},
 {"@type":"SportsActivityLocation","name":"해동검도 이순신검도 일곡본관","parentOrganization":{"@id":"https://eastseasword.com/#org"},"telephone":"+82-62-681-8838","address":{"@type":"PostalAddress","streetAddress":"일곡마을로 9, 2층","addressLocality":"광주광역시 북구","addressCountry":"KR"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Tuesday","Thursday"],"opens":"15:30","closes":"20:50"}],"url":"https://eastseasword.com/#dojo"},
 {"@type":"SportsActivityLocation","name":"해동검도 이순신검도 용두도장","parentOrganization":{"@id":"https://eastseasword.com/#org"},"address":{"@type":"PostalAddress","streetAddress":"임방울대로1041번길 16, 3층","addressLocality":"광주광역시 북구 용두동","addressCountry":"KR"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Wednesday","Friday"],"opens":"15:30","closes":"20:50"}],"url":"https://eastseasword.com/#dojo"}]}
 </script>
@@ -125,6 +125,8 @@ header{position:relative;border-bottom:1px solid var(--line);overflow:hidden}
 .dojo+.dojo{border-left:1px solid var(--line)}
 .dojo h3{font-family:"Noto Serif KR",serif;font-size:30px}
 .dojo .days{color:var(--yel);font-weight:700;margin:8px 0 22px}
+.dojo .perk{display:inline-block;margin:-10px 0 22px;padding:6px 12px;border:1px solid var(--red);border-radius:3px;background:rgba(216,57,43,.15);color:#fff;font-size:15px;font-weight:700}
+.perks{list-style:none;padding:0;margin:0 0 24px;display:grid;gap:8px;max-width:560px}.perks li{border-left:3px solid var(--red);padding:8px 12px;background:rgba(216,57,43,.12);font-size:15px}.perks b{color:var(--yel);margin-right:8px}
 .dojo dl{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:10px 14px;margin:0 0 24px}
 .dojo dt{color:var(--dim)}.dojo dd{margin:0}
 .times{display:flex;gap:6px;flex-wrap:wrap}
@@ -133,7 +135,7 @@ header{position:relative;border-bottom:1px solid var(--line);overflow:hidden}
 .links{display:flex;gap:8px;flex-wrap:wrap}
 .links a{border-bottom:1px solid #fff;padding:8px 0;margin-right:14px;min-height:44px;display:inline-flex;align-items:center;font-weight:700}
 .links a:after{content:"→";margin-left:6px}
-.ch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);margin-top:40px}
+.ch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);margin-top:40px}
 .ch a{padding:24px 20px 28px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .ch a:last-child{border-right:0}
 .ch a:hover{background:#16181b}
@@ -209,6 +211,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
   <div>
    <h1>Учимся владеть мечом<br>у моря адмирала Ли</h1>
    <p>Главный зал Ильгок и доджан Йонду в районе Пук-гу, Кванджу (Корея): в центре — Ли Сун Син Гумдо, вместе с ним изучается Хэдонг Гумдо. От шести лет до взрослых — вся семья тренируется с мечом в одно и то же время.</p>
+   <ul class="perks"><li><b>Главный зал Ильгок</b>Жителям Wepark Ilgok Park · Подарок к новоселью: месяц бесплатных занятий</li><li><b>Доджан Йонду</b>В честь открытия · Месяц бесплатных занятий</li></ul>
    <div class="mono" translate="no" style="margin-bottom:10px">Что вы ищете?</div>
    <div class="doors">
     <a class="door" href="#dojo"><i style="background:var(--yel)"></i><div><span>Дети · Родители</span><b>Занятия для ребёнка</b></div></a>
@@ -383,25 +386,27 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
    <div class="mono" translate="no">DOJANG 01 · ILGOK</div>
    <h3>Главный зал Ильгок</h3>
    <p class="days">Вторник · Четверг</p>
+   <p class="perk">Жителям Wepark Ilgok Park · Подарок к новоселью: месяц бесплатных занятий</p>
    <dl>
     <dt>Адрес</dt><dd>2 этаж, Ильгонмаыль-ро 9, Пук-гу, Кванджу (над Compose Coffee)</dd>
     <dt>Телефон</dt><dd>+82-62-681-8838</dd>
     <dt>Программы</dt><dd>Ли Сун Син Гумдо (с Хэдонг Гумдо) · скакалка под музыку</dd>
     <dt>Тренировки</dt><dd><div class="times"><span>1-е 15:30</span><span>2-е 17:00</span><span>3-е 18:30</span><span>4-е 20:00</span></div></dd>
    </dl>
-   <div class="links"><a href="tel:+82626818838">Позвонить</a><a href="https://m.place.naver.com/place/16068941">Naver Place</a><a href="https://band.us/band/93383279">Band</a></div>
+   <div class="links"><a href="tel:+82626818838">Позвонить</a><a href="https://m.place.naver.com/place/16068941">Naver Place</a><a href="https://band.us/band/93383279">Band</a><a href="https://blog.naver.com/eastseasword">Блог</a></div>
   </article>
   <article class="dojo">
    <div class="mono" translate="no">DOJANG 02 · YONGDU</div>
    <h3>Доджан Йонду</h3>
    <p class="days">Понедельник · Среда · Пятница</p>
+   <p class="perk">В честь открытия · Месяц бесплатных занятий</p>
    <dl>
     <dt>Адрес</dt><dd>3 этаж, Имбангуль-дэро 1041бон-гиль 16, Пук-гу, Кванджу (Йонду-дон)</dd>
     <dt>Телефон</dt><dd>+82-62-681-8838</dd>
     <dt>Программы</dt><dd>Ли Сун Син Гумдо (с Хэдонг Гумдо)</dd>
     <dt>Тренировки</dt><dd><div class="times"><span>1-е 15:30</span><span>2-е 17:00</span><span>3-е 18:30</span><span>4-е 20:00 взрослые</span></div></dd>
    </dl>
-   <div class="links"><a href="tel:+82626818838">Позвонить</a><a href="https://www.instagram.com/yongduyisunsin/">Instagram</a><a href="https://map.naver.com/p/search/%ED%95%B4%EB%8F%99%EA%B2%80%EB%8F%84%20%EC%9D%B4%EC%88%9C%EC%8B%A0%EA%B2%80%EB%8F%84%20%EC%9A%A9%EB%91%90">Naver Map</a></div>
+   <div class="links"><a href="tel:+82626818838">Позвонить</a><a href="https://www.instagram.com/yongduyisunsin/">Instagram</a><a href="https://blog.naver.com/aaad8838">Блог</a><a href="https://map.naver.com/p/search/%ED%95%B4%EB%8F%99%EA%B2%80%EB%8F%84%20%EC%9D%B4%EC%88%9C%EC%8B%A0%EA%B2%80%EB%8F%84%20%EC%9A%A9%EB%91%90">Naver Map</a></div>
   </article>
  </div>
 </div></section>
@@ -409,7 +414,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
 <section id="faq" class="band" style="padding-top:0"><div class="wrap">
  <div class="kicker mono" translate="no">Частые вопросы · FAQ</div>
  <h2>О чём чаще всего<br>спрашивают новички</h2>
- <div class="faq"><details><summary>С какого возраста можно начать?</summary><p>С шести лет и до взрослых. Есть и семейные занятия, где родители и дети тренируются вместе.</p></details><details><summary>Можно сначала попробовать? Сколько стоит?</summary><p>Первое занятие бесплатно. Позвоните по номеру +82-62-681-8838 и назовите удобный доджан и время.</p></details><details><summary>Что взять с собой в первый раз?</summary><p>Достаточно удобной одежды. Форма и меч — после записи.</p></details><details><summary>Чем отличаются Ильгок и Йонду?</summary><p>В Ильгоке по вторникам и четвергам — Ли Сун Син Гумдо (с Хэдонг Гумдо) и скакалка под музыку; в Йонду по понедельникам, средам и пятницам — Ли Сун Син Гумдо (с Хэдонг Гумдо). В обоих залах — с 1-го занятия в 15:30 до 4-го в 20:00.</p></details><details><summary>Могут ли взрослые начать с нуля?</summary><p>Да. 4-е занятие (20:00) в основном для взрослых. Даже после долгого перерыва вы начнёте с правильной осанки, шаг за шагом.</p></details></div>
+ <div class="faq"><details><summary>С какого возраста можно начать?</summary><p>С шести лет и до взрослых. Есть и семейные занятия, где родители и дети тренируются вместе.</p></details><details><summary>Можно сначала попробовать? Сколько стоит?</summary><p>Первое занятие бесплатно. Главный зал Ильгок дарит жителям Wepark Ilgok Park месяц бесплатных занятий к новоселью, а Доджан Йонду — месяц бесплатных занятий в честь открытия. Позвоните по номеру +82-62-681-8838 и назовите удобный доджан и время.</p></details><details><summary>Что взять с собой в первый раз?</summary><p>Достаточно удобной одежды. Форма и меч — после записи.</p></details><details><summary>Чем отличаются Ильгок и Йонду?</summary><p>В Ильгоке по вторникам и четвергам — Ли Сун Син Гумдо (с Хэдонг Гумдо) и скакалка под музыку; в Йонду по понедельникам, средам и пятницам — Ли Сун Син Гумдо (с Хэдонг Гумдо). В обоих залах — с 1-го занятия в 15:30 до 4-го в 20:00.</p></details><details><summary>Могут ли взрослые начать с нуля?</summary><p>Да. 4-е занятие (20:00) в основном для взрослых. Даже после долгого перерыва вы начнёте с правильной осанки, шаг за шагом.</p></details></div>
  <div class="doors" style="margin-top:28px"><a class="btn" href="tel:+82626818838">Первое занятие бесплатно · +82-62-681-8838 →</a></div>
 </div></section>
 
@@ -418,7 +423,8 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
  <h2>Что нового</h2>
  <div class="ch">
   <a href="https://www.youtube.com/@eastseasword"><span class="mono" translate="no">YOUTUBE</span><strong>YouTube-канал</strong><span>Видео тренировок · Shorts · Аудиокниги</span></a>
-  <a href="https://blog.naver.com/aaad8838"><span class="mono" translate="no">BLOG</span><strong>Блог Naver</strong><span>Новости доджана и истории тренировок</span></a>
+  <a href="https://blog.naver.com/eastseasword"><span class="mono" translate="no">BLOG · ILGOK</span><strong>Блог главного зала Ильгок</strong><span>Новости главного зала Ильгок и истории тренировок</span></a>
+  <a href="https://blog.naver.com/aaad8838"><span class="mono" translate="no">BLOG · YONGDU</span><strong>Блог доджана Йонду</strong><span>Новости доджана Йонду и истории тренировок</span></a>
   <a href="https://band.us/band/93383279"><span class="mono" translate="no">BAND</span><strong>Band Ильгок</strong><span>Объявления для учеников и родителей</span></a>
   <a href="https://m.place.naver.com/place/16068941"><span class="mono" translate="no">PLACE</span><strong>Naver Place</strong><span>Адрес · Фото · Отзывы</span></a>
  </div>
@@ -468,7 +474,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
 <footer class="band"><div class="wrap">
  <div><b style="font-family:'Noto Serif KR',serif;font-size:20px">Ли Сун Син Гумдо · с Хэдонг Гумдо</b><p>Доджан, где меч изучают в духе, хранившем море.<br>Главный зал Ильгок · 2 этаж, Ильгонмаыль-ро 9, Пук-гу, Кванджу · +82-62-681-8838<br>Доджан Йонду · 3 этаж, Имбангуль-дэро 1041бон-гиль 16, Пук-гу, Кванджу</p></div>
  <div><b>Доджаны</b><a href="#dojo">Главный зал Ильгок</a><a href="#dojo">Доджан Йонду</a><a href="#way">Тренировки</a><a href="#history">История</a></div>
- <div><b>Каналы</b><a href="https://www.youtube.com/@eastseasword">YouTube</a><a href="https://blog.naver.com/aaad8838">Блог</a><a href="https://band.us/band/93383279">Band</a></div>
+ <div><b>Каналы</b><a href="https://www.youtube.com/@eastseasword">YouTube</a><a href="https://blog.naver.com/eastseasword">Блог главного зала Ильгок</a><a href="https://blog.naver.com/aaad8838">Блог доджана Йонду</a><a href="https://band.us/band/93383279">Band</a></div>
 </div><div class="wrap mono" translate="no" style="margin-top:32px">© 2026 EAST SEA SWORD · eastseasword.com<div class="flogo"><video class="loop" autoplay muted loop playsinline preload="none" poster="../img/brand/logo-loop.jpg" width="320" height="320" aria-label="Короткий ролик со сменой логотипов EAST SEA, Ли Сун Син Гумдо и Комхвасо"><source src="../img/brand/logo-loop.webm" type="video/webm"><source src="../img/brand/logo-loop.mp4" type="video/mp4"></video><img src="../img/brand/logo-yisunsin.png" alt="Логотип Ли Сун Син Гумдо" width="360" height="202" loading="lazy"><img src="../img/brand/logo-eastsea.png" alt="Логотип World EAST SEA Sport Gumdo Federation" width="360" height="201" loading="lazy"><img class="v" src="../img/brand/logo-geomhwaseo.png" alt="Комхвасо" width="109" height="400" loading="lazy"></div></div></footer>
 <a class="call" href="tel:+82626818838" aria-label="Позвонить +82-62-681-8838">☎ Первое занятие бесплатно</a>
 <script>{const g=document.getElementById('gal');const step=d=>g.scrollBy({left:d*(g.querySelector('figure').offsetWidth+14),behavior:'smooth'});document.getElementById('gp').onclick=()=>step(-1);document.getElementById('gn').onclick=()=>step(1);g.tabIndex=0;g.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)})}</script>

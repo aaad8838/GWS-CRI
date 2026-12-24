@@ -9,7 +9,7 @@
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:title" content="II[]II 전략사령부 크리스마스 앨범">
-<meta property="og:description" content="눈 내리는 노량 바다에 산타 돌격대가 출동했습니다. 여섯 곡을 수노에서 들어 보세요.">
+<meta property="og:description" content="눈 내리는 노량 바다에 산타 돌격대가 출동했습니다. 여섯 곡을 유튜브에서 들어 보세요.">
 <meta property="og:url" content="https://eastseasword.com/xmas/">
 <meta property="og:image" content="https://eastseasword.com/img/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -108,11 +108,11 @@ const L4=`[Verse 1]
 메리 크리스마스 선한 경제의 꿈
 우리 손으로 지킨 오늘 밤은 따뜻해`;
 const T=[
- ['산타 돌격대','코믹 행진곡 · 2:37','6ffa205a-309c-4e8e-89e6-96ed563efbdc',L1],
- ['다 함께 메리 크리스마스','몽환 합창 · 2:49','3eb25d98-6574-42e8-aa77-e5b75a733983',L4],
- ['노량의 빛','웅장한 행진곡 · 3:00','8748cba4-57be-44d7-8e18-592c890c073a',L3],
- ['크리스마스 돌격가 · 몽환 완전판','세 이야기를 잇는 몽환 합창 · 3:12','b82f460c-50ac-4d0d-945f-8cd9d68a291f',''],
- ['크리스마스 돌격가 · 빠른 돌격 완전판 1','신나는 빠른 돌격 · 2:55','5ddc3e65-09de-49cb-b92a-ee260551c6dd',''],
+ ['산타 돌격대','코믹 행진곡 · 2:37','B4-6mtymkQE',L1],
+ ['다 함께 메리 크리스마스','몽환 합창 · 2:49','8y0J7z1I140',L4],
+ ['노량의 빛','웅장한 행진곡 · 3:00','QWzE9UUoTUM',L3],
+ ['크리스마스 돌격가 · 몽환 완전판','세 이야기를 잇는 몽환 합창 · 3:12','WyiI5y-jWLs',''],
+ ['크리스마스 돌격가 · 빠른 돌격 완전판 1','신나는 빠른 돌격 · 2:55','aeJdrUApNkY',''],
  ['크리스마스 돌격가 · 빠른 돌격 완전판 2','신나는 빠른 돌격 (다른 편곡) · 2:33','80a5b157-f35f-4d6c-af94-cd8c17f933c5','']
 ];
 const LG=(()=>{const q=new URLSearchParams(location.search).get('lang');return ['en','ja','zh','es','ru'].includes(q)?q:'ko'})();
@@ -127,11 +127,12 @@ es:{h1a:'Buena Economía · Sala de Cómics',h1b:'Álbum de Navidad del Cuartel 
  t:[["La Brigada de Santa","Marcha cómica"],["Feliz Navidad, todos juntos","Coro soñador"],["La Luz de Noryang","Marcha solemne"],["Marcha de Navidad · versión completa soñadora","Coro que une las tres historias"],["Marcha de Navidad · versión completa rápida 1","Marcha alegre"],["Marcha de Navidad · versión completa rápida 2","Marcha alegre (otro arreglo)"]]},
 ru:{h1a:'Добрая экономика · Комикс-клуб',h1b:'Рождественский альбом',sub:'Отряд Санты прибыл к заснеженному морю Норян. Шесть песен — от весёлого марша до тихого хора. Все песни исполняются на корейском.',back:'← На главную Ли Сун Син Гумдо',ai:'Музыка создана с помощью ИИ (Suno).',play:'▶ Слушать на Suno',ly:'Текст (на корейском)',title:'II[]II Рождественский альбом | Ли Сун Син Гумдо',
  t:[["Отряд Санты","Весёлый марш"],["Счастливого Рождества всем вместе","Мечтательный хор"],["Свет Норяна","Торжественный марш"],["Рождественский марш · полная мечтательная версия","Хор, соединяющий три истории"],["Рождественский марш · полная быстрая версия 1","Бодрый марш"],["Рождественский марш · полная быстрая версия 2","Бодрый марш (другая аранжировка)"]]}};
-const L=D[LG];let PLAY='▶ 수노에서 듣기',LY='가사 보기';
+const YT={en:'▶ Watch on YouTube',ja:'▶ YouTubeで聴く',zh:'▶ 在 YouTube 收聽',es:'▶ Escuchar en YouTube',ru:'▶ Слушать на YouTube'};
+const L=D[LG];let PLAY_YT=YT[LG]||'▶ 유튜브에서 듣기',PLAY='▶ 수노에서 듣기',LY='가사 보기';
 if(L){document.documentElement.lang=LG==='zh'?'zh-Hant':LG;document.title=L.title;for(const k of ['h1a','h1b','sub','back','ai'])document.getElementById(k).textContent=L[k];document.getElementById('back').href='/'+LG+'/';PLAY=L.play;LY=L.ly;
  T.forEach((t,i)=>{t[0]=L.t[i][0];t[1]=L.t[i][1]+' · '+t[1].split(' · ').pop()})}
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-document.getElementById('list').innerHTML=T.map((t,i)=>`<li><div class="top"><span class="n">${i+1}</span><div class="t"><b>${esc(t[0])}</b><small>${esc(t[1])}</small></div></div>${t[2]?`<a class="play" href="https://suno.com/song/${t[2]}" target="_blank" rel="noopener">${PLAY}</a>`:`<span class="play soon">곧 공개</span>`}${t[3]?`<details><summary>${LY}</summary><pre>${esc(t[3])}</pre></details>`:''}</li>`).join('');
+document.getElementById('list').innerHTML=T.map((t,i)=>`<li><div class="top"><span class="n">${i+1}</span><div class="t"><b>${esc(t[0])}</b><small>${esc(t[1])}</small></div></div>${t[2]?`<a class="play" href="${t[2].length===11?'https://www.youtube.com/watch?v=':'https://suno.com/song/'}${t[2]}" target="_blank" rel="noopener">${t[2].length===11?PLAY_YT:PLAY}</a>`:`<span class="play soon">곧 공개</span>`}${t[3]?`<details><summary>${LY}</summary><pre>${esc(t[3])}</pre></details>`:''}</li>`).join('');
 const c=document.getElementById('snow'),x=c.getContext('2d');let F=[];
 const size=()=>{c.width=c.clientWidth;c.height=c.clientHeight;F=Array.from({length:Math.round(c.width/8)},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:1+Math.random()*2.5,v:.3+Math.random()*.9}))};
 const ro=new ResizeObserver(size);ro.observe(c);

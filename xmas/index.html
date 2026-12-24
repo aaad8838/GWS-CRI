@@ -14,6 +14,7 @@
 <meta property="og:image" content="https://eastseasword.com/img/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&family=Noto+Sans+KR:wght@900&text=%EC%A0%84%EB%9E%B5%EC%82%AC%EB%A0%B9%EB%B6%80I%5B%5D&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0d1b33;--bg2:#13284a;--ink:#f4f1e8;--dim:#b9c2d3;--gold:#f2c14e;--red:#d7263d}
 *{box-sizing:border-box;min-width:0}
@@ -60,7 +61,60 @@ details{margin-top:8px}
 summary{cursor:pointer;color:var(--gold);min-height:44px;display:flex;align-items:center}
 pre{white-space:pre-wrap;font:15px/1.7 "Noto Sans KR",sans-serif;color:var(--dim);margin:6px 0 0}
 footer{text-align:center;color:var(--dim);font-size:14px;padding:32px 16px;border-top:1px solid #ffffff22}
+.games{max-width:720px;margin:14px auto 30px}
+.lights{display:block;width:100%;height:34px;margin-bottom:4px}
+.lights g{animation:tw 1.8s ease-in-out infinite alternate}.lights g+g{animation-delay:-1.8s}
+@keyframes tw{from{opacity:1}to{opacity:.35}}
+.games h2{font:clamp(22px,5.2vw,32px)/1.15 "Black Han Sans",sans-serif;margin:0;word-break:keep-all}
+.games>p{margin:4px 0 0;color:var(--dim);font-size:15px;word-break:keep-all}
+.gifts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2.4vw,20px);margin:34px 0 10px}
+.gift{position:relative;display:flex;flex-direction:column;border-radius:14px;padding:5px 5px 10px;color:#fff;text-decoration:none;background:linear-gradient(165deg,#e5303f,#a01224);border:1px solid #ffd97a;box-shadow:0 12px 26px #0009,0 0 22px #f2c14e40;transition:transform .2s;animation:sway 3.6s ease-in-out infinite}
+.gift:nth-child(2){background:linear-gradient(165deg,#23935a,#0c5231);animation-delay:-1.2s}
+.gift:nth-child(3){animation-delay:-2.4s}
+@keyframes sway{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg) translateY(-4px)}}
+.gift:hover,.gift:focus-visible{animation:none;transform:translateY(-6px) scale(1.04)}
+.gift:active{animation:none;transform:scale(.96)}
+.gift:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.gift .pic{position:relative;display:block}
+.gift img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:10px;background:#0a1529}
+.gift .cap{position:absolute;left:-7px;top:-9px;width:calc(100% + 14px);height:26px}
+.gift .bow{position:absolute;z-index:2;left:50%;top:-27px;width:58px;height:40px;margin-left:-29px}
+.gift b{display:block;margin-top:9px;font:clamp(17px,4.6vw,26px)/1.1 "Black Han Sans",sans-serif;font-weight:400;overflow-wrap:break-word}
+.gift small{display:block;margin:3px 0 8px;font-size:13px;line-height:1.3;color:#fff;word-break:keep-all}
+.gift .go{margin-top:auto;align-self:center;width:calc(100% - 6px);max-width:170px;padding:8px 2px;border-radius:20px;background:linear-gradient(180deg,#ffe59a,#eab42f);color:#3a1206;font-weight:700;font-size:14px;line-height:1.3;box-shadow:0 3px 0 #0004}
+.gift:lang(en) b,.gift:lang(es) b,.gift:lang(ru) b{font:700 clamp(13.5px,3.4vw,20px)/1.15 "Noto Sans KR",sans-serif}
+.games .ai{font-size:13px;color:var(--dim)}
+@media(prefers-reduced-motion:reduce){.gift,.lights g{animation:none}}
 @media(prefers-reduced-motion:reduce){#snow{display:none}}
+/* 숨은 문: 글씨 색과 바탕색이 똑같다 */
+.hide{position:relative;isolation:isolate;max-width:520px;margin:34px auto 0;padding:26px 0 24px;text-align:center;touch-action:pan-y;cursor:default;-webkit-tap-highlight-color:transparent}
+.hide .w{display:block;font:400 clamp(50px,16vw,110px)/1 "East Sea Dokdo","Noto Sans KR",cursive;white-space:nowrap;color:var(--bg)}
+.hide .lg{display:block;font:900 clamp(56px,17vw,104px)/1 "Noto Sans KR",sans-serif;letter-spacing:.02em;white-space:nowrap;color:var(--bg)}
+.hide .st{display:block;font:900 clamp(19px,5.4vw,28px)/1.2 "Noto Sans KR",sans-serif;color:var(--bg)}
+.hide .lg i,.hide .st i,.hide .w i{font-style:normal;display:inline-block;transition:color .35s,text-shadow .35s}
+.hide .w i{padding:6px .03em 10px}
+.hide::before{content:"";position:absolute;z-index:-1;inset:-30px 0;opacity:0;background:radial-gradient(closest-side,#f2c14e3d,#d7263d1f 55%,transparent);transition:opacity 1.1s}
+.hide.found::before{opacity:1}
+.hide.found .lg{animation:call 1.9s ease-in-out .5s infinite}
+@keyframes call{0%,100%{transform:none}50%{transform:scale(1.07)}}
+.hide .lg i.lit{color:#ffe08a;text-shadow:0 0 14px #f2c14ecc,0 0 42px #f2c14e99}
+.hide .st i.lit{color:#fff3cf;text-shadow:0 0 18px #f2c14ebb}
+.hide .w i.lit{color:var(--gold);text-shadow:0 0 28px #f2c14ebb}
+.hide i::selection{color:var(--gold);background:#5a2a1c}
+.hide.touch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#gold{position:absolute;z-index:1;left:-16px;top:-60px;width:calc(100% + 32px);height:calc(100% + 100px);pointer-events:none}
+/* 다 드러나면 글씨가 금덩이가 되고, 빛 한 줄기가 왼쪽에서 오른쪽으로 훑고 지나간다 (2.4초에 한 번) */
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+.hide.found i.lit{color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;transition:none;background-image:linear-gradient(105deg,#fff0 36%,#fffbe0 46%,#fff 50%,#fffbe0 54%,#fff0 64%),linear-gradient(180deg,#fff3b8 8%,#ffd34d 36%,#d88f14 60%,#ffe48c 84%);background-size:300% 100%,100% 100%;background-position:100% 0,0 0;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;animation:sweep 2.4s linear infinite}
+.hide.found i:nth-child(2){animation-delay:.11s}.hide.found i:nth-child(3){animation-delay:.22s}.hide.found i:nth-child(4){animation-delay:.33s}.hide.found i:nth-child(5){animation-delay:.44s}.hide.found i:nth-child(6){animation-delay:.55s}
+.hide.found .st i:nth-child(1){animation-delay:.28s}
+}
+@keyframes sweep{0%{background-position:100% 0,0 0}38%,100%{background-position:0 0,0 0}}
+.hide .go2{display:block;font-weight:700;color:var(--bg);-webkit-user-select:none;user-select:none}
+.hide.found .go2{color:var(--ink);transition:color .5s .25s}
+.hide a{position:absolute;z-index:2;inset:0;border-radius:14px}
+.hide [hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.hide i,.hide .go2,.hide::before{transition:none!important}.hide.found .lg,.hide.found i.lit{animation:none}}
 </style>
 </head>
 <body>
@@ -73,6 +127,17 @@ footer{text-align:center;color:var(--dim);font-size:14px;padding:32px 16px;borde
   <div class="star">★</div>
   <h1><i id="h1a" style="font-style:normal">선한경제 경제만화방</i><span id="h1b">전략사령부 크리스마스 앨범</span></h1>
   <div class="rule" aria-hidden="true">MERRY CHRISTMAS</div>
+  <section class="games" id="games" aria-labelledby="gmh">
+   <svg class="lights" viewBox="0 0 600 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6Q75 24 150 6Q225 24 300 6Q375 24 450 6Q525 24 600 6" fill="none" stroke="#c9a24a" stroke-width="1.5"/><g><path d="M22 11h4v4h-4z" fill="#8a6a22"/><ellipse cx="24" cy="21" rx="5" ry="7" fill="#ff5a5f"/><path d="M114 12h4v4h-4z" fill="#8a6a22"/><ellipse cx="116" cy="22" rx="5" ry="7" fill="#4fd18b"/><path d="M206 15h4v4h-4z" fill="#8a6a22"/><ellipse cx="208" cy="25" rx="5" ry="7" fill="#ff5a5f"/><path d="M298 6h4v4h-4z" fill="#8a6a22"/><ellipse cx="300" cy="16" rx="5" ry="7" fill="#4fd18b"/><path d="M390 15h4v4h-4z" fill="#8a6a22"/><ellipse cx="392" cy="25" rx="5" ry="7" fill="#ff5a5f"/><path d="M482 12h4v4h-4z" fill="#8a6a22"/><ellipse cx="484" cy="22" rx="5" ry="7" fill="#4fd18b"/><path d="M574 11h4v4h-4z" fill="#8a6a22"/><ellipse cx="576" cy="21" rx="5" ry="7" fill="#ff5a5f"/></g><g><path d="M68 15h4v4h-4z" fill="#8a6a22"/><ellipse cx="70" cy="25" rx="5" ry="7" fill="#ffd45e"/><path d="M160 9h4v4h-4z" fill="#8a6a22"/><ellipse cx="162" cy="19" rx="5" ry="7" fill="#6db8ff"/><path d="M252 14h4v4h-4z" fill="#8a6a22"/><ellipse cx="254" cy="24" rx="5" ry="7" fill="#ffd45e"/><path d="M344 14h4v4h-4z" fill="#8a6a22"/><ellipse cx="346" cy="24" rx="5" ry="7" fill="#6db8ff"/><path d="M436 9h4v4h-4z" fill="#8a6a22"/><ellipse cx="438" cy="19" rx="5" ry="7" fill="#ffd45e"/><path d="M528 15h4v4h-4z" fill="#8a6a22"/><ellipse cx="530" cy="25" rx="5" ry="7" fill="#6db8ff"/></g></svg>
+   <h2 id="gmh">이순신검도 게임관 · 게임 3종</h2>
+   <p id="gmp">그림을 누르면 바로 출정합니다</p>
+   <div class="gifts">
+    <a class="gift" href="https://claude.ai/artifact/7FgKUc2dq9ShbK5LBX2bHR"><svg class="bow" viewBox="0 0 58 40" aria-hidden="true"><path d="M27 22 18 39l6-3 4 4 3-16zM31 22l9 17-6-3-4 4-3-16z" fill="#c9921c"/><path d="M29 20C20 2 4 0 3 11s14 14 26 9zM29 20C38 2 54 0 55 11s-14 14-26 9z" fill="#ffd45e"/><path d="M27 19C20 9 10 6 9 11s9 9 18 8zM31 19c7-10 17-13 18-8s-9 9-18 8z" fill="#d79f25"/><circle cx="29" cy="20" r="5.5" fill="#ffe9a8"/></svg><span class="pic"><img src="games/ilgi.jpg" alt="" width="384" height="480"><svg class="cap" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12C2 5 8 2 15 3 40 0 80 0 105 3c7-1 13 2 13 9 0 8-9 9-12 4-3 9-13 8-16 1-4 6-12 5-15-1-3 12-15 12-18 1-4 6-12 6-15 0-3 10-14 9-17 0C22 24 14 22 13 16 9 20 2 19 2 12z" fill="#fff"/><path d="M8 13c4 3 8 0 8 0 3 5 9 4 12 0 5 6 11 5 14 0 5 5 11 5 15 0 5 8 13 7 16 0 5 5 11 5 15 0 5 6 11 5 14 0 5 4 9 2 12-1" fill="none" stroke="#c9dcf2" stroke-width="2"/></svg></span><b>일기당천</b><small>혼자서 천 명을!</small><span class="go">바로 하기</span></a>
+    <a class="gift" href="https://aaad8838.github.io/geomui-bakja-ar/"><svg class="bow" viewBox="0 0 58 40" aria-hidden="true"><path d="M27 22 18 39l6-3 4 4 3-16zM31 22l9 17-6-3-4 4-3-16z" fill="#c9921c"/><path d="M29 20C20 2 4 0 3 11s14 14 26 9zM29 20C38 2 54 0 55 11s-14 14-26 9z" fill="#ffd45e"/><path d="M27 19C20 9 10 6 9 11s9 9 18 8zM31 19c7-10 17-13 18-8s-9 9-18 8z" fill="#d79f25"/><circle cx="29" cy="20" r="5.5" fill="#ffe9a8"/></svg><span class="pic"><img src="games/bakja.jpg" alt="" width="384" height="480"><svg class="cap" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12C2 5 8 2 15 3 40 0 80 0 105 3c7-1 13 2 13 9 0 8-9 9-12 4-3 9-13 8-16 1-4 6-12 5-15-1-3 12-15 12-18 1-4 6-12 6-15 0-3 10-14 9-17 0C22 24 14 22 13 16 9 20 2 19 2 12z" fill="#fff"/><path d="M8 13c4 3 8 0 8 0 3 5 9 4 12 0 5 6 11 5 14 0 5 5 11 5 15 0 5 8 13 7 16 0 5 5 11 5 15 0 5 6 11 5 14 0 5 4 9 2 12-1" fill="none" stroke="#c9dcf2" stroke-width="2"/></svg></span><b>검의 박자</b><small>만화판</small><span class="go">바로 하기</span></a>
+    <a class="gift" href="https://aaad8838.github.io/geomui-bakja-ar/real/"><svg class="bow" viewBox="0 0 58 40" aria-hidden="true"><path d="M27 22 18 39l6-3 4 4 3-16zM31 22l9 17-6-3-4 4-3-16z" fill="#c9921c"/><path d="M29 20C20 2 4 0 3 11s14 14 26 9zM29 20C38 2 54 0 55 11s-14 14-26 9z" fill="#ffd45e"/><path d="M27 19C20 9 10 6 9 11s9 9 18 8zM31 19c7-10 17-13 18-8s-9 9-18 8z" fill="#d79f25"/><circle cx="29" cy="20" r="5.5" fill="#ffe9a8"/></svg><span class="pic"><img src="games/bakja-real.jpg" alt="" width="384" height="480"><svg class="cap" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12C2 5 8 2 15 3 40 0 80 0 105 3c7-1 13 2 13 9 0 8-9 9-12 4-3 9-13 8-16 1-4 6-12 5-15-1-3 12-15 12-18 1-4 6-12 6-15 0-3 10-14 9-17 0C22 24 14 22 13 16 9 20 2 19 2 12z" fill="#fff"/><path d="M8 13c4 3 8 0 8 0 3 5 9 4 12 0 5 6 11 5 14 0 5 5 11 5 15 0 5 8 13 7 16 0 5 5 11 5 15 0 5 6 11 5 14 0 5 4 9 2 12-1" fill="none" stroke="#c9dcf2" stroke-width="2"/></svg></span><b>검의 박자</b><small>실사판</small><span class="go">바로 하기</span></a>
+   </div>
+   <span class="ai" id="gma">게임 그림은 AI 생성 이미지입니다.</span>
+  </section>
   <p class="sub" id="sub">눈 내리는 노량 바다에 산타 돌격대가 출동했습니다. 웃음 가득한 돌격가부터 고요한 합창까지, 일곱 곡을 담았습니다.</p>
   <div class="fan" aria-hidden="true"><img src="https://i.ytimg.com/vi/B4-6mtymkQE/mqdefault.jpg" alt="" width="320" height="180"><img src="https://i.ytimg.com/vi/QWzE9UUoTUM/mqdefault.jpg" alt="" width="320" height="180"><img src="https://i.ytimg.com/vi/0DpCouyh5Kg/mqdefault.jpg" alt="" width="320" height="180"></div>
  </div>
@@ -80,6 +145,7 @@ footer{text-align:center;color:var(--dim);font-size:14px;padding:32px 16px;borde
 <main>
  <p class="back"><a id="back" href="../">← 이순신검도 홈페이지로</a></p>
  <ol id="list"></ol>
+ <div class="hide" id="hide"><span class="lg" aria-hidden="true"><i>I</i><i>I</i><i>[</i><i>]</i><i>I</i><i>I</i></span><span class="st" aria-hidden="true"><i>[전략]</i></span><span class="w" id="word" aria-hidden="true"><i>전</i><i>략</i><i>사</i><i>령</i><i>부</i></span><span class="go2" aria-hidden="true">누르면 문이 열립니다</span><canvas id="gold" aria-hidden="true"></canvas><a id="doorgo" aria-label="전략사령부 방으로 들어가기" hidden></a></div>
 </main>
 <footer>II[]II 이순신검도 민족정기사관학교 · <a href="https://eastseasword.com">eastseasword.com</a> · 062-681-8838<br><span id="ai">AI(Suno)로 만든 음악입니다.</span></footer>
 <script>
@@ -153,8 +219,49 @@ const YT={en:'▶ Watch on YouTube',ja:'▶ YouTubeで聴く',zh:'▶ 在 YouTub
 const L=D[LG];let PLAY_YT=YT[LG]||'▶ 유튜브에서 듣기',PLAY='▶ 수노에서 듣기',LY='가사 보기';
 if(L){document.documentElement.lang=LG==='zh'?'zh-Hant':LG;document.title=L.title;for(const k of ['h1a','h1b','sub','back','ai'])document.getElementById(k).textContent=L[k];document.getElementById('back').href='/'+LG+'/';PLAY=L.play;LY=L.ly;
  T.forEach((t,i)=>{t[0]=L.t[i][0];t[1]=L.t[i][1]+' · '+t[1].split(' · ').pop()})}
+const GM={"en":["Yi Sun-sin Gumdo game hall · 3 games","Tap a picture to start playing","Play now","Game pictures are AI-generated.",[["One Against a Thousand","Take on a thousand!"],["Rhythm of the Sword","Cartoon version"],["Rhythm of the Sword","Realistic version"]]],"ja":["李舜臣剣道ゲーム館 · ゲーム3種","絵を押すとすぐに始まります","すぐ遊ぶ","ゲームの絵はAI生成画像です。",[["一騎当千","一人で千人に！"],["剣の拍子","マンガ版"],["剣の拍子","実写版"]]],"zh":["李舜臣劍道遊戲館 · 3款遊戲","點一下圖片，馬上開始","開始玩","遊戲圖片為 AI 生成。",[["一騎當千","以一敵千！"],["劍的節拍","漫畫版"],["劍的節拍","實景版"]]],"es":["Sala de juegos de Yi Sun-sin Gumdo · 3 juegos","Toca una imagen para empezar","Jugar","Las imágenes de los juegos están generadas con IA.",[["Uno contra mil","¡Tú solo contra mil!"],["El ritmo de la espada","Versión dibujo"],["El ritmo de la espada","Versión realista"]]],"ru":["Игровой зал Ли Сун Син Гумдо · 3 игры","Нажмите на картинку, чтобы начать","Играть","Картинки игр созданы ИИ.",[["Один против тысячи","Один на тысячу!"],["Ритм меча","Мультяшная версия"],["Ритм меча","Реалистичная версия"]]]}[LG];
+if(GM){['gmh','gmp'].forEach((k,i)=>document.getElementById(k).textContent=GM[i]);document.getElementById('gma').textContent=GM[3];document.querySelectorAll('.gift').forEach((a,i)=>{a.querySelector('b').textContent=GM[4][i][0];a.querySelector('small').textContent=GM[4][i][1];a.querySelector('.go').textContent=GM[2]})}
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 document.getElementById('list').innerHTML=T.map((t,i)=>`<li><div class="top">${t[2]&&t[2].length===11?`<a class="th" href="https://www.youtube.com/watch?v=${t[2]}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="https://i.ytimg.com/vi/${t[2]}/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"><span class="n">${i+1}</span></a>`:`<span class="th"><span class="n">${i+1}</span></span>`}<div class="t"><b>${esc(t[0])}</b><small>${esc(t[1])}</small></div></div>${t[2]?`<a class="play" href="${t[2].length===11?'https://www.youtube.com/watch?v=':'https://suno.com/song/'}${t[2]}" target="_blank" rel="noopener">${t[2].length===11?PLAY_YT:PLAY}</a>`:`<span class="play soon">곧 공개</span>`}${t[3]?`<details><summary>${LY}</summary><pre>${esc(t[3])}</pre></details>`:''}</li>`).join('');
+/* 숨은 문: 드래그하거나 문지르면 글씨가 보이고, 다 보이면 눌러서 들어간다.
+   DOOR 에 방 주소를 넣으면 문이 열린다. 비어 있으면 문은 화면에 없다. */
+const DOOR='/hq/';
+{const hide=document.getElementById('hide'),ch=[...document.getElementById('word').children],all=[...hide.querySelectorAll('i')];let rub=null;
+if(!DOOR||LG!=='ko')hide.remove();if(location.protocol==='http:'&&/(^|\.)eastseasword\.com$/.test(location.hostname))location.protocol='https:';
+/* 문을 지나온 표시: 방은 이 표시가 있는 손님에게만 열린다 */
+const go=document.getElementById('doorgo');if(go){go.href=DOOR;go.addEventListener('click',()=>{try{sessionStorage.setItem('hqdoor','1')}catch(e){}})}
+/* 금가루: 긁는 자리에서 튀고, 다 드러나면 한 번 크게 터진 뒤 글씨 위에서 반짝인다.
+   작은 빛만 쓰고 화면 전체는 깜박이지 않는다. 움직임 줄이기를 켠 기기에서는 쓰지 않는다. */
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,gc=document.getElementById('gold'),g=calm||!gc?null:gc.getContext('2d');
+let dusts=[],stars=[],running=false,prev=0,next=0,seen=true;
+const mid=e=>{const r=e.getBoundingClientRect();return[r.left+Math.random()*r.width,r.top+(.2+.6*Math.random())*r.height]};
+const dust=(x,y,n,v)=>{if(!g)return;const b=gc.getBoundingClientRect();
+ for(let i=0;i<n&&dusts.length<240;i++){const a=Math.random()*6.283,q=v*(.25+Math.random());dusts.push({x:x-b.left,y:y-b.top,vx:Math.cos(a)*q,vy:Math.sin(a)*q-v*.8,r:.9+Math.random()*2.4,a:Math.random()*6,w:6+Math.random()*10,l:1,d:.55+Math.random()*.7})}
+ if(!running){running=true;prev=performance.now();requestAnimationFrame(shine)}};
+const shine=t=>{const D=Math.min(2,devicePixelRatio||1),W=gc.clientWidth,H=gc.clientHeight,dt=Math.min(.04,Math.max(0,(t-prev)/1000));prev=t;
+ if(gc.width!==Math.round(W*D)||gc.height!==Math.round(H*D)){gc.width=Math.round(W*D);gc.height=Math.round(H*D)}
+ g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);
+ const found=hide.classList.contains('found');
+ if(found&&seen&&t>next){next=t+240;const b=gc.getBoundingClientRect(),[x,y]=mid(all[Math.random()*all.length|0]);stars.push({x:x-b.left,y:y-b.top,R:9+Math.random()*15,l:0});if(Math.random()<.3)dust(x,y,6,120)}
+ dusts=dusts.filter(p=>{p.l-=p.d*dt;if(p.l<=0)return false;p.vy+=430*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.w*dt;const k=Math.abs(Math.cos(p.a));
+  g.globalAlpha=Math.min(1,p.l*1.6);g.fillStyle=k>.75?'#fffbe0':k>.35?'#ffd34d':'#c9861c';g.fillRect(p.x-p.r*k,p.y-p.r,2*p.r*k+.5,2*p.r);return true});
+ stars=stars.filter(p=>{p.l+=dt/.9;if(p.l>=1)return false;const R=p.R*Math.sin(Math.PI*p.l),q=R*.09;g.globalAlpha=.95;g.fillStyle='#fffdf0';g.beginPath();g.moveTo(p.x,p.y-R);
+  g.quadraticCurveTo(p.x+q,p.y-q,p.x+R,p.y);g.quadraticCurveTo(p.x+q,p.y+q,p.x,p.y+R);g.quadraticCurveTo(p.x-q,p.y+q,p.x-R,p.y);g.quadraticCurveTo(p.x-q,p.y-q,p.x,p.y-R);g.fill();return true});
+ g.globalAlpha=1;
+ if(dusts.length||stars.length||(found&&seen))requestAnimationFrame(shine);else running=false};
+if(g&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{seen=es[es.length-1].isIntersecting;if(seen&&hide.classList.contains('found'))dust(0,0,0,0)});io.observe(hide)}
+const check=()=>{if(hide.classList.contains('found')||ch.filter(e=>e.classList.contains('lit')).length<ch.length-1)return;
+ all.forEach(e=>e.classList.add('lit'));hide.classList.add('found');all.forEach(e=>{const[x,y]=mid(e);dust(x,y,13,250)});setTimeout(()=>{document.getElementById('doorgo').hidden=false},450)};
+/* 문 안 어디를 긁든, 손이 지나간 자리의 로고와 글씨가 함께 드러난다 */
+const light=(x,y)=>{const b=hide.getBoundingClientRect();if(y<b.top-20||y>b.bottom+20)return;
+ all.forEach(e=>{const r=e.getBoundingClientRect();if(x>r.left-6&&x<r.right+6)e.classList.add('lit')});dust(x,y,2,110);check()};
+hide.addEventListener('pointerdown',e=>{hide.classList.toggle('touch',e.pointerType!=='mouse');rub={x:e.clientX,y:e.clientY}});
+addEventListener('pointermove',e=>{if(!rub)return;if(e.pointerType==='mouse'&&!(e.buttons&1)){rub=null;return}
+ const dx=e.clientX-rub.x,dy=e.clientY-rub.y,d=Math.hypot(dx,dy);if(d<3)return;
+ const n=Math.ceil(d/12);for(let i=1;i<=n;i++)light(rub.x+dx*i/n,rub.y+dy*i/n);rub={x:e.clientX,y:e.clientY}});
+['pointerup','pointercancel'].forEach(t=>addEventListener(t,()=>{rub=null}));
+document.addEventListener('selectionchange',()=>{const s=getSelection();if(!s||s.isCollapsed||hide.classList.contains('touch'))return;
+ all.forEach(e=>{if(s.containsNode(e,true))e.classList.add('lit')});if(all.filter(e=>e.classList.contains('lit')).length>=6)ch.forEach(e=>e.classList.add('lit'));check()})}
 const c=document.getElementById('snow'),x=c.getContext('2d');let F=[];
 const size=()=>{c.width=c.clientWidth;c.height=c.clientHeight;F=Array.from({length:Math.round(c.width/8)},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:1+Math.random()*2.5,v:.3+Math.random()*.9}))};
 const ro=new ResizeObserver(size);ro.observe(c);

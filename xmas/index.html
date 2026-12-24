@@ -102,11 +102,19 @@ footer{text-align:center;color:var(--dim);font-size:14px;padding:32px 16px;borde
 .hide .w i.lit{color:var(--gold);text-shadow:0 0 28px #f2c14ebb}
 .hide i::selection{color:var(--gold);background:#5a2a1c}
 .hide.touch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#gold{position:absolute;z-index:1;left:-16px;top:-60px;width:calc(100% + 32px);height:calc(100% + 100px);pointer-events:none}
+/* 다 드러나면 글씨가 금덩이가 되고, 빛 한 줄기가 왼쪽에서 오른쪽으로 훑고 지나간다 (2.4초에 한 번) */
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+.hide.found i.lit{color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;transition:none;background-image:linear-gradient(105deg,#fff0 36%,#fffbe0 46%,#fff 50%,#fffbe0 54%,#fff0 64%),linear-gradient(180deg,#fff3b8 8%,#ffd34d 36%,#d88f14 60%,#ffe48c 84%);background-size:300% 100%,100% 100%;background-position:100% 0,0 0;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;animation:sweep 2.4s linear infinite}
+.hide.found i:nth-child(2){animation-delay:.11s}.hide.found i:nth-child(3){animation-delay:.22s}.hide.found i:nth-child(4){animation-delay:.33s}.hide.found i:nth-child(5){animation-delay:.44s}.hide.found i:nth-child(6){animation-delay:.55s}
+.hide.found .st i:nth-child(1){animation-delay:.28s}
+}
+@keyframes sweep{0%{background-position:100% 0,0 0}38%,100%{background-position:0 0,0 0}}
 .hide .go2{display:block;font-weight:700;color:var(--bg);-webkit-user-select:none;user-select:none}
 .hide.found .go2{color:var(--ink);transition:color .5s .25s}
-.hide a{position:absolute;inset:0;border-radius:14px}
+.hide a{position:absolute;z-index:2;inset:0;border-radius:14px}
 .hide [hidden]{display:none}
-@media(prefers-reduced-motion:reduce){.hide i,.hide .go2,.hide::before{transition:none!important}.hide.found .lg{animation:none}}
+@media(prefers-reduced-motion:reduce){.hide i,.hide .go2,.hide::before{transition:none!important}.hide.found .lg,.hide.found i.lit{animation:none}}
 </style>
 </head>
 <body>
@@ -137,7 +145,7 @@ footer{text-align:center;color:var(--dim);font-size:14px;padding:32px 16px;borde
 <main>
  <p class="back"><a id="back" href="../">← 이순신검도 홈페이지로</a></p>
  <ol id="list"></ol>
- <div class="hide" id="hide"><span class="lg" aria-hidden="true"><i>I</i><i>I</i><i>[</i><i>]</i><i>I</i><i>I</i></span><span class="st" aria-hidden="true"><i>[전략]</i></span><span class="w" id="word" aria-hidden="true"><i>전</i><i>략</i><i>사</i><i>령</i><i>부</i></span><span class="go2" aria-hidden="true">누르면 문이 열립니다</span><a id="doorgo" aria-label="전략사령부 방으로 들어가기" hidden></a></div>
+ <div class="hide" id="hide"><span class="lg" aria-hidden="true"><i>I</i><i>I</i><i>[</i><i>]</i><i>I</i><i>I</i></span><span class="st" aria-hidden="true"><i>[전략]</i></span><span class="w" id="word" aria-hidden="true"><i>전</i><i>략</i><i>사</i><i>령</i><i>부</i></span><span class="go2" aria-hidden="true">누르면 문이 열립니다</span><canvas id="gold" aria-hidden="true"></canvas><a id="doorgo" aria-label="전략사령부 방으로 들어가기" hidden></a></div>
 </main>
 <footer>II[]II 이순신검도 민족정기사관학교 · <a href="https://eastseasword.com">eastseasword.com</a> · 062-681-8838<br><span id="ai">AI(Suno)로 만든 음악입니다.</span></footer>
 <script>
@@ -222,11 +230,31 @@ const DOOR='/hq/';
 if(!DOOR||LG!=='ko')hide.remove();if(location.protocol==='http:'&&/(^|\.)eastseasword\.com$/.test(location.hostname))location.protocol='https:';
 /* 문을 지나온 표시: 방은 이 표시가 있는 손님에게만 열린다 */
 const go=document.getElementById('doorgo');if(go){go.href=DOOR;go.addEventListener('click',()=>{try{sessionStorage.setItem('hqdoor','1')}catch(e){}})}
+/* 금가루: 긁는 자리에서 튀고, 다 드러나면 한 번 크게 터진 뒤 글씨 위에서 반짝인다.
+   작은 빛만 쓰고 화면 전체는 깜박이지 않는다. 움직임 줄이기를 켠 기기에서는 쓰지 않는다. */
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,gc=document.getElementById('gold'),g=calm||!gc?null:gc.getContext('2d');
+let dusts=[],stars=[],running=false,prev=0,next=0,seen=true;
+const mid=e=>{const r=e.getBoundingClientRect();return[r.left+Math.random()*r.width,r.top+(.2+.6*Math.random())*r.height]};
+const dust=(x,y,n,v)=>{if(!g)return;const b=gc.getBoundingClientRect();
+ for(let i=0;i<n&&dusts.length<240;i++){const a=Math.random()*6.283,q=v*(.25+Math.random());dusts.push({x:x-b.left,y:y-b.top,vx:Math.cos(a)*q,vy:Math.sin(a)*q-v*.8,r:.9+Math.random()*2.4,a:Math.random()*6,w:6+Math.random()*10,l:1,d:.55+Math.random()*.7})}
+ if(!running){running=true;prev=performance.now();requestAnimationFrame(shine)}};
+const shine=t=>{const D=Math.min(2,devicePixelRatio||1),W=gc.clientWidth,H=gc.clientHeight,dt=Math.min(.04,Math.max(0,(t-prev)/1000));prev=t;
+ if(gc.width!==Math.round(W*D)||gc.height!==Math.round(H*D)){gc.width=Math.round(W*D);gc.height=Math.round(H*D)}
+ g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);
+ const found=hide.classList.contains('found');
+ if(found&&seen&&t>next){next=t+240;const b=gc.getBoundingClientRect(),[x,y]=mid(all[Math.random()*all.length|0]);stars.push({x:x-b.left,y:y-b.top,R:9+Math.random()*15,l:0});if(Math.random()<.3)dust(x,y,6,120)}
+ dusts=dusts.filter(p=>{p.l-=p.d*dt;if(p.l<=0)return false;p.vy+=430*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.w*dt;const k=Math.abs(Math.cos(p.a));
+  g.globalAlpha=Math.min(1,p.l*1.6);g.fillStyle=k>.75?'#fffbe0':k>.35?'#ffd34d':'#c9861c';g.fillRect(p.x-p.r*k,p.y-p.r,2*p.r*k+.5,2*p.r);return true});
+ stars=stars.filter(p=>{p.l+=dt/.9;if(p.l>=1)return false;const R=p.R*Math.sin(Math.PI*p.l),q=R*.09;g.globalAlpha=.95;g.fillStyle='#fffdf0';g.beginPath();g.moveTo(p.x,p.y-R);
+  g.quadraticCurveTo(p.x+q,p.y-q,p.x+R,p.y);g.quadraticCurveTo(p.x+q,p.y+q,p.x,p.y+R);g.quadraticCurveTo(p.x-q,p.y+q,p.x-R,p.y);g.quadraticCurveTo(p.x-q,p.y-q,p.x,p.y-R);g.fill();return true});
+ g.globalAlpha=1;
+ if(dusts.length||stars.length||(found&&seen))requestAnimationFrame(shine);else running=false};
+if(g&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{seen=es[es.length-1].isIntersecting;if(seen&&hide.classList.contains('found'))dust(0,0,0,0)});io.observe(hide)}
 const check=()=>{if(hide.classList.contains('found')||ch.filter(e=>e.classList.contains('lit')).length<ch.length-1)return;
- all.forEach(e=>e.classList.add('lit'));hide.classList.add('found');setTimeout(()=>{document.getElementById('doorgo').hidden=false},450)};
+ all.forEach(e=>e.classList.add('lit'));hide.classList.add('found');all.forEach(e=>{const[x,y]=mid(e);dust(x,y,13,250)});setTimeout(()=>{document.getElementById('doorgo').hidden=false},450)};
 /* 문 안 어디를 긁든, 손이 지나간 자리의 로고와 글씨가 함께 드러난다 */
 const light=(x,y)=>{const b=hide.getBoundingClientRect();if(y<b.top-20||y>b.bottom+20)return;
- all.forEach(e=>{const r=e.getBoundingClientRect();if(x>r.left-6&&x<r.right+6)e.classList.add('lit')});check()};
+ all.forEach(e=>{const r=e.getBoundingClientRect();if(x>r.left-6&&x<r.right+6)e.classList.add('lit')});dust(x,y,2,110);check()};
 hide.addEventListener('pointerdown',e=>{hide.classList.toggle('touch',e.pointerType!=='mouse');rub={x:e.clientX,y:e.clientY}});
 addEventListener('pointermove',e=>{if(!rub)return;if(e.pointerType==='mouse'&&!(e.buttons&1)){rub=null;return}
  const dx=e.clientX-rub.x,dy=e.clientY-rub.y,d=Math.hypot(dx,dy);if(d<3)return;

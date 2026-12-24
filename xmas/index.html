@@ -19,7 +19,19 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",sans-serif;overflow-x:clip}
 a{color:var(--gold)}
-header{position:relative;min-height:62vh;display:grid;place-items:center;text-align:center;padding:48px 16px;background:radial-gradient(ellipse at 50% 120%,#24406e 0,var(--bg) 65%);overflow:hidden}
+header{position:relative;min-height:62vh;display:grid;place-items:center;text-align:center;padding:56px 18px 120px;background:radial-gradient(ellipse at 80% 8%,#f2c14e2e 0,transparent 28%),radial-gradient(ellipse at 50% 120%,#2a4a80 0,var(--bg) 66%);overflow:hidden}
+header::before{content:"";position:absolute;inset:12px;border:1px solid #f2c14e55;border-radius:18px;pointer-events:none;box-shadow:inset 0 0 0 5px #0d1b33,inset 0 0 0 6px #f2c14e22}
+header>div{position:relative;z-index:1}
+.moon{position:absolute;right:9%;top:9%;width:clamp(54px,11vw,92px);height:auto;opacity:.95;filter:drop-shadow(0 0 22px #f2c14e88)}
+.waves{position:absolute;left:0;right:0;bottom:0;width:100%;height:110px;pointer-events:none}
+.rule{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--gold);font:13px/1 "Black Han Sans";letter-spacing:6px;margin:16px auto 6px}
+.rule::before,.rule::after{content:"";height:1px;width:min(18vw,90px);background:linear-gradient(90deg,transparent,#f2c14e)}
+.rule::after{transform:scaleX(-1)}
+.fan{display:flex;justify-content:center;align-items:flex-end;margin:26px auto 0;height:clamp(96px,22vw,150px)}
+.fan img{width:clamp(130px,30vw,220px);aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid #f2c14eaa;box-shadow:0 14px 30px #000a;background:#0a1529}
+.fan img:nth-child(1){transform:rotate(-9deg) translate(26%,6%)}
+.fan img:nth-child(2){position:relative;z-index:2;transform:translateY(-6%)}
+.fan img:nth-child(3){transform:rotate(9deg) translate(-26%,6%)}
 #snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .mark{font:28px/1 "Black Han Sans";letter-spacing:4px;color:var(--gold)}
 h1{word-break:keep-all;font:clamp(34px,7vw,56px)/1.08 "Black Han Sans",sans-serif;margin:14px 0 10px}
@@ -31,17 +43,18 @@ main{max-width:860px;margin:0 auto;padding:24px 16px 64px}
 .note{background:var(--red);color:#fff;border-radius:10px;padding:12px 16px;font-size:14px;margin:0 0 24px}
 ol{list-style:none;padding:0;margin:0;display:grid;gap:14px}
 li{background:linear-gradient(150deg,#1a3360 0,#0f2142 100%);border:1px solid #f2c14e38;border-radius:18px;padding:14px;box-shadow:0 12px 32px #00000059,inset 0 1px 0 #ffffff12}
-.top{display:grid;grid-template-columns:128px 1fr;gap:14px;align-items:center}
+.top{display:grid;gap:12px}
 .th{position:relative;display:block;aspect-ratio:16/9;border-radius:10px;overflow:hidden;border:1px solid #f2c14e80;background:#0a1529;box-shadow:0 4px 14px #0008}
 .th img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .4s}
 .th:hover img{transform:scale(1.05)}
-.th::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,#0d1b33aa)}
-.n{position:absolute;z-index:1;left:6px;top:6px;min-width:26px;height:26px;padding:0 7px;display:grid;place-items:center;border-radius:13px;background:var(--gold);color:#0d1b33;font:15px/1 "Black Han Sans";box-shadow:0 2px 6px #0009}
+.th::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 60%,#0d1b3399)}
+.th{border-radius:12px}
+.n{position:absolute;z-index:1;left:10px;top:10px;min-width:34px;height:34px;padding:0 9px;display:grid;place-items:center;border-radius:17px;font-size:19px!important;background:var(--gold);color:#0d1b33;font:15px/1 "Black Han Sans";box-shadow:0 2px 6px #0009}
 .t b{display:block;font-size:18px;line-height:1.35;word-break:keep-all;letter-spacing:-.2px;text-wrap:balance}
 .t small{display:block;color:var(--dim);font-size:13.5px;margin-top:3px;word-break:keep-all}
-.play{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:12px;padding:0 20px;border-radius:22px;background:linear-gradient(180deg,#f7d77f,#e2a92c);color:#0d1b33;font-weight:700;text-decoration:none;box-shadow:0 3px 10px #f2c14e40}
-@media(max-width:420px){.top{grid-template-columns:112px 1fr;gap:12px}.t b{font-size:16.5px}.play{display:flex}}
-@media(min-width:640px){.top{grid-template-columns:200px 1fr}li{padding:16px}}
+.play{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:12px;padding:0 20px;border-radius:22px;background:linear-gradient(180deg,#f7d77f,#e2a92c);color:#0d1b33;font-weight:700;text-decoration:none;box-shadow:0 3px 10px #f2c14e40}
+@media(max-width:420px){.t b{font-size:17px}}
+@media(min-width:700px){ol{grid-template-columns:1fr 1fr;gap:18px}main{max-width:980px}}
 .play.soon{background:#ffffff22;color:var(--dim)}
 details{margin-top:8px}
 summary{cursor:pointer;color:var(--gold);min-height:44px;display:flex;align-items:center}
@@ -53,11 +66,15 @@ footer{text-align:center;color:var(--dim);font-size:14px;padding:32px 16px;borde
 <body>
 <header>
  <canvas id="snow"></canvas>
+ <svg class="moon" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="mg" cx="40%" cy="35%"><stop offset="0" stop-color="#fff6d6"/><stop offset="1" stop-color="#f2c14e"/></radialGradient></defs><path d="M62 8a42 42 0 1 0 30 70A36 36 0 1 1 62 8z" fill="url(#mg)"/></svg>
+ <svg class="waves" viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 Q75 30 150 60 T300 60 T450 60 T600 60 T750 60 T900 60 T1050 60 T1200 60 V110 H0Z" fill="#163061"/><path d="M0 78 Q60 56 120 78 T240 78 T360 78 T480 78 T600 78 T720 78 T840 78 T960 78 T1080 78 T1200 78 V110 H0Z" fill="#102447"/><path d="M0 60 Q75 30 150 60 T300 60 T450 60 T600 60 T750 60 T900 60 T1050 60 T1200 60" fill="none" stroke="#f2c14e" stroke-opacity=".55" stroke-width="1.5" vector-effect="non-scaling-stroke"/><path d="M0 96 Q50 80 100 96 T200 96 T300 96 T400 96 T500 96 T600 96 T700 96 T800 96 T900 96 T1000 96 T1100 96 T1200 96 V110 H0Z" fill="#0d1b33"/></svg>
  <div>
   <div class="mark">II[]II</div>
   <div class="star">★</div>
   <h1><i id="h1a" style="font-style:normal">선한경제 경제만화방</i><span id="h1b">전략사령부 크리스마스 앨범</span></h1>
+  <div class="rule" aria-hidden="true">MERRY CHRISTMAS</div>
   <p class="sub" id="sub">눈 내리는 노량 바다에 산타 돌격대가 출동했습니다. 웃음 가득한 돌격가부터 고요한 합창까지, 일곱 곡을 담았습니다.</p>
+  <div class="fan" aria-hidden="true"><img src="https://i.ytimg.com/vi/B4-6mtymkQE/mqdefault.jpg" alt="" width="320" height="180"><img src="https://i.ytimg.com/vi/QWzE9UUoTUM/mqdefault.jpg" alt="" width="320" height="180"><img src="https://i.ytimg.com/vi/0DpCouyh5Kg/mqdefault.jpg" alt="" width="320" height="180"></div>
  </div>
 </header>
 <main>

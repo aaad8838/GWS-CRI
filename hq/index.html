@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>II[]II 경제만화방 전략사령부 | 이순신검도</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<script>/* 앨범의 숨은 문을 지나온 손님만 방을 본다. 주소로 바로 오면 앨범으로 돌려보낸다. */
+(function(){var ok=false;try{ok=sessionStorage.getItem('hqdoor')==='1';}catch(e){}
+if(!ok)try{var r=new URL(document.referrer);ok=r.origin===location.origin&&r.pathname.indexOf('/xmas/')===0;}catch(e){}
+if(ok){try{sessionStorage.setItem('hqdoor','1');}catch(e){}}
+else{document.documentElement.style.display='none';location.replace('/xmas/');}})();</script>
+<noscript><meta http-equiv="refresh" content="0;url=/xmas/"></noscript>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0d1719">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --ink:#0d1719;--sea:#16282b;--sea2:#24413f;--foam:#dfe9e4;
+  --dawn:#f6c79a;--ember:#e8773f;--flag:#a8261d;--paper:#f3e6d0;--soot:#241a14;
+  --brush:"East Sea Dokdo","Noto Sans KR",cursive;
+  --body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --pad:clamp(20px,5vw,72px);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ink);color:var(--foam);font:400 17px/1.7 var(--body);word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,p,figure,ol,ul{margin:0;padding:0}
+ol,ul{list-style:none}
+img,video{display:block;max-width:100%}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--dawn);outline-offset:4px}
+h1,h2{font-family:var(--brush);font-weight:400;line-height:.86;text-wrap:balance}
+h2{font-size:clamp(60px,15vw,124px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:10px 24px;border:0;border-radius:3px;font:700 17px/1.3 var(--body);text-decoration:none;cursor:pointer;touch-action:manipulation}
+.btn:active{transform:translateY(1px)}
+
+/* 대문 */
+.gate{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;isolation:isolate}
+.gate .film{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:47% 50%;z-index:-2}
+.gate::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(13,23,25,.5) 0,rgba(13,23,25,0) 22%,rgba(13,23,25,0) 40%,rgba(13,23,25,.72) 68%,#0d1719 100%)}
+.mark{padding:22px var(--pad) 0;font-weight:900;line-height:1.15;letter-spacing:.02em;text-shadow:0 1px 10px rgba(0,0,0,.6)}
+.mark b{display:block;font-size:30px;font-weight:900}
+.mark span{display:block;font-size:17px;font-weight:700;color:var(--dawn)}
+.gate .say{padding:0 var(--pad) clamp(28px,6vh,64px)}
+h1{font-size:clamp(84px,25vw,216px);color:#fff7ea;text-shadow:0 3px 26px rgba(0,0,0,.55)}
+h1 span{display:block}
+.gate .say p{margin-top:16px;font-size:18px;font-weight:500;max-width:30em}
+.gate .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.enter{background:var(--flag);color:#fff}
+.quiet{background:rgba(13,23,25,.55);color:var(--foam);box-shadow:inset 0 0 0 1.5px rgba(223,233,228,.55)}
+
+/* 사령부의 뜻 */
+.creed{background:var(--ink);padding-top:clamp(56px,10vw,120px)}
+.creed h2{padding:0 var(--pad);color:var(--dawn)}
+.creed>p{padding:18px var(--pad) 30px;max-width:42em}
+.pillar{position:relative}
+.pillar video{width:100%;aspect-ratio:16/9;object-fit:cover}
+.legs{display:grid;grid-template-columns:repeat(3,1fr);background:#2a201d}
+.legs li{padding:20px 10px 24px;text-align:center;border-left:1px solid rgba(246,199,154,.18)}
+.legs li:first-child{border-left:0}
+.legs strong{display:block;font:400 clamp(64px,18vw,120px)/.9 var(--brush);color:var(--paper)}
+.legs em{display:block;font-style:normal;font-size:15px;line-height:1.45;margin-top:6px}
+.legs .yet{background:var(--flag)}
+.legs .yet strong{color:#fff}
+
+/* 연대기 */
+.war{background:var(--sea);padding:clamp(56px,10vw,120px) 0}
+.war h2,.war>p{padding:0 var(--pad)}
+.war>p{margin-top:16px;max-width:40em}
+.reel{margin-top:32px;display:grid;gap:36px}
+.scene video,.scene img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.scene figcaption{padding:16px var(--pad) 0}
+.scene h3{font-size:23px;font-weight:900;line-height:1.35}
+.scene p{margin-top:4px;max-width:36em}
+.scene .btn{margin-top:16px;background:var(--foam);color:var(--ink)}
+
+/* 만화방 책장 */
+.shelf{background:var(--paper);color:var(--soot);padding:clamp(56px,10vw,120px) var(--pad)}
+.shelf h2{color:var(--flag)}
+.shelf>p{margin-top:16px;max-width:40em}
+.rx{display:grid;grid-template-columns:minmax(118px,34%) 1fr;gap:18px;align-items:center;margin-top:30px;padding:14px;border:3px solid var(--soot);background:#fffaf0;text-decoration:none}
+.rx img{width:100%;aspect-ratio:4/5;object-fit:cover}
+.rx h3{font-size:22px;line-height:1.35;font-weight:900}
+.rx p{font-size:16px;margin-top:6px;line-height:1.6}
+.go{display:inline-block;margin-top:10px;font-weight:700;color:var(--flag);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+.books{display:grid;gap:22px;margin-top:22px}
+.books a{display:block;border:3px solid var(--soot);background:#fffaf0;text-decoration:none}
+.books img{width:100%;aspect-ratio:16/9;object-fit:cover;border-bottom:3px solid var(--soot)}
+.books div{padding:14px 16px 16px}
+.books h3{font-size:21px;font-weight:900;line-height:1.35}
+.books p{font-size:16px}
+
+/* 군가 */
+.song{background:var(--flag);color:#fff;padding:clamp(56px,10vw,120px) var(--pad)}
+.song>p{margin-top:16px;max-width:36em}
+.play{display:flex;align-items:center;gap:18px;margin-top:28px}
+.disc{flex:none;width:84px;height:84px;border-radius:50%;border:0;background:var(--paper);color:var(--flag);cursor:pointer;display:grid;place-items:center;touch-action:manipulation}
+.disc svg{width:36px;height:36px;fill:currentColor}
+.disc .pa{display:none}
+.on .disc .pa{display:block}.on .disc .pl{display:none}
+.play .t{flex:1;min-width:0}
+.play .t b{font-size:21px;font-weight:900;display:block}
+.play .t span{font-variant-numeric:tabular-nums;font-size:16px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--dawn);cursor:pointer}
+.song .btn{margin-top:22px;background:transparent;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.75)}
+
+/* 닫는 상 */
+.home{background:var(--ink)}
+.home video{width:100%;aspect-ratio:16/9;max-height:78vh;object-fit:cover}
+.home .in{padding:34px var(--pad) 40px}
+.home h2{color:var(--dawn)}
+.home p{margin-top:16px;max-width:38em}
+.home .btn{margin-top:24px;background:var(--dawn);color:var(--soot)}
+footer{padding:26px var(--pad) 104px;border-top:1px solid rgba(223,233,228,.16);font-size:15px;line-height:1.75;color:#b7c6c1}
+footer b{color:var(--foam)}
+
+/* 군적부 */
+.men{background:#39432c;color:#f1efdf;padding:clamp(56px,10vw,120px) 0;position:relative}
+.men h2,.men>p{padding:0 var(--pad)}
+.men>p{margin-top:16px;max-width:40em}
+.men .sum{font-size:20px;font-weight:900;line-height:1.5}
+.unit{margin:34px var(--pad) 0}
+.unit>header{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:#232a1b;padding:14px 16px;border-top:4px solid #c9b45c}
+.unit h3{flex:1 0 auto;white-space:nowrap;font-size:23px;font-weight:900;line-height:1.25}
+.unit h3 small{font-size:16px;font-weight:500;margin-left:8px}
+.pin{flex:none;display:block}
+.troop{flex:0 0 auto;max-width:100%;display:flex;flex-wrap:wrap;gap:3px 2px}
+.troop svg{flex:none;display:block}
+.squad{display:grid;gap:8px;padding-top:8px}
+.man{background:#f3efdc;color:#22271a}
+.man summary{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;min-height:58px;padding:10px 14px;cursor:pointer;list-style:none;touch-action:manipulation}
+.man summary::-webkit-details-marker{display:none}
+.man summary b{font-size:19px;font-weight:900;line-height:1.35}
+.man summary span{grid-column:1;font-size:15px;line-height:1.45;color:#4a5138}
+.man summary::after{content:"";grid-column:2;grid-row:1/span 2;width:11px;height:11px;border:solid #6d5f1d;border-width:0 3px 3px 0;transform:rotate(45deg);margin-right:6px;transition:transform .2s}
+.man[open] summary::after{transform:rotate(-135deg)}
+.man[open] summary{background:#e6cf6c}
+.man ol{padding:14px 14px 16px 18px}
+.man li{position:relative;padding:0 0 14px 24px;font-size:16px;line-height:1.5}
+.man li:last-child{padding-bottom:0}
+.man li::before{content:"";position:absolute;left:0;top:6px;width:11px;height:11px;background:var(--flag);transform:rotate(45deg)}
+.man li:not(:last-child)::after{content:"";position:absolute;left:4.5px;top:19px;bottom:-4px;width:2px;background:#b9ac80}
+.man li.no::before{background:none;box-shadow:inset 0 0 0 2px #8b8467}
+.man li b{display:block;font-weight:900}
+.tale{margin:34px var(--pad) 0;background:#fffaf0;color:var(--soot);border:3px solid #35231a;padding:22px 20px 26px;max-width:760px}
+.tale h3{font-size:24px;font-weight:900;line-height:1.35;color:var(--flag)}
+.tale p{margin-top:12px}
+@media(min-width:820px){.squad{grid-template-columns:repeat(2,1fr);align-items:start}}
+@media(min-width:1200px){.squad{grid-template-columns:repeat(3,1fr)}}
+
+/* 군단 편성표: 성문 */
+.fort{background:#1a1310;color:var(--paper);padding:clamp(56px,10vw,120px) 0}
+.fort h2,.fort .txt{padding:0 var(--pad)}
+.fort .txt{margin-top:16px;max-width:40em}
+.gatehouse{position:relative;margin:30px var(--pad) 0;height:clamp(190px,46vw,380px);overflow:hidden;background:radial-gradient(ellipse at 50% 100%,#f6c79a 0,#e8773f 34%,#4b1f16 72%,#1a1310 100%);border:10px solid #35231a;border-bottom-width:14px}
+.leaf{position:absolute;top:0;bottom:0;width:50.2%;background-color:#7c1f17;background-image:radial-gradient(circle at 50% 50%,#d9b48a 0,#8d5d34 5px,transparent 6.5px),linear-gradient(90deg,rgba(0,0,0,.28) 0 2px,transparent 2px);background-size:44px 44px,44px 100%;transition:transform 1.5s cubic-bezier(.6,0,.2,1)}
+.leaf.l{left:0;border-right:2px solid #2a0c08}.leaf.r{right:0;border-left:2px solid #2a0c08}
+.leaf::after{content:"";position:absolute;top:50%;width:34px;height:34px;margin-top:-17px;border:6px solid #d9b48a;border-radius:50%}
+.leaf.l::after{right:16px}.leaf.r::after{left:16px}
+.open .leaf.l{transform:translateX(-86%)}.open .leaf.r{transform:translateX(86%)}
+.gatehouse p{position:absolute;inset:0;display:grid;place-items:center;font:400 clamp(56px,15vw,120px)/1 var(--brush);color:#2a0c08}
+.box{margin:22px var(--pad) 0;max-width:640px}
+.box label{display:block;font-weight:700;margin:14px 0 6px}
+.box input{width:100%;min-height:52px;padding:8px 14px;border:2px solid #8d6a4a;border-radius:3px;background:#fffaf0;color:var(--soot);font:500 18px var(--body)}
+.box .btn{margin-top:14px;background:var(--dawn);color:var(--soot)}
+.box .btn[disabled]{opacity:.55;cursor:wait}
+.box .msg{margin-top:12px;min-height:1.7em;font-weight:500}
+[hidden]{display:none!important}
+.roster{padding:10px var(--pad) 0;display:grid;gap:26px}
+.corps{background:#fffaf0;color:var(--soot);border:3px solid #35231a}
+.corps h3{background:var(--flag);color:#fff;padding:10px 14px;font-size:21px;font-weight:900;line-height:1.35}
+.corps h3 small{font-size:15px;font-weight:500;margin-left:8px}
+.corps li{display:grid;grid-template-columns:60px 1fr;gap:8px;padding:11px 14px;border-top:1px solid #dccbb0}
+.corps li:first-child{border-top:0}
+.corps .no{font-weight:700;color:#8a4b12;font-size:16px}
+.corps b{font-weight:900}.corps code{font:400 15px var(--body);color:#6b574a;margin-left:6px}
+.corps em{font-style:normal;font-size:14px;font-weight:700;color:var(--flag);display:block;line-height:1.5}
+.corps span{display:block;font-size:15px;line-height:1.55}
+@media(min-width:820px){.roster{grid-template-columns:repeat(2,1fr);align-items:start}}
+@media(min-width:1200px){.roster{grid-template-columns:repeat(3,1fr)}}
+
+.stop{position:fixed;right:16px;bottom:16px;z-index:9;display:none;background:var(--paper);color:var(--soot);box-shadow:0 6px 22px rgba(0,0,0,.45);min-height:48px;padding:8px 18px}
+.on .stop{display:inline-flex}
+
+@media(min-width:820px){
+  .reel{grid-template-columns:3fr 2fr;gap:0;align-items:start}
+  .reel .scene:last-child{margin-top:90px}
+  .scene:first-child img,.scene:first-child video{aspect-ratio:16/9}
+  .books{grid-template-columns:repeat(2,1fr);gap:28px}
+  .rx{grid-template-columns:240px 1fr;padding:22px;gap:32px}
+  .pillar video{aspect-ratio:21/9}
+  .home video{aspect-ratio:21/9}
+}
+@media(prefers-reduced-motion:reduce){.leaf,.man summary::after{transition:none!important}html{scroll-behavior:auto}.btn:active{transform:none}}
+</style>
+</head>
+<body>
+<script>if(location.protocol==='http:'&&/(^|\.)eastseasword\.com$/.test(location.hostname))location.protocol='https:'</script>
+
+<header class="gate">
+  <video class="film" id="film" muted playsinline preload="auto" poster="m/gate-night.jpg" aria-label="쇠사슬에 묶인 배가 밤을 지나 새벽 바다로 나아가는 장면"><source src="m/gate.mp4" type="video/mp4"></video>
+  <div class="mark"><b>II[]II</b><span>[전략]</span></div>
+  <div class="say">
+    <h1><span>경제만화방</span><span>전략사령부</span></h1>
+    <p>쇠사슬을 끊고, 새벽 바다로 나아갑니다.</p>
+    <div class="row">
+      <button class="btn enter" type="button" id="enter">군가 울리며 들어가기</button>
+      <a class="btn quiet" href="#creed">조용히 둘러보기</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="creed" id="creed">
+  <h2>네 번째<br>기둥을 세운다</h2>
+  <p>외국인, 기관, 개인. 세 다리로 선 상은 두 다리만 기울어도 무너집니다. 그래서 우리는 배우고, 생각하고, 함께 받칠 기둥을 세웁니다.</p>
+  <div class="pillar"><video class="clip" muted playsinline preload="metadata" poster="m/pillar.jpg" aria-label="조선 수군들이 돌상 아래 네 번째 기둥을 밧줄로 세우는 장면"><source src="m/pillar.mp4" type="video/mp4"></video></div>
+  <ul class="legs">
+    <li><strong>식</strong><em>먹거리 문화<br>지켜냈다</em></li>
+    <li><strong>의</strong><em>입을거리 문화<br>지켜냈다</em></li>
+    <li class="yet"><strong>주</strong><em>땅과 집<br>아직 독립 전</em></li>
+  </ul>
+</section>
+
+<section class="war">
+  <h2>사천해전 연대기</h2>
+  <p>붉고 푸른 시세의 파도를 조선 수군이 헤쳐 갑니다. 경제 이야기를 바다 위의 모험으로 그린 AI 영화입니다.</p>
+  <div class="reel">
+    <figure class="scene">
+      <img src="m/ep04.jpg" alt="작은 배에서 바닷속 지형도를 펼쳐 보는 조선 수군 정찰병" width="900" height="490">
+      <figcaption>
+        <h3>4화 「암초 해협의 외길」</h3>
+        <p>안개 낀 해협에서 정찰병이 물길을 찾고, 함대는 한 줄로 암초 사이를 지납니다.</p>
+        <a class="btn" href="https://www.youtube.com/watch?v=Z6GIh3qG2EY" target="_blank" rel="noopener">유튜브에서 보기</a>
+      </figcaption>
+    </figure>
+    <figure class="scene">
+      <video class="clip" muted playsinline preload="metadata" poster="m/turtle.jpg" aria-label="용머리에서 불을 뿜는 거북선이 폭풍 속 파도를 가르는 장면"><source src="m/turtle.mp4" type="video/mp4"></video>
+      <figcaption>
+        <h3>거북선, 폭풍을 뚫다</h3>
+        <p>연대기 1화를 여는 배입니다. 파도가 높아도 뱃머리는 돌리지 않습니다.</p>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="shelf">
+  <h2>선한 경제 책장</h2>
+  <p>만화방에 왔으니 한 권 뽑아 보십시오. 그림을 보며 귀로 듣는 경제 고전입니다.</p>
+  <a class="rx" href="https://www.youtube.com/watch?v=s_b6jWl-bWM" target="_blank" rel="noopener">
+    <img src="m/rx.jpg" alt="선한경제처방전 표지" width="500" height="620">
+    <span><h3>선한경제처방전</h3><p>증시안정펀드가 무엇인지 1분 30초 남짓에 풀어 드립니다.</p><span class="go">쇼츠 보기</span></span>
+  </a>
+  <div class="books">
+    <a href="https://www.youtube.com/watch?v=lgtv7-CYxNs" target="_blank" rel="noopener"><img src="m/gukburon.jpg" alt="난롯가 식탁에 둘러앉아 음식을 나누는 사람들" width="900" height="506"><div><h3>국부론</h3><p>애덤 스미스</p><span class="go">오디오북 듣기</span></div></a>
+    <a href="https://www.youtube.com/watch?v=YXehBwfeT_o" target="_blank" rel="noopener"><img src="m/dodeok.jpg" alt="촛불 곁에서 잠들지 못하는 사람" width="900" height="506"><div><h3>도덕감정론</h3><p>애덤 스미스가 말한 공감과 보이지 않는 손</p><span class="go">오디오북 듣기</span></div></a>
+    <a href="https://www.youtube.com/watch?v=boZbpJg0dDQ" target="_blank" rel="noopener"><img src="m/hwasik.jpg" alt="가을 들판에서 곡식을 저울에 다는 옛 상인들" width="900" height="506"><div><h3>사기 화식열전</h3><p>사마천, 부에는 정해진 주인이 없다</p><span class="go">오디오북 듣기</span></div></a>
+    <a href="https://www.youtube.com/watch?v=DkzbyVDOoUQ" target="_blank" rel="noopener"><img src="m/tulip.jpg" alt="튤립 뿌리를 양파로 알고 먹는 선원과 놀라 달려오는 상인" width="900" height="506"><div><h3>대중의 미망과 광기</h3><p>찰스 맥케이, 양파인 줄 알고 먹은 튤립</p><span class="go">오디오북 듣기</span></div></a>
+  </div>
+</section>
+
+<section class="song" id="song">
+  <h2>빛의 수호자</h2>
+  <p>오천 년을 이어 온 이 땅의 얼을 노래하는 전략사령부 군가입니다.</p>
+  <div class="play">
+    <button class="disc" type="button" id="disc" aria-label="군가 재생"><svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg><svg class="pa" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button>
+    <div class="t"><b id="state">눌러서 듣기</b><input type="range" id="seek" min="0" max="246" value="0" step="1" aria-label="군가 재생 위치"><span id="time">0:00 / 4:06</span></div>
+  </div>
+  <a class="btn" href="/xmas/">캐롤 앨범 방으로 건너가기</a>
+</section>
+
+<section class="men" id="men">
+  <h2>군적부</h2>
+  <p class="sum" id="sum"></p>
+  <p>이름을 누르면 그 전우가 걸어온 승진 과정이 펼쳐집니다. 날짜는 모두 2026년입니다.</p>
+  <div id="units"></div>
+</section>
+
+<section class="fort" id="fort">
+  <h2>군단 편성표</h2>
+  <p class="txt">비밀번호를 아는 대원에게만 문이 열립니다. 전우 이야기도 이 문 안에 있습니다.</p>
+  <div class="gatehouse" id="gh"><p>충성</p><div class="leaf l"></div><div class="leaf r"></div></div>
+  <div class="box" id="ask">
+    <label for="pw">비밀번호</label>
+    <input id="pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="btn" type="button" id="unlock">문 열기</button>
+    <p class="msg" id="say" role="status"></p>
+  </div>
+  <div class="box" id="shut" hidden><button class="btn" type="button" id="relock">다시 잠그기</button></div>
+  <div class="roster" id="roster" hidden></div>
+  <div id="tales" hidden></div>
+</section>
+
+<section class="home">
+  <video class="clip" muted playsinline preload="metadata" poster="m/table.jpg" aria-label="노을 지는 바닷가 한옥 마루에서 온 가족이 밥상에 둘러앉은 장면"><source src="m/table.mp4" type="video/mp4"></video>
+  <div class="in">
+    <h2>지키려는 것은 이 밥상</h2>
+    <p>온 가족이 마음 편히 둘러앉는 저녁. 선한 경제는 거기서 시작합니다.</p>
+    <a class="btn" href="/">이순신검도 홈페이지로</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <b>II[]II 이순신검도 민족정기사관학교</b><br>
+  <a href="tel:062-681-8838">062-681-8838</a><br>
+  이 방은 교육과 문화를 나누는 곳이며 투자를 권유하지 않습니다.<br>
+  이 방의 그림과 영상은 AI로 만들었습니다.
+</footer>
+
+<button class="btn stop" type="button" id="stop">군가 멈추기</button>
+<audio id="au" src="m/song.mp3" preload="none"></audio>
+
+<script>
+(function(){
+  var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var film=document.getElementById('film');
+  function dawn(){film.removeAttribute('autoplay');film.poster='m/gate-dawn.jpg';if(film.currentTime===0)film.load();}
+  if(still){film.preload='none';dawn();}
+  function roll(){if(still)return;var p=film.play();if(p&&p.catch)p.catch(dawn);}
+
+  var clips=[].slice.call(document.querySelectorAll('.clip'));
+  if(still){clips.forEach(function(v){v.poster=v.poster.replace('.jpg','-end.jpg');v.preload='none';});}
+  else if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){
+      if(e.isIntersecting){io.unobserve(e.target);var q=e.target.play();if(q&&q.catch)q.catch(function(){});}
+    });},{threshold:.45});
+    clips.forEach(function(v){io.observe(v);});
+  }
+
+  roll();
+
+  var au=document.getElementById('au'),disc=document.getElementById('disc'),seek=document.getElementById('seek'),
+      time=document.getElementById('time'),state=document.getElementById('state'),drag=false;
+  function mmss(s){s=Math.floor(s||0);return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
+  function total(){return isFinite(au.duration)&&au.duration?au.duration:246;}
+  function show(){time.textContent=mmss(drag?+seek.value:au.currentTime)+' / '+mmss(total());}
+  function start(){state.textContent='불러오는 중';var p=au.play();if(p&&p.catch)p.catch(function(){state.textContent='소리를 켜지 못했습니다. 다시 눌러 주십시오';});}
+  function toggle(){au.paused?start():au.pause();}
+  disc.onclick=toggle;
+  document.getElementById('stop').onclick=function(){au.pause();};
+  document.getElementById('enter').onclick=function(){
+    start();
+    if(!still){film.currentTime=0;film.play().catch(function(){});}
+    else document.getElementById('creed').scrollIntoView();
+  };
+  au.onplaying=function(){document.body.classList.add('on');disc.setAttribute('aria-label','군가 멈춤');state.textContent='울리는 중';};
+  au.onpause=function(){document.body.classList.remove('on');disc.setAttribute('aria-label','군가 재생');state.textContent='이어서 듣기';};
+  au.onended=function(){au.currentTime=0;state.textContent='다시 듣기';};
+  au.ontimeupdate=function(){if(!drag)seek.value=au.currentTime;show();};
+  au.onloadedmetadata=function(){seek.max=Math.floor(total());show();};
+  seek.oninput=function(){drag=true;show();};
+  seek.onchange=function(){var v=+seek.value;function go(){au.currentTime=v;drag=false;show();}
+    if(au.readyState>0)go();else{au.addEventListener('loadedmetadata',go,{once:true});au.preload='metadata';au.load();}};
+})();
+</script>
+
+<script>
+/* 군적부: [계급, 닉네임, 소속·직책, [[날짜, 바뀐 내용], ...]]. 닉네임만 적는다. 한 줄이 전우 한 명. */
+var MEN=[
+["중장", "엘비 (LB)", "정보사령부, 정보전략사령관", [["4월 14일", "소장 진급"], ["6월 2일", "소장에서 중장으로"]]],
+["대령", "윈드빌 (위드빌)", "공병대장", [["5월 26일", "소령 특진"], ["", "대령이 된 날은 기록이 없습니다"]]],
+["소위", "재니미 (트리거, 제니미)", "트리거격발부대", [["4월 20일", "이병에서 일병으로"], ["4월 23일", "일병에서 상병으로"], ["6월 5일", "상병에서 병장으로"], ["12월 8일", "병장에서 소위로, 트리거격발부대"]]],
+["수석원사", "9k (K, 케이)", "인사과 군적부", [["4월 17일", "인사과 주임원사 임명"], ["6월 14일", "수석원사로 불리기 시작, 계급명부 담당"]]],
+["원사", "스윙러버", "옆 부대 방문조", [["4월 21일", "원사로 기록된 첫날"]]],
+["상사", "오월제이 (제이)", "돌격대장", [["4월 13일", "하사에서 중사로"], ["6월 2일", "중사에서 상사로"]]],
+["중사", "자두져아 (자두)", "위기 판독·심리 안정 담당", [["4월 23일", "하사에서 중사로"]]],
+["중사", "오월앙녀 (앙중사, 양중사)", "81사단 작전대장", [["5월 8일", "하사에서 중사로, 81사단 작전대장"]]],
+["중사", "청파", "", [["11월 29일", "하사 입대"], ["12월 4일", "하사에서 중사로"]]],
+["하사", "매순간, 봄 (봄 하사)", "참모부", [["12월 1일", "하사로 기록된 첫날"]]],
+["하사", "오월하늘", "", [["12월 1일", "하사로 불리기 시작"]]],
+["하사", "연숙", "", [["11월 29일", "하사 입대"]]],
+["하사", "평안", "", [["11월 29일", "하사 입대"]]],
+["하사", "부희", "", [["4월 17일", "하사로 기록된 첫날"]]],
+["하사", "훈민정음 (정음하사)", "본진", [["4월 18일", "하사로 기록된 첫날"]]],
+["하사", "조아곰 (조하사, 곰하사)", "", [["4월 15일", "하사로 기록된 첫날"]]],
+["하사", "랄랄라 (랄하사)", "공병대", [["4월 15일", "하사로 기록된 첫날"]]],
+["하사", "희희3697 (희하사)", "충성경례 담당", [["4월 15일", "하사로 기록된 첫날"]]],
+["하사", "주디", "본대", [["4월 17일", "하사로 기록된 첫날"]]],
+["하사", "yjlee809 (809하사)", "", [["4월 18일", "하사로 기록된 첫날"]]],
+["하사", "비하늘 (비하사)", "24사단", [["5월 4일", "하사 입대"]]],
+["하사", "파랑새여라 (파랑새 하사)", "", [["5월 5일", "하사 임관"]]],
+["하사", "Scarlet (스카레또)", "", [["4월 29일", "하사로 기록된 첫날"]]],
+["하사", "딸기순이 (딸하사)", "", [["4월 27일", "하사로 기록된 첫날"]]],
+["일병", "정현", "", [["11월 13일", "훈련소 수료, 이병"], ["12월 4일", "이병에서 일병으로"]]],
+["일병", "구경꾼", "", [["5월 27일", "이병 임관"], ["6월 27일", "일병으로 기록된 첫날"]]],
+["일병", "진앤쥬스", "", [["9월 16일", "일병 특진"]]],
+["일병", "만만이", "", [["5월 27일", "이병에서 일병으로"]]],
+["일병", "아둘파파9", "수송대", [["5월 26일", "일병으로 기록된 첫날"]]],
+["이병", "좋은소식", "", [["11월 29일", "이병 입대"]]],
+["이병", "진설", "", [["11월 29일", "이병 입대"]]],
+["이병", "정원사", "", [["4월 29일", "이병으로 기록된 첫날"]]],
+["이병", "희포사장 (회이병)", "빼유 보급 담당", [["4월 15일", "이병으로 기록된 첫날"]]],
+["이병", "진저라떼", "본대", [["4월 17일", "이병으로 기록된 첫날"]]],
+["이병", "MillionQS (밀리언)", "", [["5월 9일", "이병으로 기록된 첫날"]]],
+["훈련병", "지nie72", "수료하면 하사 예정", [["11월 29일", "훈련병 입소"]]],
+["훈련병", "cheol", "수료하면 재니미 직속 이병 예정", [["6월 14일", "훈련병으로 기록된 첫날"]]],
+["훈련병", "릴리 2073", "훈련소", [["5월 29일", "훈련병으로 기록된 첫날"]]],
+["명예직", "RoostA (루스타)", "명예 헌병대장", [["6월 21일", "헌병대장 임명"], ["12월 25일", "명예 헌병대장으로 정함, 계급 없음"]]]
+];
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  function star(x,y,k){var p='';for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5,q=i%2?k*.42:k;p+=(i?'L':'M')+(x+q*Math.cos(a)).toFixed(1)+' '+(y+q*Math.sin(a)).toFixed(1);}return '<path d="'+p+'z"/>';}
+  function flower(x,y){var o='';for(var i=0;i<5;i++){var a=-Math.PI/2+i*Math.PI*2/5;o+='<circle cx="'+(x+5.4*Math.cos(a)).toFixed(1)+'" cy="'+(y+5.4*Math.sin(a)).toFixed(1)+'" r="4.3"/>';}return o;}
+  function chev(n,top){var o='';for(var i=0;i<n;i++)o+='<path fill="none" stroke="#e6cf6c" stroke-width="5" d="M12 '+(top+i*9)+'L33 '+(top+10+i*9)+'L54 '+(top+i*9)+'"/>';return o;}
+  function bars(n){var o='';for(var i=0;i<n;i++)o+='<rect x="14" y="'+(26-n*5+i*11)+'" width="38" height="6"/>';return o;}
+  var PIN={'중장':star(12,26,10)+star(33,26,10)+star(54,26,10),'대령':flower(12,26)+flower(33,26)+flower(54,26),'소위':'<path d="M33 10L49 26L33 42L17 26z"/>',
+    '수석원사':star(20,10,8)+star(46,10,8)+chev(3,20),'원사':star(33,9,8)+chev(3,20),'상사':chev(3,12),'중사':chev(2,16),'하사':chev(1,20),
+    '병장':bars(4),'상병':bars(3),'일병':bars(2),'이병':bars(1),'훈련병':'<circle cx="33" cy="26" r="7"/>','명예직':'<path d="M33 6L52 13V27Q52 40 33 47Q14 40 14 27V13z"/>'};
+  var BODY='<circle cx="8.5" cy="5" r="4"/><path d="M4 2.6h9l1 2H3zM3 10h11l1.5 11h-2.6L12.4 30H9.3L8.5 22L7.7 30H4.6L4.1 21H1.5z"/>';
+  function svg(c,box,inner){var e=document.createElementNS(NS,'svg'),z=box.split(' ');e.setAttribute('viewBox',box);e.setAttribute('width',z[2]);e.setAttribute('height',z[3]);e.setAttribute('fill',c?'#e6cf6c':'#a9b48c');if(c)e.setAttribute('class',c);e.setAttribute('aria-hidden','true');e.innerHTML=inner;return e;}
+  function el(t,x,c){var e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e;}
+  var OFF=['대장','중장','소장','준장','대령','중령','소령','대위','중위','소위'],SOL=['병장','상병','일병','이병','훈련병'],n=[0,0,0],by={},order=[];
+  MEN.forEach(function(m){if(!by[m[0]]){by[m[0]]=[];order.push(m[0]);}by[m[0]].push(m);if(m[0]!=='명예직')n[OFF.indexOf(m[0])>=0?0:SOL.indexOf(m[0])>=0?2:1]++;});
+  document.getElementById('sum').textContent='충성! 전우 '+(n[0]+n[1]+n[2])+'명. 장교 '+n[0]+'명, 부사관 '+n[1]+'명, 병사 '+n[2]+'명입니다.';
+  var U=document.getElementById('units');
+  order.forEach(function(k){
+    var a=el('article','','unit'),h=el('header'),t=el('h3',k),q=el('div','','squad'),tr=el('div','','troop');
+    t.appendChild(el('small',k==='명예직'?'계급 없는 직책':by[k].length+'명'));
+    h.appendChild(svg('pin','0 0 66 52',PIN[k]||''));h.appendChild(t);
+    by[k].forEach(function(m){
+      tr.appendChild(svg('','0 0 17 31',BODY));
+      var d=el('details','','man'),s=el('summary');s.appendChild(el('b',m[1]));if(m[2])s.appendChild(el('span',m[2]));d.appendChild(s);
+      var o=el('ol');m[3].forEach(function(e){var li=el('li','',e[0]?'':'no');if(e[0])li.appendChild(el('b',e[0]));li.appendChild(document.createTextNode(e[1]));o.appendChild(li);});
+      d.appendChild(o);q.appendChild(d);});
+    h.appendChild(tr);a.appendChild(h);a.appendChild(q);U.appendChild(a);});
+})();
+</script>
+
+<script>
+/* 군단 편성표 자물쇠: 잠긴 글자(lock.json)만 있고, 비밀번호는 어디에도 없다 */
+var Lock=(function(){
+  var te=new TextEncoder(),td=new TextDecoder();
+  function raw(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+  async function key(pw,salt,n,use){
+    var k=await crypto.subtle.importKey('raw',te.encode(pw.normalize('NFC')),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:salt,iterations:n},k,{name:'AES-GCM',length:256},false,[use]);
+  }
+  return {
+    open:async function(pw,d){
+      var p=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw(d.iv)},await key(pw,raw(d.salt),d.n,'decrypt'),raw(d.box));
+      return JSON.parse(td.decode(p));
+    }
+  };
+})();
+(function(){
+  var $=function(i){return document.getElementById(i);},sealed={},ready=false;
+  function draw(o){
+    var R=$('roster');R.textContent='';
+    o.groups.forEach(function(g){
+      var a=document.createElement('article'),h=document.createElement('h3'),u=document.createElement('ul');a.className='corps';
+      h.textContent=g.n;if(g.s){var m=document.createElement('small');m.textContent=g.s;h.appendChild(m);}
+      g.u.forEach(function(x){
+        var li=document.createElement('li'),n=document.createElement('div'),d=document.createElement('div'),b=document.createElement('b');
+        n.className='no';n.textContent=x.i;b.textContent=x.m;d.appendChild(b);
+        if(x.c){var c=document.createElement('code');c.textContent=x.c;d.appendChild(c);}
+        if(x.t){var e=document.createElement('em');e.textContent=x.t;d.appendChild(e);}
+        if(x.d){var s=document.createElement('span');s.textContent=x.d;d.appendChild(s);}
+        li.appendChild(n);li.appendChild(d);u.appendChild(li);});
+      a.appendChild(h);a.appendChild(u);R.appendChild(a);});
+  }
+  function tell(o){
+    var T=$('tales');T.textContent='';
+    (o?o.items:[]).forEach(function(x){var a=document.createElement('article'),h=document.createElement('h3');a.className='tale';h.textContent=x.t;a.appendChild(h);
+      x.p.forEach(function(p){var e=document.createElement('p');e.textContent=p;a.appendChild(e);});T.appendChild(a);});
+    T.hidden=!o;
+  }
+  function close(){$('gh').classList.remove('open');$('roster').hidden=true;$('roster').textContent='';tell(null);$('shut').hidden=true;$('ask').hidden=false;}
+  $('relock').onclick=function(){close();$('say').textContent='문을 잠갔습니다.';};
+  async function unlock(){
+    var pw=$('pw').value,b=$('unlock');
+    if(!ready){$('say').textContent='편성표를 아직 불러오지 못했습니다. 잠시 뒤 다시 눌러 주십시오.';return;}
+    if(!sealed.roster){$('say').textContent='아직 비밀번호가 정해지지 않았습니다.';return;}
+    if(!pw){$('say').textContent='비밀번호를 넣어 주십시오.';$('pw').focus();return;}
+    b.disabled=true;$('say').textContent='확인하는 중입니다.';
+    var got={};
+    try{got.roster=await Lock.open(pw,sealed.roster);}
+    catch(e){$('say').textContent='비밀번호가 다릅니다. 다시 넣어 주십시오.';b.disabled=false;return;}
+    if(sealed.story)try{got.story=await Lock.open(pw,sealed.story);}catch(e){}
+    $('pw').value='';$('say').textContent='';draw(got.roster);tell(got.story||null);
+    $('gh').classList.add('open');$('ask').hidden=true;$('shut').hidden=false;$('roster').hidden=false;b.disabled=false;
+  }
+  $('unlock').onclick=unlock;
+  $('pw').onkeydown=function(e){if(e.key==='Enter'&&!e.isComposing)unlock();};
+  (window.crypto&&crypto.subtle?fetch('lock.json').then(function(r){if(!r.ok)throw 0;return r.json();}):Promise.reject())
+    .then(function(d){sealed=d;ready=true;$('say').textContent='';})
+    .catch(function(){$('say').textContent='편성표를 불러오지 못했습니다. 화면을 새로 고쳐 주십시오.';});
+})();
+</script>
+</body>
+</html>

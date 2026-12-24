@@ -208,9 +208,11 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&q
 document.getElementById('list').innerHTML=T.map((t,i)=>`<li><div class="top">${t[2]&&t[2].length===11?`<a class="th" href="https://www.youtube.com/watch?v=${t[2]}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="https://i.ytimg.com/vi/${t[2]}/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"><span class="n">${i+1}</span></a>`:`<span class="th"><span class="n">${i+1}</span></span>`}<div class="t"><b>${esc(t[0])}</b><small>${esc(t[1])}</small></div></div>${t[2]?`<a class="play" href="${t[2].length===11?'https://www.youtube.com/watch?v=':'https://suno.com/song/'}${t[2]}" target="_blank" rel="noopener">${t[2].length===11?PLAY_YT:PLAY}</a>`:`<span class="play soon">곧 공개</span>`}${t[3]?`<details><summary>${LY}</summary><pre>${esc(t[3])}</pre></details>`:''}</li>`).join('');
 /* 숨은 문: 드래그하거나 문지르면 글씨가 보이고, 다 보이면 눌러서 들어간다.
    DOOR 에 방 주소를 넣으면 문이 열린다. 비어 있으면 문은 화면에 없다. */
-const DOOR='';
+const DOOR='/hq/';
 {const hide=document.getElementById('hide'),ch=[...document.getElementById('word').children];let rub=null;
-if(!DOOR||LG!=='ko')hide.remove();document.getElementById('doorgo')?.setAttribute('href',DOOR);
+if(!DOOR||LG!=='ko')hide.remove();if(location.protocol==='http:'&&/(^|\.)eastseasword\.com$/.test(location.hostname))location.protocol='https:';
+/* 문을 지나온 표시: 방은 이 표시가 있는 손님에게만 열린다 */
+const go=document.getElementById('doorgo');if(go){go.href=DOOR;go.addEventListener('click',()=>{try{sessionStorage.setItem('hqdoor','1')}catch(e){}})}
 const check=()=>{if(hide.classList.contains('found')||ch.filter(e=>e.classList.contains('lit')).length<ch.length-1)return;
  ch.forEach(e=>e.classList.add('lit'));hide.classList.add('found');setTimeout(()=>{document.getElementById('doorgo').hidden=false},450)};
 const light=(x,y)=>{ch.forEach(e=>{const r=e.getBoundingClientRect();if(x>r.left-6&&x<r.right+6&&y>r.top-20&&y<r.bottom+20)e.classList.add('lit')});check()};

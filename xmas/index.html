@@ -14,6 +14,7 @@
 <meta property="og:image" content="https://eastseasword.com/img/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&text=%EC%A0%84%EB%9E%B5%EC%82%AC%EB%A0%B9%EB%B6%80&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0d1b33;--bg2:#13284a;--ink:#f4f1e8;--dim:#b9c2d3;--gold:#f2c14e;--red:#d7263d}
 *{box-sizing:border-box;min-width:0}
@@ -85,6 +86,18 @@ footer{text-align:center;color:var(--dim);font-size:14px;padding:32px 16px;borde
 .games .ai{font-size:13px;color:var(--dim)}
 @media(prefers-reduced-motion:reduce){.gift,.lights g{animation:none}}
 @media(prefers-reduced-motion:reduce){#snow{display:none}}
+/* 숨은 문: 글씨 색과 바탕색이 똑같다 */
+.hide{position:relative;max-width:520px;margin:34px auto 0;padding:14px 0;text-align:center;touch-action:pan-y;cursor:default;-webkit-tap-highlight-color:transparent}
+.hide .w{display:block;font:400 clamp(50px,16vw,110px)/1 "East Sea Dokdo","Noto Sans KR",cursive;white-space:nowrap;color:var(--bg)}
+.hide .w i{font-style:normal;display:inline-block;padding:10px .03em;transition:color .35s,text-shadow .35s}
+.hide .w i.lit{color:var(--gold);text-shadow:0 0 28px #f2c14ebb}
+.hide .w i::selection{color:var(--gold);background:#5a2a1c}
+.hide.touch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hide .go2{display:block;font-weight:700;color:var(--bg);-webkit-user-select:none;user-select:none}
+.hide.found .go2{color:var(--ink);transition:color .5s .25s}
+.hide a{position:absolute;inset:0;border-radius:14px}
+.hide [hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.hide i,.hide .go2{transition:none!important}}
 </style>
 </head>
 <body>
@@ -115,6 +128,7 @@ footer{text-align:center;color:var(--dim);font-size:14px;padding:32px 16px;borde
 <main>
  <p class="back"><a id="back" href="../">← 이순신검도 홈페이지로</a></p>
  <ol id="list"></ol>
+ <div class="hide" id="hide"><span class="w" id="word" aria-hidden="true"><i>전</i><i>략</i><i>사</i><i>령</i><i>부</i></span><span class="go2" aria-hidden="true">글씨를 눌러 들어가십시오</span><a id="doorgo" aria-label="전략사령부 방으로 들어가기" hidden></a></div>
 </main>
 <footer>II[]II 이순신검도 민족정기사관학교 · <a href="https://eastseasword.com">eastseasword.com</a> · 062-681-8838<br><span id="ai">AI(Suno)로 만든 음악입니다.</span></footer>
 <script>
@@ -192,6 +206,21 @@ const GM={"en":["Yi Sun-sin Gumdo game hall · 3 games","Tap a picture to start 
 if(GM){['gmh','gmp'].forEach((k,i)=>document.getElementById(k).textContent=GM[i]);document.getElementById('gma').textContent=GM[3];document.querySelectorAll('.gift').forEach((a,i)=>{a.querySelector('b').textContent=GM[4][i][0];a.querySelector('small').textContent=GM[4][i][1];a.querySelector('.go').textContent=GM[2]})}
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 document.getElementById('list').innerHTML=T.map((t,i)=>`<li><div class="top">${t[2]&&t[2].length===11?`<a class="th" href="https://www.youtube.com/watch?v=${t[2]}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="https://i.ytimg.com/vi/${t[2]}/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"><span class="n">${i+1}</span></a>`:`<span class="th"><span class="n">${i+1}</span></span>`}<div class="t"><b>${esc(t[0])}</b><small>${esc(t[1])}</small></div></div>${t[2]?`<a class="play" href="${t[2].length===11?'https://www.youtube.com/watch?v=':'https://suno.com/song/'}${t[2]}" target="_blank" rel="noopener">${t[2].length===11?PLAY_YT:PLAY}</a>`:`<span class="play soon">곧 공개</span>`}${t[3]?`<details><summary>${LY}</summary><pre>${esc(t[3])}</pre></details>`:''}</li>`).join('');
+/* 숨은 문: 드래그하거나 문지르면 글씨가 보이고, 다 보이면 눌러서 들어간다.
+   DOOR 에 방 주소를 넣으면 문이 열린다. 비어 있으면 문은 화면에 없다. */
+const DOOR='';
+{const hide=document.getElementById('hide'),ch=[...document.getElementById('word').children];let rub=null;
+if(!DOOR||LG!=='ko')hide.remove();document.getElementById('doorgo')?.setAttribute('href',DOOR);
+const check=()=>{if(hide.classList.contains('found')||ch.filter(e=>e.classList.contains('lit')).length<ch.length-1)return;
+ ch.forEach(e=>e.classList.add('lit'));hide.classList.add('found');setTimeout(()=>{document.getElementById('doorgo').hidden=false},450)};
+const light=(x,y)=>{ch.forEach(e=>{const r=e.getBoundingClientRect();if(x>r.left-6&&x<r.right+6&&y>r.top-20&&y<r.bottom+20)e.classList.add('lit')});check()};
+hide.addEventListener('pointerdown',e=>{hide.classList.toggle('touch',e.pointerType!=='mouse');rub={x:e.clientX,y:e.clientY}});
+addEventListener('pointermove',e=>{if(!rub)return;if(e.pointerType==='mouse'&&!(e.buttons&1)){rub=null;return}
+ const dx=e.clientX-rub.x,dy=e.clientY-rub.y,d=Math.hypot(dx,dy);if(d<3)return;
+ const n=Math.ceil(d/12);for(let i=1;i<=n;i++)light(rub.x+dx*i/n,rub.y+dy*i/n);rub={x:e.clientX,y:e.clientY}});
+['pointerup','pointercancel'].forEach(t=>addEventListener(t,()=>{rub=null}));
+document.addEventListener('selectionchange',()=>{const s=getSelection();if(!s||s.isCollapsed||hide.classList.contains('touch'))return;
+ ch.forEach(e=>{if(s.containsNode(e,true))e.classList.add('lit')});check()})}
 const c=document.getElementById('snow'),x=c.getContext('2d');let F=[];
 const size=()=>{c.width=c.clientWidth;c.height=c.clientHeight;F=Array.from({length:Math.round(c.width/8)},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:1+Math.random()*2.5,v:.3+Math.random()*.9}))};
 const ro=new ResizeObserver(size);ro.observe(c);

@@ -129,12 +129,13 @@ const V={},P={},PQ={};let i=0,back=null;
 const steps=()=>S.filter(s=>!s.when||s.when());
 
 // 새 판이 올라왔으면 시작 전에 한 번만 새로 받습니다(핸드폰에 남은 옛 화면 방지). 고칠 때마다 VER를 바꿉니다.
-const VER='20261225-1645';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
+const VER='20261225-1655';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
 
 /* ---------- 음성 인식 ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;// 인사말·끝인사는 여기 두 줄만 고치면 화면과 소리가 함께 바뀝니다.
 const BYE=['입관원서가 다 완성되었습니다.','수고하셨습니다.','이순신검도 가족이 되신 것을 환영합니다.','이순신검도, 그리고 사랑에 충성!'];
-const GREET='이순신검도 AI입니다. 입력을 도와드리겠습니다. 말씀으로 하시면 빈칸을 채워 넣겠습니다.';let greeted=false,rec=null,micOK=!!SR,AUTO=false,TTS=true,tries=0,micWorked=false,tapEach=false,autoT=null;
+// 첫 인사(총사령관 12/25 하명). 핸드폰 소리가 처음에 늦게 나와 앞이 잘리므로 2초 쉬고 말합니다(WAIT1).
+const INTRO='안녕하세요, 이순신검도 AI입니다.',ORIG='아래쪽에 보시면 입관원서 원본이 있습니다. 원본을 충분히 숙지하신 다음, 다 봤다고 저한테 말씀해 주세요. 그러면 말씀으로 편하게 입관원서를 작성하실 수 있게 도와드리겠습니다.',HOW='제가 입력칸에 글자를 채워 드릴게요. 말씀으로 편하게 하시면 됩니다. 혹시 제가 입력한 것이 틀리면 틀렸다고 말씀해 주시고, 중간에 뒤로 가고 싶으시면 뒤로라고 말씀해 주세요. 그러면 제가 거기서부터 다시 도와드리겠습니다.',GREET=INTRO+' '+HOW,WAIT1=2000;let greeted=false,rec=null,micOK=!!SR,AUTO=false,TTS=true,tries=0,micWorked=false,tapEach=false,autoT=null;
 // 긴 말(알려 주실 점): 잠깐 멈춰도 자르지 않고, 5초 동안 말이 없거나 「다 말했습니다」를 누르면 끝냅니다.
 let LONG=false;
 function listenLong(btn,on,fail,echo){let acc=($('#t')?.value||'').trim(),cur=acc,stopped=false,heardAny=false,t=null,r=null;
@@ -240,12 +241,25 @@ async function findFar(q){
 /* ---------- 0단계: 마이크 켜기 ---------- */
 let ready=false,agreed=false;
 // 마이크 켜기 전에 종이 입관원서 원본(앞·뒷면)을 먼저 보여 주고 동의를 받습니다. 일곡은 원본이 확정되면 wonbon에 넣습니다.
+// 마이크를 켠 뒤: 2초 쉬고 소개 → (원본이 있으면) 원본 안내, 「다 봤습니다」를 들으면 → 쓰는 법 안내 → 첫 질문.
+function afterMic(said){ready=true;AUTO=true;i=0;const a=$('#auto');if(a)a.hidden=false;if(greeted&&!said)return draw();greeted=true;
+ if(D.wonbon.length&&!agreed){draw();const g=$('#agr');if(g)g.textContent='🔊 안내를 듣고 계십니다…';return setTimeout(()=>say((said?'':INTRO+' ')+ORIG,()=>{if(g)g.textContent='다 봤습니다 · 동의하고 시작';origListen(0)}),said?0:WAIT1)}
+ setTimeout(()=>say(said?HOW:GREET,draw),said?0:WAIT1)}
+const SEEN=/다\s*봤|봤어|봤습니다|봤어요|다\s*읽|읽었|숙지|동의|확인했|시작|됐어요|됐습니다|^\s*(네|예|응)\b/;
+function agree(){if(agreed)return;agreed=new Date().toLocaleString('ko-KR');if(rec){try{rec.abort()}catch(_){}rec=null}
+ if(AUTO&&TTS){const g=$('#agr');if(g){g.disabled=true;g.textContent='🔊 쓰는 법을 안내합니다…'}say('네, 동의하신 것으로 적겠습니다. '+HOW,draw)}else draw()}
+function origListen(n){if(agreed||!AUTO||!SR||!$('#agr'))return;const m=$('#olm');const r=new SR();rec=r;r.lang='ko-KR';r.interimResults=false;r.continuous=true;let hit=false;
+ if(m){m.classList.add('on');m.textContent='듣고 있습니다… 「다 봤습니다」'}
+ r.onresult=e=>{const t=Array.from(e.results).map(x=>x[0].transcript).join(' ');if(SEEN.test(t)){hit=true;agree()}};
+ r.onend=()=>{if(rec===r)rec=null;if(hit||agreed)return;if(n<3&&$('#agr'))origListen(n+1);else if(m){m.classList.remove('on');m.textContent='🎤 다 봤다고 말하기'}};
+ r.onerror=()=>{};try{r.start()}catch(_){}}
 function origStep(){$('#bar i').style.width='0%';
- $('#app').innerHTML=`<p id="cnt">시작</p><h2>🤖 이순신검도 AI입니다.<br>먼저 입관원서 원본을 읽어 봐 주세요.</h2>
- <p class="ex">도장에서 쓰는 종이 입관원서 앞면과 뒷면입니다. 그림을 누르면 크게 보입니다.</p>
+ $('#app').innerHTML=`<p id="cnt">시작</p><h2>🤖 안녕하세요, 이순신검도 AI입니다.<br>아래 입관원서 원본을 충분히 읽어 보신 뒤 「다 봤습니다」라고 말씀해 주세요.</h2>
+ <p class="ex">도장에서 쓰는 종이 입관원서 앞면과 뒷면입니다. 그림을 누르면 크게 보입니다. 다 보시면 말씀으로 편하게 입관원서를 쓰실 수 있게 도와드리겠습니다.</p>
+ <button type="button" class="btn mic" id="olm" style="width:100%">🎤 다 봤다고 말하기</button>
  ${D.wonbon.map((u,n)=>`<a href="${u}" target="_blank" rel="noopener" style="display:block;margin-top:10px"><img src="${u}" alt="종이 입관원서 ${n?'뒷면, 도장과 약속하기':'앞면'}" width="1240" height="1754" style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff"></a>`).join('')}
- <div class="box" style="margin-top:14px"><b style="font-size:19px">입관원서 원본 내용에 동의하시겠습니까?</b><p class="note" style="margin:6px 0 10px">앞면과 뒷면의 「도장과 약속하기」를 읽으셨으면 눌러 주십시오.</p><button type="button" class="btn go" id="agr" style="width:100%">동의하고 다음으로</button></div>`;
- $('#agr').onclick=()=>{agreed=new Date().toLocaleString('ko-KR');draw()};scrollTo(0,0)}
+ <div class="box" style="margin-top:14px"><b style="font-size:19px">입관원서 원본 내용에 동의하시겠습니까?</b><p class="note" style="margin:6px 0 10px">앞면과 뒷면의 「도장과 약속하기」를 읽으셨으면 「다 봤습니다」라고 말씀하시거나 눌러 주십시오.</p><button type="button" class="btn go" id="agr" style="width:100%">다 봤습니다 · 동의하고 시작</button></div>`;
+ $('#agr').onclick=agree;$('#olm').onclick=()=>{AUTO=true;origListen(3)};if(!SR||!micWorked)$('#olm').hidden=true;scrollTo(0,0)}
 function micStep(){$('#bar i').style.width='0%';
  $('#app').innerHTML=`<p id="cnt">시작</p><h2>🤖 이순신검도 AI입니다.<br>제가 들을 수 있게 마이크를 켜 주세요.</h2>
  <p class="ex" style="font-size:19px">이 버튼을 누르면 마이크가 켜집니다. 마이크를 쓰겠냐고 물으면 <b>「허용」</b>을 누르십시오.</p>
@@ -259,15 +273,15 @@ function micStep(){$('#bar i').style.width='0%';
  b.onclick=async()=>{warn('');$('#mh')?.remove();let st='';try{st=(await navigator.permissions.query({name:'microphone'})).state}catch(_){}
   // 누른 그 순간에 마이크 허락 창을 띄웁니다(인사말을 먼저 읽으면 크롬이 허락 창을 막습니다).
   unlockBeep();if(navigator.mediaDevices?.getUserMedia){b.textContent='마이크 허락을 기다립니다…';try{const ms=await navigator.mediaDevices.getUserMedia({audio:true});ms.getTracks().forEach(t=>t.stop())}catch(e){b.textContent='🎤 다시 해 보기';return micHelp(e.name||'NotAllowedError',st==='granted'?'':st)}
-   b.textContent='✓ 마이크가 켜졌습니다';micWorked=true;ready=true;AUTO=true;i=0;const go=()=>draw();if(greeted)return go();greeted=true;return say(GREET,go)}
+   b.textContent='✓ 마이크가 켜졌습니다';micWorked=true;return afterMic()}
   b.textContent='🔊 안내를 듣고 계십니다…';
   const test=()=>{const r=new SR();r.lang='ko-KR';r.interimResults=false;let ok=false;b.classList.add('on');b.textContent='듣고 있습니다… 「네」라고 말씀하십시오';
-   const good=()=>{if(ok)return;ok=true;try{r.abort()}catch(_){}b.classList.remove('on');b.textContent='✓ 마이크가 켜졌습니다';micWorked=true;greeted=true;ready=true;AUTO=true;i=0;say('마이크가 켜졌습니다.',()=>draw())};
+   const good=()=>{if(ok)return;ok=true;try{r.abort()}catch(_){}b.classList.remove('on');b.textContent='✓ 마이크가 켜졌습니다';micWorked=true;afterMic(true)};
    r.onresult=good;r.onerror=e=>{b.classList.remove('on');if(e.error==='no-speech'||e.error==='aborted'&&ok)return good();b.textContent='🎤 다시 해 보기';if(/not-allowed|service-not-allowed|audio-capture/.test(e.error))micHelp(e.error==='not-allowed'?'service-not-allowed':e.error,'granted');else warn('잘 듣지 못했습니다. 「🎤 다시 해 보기」를 눌러 「네」라고 말씀해 주십시오.')};
    r.onend=()=>{if(!ok&&b.classList.contains('on')){b.classList.remove('on');b.textContent='🎤 다시 해 보기';warn('잘 듣지 못했습니다. 다시 눌러 「네」라고 말씀해 주십시오.')}};
    try{r.start()}catch(_){micHelp('start')}};
-  greeted?test():(greeted=true,say(GREET+' 「네」라고 말씀해 주십시오.',test))}}
-function draw(){if(D.wonbon.length&&!agreed)return origStep();if(!ready)return micStep();const L=steps();if(i>=L.length)return review();const s=L[i];LONG=!!s.long;const INFO=!!(s.info&&s.info());if(s.qf)s.q=s.qf();if(INFO&&V[s.k]==null)V[s.k]=s.o.slice();
+  greeted?test():(greeted=true,setTimeout(()=>say(INTRO+' 마이크가 들리는지 「네」라고 말씀해 주십시오.',test),WAIT1))}}
+function draw(){if(!ready)return micStep();if(D.wonbon.length&&!agreed)return origStep();const L=steps();if(i>=L.length)return review();const s=L[i];LONG=!!s.long;const INFO=!!(s.info&&s.info());if(s.qf)s.q=s.qf();if(INFO&&V[s.k]==null)V[s.k]=s.o.slice();
  $('#bar i').style.width=(i/L.length*100)+'%';
  let body='';
  if(s.ty==='date'){const now=new Date().getFullYear(),op=(v,t)=>`<option value="${v}">${t}</option>`;
@@ -297,7 +311,7 @@ function draw(){if(D.wonbon.length&&!agreed)return origStep();if(!ready)return m
  const fail=()=>{tries++;tries<3?again():stopAuto('말소리가 들리지 않아 멈췄습니다. 🎤를 누르면 다시 이어 갑니다.')};
  const advance=()=>{clearTimeout(autoT);const h=$('#hd');if(h)h.insertAdjacentHTML('beforeend','<small>잠시 뒤 다음 칸으로 넘어갑니다.</small>');const k=i;autoT=setTimeout(()=>{if(AUTO&&k===i&&save(s))next()},1500)};
  s._adv=advance;s._fail=fail;
- $('.mic')&&($('.mic').onclick=e=>{unlockBeep();warn('');AUTO=true;tries=0;const a=$('#auto');if(a)a.hidden=false;const btn=e.currentTarget;if(!greeted){greeted=true;btn.textContent='🔊 안내를 듣고 계십니다…';sayAsk(GREET+' '+s.q,e=>AUTO&&listen(btn,apply,fail,e))}else listen(btn,apply,fail)});
+ $('.mic')&&($('.mic').onclick=e=>{unlockBeep();warn('');AUTO=true;tries=0;const a=$('#auto');if(a)a.hidden=false;const btn=e.currentTarget;if(!greeted){greeted=true;btn.textContent='🔊 안내를 듣고 계십니다…';setTimeout(()=>sayAsk(GREET+' '+s.q,e=>AUTO&&listen(btn,apply,fail,e)),WAIT1)}else listen(btn,apply,fail)});
  t.addEventListener('focus',()=>{if(AUTO)stopAuto('손으로 쓰시는 동안 자동은 멈춥니다. 🎤를 누르면 다시 이어 갑니다.')});
  $('#stp')&&($('#stp').onclick=()=>stopAuto('멈췄습니다. 🎤를 누르면 다시 이어 갑니다.'));$('#tts')&&($('#tts').onclick=e=>{TTS=!TTS;e.currentTarget.textContent='🔊 질문 읽어 주기: '+(TTS?'켬':'끔')});
  t.oninput=()=>{if(s.ty==='tel'||s.ty==='date'||s.ty==='one'||s.ty==='many')interpret(s,t.value,false,true)};

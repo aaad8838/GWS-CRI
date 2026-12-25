@@ -32,10 +32,10 @@
  /* ---- 동전 ---- */
  document.querySelectorAll('.coin').forEach(function(c){
   var T=c.querySelector('.c3'),A=c.querySelector('.fa'),B=c.querySelector('.fb'),i=0;
-  /* 두께: data-thick(지름 대비, 기본 0.18). 얇은 금판을 겹쳐 옆면을 만들고, 한 장 걸러 어둡게 해 톱니 결을, 가장자리 두 장은 밝게(모서리 빛) */
+  /* 두께: data-thick(지름 대비, 기본 0.11). 얇은 금판을 겹쳐 옆면을 만들고, 한 장 걸러 어둡게 해 톱니 결을, 가장자리 두 장은 밝게(모서리 빛) */
   var FZ='3px',TILT='rotateX(9deg) ';
   function build(){c.querySelectorAll('.rim').forEach(function(r){r.remove()});
-   var th=Math.max(4,c.offsetWidth*(+c.dataset.thick||.18)),N=Math.max(6,Math.min(56,Math.round(th/1.1))),rim='';
+   var th=Math.max(4,c.offsetWidth*(+c.dataset.thick||.11)),N=Math.max(6,Math.min(56,Math.round(th/1.1))),rim='';
    for(var z=0;z<N;z++){var zz=-th/2+th*z/(N-1),edge=z<2||z>N-3,sh=Math.sin(Math.PI*z/(N-1));
     rim+='<i class="rim'+(edge?' e':z%2?' d':'')+'" style="transform:translateZ('+zz.toFixed(2)+'px) scale('+(0.965+0.035*Math.pow(sh,.35)).toFixed(4)+')"></i>'}
    T.insertAdjacentHTML('afterbegin',rim);FZ=(th/2+.3).toFixed(2)+'px';A.style.transform='translateZ('+FZ+') scale(.965)';B.style.transform='rotateY(180deg) translateZ('+FZ+') scale(.965)'}

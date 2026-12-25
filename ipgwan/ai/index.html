@@ -83,7 +83,7 @@ let TOWNP=null,TOWNS='';const townLoad=()=>TOWNP||(TOWNP=fetch('/ipgwan/ai/town.
 const toks=t=>flat(t).length?t.split(/\s+/).map(x=>x.replace(/(에서|앞에|앞|정문|후문|쪽|근처|이요|요)$/,'')).filter(x=>x.length>=2&&!/^(입구|정문|후문|근처|건너편|맞은편)$/.test(x)):[];
 const inTown=t=>toks(town(t)).reduce((a,x)=>a+(TOWNS.includes(x)||TOWNS.includes(x.replace(/초$/,'초등학교'))?x.length:0),0);
 const dist=(a,b)=>{const R=6371,r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return R*Math.hypot(x,y)};
-async function localFind(q){const j=await townLoad(),T=toks(q).map(x=>x.replace(/초$/,'초등학교|초').replace(/중$/,'중학교|중').replace(/고$/,'고등학교|고'));if(!T.length)return[];
+async function localFind(q){const j=await townLoad(),T=toks(q).map(x=>{const m=x.match(/^(.+)(초|중|고)$/);return m?m[1]+{초:'초등학교',중:'중학교',고:'고등학교'}[m[2]]+'|'+x:x});if(!T.length)return[];
  const sc=j.p.map(x=>{const n=x[0].replace(/\s+/g,'');let m=0,L=0;for(const t of T){const alt=t.split('|');const hit=alt.find(a=>n.includes(a));if(hit){m++;L+=hit.length}}return{x,m,L}}).filter(o=>o.m===T.length);
  sc.sort((a,b)=>b.m-a.m||b.L-a.L||dist(D.ll,[a.x[1],a.x[2]])-dist(D.ll,[b.x[1],b.x[2]]));
  return sc.slice(0,5).map(({x})=>({n:x[0]+(x[3]==='정류장'?' (버스 정류장)':''),a:'도장에서 '+dist(D.ll,[x[1],x[2]]).toFixed(1)+'km · 지도 자리: OpenStreetMap',lat:x[1],lng:x[2]}))}

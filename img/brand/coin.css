@@ -21,3 +21,9 @@
 .coin-fl.go{animation:coinflash 1.1s ease-out}
 @keyframes coinflash{0%{opacity:0;transform:scale(.7)}18%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(1.5)}}
 .coin .fa::before,.coin .fb::before{content:"";position:absolute;inset:0;border-radius:50%;z-index:1;pointer-events:none;box-shadow:inset 0 0 0 calc(var(--w)*.012) #fff3c488,inset 0 calc(var(--w)*.012) calc(var(--w)*.03) #fff8,inset 0 calc(var(--w)*-.015) calc(var(--w)*.035) #0008}
+.coin.silver{filter:drop-shadow(0 0 calc(var(--w)*.04) #cfd8e655)}
+.coin.silver .rim{background:linear-gradient(90deg,#4b525c,#c9d1dc 30%,#ffffff 48%,#aab3bf 62%,#3e444c)}
+.coin.silver .rim.d{background:linear-gradient(90deg,#33383f,#959ea9 30%,#d5dbe3 48%,#7d8692 62%,#2b2f35)}
+.coin.silver .rim.e{background:linear-gradient(90deg,#6d7580,#eef2f7 35%,#ffffff 50%,#cfd6df 65%,#5f6670)}
+.coin.silver .fa::before,.coin.silver .fb::before{box-shadow:inset 0 0 0 calc(var(--w)*.012) #ffffffaa,inset 0 calc(var(--w)*.012) calc(var(--w)*.03) #fff8,inset 0 calc(var(--w)*-.015) calc(var(--w)*.035) #0008}
+.coin.silver~.coin-motto,.coin-motto.silver{color:#e6ebf2;text-shadow:0 0 12px #cfd8e688,0 0 2px #000}

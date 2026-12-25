@@ -135,12 +135,27 @@ function listen(btn,on,fail){if(!SR||!btn)return;if(rec){rec.abort();rec=null}le
  btn.classList.add('on');btn.textContent='듣고 있습니다… 말씀하십시오';
  const done=()=>{btn.classList.remove('on');btn.innerHTML='🎤 말로 하기';if(rec===r)rec=null};
  r.onresult=e=>{micWorked=true;const R=Array.from(e.results),last=R[R.length-1],alts=Array.from(last).map(a=>a.transcript);got=R.slice(0,-1).map(x=>x[0].transcript).join('');if(last.isFinal)fin=true;on(got,last.isFinal,alts)};
- r.onerror=e=>{done();fin=true;if(/not-allowed|service-not-allowed/.test(e.error)&&micWorked){tapEach=true;warn('이 핸드폰은 칸마다 🎤를 한 번씩 눌러 주시면 이어서 갑니다.')}else if(/not-allowed|service-not-allowed/.test(e.error)){micOK=false;AUTO=false;$('#auto')?.remove();warn('마이크가 막혀 있습니다. 아래 칸을 누르고 자판의 🎤 단추로 말씀하시거나 직접 적어 주십시오.');$('.mic')?.remove()}else if(AUTO&&fail)fail(e.error);else if(e.error==='no-speech')warn('말소리가 들리지 않았습니다. 다시 눌러 말씀해 주십시오.');else if(e.error!=='aborted')warn('알아듣지 못했습니다. 다시 말씀하시거나 직접 적어 주십시오.')};
+ r.onerror=e=>{done();fin=true;if(/not-allowed|service-not-allowed/.test(e.error)&&micWorked){tapEach=true;warn('이 핸드폰은 칸마다 🎤를 한 번씩 눌러 주시면 이어서 갑니다.')}else if(/not-allowed|service-not-allowed/.test(e.error)){stopAuto();micHelp(e.error)}else if(AUTO&&fail)fail(e.error);else if(e.error==='no-speech')warn('말소리가 들리지 않았습니다. 다시 눌러 말씀해 주십시오.');else if(e.error!=='aborted')warn('알아듣지 못했습니다. 다시 말씀하시거나 직접 적어 주십시오.')};
  r.onend=()=>{done();if(!fin&&AUTO&&fail)fail('no-speech')};try{r.start()}catch(_){done()}}
 /* ---------- 자동으로 쭉 가기 ---------- */
 const stopAuto=m=>{AUTO=false;clearTimeout(autoT);try{speechSynthesis.cancel()}catch(_){}if(rec){rec.abort();rec=null}const a=$('#auto');if(a)a.hidden=true;if(m)warn(m)};
 function say(text,cb){let once=false;const go=()=>{if(!once){once=true;cb&&cb()}};if(!TTS||!window.speechSynthesis)return go();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=1.05;u.onend=()=>setTimeout(go,300);u.onerror=go;speechSynthesis.speak(u);setTimeout(go,Math.max(3000,text.length*190))}catch(_){go()}}
 const CMD=t=>{const f=flat(t).replace(/[.!?]/g,'');return /^(멈춰|멈춰요|멈춤|그만|그만해|정지|스톱)$/.test(f)?'stop':/^(이전|뒤로|앞으로|이전으로)$/.test(f)?'prev':/^(다시|다시요|다시할게요)$/.test(f)?'again':/^(건너뛰기|건너뛰어|건너뛰어요|건너뛸게요|넘어가|넘어가요|패스|없어요|없습니다|없음|없어)$/.test(f)?'skip':''};
+// 마이크가 막혔을 때: 단추는 남기고, 푸는 길을 차례로 보여 줍니다.
+const ANDROID=/Android/i.test(navigator.userAgent),IOS=/iPhone|iPad|iPod/i.test(navigator.userAgent),INAPP=/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|; wv\)/i.test(navigator.userAgent);
+async function micHelp(err){let st='';try{st=(await navigator.permissions.query({name:'microphone'})).state}catch(_){}
+ const chrome='intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;end';
+ const steps=[];
+ if(ANDROID)steps.push(`<li><b>크롬에서 열기.</b> 카톡 등 다른 앱 안의 창(위쪽에 X가 보이는 창)에서는 말하기가 막힐 수 있습니다. <a class="btn" href="${chrome}" style="margin-top:6px">크롬으로 열기</a> 또는 오른쪽 위 ⋮ → 「Chrome에서 열기」</li>`);
+ if(IOS)steps.push('<li><b>사파리에서 열기.</b> 카톡 안이면 오른쪽 아래 공유 → 「Safari로 열기」. 설정 → Safari → 마이크 → 「허용」, 설정 → 일반 → 키보드 → 「받아쓰기」를 켜 주십시오.</li>');
+ if(ANDROID)steps.push(`<li><b>마이크 허용.</b> 주소창 왼쪽 ⓘ(또는 자물쇠) → 권한 → 마이크 → 「허용」${st==='denied'?' <b style="color:var(--red)">(지금 「차단」으로 되어 있습니다)</b>':''}</li>`);
+ if(ANDROID)steps.push('<li><b>화면 위에 떠 있는 창 닫기.</b> 메신저 말풍선, 화면 녹화, 필터 앱이 떠 있으면 마이크 허락 창이 막힙니다.</li>');
+ const top=!!$('#m0');steps.push(`<li>다 하셨으면 ${top?'위':'아래'} <b>「🎤 다시 해 보기」</b>를 누르십시오.</li>`);
+ warn($('#m0')||err==='unsupported'?(err==='unsupported'?'이 창에서는 말하기를 쓸 수 없습니다.':'마이크가 막혀 있습니다.'):'마이크가 막혀 있습니다. 위 칸을 누르고 자판의 🎤로 말씀하시거나 직접 적으셔도 됩니다.');
+ const w=$('#warn');if(!w)return;let h=$('#mh');if(!h){h=document.createElement('div');h.id='mh';h.className='box';w.after(h)}
+ h.innerHTML=`<b>말하기를 켜는 방법</b><ol style="margin:6px 0 10px;padding-left:20px">${steps.join('')}</ol>${top?'':'<button type="button" class="mic" id="mretry">🎤 다시 해 보기</button>'}`;
+ if(!top)$('#mretry').onclick=()=>{h.remove();warn('');($('#m0')||$('.mic'))?.click()};
+ const m=$('.mic');if(m&&!$('#m0'))m.innerHTML='🎤 다시 해 보기'}
 const warn=t=>{const w=$('#warn');if(w)w.textContent=t};
 
 /* ---------- 장소 찾기 ---------- */
@@ -154,7 +169,26 @@ async function findFar(q){
  const r=await fetch(u);const j=await r.json();return j.map(p=>({n:p.name||p.display_name.split(',')[0],a:p.display_name.split(', ').slice(1,5).reverse().join(' '),lat:+p.lat,lng:+p.lon}))}
 
 /* ---------- 화면 ---------- */
-function draw(){const L=steps();if(i>=L.length)return review();const s=L[i];
+/* ---------- 0단계: 마이크 켜기 ---------- */
+let ready=false;
+function micStep(){$('#bar i').style.width='0%';
+ $('#app').innerHTML=`<div class="greet"><b>🤖 ${GREET}</b></div><p id="cnt">시작</p><h2>먼저 마이크를 켜겠습니다.</h2>
+ <p class="ex">아래 단추를 누르고, 마이크를 쓰겠냐고 물으면 <b>「허용」</b>을 누르십시오. 그다음 「네」라고 말씀해 주시면 됩니다.</p>
+ ${SR?'<button type="button" class="mic" id="m0">🎤 마이크 켜기</button>':'<p class="warn">이 화면에서는 말하기를 쓸 수 없습니다.</p>'}
+ <p class="warn" id="warn" role="status"></p>
+ <button type="button" class="skip" id="hand">마이크 없이 손으로 쓰기 ▶</button>
+ <p class="note">말하기를 쓰면 말소리가 핸드폰의 음성 인식(안드로이드는 구글, 아이폰은 애플)으로 글자가 됩니다. 장소를 찾을 때는 장소 이름만 지도 검색에 보냅니다. 개인정보·건강·사진 동의와 서명은 말로 대신하지 않고 마지막에 직접 누르고 씁니다.</p>`;
+ $('#hand').onclick=()=>{ready=true;AUTO=false;i=0;draw()};
+ if(!SR){micHelp('unsupported');return}
+ const b=$('#m0');b.classList.add('mic');
+ b.onclick=()=>{warn('');$('#mh')?.remove();b.textContent='🔊 안내를 듣고 계십니다…';
+  const test=()=>{const r=new SR();r.lang='ko-KR';r.interimResults=false;let ok=false;b.classList.add('on');b.textContent='듣고 있습니다… 「네」라고 말씀하십시오';
+   const good=()=>{if(ok)return;ok=true;try{r.abort()}catch(_){}b.classList.remove('on');b.textContent='✓ 마이크가 켜졌습니다';micWorked=true;greeted=true;ready=true;AUTO=true;i=0;say('마이크가 켜졌습니다.',()=>draw())};
+   r.onresult=good;r.onerror=e=>{b.classList.remove('on');if(e.error==='no-speech'||e.error==='aborted'&&ok)return good();b.textContent='🎤 다시 해 보기';if(/not-allowed|service-not-allowed|audio-capture/.test(e.error))micHelp(e.error);else warn('잘 듣지 못했습니다. 「🎤 다시 해 보기」를 눌러 「네」라고 말씀해 주십시오.')};
+   r.onend=()=>{if(!ok&&b.classList.contains('on')){b.classList.remove('on');b.textContent='🎤 다시 해 보기';warn('잘 듣지 못했습니다. 다시 눌러 「네」라고 말씀해 주십시오.')}};
+   try{r.start()}catch(_){micHelp('start')}};
+  greeted?test():(greeted=true,say(GREET+' 「네」라고 말씀해 주십시오.',test))}}
+function draw(){if(!ready)return micStep();const L=steps();if(i>=L.length)return review();const s=L[i];
  $('#bar i').style.width=(i/L.length*100)+'%';
  let body='';
  if(s.ty==='date'){const now=new Date().getFullYear(),op=(v,t)=>`<option value="${v}">${t}</option>`;
@@ -162,13 +196,13 @@ function draw(){const L=steps();if(i>=L.length)return review();const s=L[i];
  if(s.ty==='one'||s.ty==='many')body=`<div class="ch" role="group">${s.o.map((o,n)=>`<button type="button" data-n="${n}" aria-pressed="false">${esc(o)}</button>`).join('')}</div>`;
  const box=s.ty==='date'||s.ty==='one'||s.ty==='many'?`<input type="text" id="t" placeholder="말하신 내용이 여기 나옵니다" aria-label="말하신 내용">`:
   s.long?`<textarea id="t" rows="3" aria-label="${esc(LB[s.k])}"></textarea>`:`<input type="${s.ty==='tel'?'tel':'text'}" id="t" ${s.ty==='tel'?'inputmode="tel"':''} aria-label="${esc(LB[s.k])}">`;
- $('#app').innerHTML=`${i===0?`<div class="greet"><b>🤖 ${GREET}</b></div>`:''}<p id="cnt">${i+1} / ${L.length}</p><h2>${esc(s.q)}</h2><p class="ex">${esc(s.ex)}</p>
+ $('#app').innerHTML=`<p id="cnt">${i+1} / ${L.length}</p><h2>${esc(s.q)}</h2><p class="ex">${esc(s.ex)}</p>
  ${micOK?`<button type="button" class="mic">🎤 말로 하기</button><div id="auto" class="auto" ${AUTO?'':'hidden'}><span>🔁 말로 답하시면 저절로 다음 칸으로 갑니다. 「다시」「이전」「건너뛰기」「멈춰」라고 말해도 됩니다.</span><div class="ab"><button type="button" id="stp">■ 멈춤</button><button type="button" id="tts">🔊 질문 읽어 주기: ${TTS?'켬':'끔'}</button></div></div><p class="or">또는 아래 칸에 직접 적으십시오 (자판의 🎤로 말해도 됩니다)</p>`:'<p class="or">아래 칸을 누르고 자판의 🎤 단추로 말씀하시거나 직접 적어 주십시오</p>'}
  ${box}${s.ty==='place'?'<button type="button" class="btn" id="fnd" style="width:100%;margin-top:8px">🔍 찾기</button><ul id="res"></ul><div id="pk"></div><p class="note">동네 이름·자리: © OpenStreetMap 기여자</p>':''}
  <div class="heard" id="hd"></div>${body}<p class="warn" id="warn" role="status"></p>
  <div class="nav"><button type="button" class="btn" id="prv">◀ 이전</button><button type="button" class="btn go" id="nxt">${back!=null?'고치고 확인 화면으로':'다음 ▶'}</button></div>
  ${s.need?'':'<button type="button" class="skip" id="skp">건너뛰기</button>'}
- ${i===0?`<p class="note">말로 하기를 누르면 말소리가 핸드폰의 음성 인식(안드로이드는 구글, 아이폰은 애플)으로 글자가 됩니다. 장소를 찾을 때는 장소 이름만 지도 검색에 보냅니다. 개인정보·건강·사진 동의와 서명은 말로 대신하지 않고 마지막에 직접 누르고 씁니다.</p>`:''}`;
+ `;
  const t=$('#t');
  // 되돌아왔을 때 값 채우기
  if(V[s.k]!=null){if(s.ty==='name'||s.ty==='text')t.value=V[s.k];if(s.ty==='tel')t.value=V[s.k];if(s.ty==='place'){t.value=P[s.k]?.q||'';showPick(s.k)}}

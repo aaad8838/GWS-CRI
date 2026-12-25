@@ -9,7 +9,7 @@
 <meta property="og:image" content="https://eastseasword.com/img/og.jpg">
 <meta property="og:url" content="https://eastseasword.com/ipgwan/yongdu/">
 <script>window.ENDPOINT='https://script.google.com/macros/s/AKfycbxBrGwc62KfUl0rADxitqYIU8-pCUhzDK2HIfgItH_09UwpM0Ys4v2svI9JtXvxyepN4A/exec'</script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
 :root{--bg:#ffffff;--ink:#10222e;--sub:#4a606d;--sea:#0b4a6f;--line:#c3d2da;--soft:#e6f1f5;--red:#c8291e;--on:#fff}
 @supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a2233);--ink:light-dark(#10222e,#eaf3f7);--sub:light-dark(#4a606d,#a9c0cc);--sea:light-dark(#0b4a6f,#0d5a86);--line:light-dark(#c3d2da,#2c4d62);--soft:light-dark(#e6f1f5,#11344a);--red:light-dark(#c8291e,#ff7364);--on:#fff}}
@@ -163,7 +163,7 @@ if(o.car==='필요 없습니다')o.on=o.off='';const r=await ask(o);if(!r.no)thr
 catch(_){er.textContent='보내지 못했습니다. 잠시 뒤 다시 눌러 주시거나 062-681-8838로 전화 주십시오.'}b.disabled=false;b.textContent='원서 보내기'};
 if(!PREVIEW)$('pv').hidden=true;const gift=w=>{$('gift').hidden=!w;$('giftW').textContent=w?w+' ':'';$('ref').hidden=!!w;$('refN').textContent=w?w+' 추천':''};gift(BOOT?BOOT.w:'');if(!BOOT&&!PREVIEW&&REF)ask({act:'who',r:REF}).then(x=>gift(x.label)).catch(()=>{});$('lkD').textContent=D[dj].full;
 if((BOOT?BOOT.p:new URLSearchParams(location.search).get('p'))==='link'){show(7);$('bar').hidden=true}
-if(!PREVIEW&&/KAKAOTALK/i.test(navigator.userAgent)){$('kt').hidden=false;if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){$('ktA').textContent='사파리에서 열기';$('kt').querySelector('p').textContent+=' 단추로 안 열리면 화면 오른쪽 아래 공유 단추를 누르고 「Safari로 열기」를 골라 주십시오.'}$('ktA').href='kakaotalk://web/openExternal?url='+encodeURIComponent(HERE+(BOOT?'?d='+dj+(REF?'&r='+REF:''):location.search))}
+if(!PREVIEW&&/KAKAOTALK/i.test(navigator.userAgent)){$('kt').hidden=false;if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){$('ktA').textContent='사파리에서 열기';$('kt').querySelector('p').textContent+=' 단추로 안 열리면 화면 오른쪽 아래 공유 단추를 누르고 「Safari로 열기」를 골라 주십시오.'}$('ktA').href='kakaotalk://web/openExternal?url='+encodeURIComponent(HERE+(BOOT?'?d='+dj+(REF?'&r='+REF:''):location.search));try{if(!sessionStorage.getItem('kx')){sessionStorage.setItem('kx','1');setTimeout(()=>{location.href=$('ktA').href},300)}}catch(_){}}
 }</script>
 
 </body></html>

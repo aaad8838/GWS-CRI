@@ -32,10 +32,14 @@
  /* ---- 동전 ---- */
  document.querySelectorAll('.coin').forEach(function(c){
   var T=c.querySelector('.c3'),A=c.querySelector('.fa'),B=c.querySelector('.fb'),i=0;
-  /* 두께: 지름의 7%. 얇은 금판을 겹쳐 옆면을 만들고, 한 장 걸러 어둡게 해 톱니 결을 낸다. 가장자리 두 장은 밝게(모서리 빛) */
-  var th=Math.max(4,c.offsetWidth*.07),N=Math.max(6,Math.min(28,Math.round(th/.9))),rim='';
-  for(var z=0;z<N;z++){var zz=-th/2+th*z/(N-1),edge=z===0||z===N-1;rim+='<i class="rim'+(edge?' e':z%2?' d':'')+'" style="transform:translateZ('+zz.toFixed(2)+'px)"></i>'}
-  T.insertAdjacentHTML('afterbegin',rim);var FZ=(th/2+.3).toFixed(2)+'px';A.style.transform='translateZ('+FZ+')';B.style.transform='rotateY(180deg) translateZ('+FZ+')';
+  /* 두께: data-thick(지름 대비, 기본 0.18). 얇은 금판을 겹쳐 옆면을 만들고, 한 장 걸러 어둡게 해 톱니 결을, 가장자리 두 장은 밝게(모서리 빛) */
+  var FZ='3px',TILT='rotateX(9deg) ';
+  function build(){c.querySelectorAll('.rim').forEach(function(r){r.remove()});
+   var th=Math.max(4,c.offsetWidth*(+c.dataset.thick||.18)),N=Math.max(6,Math.min(56,Math.round(th/1.1))),rim='';
+   for(var z=0;z<N;z++){var zz=-th/2+th*z/(N-1),edge=z<2||z>N-3,sh=Math.sin(Math.PI*z/(N-1));
+    rim+='<i class="rim'+(edge?' e':z%2?' d':'')+'" style="transform:translateZ('+zz.toFixed(2)+'px) scale('+(0.965+0.035*Math.pow(sh,.35)).toFixed(4)+')"></i>'}
+   T.insertAdjacentHTML('afterbegin',rim);FZ=(th/2+.3).toFixed(2)+'px';A.style.transform='translateZ('+FZ+') scale(.965)';B.style.transform='rotateY(180deg) translateZ('+FZ+') scale(.965)'}
+  build();c.coinBuild=build;
   face(A,FACES[0]);face(B,FACES[1]);
   /* 태극 빛(빠르게 돌 때만 동전 뒤에서 붉고 푸른 빛이 돈다, 로고와 겹치지 않음) · 번쩍(한 번 돌릴 때 많아야 한 번) */
   var tg=document.createElement('i');tg.className='coin-tg';c.insertBefore(tg,c.firstChild);var fl=document.createElement('i');fl.className='coin-fl';c.appendChild(fl);var tga=0;
@@ -52,7 +56,7 @@
    var ux=M.m21,uy=M.m22,uz=M.m23,k=Math.max(0,1-boost/60)*dt*2.2,cx=uz,cz=-ux,cl=Math.hypot(cx,cz);
    if(cl>1e-4&&k>0){var ang=Math.atan2(cl,uy)*180/Math.PI;M=new DOMMatrix().rotateAxisAngleSelf(cx/cl,0,cz/cl,ang*k).multiply(M)}
    else if(uy<-.99&&k>0){M=new DOMMatrix().rotateAxisAngleSelf(0,0,1,180*k).multiply(M)}
-   T.style.transform=M.toString();
+   T.style.transform=TILT+M.toString();
    tga=(tga+w*dt*.35)%360;var to=fx('tg')?Math.max(0,Math.min(.7,(boost-260)/1600)):0;tg.style.opacity=to.toFixed(3);if(to>0)tg.style.transform='translate(-50%,-50%) rotate('+tga.toFixed(1)+'deg)';
    var f=M.m33>=0;if(f!==front){front=f;if(FACES.length>2){i=(i+1)%FACES.length;face(f?B:A,FACES[(i+1)%FACES.length])}if(voice&&voice.kind==='tick'&&boost>20)tick(w)}
    if(voice){var g=muted?0:voice.set(w)*Math.min(1,boost/80);voice.out.gain.setTargetAtTime(g,voice.a.currentTime,.05);
@@ -64,7 +68,7 @@
   var mt=c.dataset.motto&&document.getElementById(c.dataset.motto),mtT=0;
   function rest(){ /* 정면으로 반듯하게 서서 잠시 멈춘다: 가까운 면(앞면 이순신검도 또는 뒷면 연맹) */
    Mt=M.m33>=0?new DOMMatrix():new DOMMatrix().rotateAxisAngleSelf(0,1,0,180);
-   T.style.transition='transform .9s cubic-bezier(.2,.8,.2,1)';T.style.transform=Mt.toString();pause=performance.now()+4800;if(big)setTimeout(flash,650);big=false;
+   T.style.transition='transform .9s cubic-bezier(.2,.8,.2,1)';T.style.transform=TILT+Mt.toString();pause=performance.now()+4800;if(big)setTimeout(flash,650);big=false;
    setTimeout(function(){M=Mt;T.style.transition='';ax=0;ay=1;w=IDLE;last=0},4800);
    if(!mt)return;mt.classList.remove('show');void mt.offsetWidth;mt.classList.add('show');clearTimeout(mtT);mtT=setTimeout(function(){mt.classList.remove('show')},6500)}
   function fling(dx,dy,power){if(mt)mt.classList.remove('show');if(pause){pause=0;T.style.transition='';last=0;if(Mt)M=Mt}hand=true;var L=Math.hypot(dx,dy);if(L<1){dx=(Math.random()-.5);dy=(Math.random()-.5);L=Math.hypot(dx,dy)}

@@ -215,8 +215,8 @@ function next(){const L=steps();if(back!=null){back=null;i=L.length}else i++;
 const alertBox=t=>{let w=$('#endw');if(!w){w=document.createElement('p');w.id='endw';w.className='warn';$('#end').parentNode.before(w)}w.textContent=t};
 function done(){$('#bar i').style.width='100%';const msg=BYE.join(' ');
  $('#app').innerHTML=`<div style="text-align:center;padding:40px 0 20px"><div style="font-size:64px">🫡</div><h2 style="font-size:30px">${esc(BYE[0])}</h2><p style="font-size:22px;font-weight:700;margin:6px 0">${BYE.slice(1).map(esc).join('<br>')}</p><p class="box" style="text-align:left">견본이라 실제로 접수되지 않았습니다. 도장으로 아무것도 가지 않았습니다.</p></div>
- <section class="share"><h2 style="font-size:26px">친한 친구와 함께 다니면 더 즐겁습니다</h2>
- <p style="margin:6px 0 0">아이와 친한 친구가 있으면 그 부모님께 한번 알려 주셔도 좋습니다. 안 하셔도 괜찮습니다.</p>
+ <section class="share"><h2 style="font-size:25px">든든하게 함께 다닐 수 있는 친구가 있으면 바로 소개해 주세요. 더욱 좋습니다.</h2>
+ <p style="margin:8px 0 0;font-size:18px">게다가 그 친구에게 한 달 수련비 선물까지 베푸시는 것이니, 최고의 선행입니다.</p>
  <label class="l" for="shT" style="font-weight:700;display:block;margin:14px 0 6px">보낼 글 (고치셔도 됩니다)</label><textarea id="shT" rows="7"></textarea>
  <button type="button" class="mic" id="shB" style="margin-top:10px">💬 친구 부모님께 카톡으로 알리기</button>
  <p class="gift" style="font-size:15px">🎁 소개 선물: 추천한 수련생 이름을 적고 입관하는 새 수련생에게 한 달 수련비 무료를 선물로 드립니다.</p>

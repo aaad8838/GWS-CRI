@@ -131,7 +131,7 @@ const V={},P={},PQ={};let i=0,back=null;
 const steps=()=>S.filter(s=>!s.when||s.when());
 
 // 새 판이 올라왔으면 시작 전에 한 번만 새로 받습니다(핸드폰에 남은 옛 화면 방지). 고칠 때마다 VER를 바꿉니다.
-const VER='20261225-1900';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
+const VER='20261225-2230';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
 
 /* ---------- 음성 인식 ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;// 인사말·끝인사는 여기 두 줄만 고치면 화면과 소리가 함께 바뀝니다.
@@ -411,10 +411,34 @@ function next(){const L=steps();if(back!=null){back=null;i=L.length}else if(ret!
  // 차량 답이 바뀌어 빠진 칸은 지움
  ['cin','on','cout','same','off'].forEach(k=>{if(!L.some(s=>s.k===k)){delete V[k];delete P[k]}});draw()}
 const alertBox=t=>{let w=$('#endw');if(!w){w=document.createElement('p');w.id='endw';w.className='warn';$('#end').parentNode.before(w)}w.textContent=t};
+// 한 달 수련 후기 (12/25 총사령관 하명: 전자 입관원서에 후기까지). 원하시는 분만, 접수는 이미 끝난 뒤. 말씀 그대로 적고 꾸미지 않음. 접수표에는 보내지 않음(접수 줄이 두 번 생기지 않게).
+const RVQ='마지막으로, 원하시는 분만 해 주세요. 한 달 동안 아이가 수련하면서 달라진 점이나 좋았던 점이 있으셨나요? 말씀해 주시면 그대로 글로 적어 드립니다. 없으시면 없어요, 라고 하시면 됩니다.';
+const PLACE={ilgok:'16068941',yongdu:'3388719837'}[DJ],RVURL=PLACE?'https://m.place.naver.com/place/'+PLACE+'/review/visitor':'';
+function rvListen(echo){const b=$('#rvM'),ta=$('#rvT');if(!SR||!b||!ta)return;if(rec){try{rec.abort()}catch(_){}rec=null}
+ let acc=ta.value.trim(),cur=acc,stop=false,heard=false,t=null,r=null;
+ const fin=()=>{if(stop)return;stop=true;clearTimeout(t);try{r&&r.stop()}catch(_){}b.classList.remove('on');b.textContent='🎤 말로 후기 남기기';$('#rvE').hidden=true;if(rec===r)rec=null;
+  if(CMD(cur.trim())==='skip'||/^\s*(없어요|없습니다|없음|괜찮아요|됐어요)\s*$/.test(cur)){ta.value=acc;$('#rvS').textContent='후기는 남기지 않으셨습니다. 감사합니다.';return}
+  ta.value=cur.trim();if(ta.value){$('#rvS').textContent='말씀하신 그대로 적었습니다. 고치실 곳이 있으면 직접 고치셔도 됩니다.';$('#rvG').hidden=false}};
+ $('#rvE').hidden=false;$('#rvE').onclick=fin;
+ const arm=()=>{clearTimeout(t);t=setTimeout(fin,heard?5000:12000)};
+ const go=()=>{if(stop)return;r=new SR();rec=r;r.lang='ko-KR';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
+  r.onresult=e=>{const x=deEcho(Array.from(e.results).map(y=>y[0].transcript).join(' '),echo);if(!x)return;heard=true;cur=(acc+' '+x).replace(/\s+/g,' ');ta.value=cur.trim();
+   if(CMD(cur.trim())==='skip')return fin();if(/(다\s*했어요|다\s*말했어요|이상입니다|끝이에요|끝입니다)\s*$/.test(cur)){cur=cur.replace(/(다\s*했어요|다\s*말했어요|이상입니다|끝이에요|끝입니다)\s*$/,'');fin()}else arm()};
+  r.onerror=e=>{if(/not-allowed|service-not-allowed/.test(e.error)){stop=true;b.classList.remove('on');b.textContent='🎤 말로 후기 남기기';$('#rvE').hidden=true;$('#rvS').textContent='마이크가 막혀 있습니다. 아래 칸에 손으로 적어 주셔도 됩니다.'}};
+  r.onend=()=>{if(!stop){acc=cur;setTimeout(go,30)}};
+  try{r.start()}catch(_){fin()}};
+ b.classList.add('on');b.textContent='🔴 듣고 있습니다… 말씀하십시오';arm();go()}
+function rvAsk(){if(!$('#rvM'))return;$('#rvBox').scrollIntoView({behavior:'smooth',block:'center'});say(RVQ,()=>rvListen(null))}
 // 수련비 입금 계좌(총사령관 12/25 확인: 일곡·용두 같은 계좌)
 const ACCT={bank:'농협',no:'1072-02-001205',who:'정덕규'};
 function done(R){R=R||{};$('#bar i').style.width='100%';const msg=BYE.join(' ')+' '+(ACCT?'수련비는 화면에 보이는 계좌로 입금해 주세요. '+ACCT.bank+', '+ACCT.no.split('-').map(x=>x.split('').join(' ')).join(', ')+', 예금주 '+ACCT.who+'입니다. ':'')+INVITE;
  $('#app').innerHTML=`<div style="text-align:center;padding:40px 0 20px"><div style="font-size:64px">🫡</div><h2 style="font-size:30px">${esc(BYE[0])}</h2><p style="font-size:22px;font-weight:700;margin:6px 0">${BYE.slice(1).map(esc).join('<br>')}</p><p class="box" style="text-align:left;font-size:18px">${R.no?'서류 번호 <b>'+esc(R.no)+'</b><br>접수되었습니다. 도장에서 확인한 뒤 보호자 휴대전화로 문자를 보내 드립니다.':''}</p>${ACCT?`<div class="box" style="text-align:left;margin-top:12px;border:2px solid #c9a227;background:#fffbea"><b style="font-size:20px">💳 수련비 입금 계좌</b><p style="font-size:26px;font-weight:800;margin:8px 0 2px">${ACCT.bank} ${ACCT.no}</p><p style="font-size:18px;margin:0 0 10px">예금주 ${ACCT.who}</p><button type="button" class="btn" id="acB">계좌번호 복사</button> <span id="acS" class="note" role="status"></span></div>`:''}</div>
+ <section class="box" id="rvBox" style="margin:16px 0;border:2px solid #2f6fd0;background:#f2f7ff"><h2 style="font-size:23px;margin:0 0 6px">⭐ 한 달 수련 후기 <span style="font-size:16px;font-weight:600">(원하시는 분만)</span></h2>
+ <p style="font-size:18px;margin:0 0 8px">한 달 동안 아이가 수련하면서 달라진 점이나 좋았던 점이 있으셨나요? 말씀해 주시면 그대로 글로 적어 드립니다. 안 하셔도 접수는 이미 끝났습니다.</p>
+ ${SR?'<button type="button" class="mic" id="rvM">🎤 말로 후기 남기기</button><button type="button" class="btn go" id="rvE" hidden style="width:100%;margin-top:8px">✓ 다 말했습니다</button>':''}
+ <label class="l" for="rvT" style="display:block;margin:10px 0 4px">후기 (손으로 적으셔도 됩니다)</label><textarea id="rvT" rows="5" style="width:100%"></textarea>
+ <p class="note" id="rvS" role="status"></p>
+ <div id="rvG" hidden>${RVURL?`<button type="button" class="mic" id="rvN" style="margin-top:6px">📋 후기 복사하고 네이버 후기로 가기</button><p class="note">네이버 쪽에서 「리뷰 쓰기」를 누르고 붙여 넣기만 하시면 됩니다. 네이버 방문자 후기는 카드 영수증이나 네이버 예약 내역으로 인증해야 쓸 수 있습니다.</p>`:''}</div></section>
  <section class="share"><h2 style="font-size:25px">든든하게 함께 다닐 수 있는 친구가 있으면 바로 소개해 주세요. 아래 버튼으로 바로 소개할 수 있습니다.</h2>
  <p style="margin:8px 0 0;font-size:18px">게다가 그 친구에게 한 달 수련비 선물까지 베푸시는 것이니, 최고의 선행입니다.</p>
  <label class="l" for="shT" style="font-weight:700;display:block;margin:14px 0 6px">보낼 글 (고치셔도 됩니다)</label><textarea id="shT" rows="7"></textarea>
@@ -428,11 +452,15 @@ function done(R){R=R||{};$('#bar i').style.width='100%';const msg=BYE.join(' ')+
  `;
  const url='https://eastseasword.com/ipgwan/ai/?d='+DJ+(R.code?'&r='+R.code:'');
  $('#shT').value=`우리 아이가 이번에 ${D.full}에 다니기로 했어요. 친구랑 같이 다니면 더 좋겠다 싶어서 알려 드려요.\n${D.addr}에 있고, ${D.days} 수련이에요. ${D.prog}.\n핸드폰으로 입관원서를 바로 쓸 수 있어요. ${R.code?'이 링크로 들어가서 쓰시면':'원서 「추천해 주신 분」 칸에 저희 아이를 적으시면'} 한 달 수련비가 무료래요.`;
+ $('#rvT').oninput=()=>{$('#rvG').hidden=!$('#rvT').value.trim()};
+ if($('#rvM'))$('#rvM').onclick=()=>{if($('#rvM').classList.contains('on'))return;try{speechSynthesis.cancel()}catch(_){}rvAsk()};
+ if($('#rvN'))$('#rvN').onclick=async()=>{const t=$('#rvT').value.trim();if(!t)return;try{await navigator.clipboard.writeText(t)}catch(_){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy')}catch(e){}x.remove()}$('#rvS').textContent='후기를 복사했습니다. 네이버에서 붙여 넣어 주세요.';window.open(RVURL,'_blank','noopener')};
  if(ACCT)$('#acB').onclick=async()=>{const t=ACCT.no.replace(/-/g,'');try{await navigator.clipboard.writeText(t);$('#acS').textContent='복사했습니다: '+t}catch(_){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');$('#acS').textContent='복사했습니다: '+t}catch(e){$('#acS').textContent='길게 눌러 복사해 주십시오.'}x.remove()}};
  $('#shB').onclick=async()=>{const t=$('#shT').value.trim(),st=$('#shS');const cp=async()=>{try{await navigator.clipboard.writeText(t+'\n'+url);st.textContent='글과 주소를 복사했습니다. 카톡 대화방에 붙여 넣어 보내 주십시오.'}catch(_){st.textContent='복사가 안 되어 글을 골라 두었습니다. 길게 눌러 복사해 주십시오.';$('#shT').value=t+'\n'+url;$('#shT').select()}};
   if(!navigator.share)return cp();try{await navigator.share({text:t,url})}catch(e){if(e.name!=='AbortError')cp()}};
- scrollTo(0,0);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.lang='ko-KR';speechSynthesis.speak(u)}catch(_){}}
-function review(){LONG=false;if(AUTO){stopAuto();say(CHECK())}$('#bar i').style.width='100%';const L=steps();
+ scrollTo(0,0);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.lang='ko-KR';if(VOICED&&SR)u.onend=()=>setTimeout(rvAsk,600);speechSynthesis.speak(u)}catch(_){}}
+let VOICED=false;
+function review(){LONG=false;if(AUTO){VOICED=true;stopAuto();say(CHECK())}$('#bar i').style.width='100%';const L=steps();
  const val=k=>k==='birth'&&V.birth?V.birth.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1년 $2월 $3일'):Array.isArray(V[k])?V[k].join('·'):(k==='on'||k==='off')&&P[k]?(P[k].desc&&P[k].desc.includes(P[k].n.replace(/\s*\(버스 정류장\)$/,''))?P[k].desc:P[k].n+(P[k].desc&&P[k].desc!==P[k].n?' ('+P[k].desc+')':'')):V[k];
  $('#app').innerHTML=`<p id="cnt">확인</p><h2>이렇게 적었습니다</h2><p class="box" style="font-size:19px;font-weight:700">꼼꼼하게 다 확인하시고, 다 맞으시면 아래에 사인하시고 「✓ 서명하고 확인」을 눌러 주세요.</p><p class="ex">글자가 크게 보이게 모았습니다. 이름과 번호를 꼭 한 번 보시고, 틀린 곳은 「고치기」를 누르십시오.</p>
  <dl class="rv">${L.map((s,n)=>`<div><dt>${LB[s.k]}</dt><dd>${esc(val(s.k)||'—')}</dd><button type="button" data-n="${n}">고치기</button></div>`).join('')}</dl>

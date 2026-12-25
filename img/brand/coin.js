@@ -39,7 +39,7 @@
    for(var z=0;z<N;z++){var zz=-th/2+th*z/(N-1),edge=z<2||z>N-3,sh=Math.sin(Math.PI*z/(N-1));
     rim+='<i class="rim'+(edge?' e':z%2?' d':'')+'" style="transform:translateZ('+zz.toFixed(2)+'px) scale('+(0.965+0.035*Math.pow(sh,.35)).toFixed(4)+')"></i>'}
    T.insertAdjacentHTML('afterbegin',rim);FZ=(th/2+.3).toFixed(2)+'px';A.style.transform='translateZ('+FZ+') scale(.965)';B.style.transform='rotateY(180deg) translateZ('+FZ+') scale(.965)'}
-  build();c.coinBuild=build;
+  build();c.coinBuild=build;c.coinTurns=0;
   face(A,FACES[0]);face(B,FACES[1]);
   /* 태극 빛(빠르게 돌 때만 동전 뒤에서 붉고 푸른 빛이 돈다, 로고와 겹치지 않음) · 번쩍(한 번 돌릴 때 많아야 한 번) */
   var tg=document.createElement('i');tg.className='coin-tg';c.insertBefore(tg,c.firstChild);var fl=document.createElement('i');fl.className='coin-fl';c.appendChild(fl);var tga=0;
@@ -61,7 +61,8 @@
    var f=M.m33>=0;if(f!==front){front=f;if(FACES.length>2){i=(i+1)%FACES.length;face(f?B:A,FACES[(i+1)%FACES.length])}if(voice&&voice.kind==='tick'&&boost>20)tick(w)}
    if(voice){var g=muted?0:voice.set(w)*Math.min(1,boost/80);voice.out.gain.setTargetAtTime(g,voice.a.currentTime,.05);
     if(boost<=0){voice.out.gain.setTargetAtTime(0,voice.a.currentTime,.05);var v=voice;voice=null;setTimeout(function(){v.nodes&&v.nodes.forEach(function(n){try{n.stop()}catch(e){}});v.out.disconnect()},400)}}
-   if(hand&&boost<=0){hand=false;rest()}
+   if(hand){c.coinTurns+=w*dt/360}
+   if(hand&&boost<=0){hand=false;rest();c.dispatchEvent(new CustomEvent('coinrest',{detail:{turns:c.coinTurns}}))}
    requestAnimationFrame(frame)}
   requestAnimationFrame(frame);
   /* 손으로 돌린 동전이 멎으면 글귀가 금빛으로 떠오른다(data-motto="글귀 칸 id") */
@@ -71,7 +72,7 @@
    T.style.transition='transform .9s cubic-bezier(.2,.8,.2,1)';T.style.transform=TILT+Mt.toString();pause=performance.now()+4800;if(big)setTimeout(flash,650);big=false;
    setTimeout(function(){M=Mt;T.style.transition='';ax=0;ay=1;w=IDLE;last=0},4800);
    if(!mt)return;mt.classList.remove('show');void mt.offsetWidth;mt.classList.add('show');clearTimeout(mtT);mtT=setTimeout(function(){mt.classList.remove('show')},6500)}
-  function fling(dx,dy,power){if(mt)mt.classList.remove('show');if(pause){pause=0;T.style.transition='';last=0;if(Mt)M=Mt}hand=true;var L=Math.hypot(dx,dy);if(L<1){dx=(Math.random()-.5);dy=(Math.random()-.5);L=Math.hypot(dx,dy)}
+  function fling(dx,dy,power){if(mt)mt.classList.remove('show');if(pause){pause=0;T.style.transition='';last=0;if(Mt)M=Mt}if(!hand)c.coinTurns=0;hand=true;c.dispatchEvent(new CustomEvent('coinfling'));var L=Math.hypot(dx,dy);if(L<1){dx=(Math.random()-.5);dy=(Math.random()-.5);L=Math.hypot(dx,dy)}
    /* 미는 방향에 수직인 축으로 돈다: 오른쪽으로 밀면 좌우, 위로 밀면 상하 */
    ax=-dy/L;ay=dx/L;   w=Math.min(2600,Math.max(w,IDLE)+power);if(power>=1500)big=true;if(!voice){voice=Voice(soundKind)}}
   c.style.touchAction='none';c.style.cursor='grab';

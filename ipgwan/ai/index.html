@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>이순신검도 입관원서 AI (견본)</title>
+<title>이순신검도 입관원서 AI</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
 :root{--bg:#fff;--ink:#10222e;--sub:#4a606d;--sea:#0b4a6f;--line:#c3d2da;--soft:#e6f1f5;--red:#c8291e;--on:#fff}
@@ -41,13 +41,14 @@ select{font-size:18px}
 .picked{margin-top:12px;padding:12px 14px;border:2px solid var(--sea);border-radius:10px}.picked b{color:var(--sea);font-size:18px}
 dl.rv{margin:8px 0 0}dl.rv div{display:grid;grid-template-columns:6.5em 1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}dl.rv dt{color:var(--sub);font-size:15px}dl.rv dd{margin:0;font-size:19px;font-weight:700}
 dl.rv button{min-height:44px;padding:0 12px;border:1.5px solid var(--sea);border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:10px 4px;font-size:17px;line-height:1.4}.ck input{width:22px;height:22px;flex:none;margin-top:1px}.cs ul{margin:6px 0 8px;padding-left:20px}
 .box{margin-top:18px;padding:14px;border-radius:10px;background:var(--soft);font-size:15px}
 .note{font-size:14px;color:var(--sub);margin:16px 0 0}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 </style>
 </head>
 <body>
-<header><div class="wrap"><p class="motto">전통을 기억하되 행동은 최첨단으로</p><h1>이순신검도 입관원서 AI</h1><p id="dojoN">견본 · 말로 쓰고, 틀린 곳은 손으로 고칩니다</p></div></header>
+<header><div class="wrap"><p class="motto">전통을 기억하되 행동은 최첨단으로</p><h1>이순신검도 입관원서 AI</h1><p id="dojoN">말로 쓰고, 틀린 곳은 손으로 고칩니다</p></div></header>
 <div id="bar"><i></i></div>
 <main class="wrap" id="app"></main>
 <script>
@@ -59,7 +60,7 @@ const KAKAO_KEY=QS.get('kk')||'';
 const DJ=QS.get('d')==='yongdu'?'yongdu':'ilgok';
 const D={yongdu:{n:'용두도장',wonbon:['/ipgwan/yongdu/wonbon_1.jpg','/ipgwan/yongdu/wonbon_2.jpg'],full:'이순신검도 용두도장',addr:'광주 북구 임방울대로1041번길 16, 3층',days:'월·수·금',prog:'음악줄넘기, 경기, 명상과 단전호흡도 같이 한대요',blog:'https://blog.naver.com/aaad8838',band:'https://www.band.us/band/103845811',ll:[35.2150,126.8696],cls:['주1회반 (월 4일)','주2회반 (월 8일)','주3회반 (월 12일)'],dd:['월','수','금']},
 ilgok:{n:'일곡본관',wonbon:['/ipgwan/ai/ilgok_wonbon_1.jpg','/ipgwan/ai/ilgok_wonbon_2.jpg'],full:'이순신검도 일곡본관',addr:'광주 북구 일곡마을로 9, 2층 (컴포즈커피 2층)',days:'화·목',prog:'음악줄넘기로 체력이랑 리듬감도 길러 준대요',blog:'https://blog.naver.com/eastseasword',band:'https://www.band.us/band/93383279',ll:[35.2107,126.8907],cls:['주2회반 (화·목, 월 8회)'],dd:['화','목']}}[DJ];
-$('#dojoN').textContent=D.n+' · 견본 · 말로 쓰고, 틀린 곳은 손으로 고칩니다';
+$('#dojoN').textContent=D.n+' · 말로 쓰고, 틀린 곳은 손으로 고칩니다';
 
 /* ---------- 말 → 값 풀이 ---------- */
 const KD={영:0,공:0,빵:0,일:1,하나:1,이:2,둘:2,삼:3,셋:3,사:4,넷:4,오:5,육:6,륙:6,칠:7,팔:8,구:9};
@@ -111,7 +112,7 @@ const S=[
   m:[/어머니|엄마|모친/,/아버지|아빠|부친/,/할머니|할아버지|이모|고모|삼촌|대리인|그밖|보호자/,/본인|제가|저예요|저입니다|나예요/],need:1},
  {k:'telM',q:'어머니 휴대전화 번호를 말씀해 주십시오.',ex:'예: 「공일공 일이삼사 오육칠팔」. 없으면 건너뛰십시오.',ty:'tel'},
  {k:'telF',q:'아버지 휴대전화 번호를 말씀해 주십시오.',ex:'없으면 건너뛰십시오. 어머니나 아버지 번호가 하나는 있어야 합니다.',ty:'tel'},
- {k:'telS',q:'학생 휴대전화 번호가 있으면 말씀해 주십시오.',ex:'없으면 건너뛰십시오.',ty:'tel'},
+ {k:'telS',q:'학생 휴대전화 번호를 말씀해 주십시오. 핸드폰이 없으면 없다고 말씀해 주세요.',ex:'없으면 건너뛰십시오.',ty:'tel'},
  ...(D.cls.length>1?[{k:'cl',q:'희망 수련반을 말씀해 주십시오.',ex:'예: 「주 3회」',ty:'one',o:D.cls,m:[/1회|한번|일회|주1/,/2회|두번|이회|주2/,/3회|세번|삼회|주3/],need:1}]:[]),
  {k:'dy',info:()=>D.cls.length===1||/주3회/.test(V.cl||''),say:'우리 '+D.n+'은 '+D.dd.map(x=>({월:'월요일',화:'화요일',수:'수요일',목:'목요일',금:'금요일'})[x]).join(', ')+'에 수련합니다.',q:'희망 요일을 말씀해 주십시오.',ex:'예: 「'+D.dd.join(', ')+' 다요」 또는 「'+D.dd[0]+'요일만」',ty:'many',o:D.dd,m:D.dd.map(x=>new RegExp(x)),all:/둘다|모두|전부|다요|다$|매번|다할|다나/,need:1},
  {k:'time',q:'희망 시간을 말씀해 주십시오.',ex:'예: 「2부」 또는 「다섯 시」',ty:'one',o:['1부 오후 3:30','2부 오후 5:00','3부 오후 6:30','4부 오후 8:00'],
@@ -122,14 +123,15 @@ const S=[
  {k:'cout',q:'운동 끝나고 집에 갈 때 차량이 필요하십니까? 1번 필요합니다, 2번 필요 없습니다.',ex:'「1번」처럼 번호를 말씀하시거나 눌러 주십시오.',ty:'one',o:['1번 필요합니다','2번 필요 없습니다'],m:[/1번|일번|필요합|필요해|네|예|그래/,/2번|이번|필요없|아니|안타|안탈|안탑|괜찮/],pri:[1,0],need:1,when:()=>/^1번/.test(V.car||'')},
  {k:'same',q:'내리는 곳이 타는 곳과 같습니까? 1번 같은 곳입니다, 2번 다른 곳입니다.',ex:'「1번」처럼 번호를 말씀하시거나 눌러 주십시오.',ty:'one',o:['1번 같은 곳입니다','2번 다른 곳입니다'],m:[/1번|일번|같아|같은|같습|네|예|맞/,/2번|이번|다른|달라|아니/],pri:[1,0],need:1,when:()=>/^1번/.test(V.car||'')&&/^1번/.test(V.cin||'')&&/^1번/.test(V.cout||'')},
  {k:'off',q:'어디서 내리십니까? 아파트나 학원 이름을 말씀해 주십시오.',ex:'예: 「청솔아파트 103동」',ty:'place',when:()=>/^1번/.test(V.car||'')&&/^1번/.test(V.cout||'')&&!/^1번/.test(V.same||'')},
- {k:'op',q:'우리 아이에 대해 알려 주실 점이 있으면 말씀해 주십시오.',ex:'예: 「수줍음이 많아요」. 없으면 건너뛰십시오.',ty:'text',long:1}
+ {k:'op',q:'우리 아이에 대해 알려 주실 점이 있으면 말씀해 주십시오.',ex:'예: 「수줍음이 많아요」. 없으면 건너뛰십시오.',ty:'text',long:1},
+ {k:'fb',q:'마지막으로, 오늘 입관원서를 AI로 작성하시면서 불편하셨던 점이 있으면 한 말씀 해 주세요. 개선하겠습니다. 없으면 없어요, 라고 하시면 됩니다.',ex:'예: 「전화번호를 잘 못 알아들었어요」. 없으면 건너뛰십시오.',ty:'text',long:1}
 ];
-const LB={kid:'수련생',birth:'생년월일',school:'학교·학년',par:'보호자',rel:'관계',telM:'어머니 전화',telF:'아버지 전화',telS:'학생 전화',cl:'수련반',dy:'요일',time:'시간',car:'차량',cin:'올 때 차량',on:'타는 곳',cout:'갈 때 차량',same:'타는 곳과 같나',off:'내리는 곳',op:'알려 주실 점'};
+const LB={kid:'수련생',birth:'생년월일',school:'학교·학년',par:'보호자',rel:'관계',telM:'어머니 전화',telF:'아버지 전화',telS:'학생 전화',cl:'수련반',dy:'요일',time:'시간',car:'차량',cin:'올 때 차량',on:'타는 곳',cout:'갈 때 차량',same:'타는 곳과 같나',off:'내리는 곳',op:'알려 주실 점',fb:'AI 불편 의견'};
 const V={},P={},PQ={};let i=0,back=null;
 const steps=()=>S.filter(s=>!s.when||s.when());
 
 // 새 판이 올라왔으면 시작 전에 한 번만 새로 받습니다(핸드폰에 남은 옛 화면 방지). 고칠 때마다 VER를 바꿉니다.
-const VER='20261225-1750';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
+const VER='20261225-1810';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
 
 /* ---------- 음성 인식 ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;// 인사말·끝인사는 여기 두 줄만 고치면 화면과 소리가 함께 바뀝니다.
@@ -146,7 +148,7 @@ function listenLong(btn,on,fail,echo){let acc=($('#t')?.value||'').trim(),cur=ac
  endB.onclick=finish;
  const arm=()=>{clearTimeout(t);t=setTimeout(finish,heardAny?5000:9000)};
  const go=()=>{if(stopped)return;r=new SR();rec=r;r.lang='ko-KR';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;if(!btn._b)r.onstart=()=>{btn._b=1;beep(btn)};
-  r.onresult=e=>{const txt=deEcho(Array.from(e.results).map(x=>x[0].transcript).join(' '),echo);if(!txt)return;heardAny=true;cur=(acc+' '+txt).replace(/\s+/g,' ');on('',false,[cur.trim()]);if(/(다\s*했어요|다\s*말했어요|이상입니다|끝이에요|끝입니다)\s*$/.test(cur)){cur=cur.replace(/(다\s*했어요|다\s*말했어요|이상입니다|끝이에요|끝입니다)\s*$/,'');finish()}else arm()};
+  r.onresult=e=>{const txt=deEcho(Array.from(e.results).map(x=>x[0].transcript).join(' '),echo);if(!txt)return;heardAny=true;cur=(acc+' '+txt).replace(/\s+/g,' ');on('',false,[cur.trim()]);if(CMD(cur.trim())==='skip')return finish();if(/(다\s*했어요|다\s*말했어요|이상입니다|끝이에요|끝입니다)\s*$/.test(cur)){cur=cur.replace(/(다\s*했어요|다\s*말했어요|이상입니다|끝이에요|끝입니다)\s*$/,'');finish()}else arm()};
   r.onerror=e=>{if(/not-allowed|service-not-allowed/.test(e.error)){stopped=true;endB.remove();btn.classList.remove('on');btn.innerHTML='🎤 말로 하기';micHelp(e.error)}};
   r.onend=()=>{if(!stopped){acc=cur;if(!SPK)echo=null;setTimeout(go,30)}};
   try{r.start()}catch(_){finish()}};
@@ -166,7 +168,8 @@ const deEcho=(t,q)=>{if(!q)return t;const f=flat(t),g=flat(q).replace(/[.,!?]/g,
 let TEL=false,TS={mode:''};
 const telDig=t=>{let o='';for(const c of t.replace(/하나|둘|셋|넷/g,x=>KD[x]))o+=/\d/.test(c)?c:c in KD?KD[c]:'';return o};
 const telFull=a=>a.map(pTel).find(x=>x.length===11&&x.startsWith('01'))||'';
-const telMore=a=>!TS.mode&&!telFull(a)&&!a.some(x=>CMD(x))&&telDig(a[0]).length>0&&telDig(a[0]).length<10&&!/^[^0]\d{6}$/.test(telDig(a[0]));
+const telNum=t=>{const f=flat(t).replace(/[.,!?-]/g,'');return f.length>0&&telDig(f).length/f.length>=.7};
+const telMore=a=>!TS.mode&&!telFull(a)&&!a.some(x=>CMD(x))&&telNum(a[0])&&!FIX(a[0],steps()[i]||{})&&telDig(a[0]).length>0&&telDig(a[0]).length<10&&!/^[^0]\d{6}$/.test(telDig(a[0]));
 const telSay=d=>[d.slice(0,3),d.slice(3,7),d.slice(7)].map(x=>[...x].map(c=>'공일이삼사오육칠팔구'[c]).join('')).join(', ');
 const telExt=x=>{let b=null;for(const m of x.matchAll(/(\d)\1+/g))if(!b||m[0].length>b[0].length)b=m;return b?x.slice(0,b.index)+b[1]+x.slice(b.index):''};
 // 돌려주는 값: {ok:번호} 다 됨, {q:물을 말} 다시 묻기, null 보통 처리
@@ -269,7 +272,7 @@ function afterMic(said){ready=true;AUTO=true;i=0;const a=$('#auto');if(a)a.hidde
  setTimeout(()=>say(said?HOW:GREET,draw),said?0:WAIT1)}
 // 「다 봤어요」(읽음)와 동의는 따로 받습니다: 읽었다고 하시면 「원본 내용에 동의하시겠습니까?」를 묻고, 그 대답을 동의로 적습니다.
 const SEEN=/다\s*봤|봤어|봤습니다|봤어요|다\s*읽|읽었|숙지|확인했|됐어요|됐습니다|^\s*(네|예|응)\s*$/,AGREE_Q='입관원서 원본 내용에 동의하시겠습니까? 동의하시면 네, 동의합니다, 라고 말씀해 주십시오.',YES=/동의|^\s*(네|예|넵|응)|좋아요|좋습니다|그래요|할게요|합니다/,NO=/아니|안\s*해|안\s*할|싫|동의\s*안|못\s*하|않/;let OPH='seen';
-function agree(){if(agreed)return;agreed=new Date().toLocaleString('ko-KR');if(rec){try{rec.abort()}catch(_){}rec=null}
+function agree(){if(agreed)return;agreed=new Date();if(rec){try{rec.abort()}catch(_){}rec=null}
  if(AUTO&&TTS){const g=$('#agr');if(g){g.disabled=true;g.textContent='🔊 쓰는 법을 안내합니다…'}say('네, 동의하셨습니다. '+HOW,draw)}else draw()}
 function origListen(n,ph){if(ph)OPH=ph;if(agreed||!AUTO||!SR||!$('#agr'))return;const m=$('#olm');const r=new SR();rec=r;r.lang='ko-KR';r.interimResults=false;r.continuous=true;let hit=false;
  if(m){m.classList.add('on');m.textContent=OPH==='yes'?'듣고 있습니다… 「네, 동의합니다」':'듣고 있습니다… 「다 봤습니다」'}
@@ -291,6 +294,7 @@ function micStep(){$('#bar i').style.width='0%';
  ${SR?'<button type="button" class="mic" id="m0">🎤 마이크 켜기</button>':'<p class="warn">이 화면에서는 말하기를 쓸 수 없습니다.</p>'}
  <p class="warn" id="warn" role="status"></p>
  <button type="button" class="skip" id="hand">마이크 없이 손으로 쓰기 ▶</button>
+ <a class="skip" href="/ipgwan/${DJ}/" style="display:block;text-align:center;margin-top:6px">말하기가 어려우시면: 손으로 쓰는 입관원서로 가기 ›</a>
  <p class="note">말하기를 쓰면 말소리가 핸드폰의 음성 인식(안드로이드는 구글, 아이폰은 애플)으로 글자가 됩니다. 장소를 찾을 때는 장소 이름만 지도 검색에 보냅니다. 개인정보·건강·사진 동의와 서명은 말로 대신하지 않고 마지막에 직접 누르고 씁니다.</p>`;
  $('#hand').onclick=()=>{ready=true;AUTO=false;i=0;draw()};
  if(!SR){micHelp('unsupported');return}
@@ -306,6 +310,8 @@ function micStep(){$('#bar i').style.width='0%';
    r.onend=()=>{if(!ok&&b.classList.contains('on')){b.classList.remove('on');b.textContent='🎤 다시 해 보기';warn('잘 듣지 못했습니다. 다시 눌러 「네」라고 말씀해 주십시오.')}};
    try{r.start()}catch(_){micHelp('start')}};
   greeted?test():(greeted=true,setTimeout(()=>say(INTRO+' 마이크가 들리는지 「네」라고 말씀해 주십시오.',test),WAIT1))}}
+function keepSaid(s,q){P[s.k]={n:q,a:'',lat:null,lng:null,q,desc:q};V[s.k]=q;const t=$('#t');if(t)t.value=q;const ul=$('#res');if(ul)ul.innerHTML='<li class="note">지도에서 찾지 못해, 말씀하신 이름 「'+esc(q)+'」 그대로 도장에 전달합니다.</li>';
+ if(AUTO)say('지도에서는 찾지 못했지만, 말씀하신 '+q+', 그대로 도장에 전달하겠습니다.',()=>{if(AUTO&&steps()[i]===s&&save(s))next()})}
 function draw(){if(!ready)return micStep();if(D.wonbon.length&&!agreed)return origStep();if(rec){const x=rec;rec=null;try{x.abort()}catch(_){}}const L=steps();if(i>=L.length)return review();const s=L[i];LONG=!!s.long;TEL=s.ty==='tel';TS={mode:''};const INFO=!!(s.info&&s.info());if(s.qf)s.q=s.qf();if(INFO&&V[s.k]==null)V[s.k]=s.o.slice();
  $('#bar i').style.width=(i/L.length*100)+'%';
  let body='';
@@ -327,9 +333,11 @@ function draw(){if(!ready)return micStep();if(D.wonbon.length&&!agreed)return or
  if(s.ty==='date'&&V.birth){const[y,m,d]=V.birth.split('-').map(Number);$('#bY').value=y;$('#bM').value=m;$('#bD').value=d}
  if(s.ty==='one'||s.ty==='many')mark(s,[].concat(V[s.k]||[]));
  const apply=(pre,fin,alts)=>{let txt=pre+pickAlt(alts,s);if(s.ty==='place'||s.k==='school'||s.k==='op')txt=town(txt);
+  // 찾은 목록이 떠 있을 때 「1번」「첫 번째」라고 하시면 그 곳을 고릅니다.
+  if(s.ty==='place'&&fin&&$('#res button')){const f=flat(txt),m=f.match(/^(1|일|첫|하나)|^(2|이|두|둘)|^(3|삼|세|셋)/);if(m&&/번|째|^[123]$/.test(f)){const n=m[1]?0:m[2]?1:2,b=document.querySelectorAll('#res button')[n];if(b){b.click();return}}}
   if(fin&&AUTO&&TEL&&!CMD(txt)&&(TS.mode||!FIX(txt,s))){const h=telTalk(alts,txt);if(h){if(h.ok){TS={mode:''};t.value=fTel(h.ok);interpret(s,h.ok,true);return advance()}
    heard(`<small>지금까지 들은 번호입니다.</small><b>${esc(TS.mode==='yes'?fTel(TS.cand):TS.mode==='last'?'010-'+TS.mid+'-____':'010-____-'+(TS.seven?'·'.repeat(4):'____'))}</b>`);t.value='';tries++;return tries<7?ask(h.q):stopAuto('번호를 다 알아듣지 못했습니다. 아래 칸에 숫자로 적어 주십시오.')}}
-  if(fin&&AUTO){const fx=FIX(txt,s);if(fx){t.value='';heard('');return goFix(fx)}const c=CMD(txt);if(c){t.value='';heard('');if(c==='stop')return stopAuto('멈췄습니다. 손으로 고치시거나 🎤를 누르면 다시 이어 갑니다.');if(c==='prev')return goFix('prev');if(c==='again')return again();if(c==='skip'){if(s.need){warn('이 칸은 꼭 필요합니다.');return again()}delete V[s.k];delete P[s.k];return next()}}}
+  if(fin&&AUTO){const fx=FIX(txt,s);if(fx){t.value='';heard('');return goFix(fx)}const c=CMD(txt);if(c){t.value='';heard('');if(c==='stop')return stopAuto('멈췄습니다. 손으로 고치시거나 🎤를 누르면 다시 이어 갑니다.');if(c==='prev')return goFix('prev');if(c==='again')return again();if(c==='skip'){if(s.ty==='place'&&s._lastQ&&!(P[s.k]&&P[s.k].lat!=null))return keepSaid(s,s._lastQ);if(s.need){warn('이 칸은 꼭 필요합니다.');return again()}delete V[s.k];delete P[s.k];return next()}}}
   if(s.ty==='place'&&P[s.k]?.wait){if(!fin||!AUTO)return;if(followUp(s,txt))advance();else{tries++;tries<3?sayAsk(P[s.k].wait==='apt'?'정문, 후문, 또는 몇 동 앞이라고 말씀해 주십시오.':'모르시면 다음이라고 하십시오. 끝나는 시간을 말씀해 주십시오.',e=>AUTO&&listen($('.mic'),apply,fail,e)):stopAuto('멈췄습니다. 아래에서 고르시거나 적어 주십시오.')}return}
   t.value=txt;if(!fin&&s.ty!=='name'&&s.ty!=='text')return;const ok=interpret(s,txt,fin);
   if(fin&&AUTO&&s.ty!=='place'){if(ok)advance();else{tries++;tries<3?ask('다시 말씀해 주십시오.'):stopAuto('세 번 알아듣지 못해 멈췄습니다. 아래에서 고르시거나 적어 주십시오.')}}};
@@ -348,7 +356,7 @@ function draw(){if(!ready)return micStep();if(D.wonbon.length&&!agreed)return or
  if(s.ty==='place'){const go=async()=>{const q=town(t.value.trim());t.value=q;if(!q)return warn('장소 이름을 말씀하시거나 적어 주십시오.');warn('');const ul=$('#res');ul.innerHTML='<li>찾고 있습니다…</li>';
    try{const r=await findPlace(q);ul.innerHTML=r.length?r.map((p,n)=>`<li><button type="button" data-n="${n}"><b>${esc(p.n)}</b><span>${esc(p.a)}</span></button></li>`).join('')+'<li class="note" style="margin:0">맞는 곳을 누르십시오. 없으면 근처 학교·아파트 이름이나 주소로 다시 말씀해 주십시오.</li>':'<li class="warn">찾지 못했습니다. 근처 학교·아파트 이름이나 도로명 주소로 다시 말씀해 주십시오.</li>';
     ul.onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=r[+b.dataset.n];P[s.k]={...p,q,desc:p.n};V[s.k]=p.n;ul.innerHTML='';showPick(s.k);if(AUTO){const pp=P[s.k];if(pp.ty==='apt'&&pp.gate==='정문'){pp.wait='apt';tries=0;sayAsk('정문에서 타십니까? 후문이나 몇 동 앞이면 말씀해 주십시오.',e=>AUTO&&listen($('.mic'),apply,fail,e))}else if(pp.ty==='aca'){pp.wait='aca';tries=0;sayAsk('학원은 몇 시에 끝납니까?',e=>AUTO&&listen($('.mic'),apply,fail,e))}else s._adv()}};
-    if(AUTO){if(r.length)say('맞는 곳을 눌러 주십시오.');else{tries++;tries<3?sayAsk('찾지 못했습니다. 근처 학교나 아파트 이름으로 다시 말씀해 주십시오.',e=>AUTO&&listen($('.mic'),apply,fail,e)):stopAuto('찾지 못해 멈췄습니다. 설명 칸에 적어 두셔도 됩니다.')}}}
+    s._lastQ=q;if(AUTO){if(r.length)sayAsk('맞는 곳을 눌러 주십시오. 목록에 없으면 없어요, 라고 말씀해 주십시오. 말씀하신 이름 그대로 도장에 전달하겠습니다.',e=>AUTO&&listen($('.mic'),apply,fail,e));else keepSaid(s,q)}else if(!r.length)keepSaid(s,q)}
    catch(_){ul.innerHTML='<li class="warn">지도 검색이 잠시 안 됩니다. 설명 칸에 장소를 적어 두시면 됩니다.</li>'}};
   $('#fnd').onclick=go;s._go=go;t.onkeydown=e=>{if(e.key==='Enter')go()}}
  $('#prv').onclick=()=>{ret=null;if(i>0){i--;draw()}};$('#prv').disabled=i===0;
@@ -398,29 +406,39 @@ function next(){const L=steps();if(back!=null){back=null;i=L.length}else if(ret!
  // 차량 답이 바뀌어 빠진 칸은 지움
  ['cin','on','cout','same','off'].forEach(k=>{if(!L.some(s=>s.k===k)){delete V[k];delete P[k]}});draw()}
 const alertBox=t=>{let w=$('#endw');if(!w){w=document.createElement('p');w.id='endw';w.className='warn';$('#end').parentNode.before(w)}w.textContent=t};
-function done(){$('#bar i').style.width='100%';const msg=BYE.join(' ')+' '+INVITE;
- $('#app').innerHTML=`<div style="text-align:center;padding:40px 0 20px"><div style="font-size:64px">🫡</div><h2 style="font-size:30px">${esc(BYE[0])}</h2><p style="font-size:22px;font-weight:700;margin:6px 0">${BYE.slice(1).map(esc).join('<br>')}</p><p class="box" style="text-align:left">견본이라 실제로 접수되지 않았습니다. 도장으로 아무것도 가지 않았습니다.</p></div>
+function done(R){R=R||{};$('#bar i').style.width='100%';const msg=BYE.join(' ')+' '+INVITE;
+ $('#app').innerHTML=`<div style="text-align:center;padding:40px 0 20px"><div style="font-size:64px">🫡</div><h2 style="font-size:30px">${esc(BYE[0])}</h2><p style="font-size:22px;font-weight:700;margin:6px 0">${BYE.slice(1).map(esc).join('<br>')}</p><p class="box" style="text-align:left;font-size:18px">${R.no?'서류 번호 <b>'+esc(R.no)+'</b><br>접수되었습니다. 도장에서 확인한 뒤 보호자 휴대전화로 문자를 보내 드립니다.':''}</p></div>
  <section class="share"><h2 style="font-size:25px">든든하게 함께 다닐 수 있는 친구가 있으면 바로 소개해 주세요. 아래 버튼으로 바로 소개할 수 있습니다.</h2>
  <p style="margin:8px 0 0;font-size:18px">게다가 그 친구에게 한 달 수련비 선물까지 베푸시는 것이니, 최고의 선행입니다.</p>
  <label class="l" for="shT" style="font-weight:700;display:block;margin:14px 0 6px">보낼 글 (고치셔도 됩니다)</label><textarea id="shT" rows="7"></textarea>
  <button type="button" class="mic" id="shB" style="margin-top:10px">💬 친구 부모님께 카톡으로 알리기</button>
  <p class="gift" style="font-size:15px">🎁 소개 선물: 추천한 수련생 이름을 적고 입관하는 새 수련생에게 한 달 수련비 무료를 선물로 드립니다.</p>
  <p class="note" id="shS" role="status">누르면 카톡·문자 등 보낼 곳을 고르는 창이 뜹니다. 원서에 적으신 아이 정보는 이 글과 링크에 들어가지 않습니다.</p>
- <p class="note">실제 원서에서는 다니는 수련생 이름으로 소개 링크를 만들어 받는 분 원서에 추천한 이름이 저절로 들어갑니다. 견본은 원서 주소만 보냅니다.</p>
+ <p class="note">${R.code?'이 링크로 들어오는 분 원서에는 추천한 이름이 저절로 들어갑니다.':''}</p>
  <h3 style="margin:22px 0 8px">이순신검도를 더 보시려면</h3>
  <a class="hero" href="https://www.eastseasword.com" target="_blank" rel="noopener"><img src="/img/og.jpg" alt="이순신검도" loading="lazy"><span>이순신검도 홈페이지</span></a>
  <div class="lk">${[[D.n+' 블로그','수련 소식과 사진',D.blog],[D.n+' 밴드','학부모님 소식방',D.band],['유튜브','수련 영상','https://www.youtube.com/@eastseasword'],['게임관','검의 박자·일기당천','https://aaad8838.github.io/geomui-bakja-ar/hall/']].map(l=>`<a href="${l[2]}" target="_blank" rel="noopener"><b>${esc(l[0])}</b><span>${esc(l[1])}</span></a>`).join('')}</div></section>
- <button type="button" class="btn" id="rst2" style="width:100%;margin:24px 0 10px">처음부터 다시 해 보기</button>`;
- const url='https://eastseasword.com/ipgwan/'+DJ+'/';
- $('#shT').value=`우리 아이가 이번에 ${D.full}에 다니기로 했어요. 친구랑 같이 다니면 더 좋겠다 싶어서 알려 드려요.\n${D.addr}에 있고, ${D.days} 수련이에요. ${D.prog}.\n핸드폰으로 입관원서를 바로 쓸 수 있어요. 원서 「추천한 분」 칸에 저희 아이를 적으시면 한 달 수련비가 무료래요.`;
+ `;
+ const url='https://eastseasword.com/ipgwan/ai/?d='+DJ+(R.code?'&r='+R.code:'');
+ $('#shT').value=`우리 아이가 이번에 ${D.full}에 다니기로 했어요. 친구랑 같이 다니면 더 좋겠다 싶어서 알려 드려요.\n${D.addr}에 있고, ${D.days} 수련이에요. ${D.prog}.\n핸드폰으로 입관원서를 바로 쓸 수 있어요. ${R.code?'이 링크로 들어가서 쓰시면':'원서 「추천해 주신 분」 칸에 저희 아이를 적으시면'} 한 달 수련비가 무료래요.`;
  $('#shB').onclick=async()=>{const t=$('#shT').value.trim(),st=$('#shS');const cp=async()=>{try{await navigator.clipboard.writeText(t+'\n'+url);st.textContent='글과 주소를 복사했습니다. 카톡 대화방에 붙여 넣어 보내 주십시오.'}catch(_){st.textContent='복사가 안 되어 글을 골라 두었습니다. 길게 눌러 복사해 주십시오.';$('#shT').value=t+'\n'+url;$('#shT').select()}};
   if(!navigator.share)return cp();try{await navigator.share({text:t,url})}catch(e){if(e.name!=='AbortError')cp()}};
- $('#rst2').onclick=()=>location.reload();scrollTo(0,0);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.lang='ko-KR';speechSynthesis.speak(u)}catch(_){}}
+ scrollTo(0,0);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.lang='ko-KR';speechSynthesis.speak(u)}catch(_){}}
 function review(){LONG=false;if(AUTO){stopAuto();say(CHECK)}$('#bar i').style.width='100%';const L=steps();
  const val=k=>k==='birth'&&V.birth?V.birth.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1년 $2월 $3일'):Array.isArray(V[k])?V[k].join('·'):(k==='on'||k==='off')&&P[k]?(P[k].desc&&P[k].desc.includes(P[k].n.replace(/\s*\(버스 정류장\)$/,''))?P[k].desc:P[k].n+(P[k].desc&&P[k].desc!==P[k].n?' ('+P[k].desc+')':'')):V[k];
  $('#app').innerHTML=`<p id="cnt">확인</p><h2>이렇게 적었습니다</h2><p class="box" style="font-size:19px;font-weight:700">꼼꼼하게 다 확인하시고, 다 맞으시면 아래에 사인하시고 「✓ 서명하고 확인」을 눌러 주세요.</p><p class="ex">글자가 크게 보이게 모았습니다. 이름과 번호를 꼭 한 번 보시고, 틀린 곳은 「고치기」를 누르십시오.</p>
  <dl class="rv">${L.map((s,n)=>`<div><dt>${LB[s.k]}</dt><dd>${esc(val(s.k)||'—')}</dd><button type="button" data-n="${n}">고치기</button></div>`).join('')}</dl>
- <div class="box">실제 원서에서는 여기서 개인정보·건강·사진 동의를 직접 누르고 부모님 목소리를 녹음합니다. 견본에서는 서명만 해 보십시오.</div>
+ <h3 style="margin:22px 0 6px">동의 <span class="note" style="font-weight:400">(말로 하지 않고 직접 누르십시오. 하나씩 따로 고르실 수 있습니다)</span></h3>
+ <div class="box cs"><b>개인정보 수집·이용 (필수)</b><ul><li>목적: 접수, 수련 지도·출석, 수련비 안내, 보호자 연락</li><li>항목: 수련생 이름·생년월일, 보호자 이름·관계·휴대전화, 수련반·시간, 서명 (적으신 경우 그 밖의 칸)</li><li><b>보유: 퇴관 뒤 1년</b> · 저장: 도장 구글 드라이브</li><li>거부할 수 있으나, 그러면 접수할 수 없습니다.</li></ul>
+ <label class="ck"><input type="radio" name="a1" value="동의함"> 동의함</label><label class="ck"><input type="radio" name="a1" value="동의 안 함"> 동의 안 함</label></div>
+ <div class="box cs"><b>건강정보 (선택)</b><ul><li>목적: 안전한 지도 · 항목: 적어 주신 건강 상태</li><li><b>보유: 퇴관하면 바로 삭제</b></li><li>거부해도 입관할 수 있습니다.</li></ul>
+ <label class="ck"><input type="radio" name="a2" value="알릴 것이 없거나 적지 않겠습니다"> 알릴 것이 없거나 적지 않겠습니다</label><label class="ck"><input type="radio" name="a2" value="동의하고 적겠습니다"> 동의하고 적겠습니다</label>
+ <div id="hBox" hidden>${['알레르기','천식','심장','뼈·관절을 다친 적','복용하는 약','그 밖에'].map(x=>`<label class="ck"><input type="checkbox" name="hl" value="${x}"> ${x}</label>`).join('')}<label class="l" for="htx">조심할 점 (선택)</label><input type="text" id="htx" style="width:100%"></div></div>
+ <div class="box cs"><b>사진·영상 활용 (선택)</b><ul><li>목적: 도장 소개·홍보 · 항목: 수련·행사 사진과 영상(얼굴·목소리)</li><li>쓰는 곳: 도장 밴드·유튜브·홈페이지·블로그·SNS (누구나 볼 수 있음)</li><li><b>이용: 동의를 거두실 때까지</b> · 거부해도 불이익 없습니다.</li></ul>
+ <label class="ck"><input type="checkbox" name="a3" value="1"> 수련 사진·영상을 밴드, 유튜브, 홈페이지 등 도장 홍보에 쓰는 데 동의합니다</label></div>
+ ${carNeed()?`<div class="box cs"><b>차량 위치 (차량 신청에 필요)</b><ul><li>알려 주신 위치는 차량 운행에만 쓰고, 이용이 끝나면 지웁니다.</li></ul><label class="ck"><input type="checkbox" name="a4" value="1"> 위치를 차량 운행에 쓰는 데 동의합니다</label></div>`:''}
+ <p style="font-weight:700;margin:10px 0">✓ 구체적인 사항은 종이 입관원서 원본(앞·뒷면)을 확인했음${agreed?' ('+esc(agreedAt())+' 동의)':''}</p>
+ <label class="l" for="refI" style="display:block;margin-top:8px">추천해 주신 분 (선택) ${REFW?'· <b>'+esc(REFW)+'</b> 소개로 오셨습니다':''}</label><input type="text" id="refI" style="width:100%" placeholder="예: 홍길동 (다니는 수련생 이름)" ${REFW?'hidden':''}>
  <h3 style="margin:18px 0 6px">보호자 서명 <span class="note" style="font-weight:400">(손가락으로 쓰십시오)</span></h3><canvas id="sg" width="600" height="220" style="width:100%;height:auto;border:1.5px solid var(--line);border-radius:10px;background:#fff;touch-action:none"></canvas><button type="button" class="skip" id="sgc">서명 지우기</button>
  <div class="nav"><button type="button" class="btn" id="rst">처음부터</button><button type="button" class="btn go" id="end">✓ 서명하고 확인</button></div>`;
  $('.rv').onclick=e=>{const b=e.target.closest('button');if(!b)return;back=1;i=+b.dataset.n;draw()};
@@ -429,7 +447,27 @@ function review(){LONG=false;if(AUTO){stopAuto();say(CHECK)}$('#bar i').style.wi
  const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
  cv.onpointerdown=e=>{dn=true;cv.setPointerCapture(e.pointerId);cx.beginPath();cx.moveTo(...pt(e))};cv.onpointermove=e=>{if(!dn)return;cx.lineTo(...pt(e));cx.stroke();ink++};cv.onpointerup=cv.onpointercancel=()=>{dn=false};
  $('#sgc').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);ink=0};
- $('#end').onclick=()=>{if(ink<5){$('#sg').scrollIntoView({block:'center'});return alertBox('서명을 먼저 써 주십시오.')}done()};scrollTo(0,0)}
+ $('#app').addEventListener('change',()=>{const h=$('#hBox');if(h)h.hidden=!pick('a2').startsWith('동의')});
+ $('#end').onclick=async()=>{const m=!pick('a1')?'개인정보 동의 여부를 골라 주십시오.':pick('a1')!=='동의함'?'개인정보에 동의하지 않으시면 접수할 수 없습니다. 적으신 내용은 보내지 않았습니다. 062-681-8838로 전화 주십시오.':!pick('a2')?'건강정보 칸을 골라 주십시오.':carNeed()&&!pick('a4')?'차량을 신청하시려면 위치 동의에 표시해 주십시오.':ink<5?'서명을 먼저 써 주십시오.':'';
+  if(m){(m.startsWith('서명')?$('#sg'):$('.cs')).scrollIntoView({block:'center'});return alertBox(m)}
+  const b=$('#end');b.disabled=true;b.textContent='보내는 중입니다…';
+  try{const r=await send(cv);done(r)}catch(e){b.disabled=false;b.textContent='✓ 서명하고 확인';alertBox('보내지 못했습니다. 잠시 뒤 다시 눌러 주시거나, 손으로 쓰는 원서(아래 주소)로 보내 주십시오. 062-681-8838로 전화 주셔도 됩니다.');const w=$('#warn')||$('.nav');if(!$('#fbk')){const a=document.createElement('a');a.id='fbk';a.href='/ipgwan/'+DJ+'/';a.className='btn';a.style.cssText='display:block;margin-top:10px;text-align:center';a.textContent='손으로 쓰는 입관원서로 가기';$('.nav').after(a)}}};scrollTo(0,0)}
+// ---------- 접수: 지금 원서(/ipgwan/일곡·용두/)와 같은 접수표 칸으로 보냅니다 ----------
+const ENDPOINT='https://script.google.com/macros/s/AKfycbxBrGwc62KfUl0rADxitqYIU8-pCUhzDK2HIfgItH_09UwpM0Ys4v2svI9JtXvxyepN4A/exec';
+const REF=(QS.get('r')||'').replace(/[^a-z0-9]/g,'').slice(0,12);let REFW='';
+const pick=k=>[...document.querySelectorAll(`[name=${k}]:checked`)].map(e=>e.value).join(', ');
+const carNeed=()=>/^1번/.test(V.car||'')&&(/^1번/.test(V.cin||'')||/^1번/.test(V.cout||''));
+const agreedAt=()=>{const t=agreed instanceof Date?agreed:new Date(),z=n=>String(n).padStart(2,'0');return `${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())} ${z(t.getHours())}:${z(t.getMinutes())}`};
+const ask=o=>{const c=window.AbortController?new AbortController():null,t=setTimeout(()=>c&&c.abort(),o.act?15000:60000);return fetch(ENDPOINT,{method:'POST',body:JSON.stringify(o),signal:c?c.signal:undefined}).then(x=>x.json()).finally(()=>clearTimeout(t))};
+const placeTxt=k=>{const p=P[k];if(!p&&!V[k])return'';const ln=p&&p.lat!=null?`https://map.kakao.com/link/map/${k==='on'?'타는곳':'내리는곳'},${p.lat},${p.lng}`:'';const d=p?(p.desc&&p.desc.includes(p.n.replace(/\s*\(버스 정류장\)$/,''))?p.desc:p.n+(p.desc&&p.desc!==p.n?' ('+p.desc+')':'')):V[k];return[ln,d].filter(Boolean).join(' ')};
+function payload(cv){const ci=/^1번/.test(V.cin||''),co=/^1번/.test(V.cout||''),car=!carNeed()?'필요 없습니다':ci&&co?'둘 다 필요합니다':ci?'데리러 와 주세요':'데려다 주세요';
+ const tel=[['어머니','telM'],['아버지','telF'],['학생','telS']].filter(x=>V[x[1]]).map(x=>x[0]+' '+fTel(String(V[x[1]]).replace(/\D/g,''))).join(', ');
+ const on=car==='필요 없습니다'||car==='데려다 주세요'?'':placeTxt('on'),off=car==='필요 없습니다'||car==='데리러 와 주세요'?'':/^1번/.test(V.same||'')?placeTxt('on'):placeTxt('off');
+ return{dojo:DJ,site:'',kid:V.kid||'',birth:V.birth||'',school:V.school||'',ref:($('#refI')?.value||'').trim(),r:REF,par:V.par||'',rel:[].concat(V.rel||[]).join(''),tel,cls:D.cls.length===1?D.cls[0]:[].concat(V.cl||[]).join(''),days:[].concat(V.dy||[]).join(', '),time:[].concat(V.time||[]).join(''),
+  a1:pick('a1'),a2:pick('a2'),health:pick('a2').startsWith('동의')?[pick('hl'),($('#htx')?.value||'').trim()].filter(Boolean).join(' / '):'',a3:pick('a3')?'동의함':'동의 안 함',
+  promise:'종이 입관원서 원본(앞·뒷면)과 약속 제1~6조 동의 '+agreedAt(),car,on,off,want:'',how:'',op:[(V.op||'').trim(),'[AI 원서]',V.fb?'[AI 불편 의견] '+String(V.fb).trim():''].filter(Boolean).join(' '),sig:cv.toDataURL('image/png').split(',')[1],audio:'',mime:''}}
+async function send(cv){const r=await ask(payload(cv));if(!r||!r.no)throw new Error('no');return r}
+if(REF)fetch&&ask({act:'who',r:REF}).then(x=>{REFW=x&&x.label||''}).catch(()=>{});
 draw();
 </script>
 </body>

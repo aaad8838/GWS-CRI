@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>도는 금단추 로고 견본</title><link rel="stylesheet" href="/img/brand/coin.css"><style>body{margin:0;background:#0e0f11;color:#eee;font-family:"Noto Sans KR",sans-serif;padding-bottom:40px}
+h2{font-size:18px;margin:26px 20px 8px;color:#f2c14e}p{margin:4px 20px;color:#bdbbb4;font-size:15px;line-height:1.7}
+.nav{display:flex;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid #333;background:#121316}.nav b{font-size:21px;font-family:serif}.nav small{display:block;font-size:10px;letter-spacing:.12em;color:#8d8b84}
+.big{display:flex;justify-content:center;padding:30px 0}.snd{display:flex;gap:8px;flex-wrap:wrap;margin:10px 20px}.snd button{padding:10px 14px;font-size:16px;background:#1b1a14;color:#eee;border:1px solid #55534d;border-radius:6px}.snd button.on{border-color:#f2c14e;color:#f2c14e}
+.coin-snd{font-size:20px;background:none;border:1px solid #55534d;border-radius:6px;color:#eee;padding:4px 8px}</style></head><body>
+<div class="nav"><span class="coin" style="--w:76px" tabindex="0" role="button" aria-label="이순신검도 로고, 눌러서 돌리기"><span class="c3"><span class="fa"></span><span class="fb"></span></span></span><span><b>이순신검도</b><small>EAST SEA SWORD</small></span></div>
+<h2>도는 금단추 견본</h2>
+<p>앞면 이순신검도, 뒷면 EAST SEA 스포츠검도연맹. 평소엔 좌우로 천천히 돕니다.</p>
+<p><b>손가락으로 밀어 보세요.</b> 미는 방향과 세기대로 팽이처럼 세게 돌다가 서서히 느려지고, 다시 바로 서서 좌우로 돕니다. 톡 누르기만 해도 돕니다.</p>
+<p>소리는 손으로 돌릴 때만 납니다. 셋 중 마음에 드는 소리를 골라 주십시오.</p>
+<div class="snd"><button data-k="top">① 팽이 쉬익</button><button data-k="hum">② 스피너 웅웅</button><button data-k="tick">③ 금화 딸깍</button><button class="coin-snd"></button></div>
+<div class="big" style="flex-direction:column;align-items:center;gap:22px"><span class="coin" data-motto="motto" style="--w:min(300px,80vw)" tabindex="0" role="button" aria-label="로고 동전, 눌러서 돌리기"><span class="c3"><span class="fa"></span><span class="fb"></span></span></span><span class="coin-motto" id="motto">앞면이 없으면, 뒷면도 없다.</span></div>
+<p>멎을 때 떠오르는 글귀를 골라 주십시오.</p><div class="snd"><button data-m="앞면이 없으면, 뒷면도 없다." class="on">가. 앞면이 없으면, 뒷면도 없다</button><button data-m="앞과 뒤가 있어도, 검은 하나다.">나. 앞과 뒤가 있어도, 검은 하나다</button></div>
+<script src="/img/brand/coin.js"></script>
+<script>document.querySelectorAll('.snd [data-k]').forEach(function(b){function on(){document.querySelectorAll('.snd [data-k]').forEach(function(x){x.classList.toggle('on',x.dataset.k===coinSound.kind)})}b.onclick=function(){coinSound.kind=b.dataset.k;on();var c=document.querySelector('.big .coin');c.dispatchEvent(new PointerEvent('pointerdown',{clientX:100,clientY:100}));c.dispatchEvent(new PointerEvent('pointerup',{clientX:100,clientY:100}))};on()});document.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){document.getElementById('motto').textContent=b.dataset.m;document.querySelectorAll('[data-m]').forEach(function(x){x.classList.toggle('on',x===b)});var m=document.getElementById('motto');m.classList.remove('show');void m.offsetWidth;m.classList.add('show')}})</script>
+</body></html>

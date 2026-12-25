@@ -1,0 +1,72 @@
+/* 금빛 동전 로고(이순신검도 · EAST SEA 연맹 · 검화서)
+   - 평소: 좌우로 천천히 돈다. 동전 뒤로 넘어간 면에 다음 로고를 넣어 두므로 잔상이 없다.
+   - 손가락·마우스로 밀거나 누르면 그 방향으로 장난감 팽이처럼 세게 돌다가 서서히 느려지고, 다시 바로 서서 좌우로 돈다.
+   - 소리는 손으로 돌릴 때만 직접 합성해 낸다(외부 음원 없음). 끄기 단추 .coin-snd, 고른 소리는 localStorage coinSnd.
+   - 움직임 줄이기 설정이면 멈춘 로고만 보인다. */
+(function(){
+ var FACES=['/img/brand/logo-yisunsin.png','/img/brand/logo-eastsea.png']; /* 앞면 이순신검도 · 뒷면 EAST SEA 스포츠검도연맹 */
+ var calm=matchMedia('(prefers-reduced-motion:reduce)').matches,IDLE=36; /* 평소 초당 36도 */
+ function face(el,k){el.innerHTML=k==='gh'?'<span class="gh"><img src="/img/brand/logo-geomhwaseo.png" alt=""></span>':'<img src="'+k+'" alt="" draggable="false">'}
+ /* ---- 소리 ---- */
+ var AC=null,soundKind=(function(){try{return localStorage.getItem('coinSnd')||'top'}catch(e){return 'top'}})(),muted=(function(){try{return localStorage.getItem('coinMute')==='1'}catch(e){return false}})();
+ function ac(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==='suspended')AC.resume();return AC}
+ function noiseBuf(a){var b=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=b.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+ function Voice(kind){var a=ac();if(!a)return null;var o={a:a,kind:kind,out:a.createGain()};o.out.gain.value=0;o.out.connect(a.destination);
+  if(kind==='top'){ /* 팽이: 바람 가르는 쉬익 소리, 도는 빠르기만큼 높아지고 맥박친다 */
+   var n=a.createBufferSource();n.buffer=noiseBuf(a);n.loop=true;var f=a.createBiquadFilter();f.type='bandpass';f.Q.value=2.2;
+   var am=a.createGain();am.gain.value=.5;var lfo=a.createOscillator();lfo.type='sine';var lg=a.createGain();lg.gain.value=.5;lfo.connect(lg);lg.connect(am.gain);
+   n.connect(f);f.connect(am);am.connect(o.out);n.start();lfo.start();o.set=function(sp){f.frequency.value=300+sp*2.2;lfo.frequency.value=Math.max(.5,sp/180);return Math.min(.5,sp/1400)};o.nodes=[n,lfo]}
+  else if(kind==='hum'){ /* 베어링 스피너: 부드러운 금속 웅웅 소리 */
+   var s1=a.createOscillator(),s2=a.createOscillator(),g2=a.createGain();s1.type='sine';s2.type='triangle';g2.gain.value=.25;
+   var trem=a.createGain();trem.gain.value=.7;var l=a.createOscillator();var lg2=a.createGain();lg2.gain.value=.3;l.connect(lg2);lg2.connect(trem.gain);
+   s1.connect(trem);s2.connect(g2);g2.connect(trem);trem.connect(o.out);s1.start();s2.start();l.start();
+   o.set=function(sp){s1.frequency.value=90+sp*.16;s2.frequency.value=(90+sp*.16)*2.01;l.frequency.value=Math.max(.5,sp/180);return Math.min(.22,sp/3000)};o.nodes=[s1,s2,l]}
+  else{o.set=function(){return .5}} /* 'tick': 반 바퀴마다 금화 딸깍 */
+  return o}
+ function tick(sp){var a=ac();if(!a||muted)return;var t=a.currentTime,o=a.createOscillator(),g=a.createGain(),f=1800+Math.random()*250+Math.min(sp,1500)*.3;
+  o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.7,t+.09);g.gain.setValueAtTime(Math.min(.18,.05+sp/9000),t);g.gain.exponentialRampToValueAtTime(.0005,t+.12);
+  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.13)}
+ window.coinSound={get kind(){return soundKind},set kind(k){soundKind=k;try{localStorage.setItem('coinSnd',k)}catch(e){}},get muted(){return muted},set muted(v){muted=v;try{localStorage.setItem('coinMute',v?'1':'0')}catch(e){}document.querySelectorAll('.coin-snd').forEach(lab)}};
+ function lab(b){b.textContent=muted?'🔇':'🔊';b.setAttribute('aria-label',muted?'로고 소리 켜기':'로고 소리 끄기')}
+ document.querySelectorAll('.coin-snd').forEach(function(b){lab(b);b.addEventListener('click',function(e){e.preventDefault();window.coinSound.muted=!muted})});
+ /* ---- 동전 ---- */
+ document.querySelectorAll('.coin').forEach(function(c){
+  var T=c.querySelector('.c3'),A=c.querySelector('.fa'),B=c.querySelector('.fb'),i=0;
+  var rim='';for(var z=0;z<9;z++)rim+='<i class="rim" style="transform:translateZ('+(z-4)*0.5+'px)"></i>';T.insertAdjacentHTML('afterbegin',rim);
+  face(A,FACES[0]);face(B,FACES[1]);
+  if(calm||!window.DOMMatrix)return;
+  var M=new DOMMatrix(),ax=0,ay=1,w=IDLE,pause=0,hand=false,Mt=null,spun=0,front=true,last=0,voice=null,acc=0,drag=null;
+  function frame(t){var dt=Math.min(.05,last?(t-last)/1000:0);last=t;if(pause>t){requestAnimationFrame(frame);return}
+   /* 마찰: 세게 돈 만큼 천천히 줄어 평소 빠르기로 */
+   if(w>IDLE){w=IDLE+(w-IDLE)*Math.exp(-dt*0.7);if(w-IDLE<4)w=IDLE}
+   var boost=w-IDLE;if(boost<30){ax+=(0-ax)*dt*1.5;ay+=(1-ay)*dt*1.5;var L=Math.hypot(ax,ay)||1;ax/=L;ay/=L}
+   M=new DOMMatrix().rotateAxisAngleSelf(ax,ay,0,w*dt).multiply(M);
+   /* 바로 서기: 동전의 위쪽이 화면 위를 향하도록 조금씩 되돌린다(세게 돌 때는 거의 안 함) */
+   var ux=M.m21,uy=M.m22,uz=M.m23,k=Math.max(0,1-boost/60)*dt*2.2,cx=uz,cz=-ux,cl=Math.hypot(cx,cz);
+   if(cl>1e-4&&k>0){var ang=Math.atan2(cl,uy)*180/Math.PI;M=new DOMMatrix().rotateAxisAngleSelf(cx/cl,0,cz/cl,ang*k).multiply(M)}
+   else if(uy<-.99&&k>0){M=new DOMMatrix().rotateAxisAngleSelf(0,0,1,180*k).multiply(M)}
+   T.style.transform=M.toString();
+   var f=M.m33>=0;if(f!==front){front=f;if(FACES.length>2){i=(i+1)%FACES.length;face(f?B:A,FACES[(i+1)%FACES.length])}if(voice&&voice.kind==='tick'&&boost>20)tick(w)}
+   if(voice){var g=muted?0:voice.set(w)*Math.min(1,boost/80);voice.out.gain.setTargetAtTime(g,voice.a.currentTime,.05);
+    if(boost<=0){voice.out.gain.setTargetAtTime(0,voice.a.currentTime,.05);var v=voice;voice=null;setTimeout(function(){v.nodes&&v.nodes.forEach(function(n){try{n.stop()}catch(e){}});v.out.disconnect()},400)}}
+   if(hand&&boost<=0){hand=false;rest()}
+   requestAnimationFrame(frame)}
+  requestAnimationFrame(frame);
+  /* 손으로 돌린 동전이 멎으면 글귀가 금빛으로 떠오른다(data-motto="글귀 칸 id") */
+  var mt=c.dataset.motto&&document.getElementById(c.dataset.motto),mtT=0;
+  function rest(){ /* 정면으로 반듯하게 서서 잠시 멈춘다: 가까운 면(앞면 이순신검도 또는 뒷면 연맹) */
+   Mt=M.m33>=0?new DOMMatrix():new DOMMatrix().rotateAxisAngleSelf(0,1,0,180);
+   T.style.transition='transform .9s cubic-bezier(.2,.8,.2,1)';T.style.transform=Mt.toString();pause=performance.now()+4800;
+   setTimeout(function(){M=Mt;T.style.transition='';ax=0;ay=1;w=IDLE;last=0},4800);
+   if(!mt)return;mt.classList.remove('show');void mt.offsetWidth;mt.classList.add('show');clearTimeout(mtT);mtT=setTimeout(function(){mt.classList.remove('show')},6500)}
+  function fling(dx,dy,power){if(mt)mt.classList.remove('show');if(pause){pause=0;T.style.transition='';last=0;if(Mt)M=Mt}hand=true;var L=Math.hypot(dx,dy);if(L<1){dx=(Math.random()-.5);dy=(Math.random()-.5);L=Math.hypot(dx,dy)}
+   /* 미는 방향에 수직인 축으로 돈다: 오른쪽으로 밀면 좌우, 위로 밀면 상하 */
+   ax=-dy/L;ay=dx/L;   w=Math.min(2600,Math.max(w,IDLE)+power);if(!voice){voice=Voice(soundKind)}}
+  c.style.touchAction='none';c.style.cursor='grab';
+  c.addEventListener('pointerdown',function(e){drag={x:e.clientX,y:e.clientY,t:performance.now()};c.setPointerCapture&&c.setPointerCapture(e.pointerId);e.preventDefault()});
+  c.addEventListener('pointerup',function(e){if(!drag)return;var dx=e.clientX-drag.x,dy=e.clientY-drag.y,dt=Math.max(30,performance.now()-drag.t),sp=Math.hypot(dx,dy)/dt*1000;drag=null;
+   if(Math.hypot(dx,dy)<8){fling(Math.random()-.5,(Math.random()-.5)*.6,900)}else fling(dx,dy,Math.min(2400,300+sp*1.1))});
+  c.addEventListener('click',function(e){e.preventDefault();e.stopPropagation()});
+  c.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();fling(1,0,900)}});
+ });
+})();

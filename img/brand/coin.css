@@ -1,0 +1,15 @@
+.coin{--w:200px;width:var(--w);user-select:none;-webkit-user-select:none;aspect-ratio:360/202;perspective:calc(var(--w)*5);display:inline-block;flex:none}
+.coin .c3{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.coin .fa,.coin .fb{display:block;position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:50%;overflow:hidden}
+.coin .fa{transform:translateZ(2.2px)}.coin .fb{transform:rotateY(180deg) translateZ(2.2px)}
+.coin .fa img,.coin .fb img{display:block;width:100%;height:100%}
+.coin .gh{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#23324f,#0c1424 70%);box-shadow:inset 0 0 0 calc(var(--w)*.025) #d9a93a,inset 0 0 0 calc(var(--w)*.035) #6e4f12}
+.coin .gh img{height:86%;width:auto}
+.coin .rim{position:absolute;inset:0;border-radius:50%;background:linear-gradient(90deg,#7a5410,#f6d27a 45%,#fff3c4 50%,#c4901e 60%,#6b4a0e)}
+.coin .fa::after,.coin .fb::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(105deg,transparent 35%,#fff6d8b0 50%,transparent 65%);background-size:250% 100%;background-position:120% 0;opacity:0;pointer-events:none}
+.coin.turn .fa::after,.coin.turn .fb::after{animation:coinshine 1.3s ease-in-out}
+@keyframes coinshine{0%{opacity:0;background-position:130% 0}40%{opacity:1}100%{opacity:0;background-position:-30% 0}}
+.coin{filter:drop-shadow(0 0 calc(var(--w)*.04) #f2c14e55)}
+.coin-motto{display:block;text-align:center;font-family:"Noto Serif KR",serif;font-weight:700;font-size:clamp(18px,2.4vw,26px);letter-spacing:.04em;color:#f2c14e;text-shadow:0 0 12px #f2c14e88,0 0 2px #000;opacity:0;transform:translateY(8px) scale(.96);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.8,.2,1);pointer-events:none;min-height:1.6em}
+.coin-motto.show{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.coin-motto{opacity:1;transform:none}}

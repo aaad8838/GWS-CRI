@@ -57,8 +57,8 @@ const QS=new URLSearchParams(location.search);
 // 카카오 JavaScript 키(공개용, 카카오 개발자 콘솔에서 eastseasword.com 도메인만 허용). 비어 있으면 무료 OSM 검색으로 대신합니다.
 const KAKAO_KEY=QS.get('kk')||'';
 const DJ=QS.get('d')==='yongdu'?'yongdu':'ilgok';
-const D={yongdu:{n:'용두도장',full:'이순신검도 용두도장',addr:'광주 북구 임방울대로1041번길 16, 3층',days:'월·수·금',prog:'음악줄넘기, 경기, 명상과 단전호흡도 같이 한대요',blog:'https://blog.naver.com/aaad8838',band:'https://www.band.us/band/103845811',ll:[35.2150,126.8696],cls:['주1회반 (월 4일)','주2회반 (월 8일)','주3회반 (월 12일)'],dd:['월','수','금']},
-ilgok:{n:'일곡본관',full:'이순신검도 일곡본관',addr:'광주 북구 일곡마을로 9, 2층 (컴포즈커피 2층)',days:'화·목',prog:'음악줄넘기로 체력이랑 리듬감도 길러 준대요',blog:'https://blog.naver.com/eastseasword',band:'https://www.band.us/band/93383279',ll:[35.2107,126.8907],cls:['주2회반 (화·목, 월 8회)'],dd:['화','목']}}[DJ];
+const D={yongdu:{n:'용두도장',wonbon:['/ipgwan/yongdu/wonbon_1.jpg','/ipgwan/yongdu/wonbon_2.jpg'],full:'이순신검도 용두도장',addr:'광주 북구 임방울대로1041번길 16, 3층',days:'월·수·금',prog:'음악줄넘기, 경기, 명상과 단전호흡도 같이 한대요',blog:'https://blog.naver.com/aaad8838',band:'https://www.band.us/band/103845811',ll:[35.2150,126.8696],cls:['주1회반 (월 4일)','주2회반 (월 8일)','주3회반 (월 12일)'],dd:['월','수','금']},
+ilgok:{n:'일곡본관',wonbon:[],full:'이순신검도 일곡본관',addr:'광주 북구 일곡마을로 9, 2층 (컴포즈커피 2층)',days:'화·목',prog:'음악줄넘기로 체력이랑 리듬감도 길러 준대요',blog:'https://blog.naver.com/eastseasword',band:'https://www.band.us/band/93383279',ll:[35.2107,126.8907],cls:['주2회반 (화·목, 월 8회)'],dd:['화','목']}}[DJ];
 $('#dojoN').textContent=D.n+' · 견본 · 말로 쓰고, 틀린 곳은 손으로 고칩니다';
 
 /* ---------- 말 → 값 풀이 ---------- */
@@ -198,7 +198,14 @@ async function findFar(q){
 
 /* ---------- 화면 ---------- */
 /* ---------- 0단계: 마이크 켜기 ---------- */
-let ready=false;
+let ready=false,agreed=false;
+// 마이크 켜기 전에 종이 입관원서 원본(앞·뒷면)을 먼저 보여 주고 동의를 받습니다. 일곡은 원본이 확정되면 wonbon에 넣습니다.
+function origStep(){$('#bar i').style.width='0%';
+ $('#app').innerHTML=`<p id="cnt">시작</p><h2>🤖 이순신검도 AI입니다.<br>먼저 입관원서 원본을 읽어 봐 주세요.</h2>
+ <p class="ex">도장에서 쓰는 종이 입관원서 앞면과 뒷면입니다. 그림을 누르면 크게 보입니다.</p>
+ ${D.wonbon.map((u,n)=>`<a href="${u}" target="_blank" rel="noopener" style="display:block;margin-top:10px"><img src="${u}" alt="종이 입관원서 ${n?'뒷면, 도장과 약속하기':'앞면'}" width="1240" height="1754" style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff"></a>`).join('')}
+ <div class="box" style="margin-top:14px"><b style="font-size:19px">입관원서 원본 내용에 동의하시겠습니까?</b><p class="note" style="margin:6px 0 10px">앞면과 뒷면의 「도장과 약속하기」를 읽으셨으면 눌러 주십시오.</p><button type="button" class="btn go" id="agr" style="width:100%">동의하고 다음으로</button></div>`;
+ $('#agr').onclick=()=>{agreed=new Date().toLocaleString('ko-KR');draw()};scrollTo(0,0)}
 function micStep(){$('#bar i').style.width='0%';
  $('#app').innerHTML=`<p id="cnt">시작</p><h2>🤖 이순신검도 AI입니다.<br>제가 들을 수 있게 마이크를 켜 주세요.</h2>
  <p class="ex" style="font-size:19px">이 버튼을 누르면 마이크가 켜집니다. 마이크를 쓰겠냐고 물으면 <b>「허용」</b>을 누르십시오.</p>
@@ -220,7 +227,7 @@ function micStep(){$('#bar i').style.width='0%';
    r.onend=()=>{if(!ok&&b.classList.contains('on')){b.classList.remove('on');b.textContent='🎤 다시 해 보기';warn('잘 듣지 못했습니다. 다시 눌러 「네」라고 말씀해 주십시오.')}};
    try{r.start()}catch(_){micHelp('start')}};
   greeted?test():(greeted=true,say(GREET+' 「네」라고 말씀해 주십시오.',test))}}
-function draw(){if(!ready)return micStep();const L=steps();if(i>=L.length)return review();const s=L[i];LONG=!!s.long;const INFO=!!(s.info&&s.info());if(s.qf)s.q=s.qf();if(INFO&&V[s.k]==null)V[s.k]=s.o.slice();
+function draw(){if(D.wonbon.length&&!agreed)return origStep();if(!ready)return micStep();const L=steps();if(i>=L.length)return review();const s=L[i];LONG=!!s.long;const INFO=!!(s.info&&s.info());if(s.qf)s.q=s.qf();if(INFO&&V[s.k]==null)V[s.k]=s.o.slice();
  $('#bar i').style.width=(i/L.length*100)+'%';
  let body='';
  if(s.ty==='date'){const now=new Date().getFullYear(),op=(v,t)=>`<option value="${v}">${t}</option>`;

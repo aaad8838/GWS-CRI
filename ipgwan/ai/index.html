@@ -129,7 +129,7 @@ const V={},P={},PQ={};let i=0,back=null;
 const steps=()=>S.filter(s=>!s.when||s.when());
 
 // 새 판이 올라왔으면 시작 전에 한 번만 새로 받습니다(핸드폰에 남은 옛 화면 방지). 고칠 때마다 VER를 바꿉니다.
-const VER='20261225-1710';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
+const VER='20261225-1720';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
 
 /* ---------- 음성 인식 ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;// 인사말·끝인사는 여기 두 줄만 고치면 화면과 소리가 함께 바뀝니다.
@@ -265,13 +265,16 @@ let ready=false,agreed=false;
 function afterMic(said){ready=true;AUTO=true;i=0;const a=$('#auto');if(a)a.hidden=false;if(greeted&&!said)return draw();greeted=true;
  if(D.wonbon.length&&!agreed){draw();const g=$('#agr');if(g)g.textContent='🔊 안내를 듣고 계십니다…';return setTimeout(()=>say((said?'':INTRO+' ')+ORIG,()=>{if(g)g.textContent='다 봤습니다 · 동의하고 시작';origListen(0)}),said?0:WAIT1)}
  setTimeout(()=>say(said?HOW:GREET,draw),said?0:WAIT1)}
-const SEEN=/다\s*봤|봤어|봤습니다|봤어요|다\s*읽|읽었|숙지|동의|확인했|시작|됐어요|됐습니다|^\s*(네|예|응)\b/;
+// 「다 봤어요」(읽음)와 동의는 따로 받습니다: 읽었다고 하시면 「원본 내용에 동의하시겠습니까?」를 묻고, 그 대답을 동의로 적습니다.
+const SEEN=/다\s*봤|봤어|봤습니다|봤어요|다\s*읽|읽었|숙지|확인했|됐어요|됐습니다|^\s*(네|예|응)\s*$/,AGREE_Q='입관원서 원본 내용에 동의하시겠습니까? 동의하시면 네, 동의합니다, 라고 말씀해 주십시오.',YES=/동의|^\s*(네|예|넵|응)|좋아요|좋습니다|그래요|할게요|합니다/,NO=/아니|안\s*해|안\s*할|싫|동의\s*안|못\s*하|않/;let OPH='seen';
 function agree(){if(agreed)return;agreed=new Date().toLocaleString('ko-KR');if(rec){try{rec.abort()}catch(_){}rec=null}
- if(AUTO&&TTS){const g=$('#agr');if(g){g.disabled=true;g.textContent='🔊 쓰는 법을 안내합니다…'}say('네, 동의하신 것으로 적겠습니다. '+HOW,draw)}else draw()}
-function origListen(n){if(agreed||!AUTO||!SR||!$('#agr'))return;const m=$('#olm');const r=new SR();rec=r;r.lang='ko-KR';r.interimResults=false;r.continuous=true;let hit=false;
- if(m){m.classList.add('on');m.textContent='듣고 있습니다… 「다 봤습니다」'}
- r.onresult=e=>{const t=Array.from(e.results).map(x=>x[0].transcript).join(' ');if(SEEN.test(t)){hit=true;agree()}};
- r.onend=()=>{if(rec===r)rec=null;if(hit||agreed)return;if(n<3&&$('#agr'))origListen(n+1);else if(m){m.classList.remove('on');m.textContent='🎤 다 봤다고 말하기'}};
+ if(AUTO&&TTS){const g=$('#agr');if(g){g.disabled=true;g.textContent='🔊 쓰는 법을 안내합니다…'}say('네, 동의하셨습니다. '+HOW,draw)}else draw()}
+function origListen(n,ph){if(ph)OPH=ph;if(agreed||!AUTO||!SR||!$('#agr'))return;const m=$('#olm');const r=new SR();rec=r;r.lang='ko-KR';r.interimResults=false;r.continuous=true;let hit=false;
+ if(m){m.classList.add('on');m.textContent=OPH==='yes'?'듣고 있습니다… 「네, 동의합니다」':'듣고 있습니다… 「다 봤습니다」'}
+ r.onresult=e=>{const t=Array.from(e.results).map(x=>x[0].transcript).join(' ');
+  if(OPH==='yes'){if(NO.test(t)){hit=true;try{r.abort()}catch(_){}if(m){m.classList.remove('on');m.textContent='🎤 다시 말하기'}OPH='yes';const g=$('#agr');if(g)g.textContent='동의하고 시작';say('알겠습니다. 동의하셔야 입관원서를 쓸 수 있습니다. 궁금한 점은 도장에 물어봐 주십시오.')}else if(YES.test(t)){hit=true;agree()}return}
+  if(SEEN.test(t)){hit=true;try{r.abort()}catch(_){}OPH='yes';const g=$('#agr');if(g)g.textContent='네, 동의합니다 · 시작';$('.box b')&&$('.box b').scrollIntoView({block:'center'});say(AGREE_Q,()=>origListen(0,'yes'))}};
+ r.onend=()=>{if(rec===r)rec=null;if(hit||agreed)return;if(n<3&&$('#agr'))origListen(n+1);else if(m){m.classList.remove('on');m.textContent=OPH==='yes'?'🎤 「네, 동의합니다」 말하기':'🎤 다 봤다고 말하기'}};
  r.onerror=()=>{};try{r.start()}catch(_){}}
 function origStep(){$('#bar i').style.width='0%';
  $('#app').innerHTML=`<p id="cnt">시작</p><h2>🤖 안녕하세요, 이순신검도 AI입니다.<br>아래 입관원서 원본을 충분히 읽어 보신 뒤 「다 봤습니다」라고 말씀해 주세요.</h2>

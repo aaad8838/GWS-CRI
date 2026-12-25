@@ -11,7 +11,8 @@
 <script>window.ENDPOINT='https://script.google.com/macros/s/AKfycbxBrGwc62KfUl0rADxitqYIU8-pCUhzDK2HIfgItH_09UwpM0Ys4v2svI9JtXvxyepN4A/exec'</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a2233);--ink:light-dark(#10222e,#eaf3f7);--sub:light-dark(#4a606d,#a9c0cc);--sea:light-dark(#0b4a6f,#0d5a86);--line:light-dark(#c3d2da,#2c4d62);--soft:light-dark(#e6f1f5,#11344a);--red:light-dark(#c8291e,#ff7364);--on:#fff}
+:root{--bg:#ffffff;--ink:#10222e;--sub:#4a606d;--sea:#0b4a6f;--line:#c3d2da;--soft:#e6f1f5;--red:#c8291e;--on:#fff}
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a2233);--ink:light-dark(#10222e,#eaf3f7);--sub:light-dark(#4a606d,#a9c0cc);--sea:light-dark(#0b4a6f,#0d5a86);--line:light-dark(#c3d2da,#2c4d62);--soft:light-dark(#e6f1f5,#11344a);--red:light-dark(#c8291e,#ff7364);--on:#fff}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
@@ -64,7 +65,7 @@ button.btn{font-family:inherit;font-size:17px}</style></head><body>
  <div class="blk"><h2>우리 아이가 배우는 것</h2><p style="margin-top:10px">충무공의 해전에서 이름을 받은 <b>이순신검도 검형 8형</b>을 중심으로, 해동검도를 함께 수련합니다. 안전검으로 기본을 익히고 단계에 맞추어 목검으로 나아갑니다.</p><p id="prog"></p><p>여섯 살부터 어른까지, 가족이 같은 시간에 함께 수련할 수 있습니다. 첫날에는 움직이기 편한 옷이면 됩니다.</p></div>
  <div class="blk"><dl class="row" id="info"></dl><div class="btns" id="links"></div></div>
  <div class="blk"><img id="card" width="1512" height="840" alt=""><div class="btns"><button type="button" class="btn" id="vcf">연락처에 저장</button><a href="tel:01073558838">휴대전화 010-7355-8838</a><a href="tel:0626818838">도장 062-681-8838</a></div><p class="note" id="vN" role="status"></p></div>
- <div class="ask" id="kt" hidden style="margin-top:24px"><p>카톡 안에서는 녹음이 막힐 수 있습니다. 목소리도 남기시려면 먼저 크롬에서 열어 주십시오.</p><a class="btn" id="ktA" target="_top">크롬에서 열기</a></div>
+ <div class="ask" id="kt" hidden style="margin-top:24px"><p>카톡 안에서는 녹음이나 보내기가 멈출 수 있습니다. 아래 단추로 먼저 바깥 브라우저에서 열어 주시면 편합니다.</p><a class="btn" id="ktA" target="_top">크롬에서 열기</a></div>
  <div class="nav" style="grid-template-columns:1fr"><button type="button" class="btn go" data-to="2">입관원서 쓰기</button></div><p class="note">고르기만 하시면 되는 칸이 대부분입니다.</p></div>
 </section>
 <section class="pg" id="p2"><div class="wrap"><h2>입관원서</h2><p style="margin:8px 0 24px">수련생이 미성년자이면 보호자께서 적어 주십시오.</p>
@@ -139,7 +140,7 @@ const openMap=async k=>{cur=k;const s=$(k+'S');try{if(!window.L){s.textContent='
 if(!map){map=L.map('mpM').setView([35.2075,126.89],14);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map)}setTimeout(()=>map.invalidateSize(),60)}catch(_){s.textContent='지도를 열지 못했습니다. 설명으로 적어 주십시오.'}};
 $('mpX').onclick=()=>{$('mp').hidden=true};$('mpO').onclick=()=>{const c=map.getCenter();setLoc(cur,c.lat,c.lng);$('mp').hidden=true};
 const REF=BOOT?BOOT.r||'':(new URLSearchParams(location.search).get('r')||'').replace(/[^a-z0-9]/g,'').slice(0,12);
-const ask=o=>BOOT?new Promise((y,n)=>google.script.run.withSuccessHandler(y).withFailureHandler(n).submit(JSON.stringify(o))):fetch(ENDPOINT,{method:'POST',body:JSON.stringify(o)}).then(x=>x.json());
+const ask=o=>BOOT?new Promise((y,n)=>google.script.run.withSuccessHandler(y).withFailureHandler(n).submit(JSON.stringify(o))):(()=>{const c=window.AbortController?new AbortController():null,t=setTimeout(()=>c&&c.abort(),o.act?15000:60000);return fetch(ENDPOINT,{method:'POST',body:JSON.stringify(o),signal:c?c.signal:undefined}).then(x=>x.json()).finally(()=>clearTimeout(t))})();
 const link=c=>HERE.split('?')[0]+(BOOT?'?d='+dj+'&r=':'?r=')+c;
 const lk=(box,c,w)=>{const u=link(c),t=`이순신검도 ${D[dj].n}을 소개합니다. 이 링크로 입관하시면 한 달 수련비가 무료입니다.`;box.innerHTML='<input type="text" readonly aria-label="소개 링크"><div class="btns"><button type="button" class="btn">소개 링크 보내기</button><button type="button" class="btn">복사하기</button></div><p class="note"></p><p class="note" role="status"></p>';
 const i=box.querySelector('input'),[a,b]=all('button',box),[w0,n]=all('p',box);i.value=u;w0.textContent=w?`받으시는 분께는 「${w} 추천」으로 보입니다.`:'';const cp=async()=>{try{await navigator.clipboard.writeText(t+'\n'+u)}catch(_){i.focus();i.select();i.setSelectionRange(0,999);if(!document.execCommand('copy')){n.textContent='링크를 길게 눌러 복사해 주십시오.';return}}n.textContent='복사했습니다. 카톡 대화방에 붙여 넣어 보내 주십시오.'};b.onclick=cp;
@@ -150,7 +151,7 @@ all('[data-gps]').forEach(b=>b.onclick=()=>{const k=b.dataset.gps,s=$(k+'S');if(
 all('[data-map]').forEach(b=>b.onclick=()=>{$(b.dataset.map+'S').textContent=PREVIEW?'미리보기에서는 지도가 열리지 않습니다. 실제 원서에서는 지도를 눌러 자리를 찍습니다.':'';if(!PREVIEW)openMap(b.dataset.map)});
 $('vcf').onclick=()=>{$('vN').textContent=PREVIEW?'미리보기에서는 저장되지 않습니다. 실제 원서에서는 연락처 저장 화면이 열립니다.':'';if(!PREVIEW)window.open(BOOT?`${BOOT.url}?vcf=${dj}`:dj+'.vcf',BOOT?'_blank':'_self')};
 $('rec').onclick=async()=>{const s=$('rS'),b=$('rec');if(mr&&mr.state==='recording'){mr.stop();return}if(PREVIEW){s.textContent='미리보기에서는 녹음되지 않습니다. 실제 원서에서는 여기서 바로 녹음하고 다시 들어 보실 수 있습니다.';return}
-try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),ps=[];mr=new MediaRecorder(st,{audioBitsPerSecond:48000});mr.ondataavailable=e=>ps.push(e.data);mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());blob=new Blob(ps,{type:mr.mimeType});$('play').src=URL.createObjectURL(blob);$('play').hidden=false;b.classList.remove('on');b.innerHTML='다시<br>녹음';s.textContent='녹음했습니다. 들어 보시고 보내 주십시오.'};mr.start();b.classList.add('on');b.innerHTML='멈추기';s.textContent='녹음하고 있습니다. 5분까지 하실 수 있습니다.';setTimeout(()=>{if(mr.state==='recording')mr.stop()},300000)}
+try{if(!window.MediaRecorder||!navigator.mediaDevices)throw 0;s.textContent='마이크를 여는 중입니다.';const st=await Promise.race([navigator.mediaDevices.getUserMedia({audio:true}),new Promise((_,n)=>setTimeout(()=>n(0),8000))]),ps=[];mr=new MediaRecorder(st,{audioBitsPerSecond:48000});mr.ondataavailable=e=>ps.push(e.data);mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());blob=new Blob(ps,{type:mr.mimeType});$('play').src=URL.createObjectURL(blob);$('play').hidden=false;b.classList.remove('on');b.innerHTML='다시<br>녹음';s.textContent='녹음했습니다. 들어 보시고 보내 주십시오.'};mr.start();b.classList.add('on');b.innerHTML='멈추기';s.textContent='녹음하고 있습니다. 5분까지 하실 수 있습니다.';setTimeout(()=>{if(mr.state==='recording')mr.stop()},300000)}
 catch(_){s.textContent='이 화면에서는 마이크가 열리지 않습니다. 원서를 먼저 보내시고, 말씀은 원서 링크를 받으신 카톡 방에 음성메시지로 남겨 주십시오.'}};
 const b64=x=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(x)});
 $('send').onclick=async()=>{const er=all('#p5 .err')[0],b=$('send');er.textContent='';
@@ -162,7 +163,7 @@ if(o.car==='필요 없습니다')o.on=o.off='';const r=await ask(o);if(!r.no)thr
 catch(_){er.textContent='보내지 못했습니다. 잠시 뒤 다시 눌러 주시거나 062-681-8838로 전화 주십시오.'}b.disabled=false;b.textContent='원서 보내기'};
 if(!PREVIEW)$('pv').hidden=true;const gift=w=>{$('gift').hidden=!w;$('giftW').textContent=w?w+' ':'';$('ref').hidden=!!w;$('refN').textContent=w?w+' 추천':''};gift(BOOT?BOOT.w:'');if(!BOOT&&!PREVIEW&&REF)ask({act:'who',r:REF}).then(x=>gift(x.label)).catch(()=>{});$('lkD').textContent=D[dj].full;
 if((BOOT?BOOT.p:new URLSearchParams(location.search).get('p'))==='link'){show(7);$('bar').hidden=true}
-if(!PREVIEW&&/KAKAOTALK/i.test(navigator.userAgent)&&/Android/i.test(navigator.userAgent)){$('kt').hidden=false;$('ktA').href='kakaotalk://web/openExternal?url='+encodeURIComponent(HERE+(BOOT?'?d='+dj+(REF?'&r='+REF:''):location.search))}
+if(!PREVIEW&&/KAKAOTALK/i.test(navigator.userAgent)){$('kt').hidden=false;if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){$('ktA').textContent='사파리에서 열기';$('kt').querySelector('p').textContent+=' 단추로 안 열리면 화면 오른쪽 아래 공유 단추를 누르고 「Safari로 열기」를 골라 주십시오.'}$('ktA').href='kakaotalk://web/openExternal?url='+encodeURIComponent(HERE+(BOOT?'?d='+dj+(REF?'&r='+REF:''):location.search))}
 }</script>
 
 </body></html>

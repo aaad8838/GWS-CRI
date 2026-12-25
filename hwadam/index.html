@@ -151,6 +151,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .ctl{display:flex;gap:10px;justify-content:center}
 .ctl .btn{padding:8px 20px}.ctl .btn.line{min-width:72px;padding:8px 12px}
 .note{font-size:16px;opacity:.85}
+#yt{width:min(560px,calc(100vw - 40px));aspect-ratio:16/9;background:#000}#yt[hidden]{display:none}#yt iframe{display:block;width:100%;height:100%;border:0}
 .voice{margin-top:22px;display:grid;gap:10px;justify-items:center;text-align:center}
 
 .jong{background:var(--green)}
@@ -319,8 +320,9 @@ footer .row{margin:0 0 24px}
  <div class="ctl"><button type="button" class="btn line" id="prev"><span class="ko">이전</span><span class="en">Back</span></button><button type="button" class="btn" id="play"></button><button type="button" class="btn line" id="next"><span class="ko">다음</span><span class="en">Next</span></button></div>
  <p class="note"><span class="ko">풀이: 정덕규 이순신검도 총재 및 총사령관</span><span class="en">Reading by Jeong Deok-gyu, president of Yi Sun-sin Gumdo</span></p>
  <div class="voice">
-   <a class="btn" href="https://www.youtube.com/watch?v=w07-2AEuqAM&amp;t=853s" target="_blank" rel="noopener"><span class="ko">강의 목소리로 듣기</span><span class="en">Hear it in the lecture</span></a>
-   <p class="note"><span class="ko">정환담 학장님의 「격몽요결」 강의, 14분 13초부터. 유튜브가 열립니다.</span><span class="en">From Dean Jeong Hwan-dam's lecture, starting at 14:13, in Korean. Opens YouTube.</span></p>
+   <a id="hear" class="btn" href="https://www.youtube.com/watch?v=w07-2AEuqAM&amp;t=853s" target="_blank" rel="noopener"><span class="ko">강의 목소리로 듣기</span><span class="en">Hear it in the lecture</span></a>
+   <div id="yt" hidden></div>
+   <p class="note" id="hearnote" aria-live="polite"><span class="ko">정환담 학장님의 「격몽요결」 강의, 14분 13초부터. 유튜브가 열립니다.</span><span class="en">From Dean Jeong Hwan-dam's lecture, starting at 14:13, in Korean. Opens YouTube.</span></p>
   </div>
 </div></section>
 
@@ -421,6 +423,26 @@ function stop(){run=false;clearTimeout(timer);box.classList.remove('run');label(
 $('play').onclick=()=>{if(run)return stop();run=true;box.classList.add('run');show(n===caps.length-1?0:n)};
 $('prev').onclick=()=>{stop();show(n-1)};$('next').onclick=()=>{stop();show(n+1)};show(0);
 }</script>
+<script>
+/* 강의 목소리: 홈페이지에서만 방 안 재생 창(14:13~14:21). 누르기 전에는 유튜브를 부르지 않는다. 안 열리면 단추가 그대로 유튜브로 간다. */
+(function(){
+ if(!/(^|\.)eastseasword\.com$/.test(location.hostname))return;
+ var a=document.getElementById('hear'),box=document.getElementById('yt'),note=document.getElementById('hearnote'),used=false,over=false,timer;
+ function say(ko,en){note.innerHTML='<span class="ko">'+ko+'</span><span class="en">'+en+'</span>'}
+ function label(ko,en){a.innerHTML='<span class="ko">'+ko+'</span><span class="en">'+en+'</span>'}
+ function fail(){if(over)return;over=true;clearTimeout(timer);box.hidden=true;box.innerHTML='';label('유튜브에서 듣기','Listen on YouTube');say('재생 창이 열리지 않습니다. 단추를 누르시면 유튜브에서 14분 13초부터 나옵니다.','The player did not open. The button takes you to 14:13 on YouTube.')}
+ function start(){if(over)return;try{new YT.Player(box.firstChild,{host:'https://www.youtube-nocookie.com',videoId:'w07-2AEuqAM',width:'100%',height:'100%',
+  playerVars:{start:853,end:861,autoplay:1,playsinline:1,rel:0,origin:location.origin},
+  events:{onReady:function(e){if(over)return;clearTimeout(timer);e.target.playVideo()},onError:fail}})}catch(x){fail()}}
+ a.addEventListener('click',function(e){
+  if(used||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  e.preventDefault();used=true;box.hidden=false;box.innerHTML='<div></div>';timer=setTimeout(fail,8000);
+  if(window.YT&&YT.Player)return start();
+  window.onYouTubeIframeAPIReady=start;
+  var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=fail;document.head.appendChild(s);
+ });
+})();
+</script>
 <script data-goatcounter="https://eastseasword.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

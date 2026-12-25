@@ -72,7 +72,7 @@ function pDate(t){t=t.replace(/\s+/g,' ');const now=new Date().getFullYear();let
  if(y<100)y+=y<=now%100?2000:1900;
  if(!(y>=1930&&y<=now&&m>=1&&m<=12&&d>=1&&d<=new Date(y,m,0).getDate()))return null;return{y,m,d}}
 function pTel(t){const map={...KD};let s='';const w=t.replace(/하나|둘|셋|넷/g,x=>KD[x]);for(const ch of w){if(/\d/.test(ch))s+=ch;else if(ch in map)s+=map[ch]}if(/^10\d{8}$/.test(s))s='0'+s;else if(/^\d{8}$/.test(s))s='010'+s;else if(/^0\d{8}$/.test(s))s='010'+s.slice(1);return s}
-const fTel=s=>s.length===11?s.replace(/(\d{3})(\d{4})(\d{4})/,'$1-$2-$3'):s.length===10?s.replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3'):s;
+const fTel=s=>s.length>7?s.slice(0,3)+'-'+s.slice(3,7)+'-'+s.slice(7):s.length>3?s.slice(0,3)+'-'+s.slice(3):s;// 휴대전화는 모두 3-4-4
 const pName=t=>t.replace(/[.,!?~"'·]/g,' ').replace(/^\s*(우리\s*)?(아이|애|아들|딸|제|저|보호자)?\s*(의\s*)?(이름은|이름|는|은)\s*/,'').replace(/^(저는|제가)\s*/,'').replace(/\s*(입니다|이에요|예요|이요|이고요|이구요|요)\s*$/,'').replace(/(?<=[가-힣])\s+(?=[가-힣])/g,'').trim();
 const clean=t=>t.replace(/\s*(입니다|이에요|이요)\s*[.!]?\s*$/,'').trim();
 const flat=t=>t.replace(/\s+/g,'');
@@ -129,7 +129,7 @@ const V={},P={},PQ={};let i=0,back=null;
 const steps=()=>S.filter(s=>!s.when||s.when());
 
 // 새 판이 올라왔으면 시작 전에 한 번만 새로 받습니다(핸드폰에 남은 옛 화면 방지). 고칠 때마다 VER를 바꿉니다.
-const VER='20261225-1655';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
+const VER='20261225-1710';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
 
 /* ---------- 음성 인식 ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;// 인사말·끝인사는 여기 두 줄만 고치면 화면과 소리가 함께 바뀝니다.
@@ -160,20 +160,40 @@ const deEcho=(t,q)=>{if(!q)return t;const f=flat(t),g=flat(q).replace(/[.,!?]/g,
  if(!cut){for(let n=Math.min(f.length,g.length);n>=2;n--){const x=f.slice(0,n);if(g.endsWith(x)||n>=3&&g.includes(x)){cut=n;break}}
   if(f.length>=4&&f.length<=g.length+1&&like(f)>=.7)cut=f.length}
  let k=0,c=0;while(c<cut&&k<t.length){if(!/\s/.test(t[k]))c++;k++}return t.slice(k).trim()};
-function listen(btn,on,fail,echo){if(!SR||!btn)return;if(LONG)return listenLong(btn,on,fail,echo);if(rec){rec.abort();rec=null}let fin=false;
- const r=new SR();rec=r;r.lang='ko-KR';r.interimResults=true;r.maxAlternatives=5;r.continuous=!!echo;let got='';
+// 전화번호: 핸드폰 음성 인식은 「칠오오오」처럼 같은 숫자가 이어지면 하나를 빼고 적을 때가 있습니다. 모자라면 넘어가지 않고 확인합니다.
+let TEL=false,TS={mode:''};
+const telDig=t=>{let o='';for(const c of t.replace(/하나|둘|셋|넷/g,x=>KD[x]))o+=/\d/.test(c)?c:c in KD?KD[c]:'';return o};
+const telFull=a=>a.map(pTel).find(x=>x.length===11&&x.startsWith('01'))||'';
+const telMore=a=>!TS.mode&&!telFull(a)&&!a.some(x=>CMD(x))&&telDig(a[0]).length>0&&telDig(a[0]).length<10&&!/^[^0]\d{6}$/.test(telDig(a[0]));
+const telSay=d=>[d.slice(0,3),d.slice(3,7),d.slice(7)].map(x=>[...x].map(c=>'공일이삼사오육칠팔구'[c]).join('')).join(', ');
+const telExt=x=>{let b=null;for(const m of x.matchAll(/(\d)\1+/g))if(!b||m[0].length>b[0].length)b=m;return b?x.slice(0,b.index)+b[1]+x.slice(b.index):''};
+// 돌려주는 값: {ok:번호} 다 됨, {q:물을 말} 다시 묻기, null 보통 처리
+function telTalk(a,txt){const full=telFull(a),D4=a.map(telDig).find(x=>x.length===4)||'',d=telDig(a[0]),f=flat(txt),MID='가운데 네 자리만 한 자씩 말씀해 주십시오.',LASTQ='끝 네 자리를 말씀해 주십시오.';const end=TS.end;TS.end=false;
+ const mode=TS.mode,to=(m,q)=>{TS.mode=m;return{q}},prop=x=>{TS.cand=x;return to('yes',telSay(x)+', 이 번호가 맞는지 말씀해 주십시오.')};
+ if(full)return{ok:full};
+ if(mode==='yes'){if(/아니|틀|잘못|달라|다시/.test(f))return to('mid',MID);if(/^(네|넵|예|응|어|맞|그래|좋)/.test(f))return{ok:TS.cand};if(!D4)return to('yes','맞으면 네, 틀리면 아니요라고 해 주십시오. '+telSay(TS.cand)+', 이 번호가 맞는지 말씀해 주십시오.')}
+ if(mode==='last'){if(D4)return{ok:'010'+TS.mid+D4};if(d.length===3&&telExt(d))return prop('010'+TS.mid+telExt(d));return null}
+ if(mode){let m=D4;if(!m&&d.length===3)m=telExt(d);if(!m)return null;const s7=TS.seven;TS.mid=m;
+  if(s7&&[0,1,2,3].some(n=>m.slice(0,n)+m.slice(n+1)===s7.slice(0,3)))return D4?{ok:'010'+m+s7.slice(3)}:prop('010'+m+s7.slice(3));return to('last',LASTQ)}
+ const s7=/^010\d{7}$/.test(d)?d.slice(3):/^[^0]\d{6}$/.test(d)?d:'';
+ if(s7){TS.seven=s7;const x=telExt(s7);return x?prop('010'+x):to('mid','숫자가 하나 빠졌습니다. '+MID)}
+ if(end&&/^010\d{4}$/.test(d)){TS.mid=d.slice(3);return to('last',LASTQ)}
+ if(end&&d)return to('mid',MID);return null}
+function listen(btn,on,fail,echo,carry){if(!SR||!btn)return;carry=carry||'';let more='',mt=null;if(LONG)return listenLong(btn,on,fail,echo);if(rec){rec.abort();rec=null}let fin=false;
+ const r=new SR();rec=r;r.lang='ko-KR';r.interimResults=true;r.maxAlternatives=5;r.continuous=!!echo||TEL;let got='';
  btn.classList.add('on');btn.textContent='⏳ 마이크 켜는 중…';r.onstart=()=>beep(btn);
- const done=()=>{btn.classList.remove('on');btn.innerHTML='🎤 말로 하기';if(rec===r)rec=null};
- r.onresult=e=>{micWorked=true;let R=Array.from(e.results);if(echo){const pre=R.slice(0,-1).map(x=>x[0].transcript).join(' '),last=R[R.length-1];const alts=Array.from(last).map(x=>deEcho(pre+' '+x.transcript,echo)).filter(Boolean);if(!alts.length)return;if(last.isFinal){fin=true;try{r.stop()}catch(_){}}on('',last.isFinal,alts);return}
+ const done=()=>{clearTimeout(mt);if(rec&&rec!==r)return;btn.classList.remove('on');btn.innerHTML='🎤 말로 하기';if(rec===r)rec=null};
+ r.onresult=e=>{if(rec!==r)return;micWorked=true;let R=Array.from(e.results);if(echo||TEL){clearTimeout(mt);const pre=R.slice(0,-1).map(x=>x[0].transcript).join(' '),last=R[R.length-1];const alts=Array.from(last).map(x=>deEcho(pre+' '+x.transcript,echo)).filter(Boolean);if(!alts.length)return;const A=carry?alts.map(x=>carry+' '+x):alts;if(TEL&&last.isFinal&&telMore(A)){more=A[0];on('',false,A);mt=setTimeout(()=>{fin=true;try{r.abort()}catch(_){}TS.end=true;on('',true,A)},2500);return}
+   if(last.isFinal){fin=true;try{r.stop()}catch(_){}}on('',last.isFinal,A);return}
   const last=R[R.length-1],alts=Array.from(last).map(a=>a.transcript);got=R.slice(0,-1).map(x=>x[0].transcript).join('');if(last.isFinal)fin=true;on(got,last.isFinal,alts)};
- r.onerror=e=>{done();fin=true;if(/not-allowed|service-not-allowed/.test(e.error)&&micWorked){tapEach=true;warn('이 핸드폰은 칸마다 🎤를 한 번씩 눌러 주시면 이어서 갑니다.')}else if(/not-allowed|service-not-allowed/.test(e.error)){stopAuto();micHelp(e.error)}else if(AUTO&&fail)fail(e.error);else if(e.error==='no-speech')warn('말소리가 들리지 않았습니다. 다시 눌러 말씀해 주십시오.');else if(e.error!=='aborted')warn('알아듣지 못했습니다. 다시 말씀하시거나 직접 적어 주십시오.')};
- r.onend=()=>{done();if(!fin&&AUTO&&echo)return listen(btn,on,fail,SPK?echo:null);if(!fin&&AUTO&&fail)fail('no-speech')};try{r.start()}catch(_){done()}}
+ r.onerror=e=>{if(rec!==r)return;done();fin=true;if((more||carry)&&AUTO&&TEL&&/no-speech|aborted/.test(e.error)){TS.end=true;return on('',true,[more||carry])}if(/not-allowed|service-not-allowed/.test(e.error)&&micWorked){tapEach=true;warn('이 핸드폰은 칸마다 🎤를 한 번씩 눌러 주시면 이어서 갑니다.')}else if(/not-allowed|service-not-allowed/.test(e.error)){stopAuto();micHelp(e.error)}else if(AUTO&&fail)fail(e.error);else if(e.error==='no-speech')warn('말소리가 들리지 않았습니다. 다시 눌러 말씀해 주십시오.');else if(e.error!=='aborted')warn('알아듣지 못했습니다. 다시 말씀하시거나 직접 적어 주십시오.')};
+ r.onend=()=>{if(rec!==r)return clearTimeout(mt);done();if(!fin&&AUTO&&(echo||more)){if(more)carry=more;return listen(btn,on,fail,SPK?echo:null,carry)}if(!fin&&AUTO&&fail)fail('no-speech')};try{r.start()}catch(_){done()}}
 /* ---------- 자동으로 쭉 가기 ---------- */
 const stopAuto=m=>{AUTO=false;clearTimeout(autoT);try{speechSynthesis.cancel()}catch(_){}if(rec){rec.abort();rec=null}const a=$('#auto');if(a)a.hidden=true;if(m)warn(m)};
 let MPC=165;// 글자당 읽는 시간(ms), 실제로 읽은 시간으로 계속 맞춤
 function say(text,cb,early){let once=false,t0=0,et=null;const go=()=>{clearTimeout(et);if(!once){once=true;cb&&cb()}};if(!TTS||!window.speechSynthesis)return go();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=1.05;u.onstart=()=>{t0=performance.now();if(early)et=setTimeout(go,Math.max(0,text.length*MPC-early))};u.onend=()=>{if(t0){const m=(performance.now()-t0)/text.length;if(m>60&&m<400)MPC=Math.round(MPC*.5+m*.5)}go()};u.onerror=go;speechSynthesis.speak(u);setTimeout(go,Math.max(3000,text.length*190))}catch(_){go()}}
 // 질문 읽고 듣기: 보통 질문은 끝나기 LEAD 전에, 보기(1번·2번)를 읽는 질문은 보기를 다 읽고 「말씀해 주십시오」를 말하는 동안 마이크를 켭니다(보기 소리를 답으로 잘못 듣지 않게).
-function sayAsk(q,cb){if(!TTS||!window.speechSynthesis)return cb(null);const pick=/1번|정문에서/.test(q),tail=' 말씀해 주십시오.',body=pick?q.replace(/\s*말씀해 주십시오\.$/,''):q,echo=pick?'니다'+tail:q;
+function sayAsk(q,cb){if(!TTS||!window.speechSynthesis)return cb(null);const pick=/1번|정문에서|이 번호가 맞는지/.test(q),tail=' 말씀해 주십시오.',body=pick?q.replace(/\s*말씀해 주십시오\.$/,''):q,echo=pick?body.replace(/[.\s]/g,'').slice(-3)+tail:q;
  let once=false,et=null,t0=0;const go=()=>{clearTimeout(et);if(!once){once=true;cb(echo)}},end=()=>{SPK=false;go()};
  const mk=x=>{const u=new SpeechSynthesisUtterance(x);u.lang='ko-KR';u.rate=1.05;u.onerror=end;return u};
  try{speechSynthesis.cancel();SPK=true;const u=mk(body);u.onstart=()=>{t0=performance.now();if(!pick)et=setTimeout(go,Math.max(0,q.length*MPC-LEAD))};
@@ -281,7 +301,7 @@ function micStep(){$('#bar i').style.width='0%';
    r.onend=()=>{if(!ok&&b.classList.contains('on')){b.classList.remove('on');b.textContent='🎤 다시 해 보기';warn('잘 듣지 못했습니다. 다시 눌러 「네」라고 말씀해 주십시오.')}};
    try{r.start()}catch(_){micHelp('start')}};
   greeted?test():(greeted=true,setTimeout(()=>say(INTRO+' 마이크가 들리는지 「네」라고 말씀해 주십시오.',test),WAIT1))}}
-function draw(){if(!ready)return micStep();if(D.wonbon.length&&!agreed)return origStep();const L=steps();if(i>=L.length)return review();const s=L[i];LONG=!!s.long;const INFO=!!(s.info&&s.info());if(s.qf)s.q=s.qf();if(INFO&&V[s.k]==null)V[s.k]=s.o.slice();
+function draw(){if(!ready)return micStep();if(D.wonbon.length&&!agreed)return origStep();if(rec){const x=rec;rec=null;try{x.abort()}catch(_){}}const L=steps();if(i>=L.length)return review();const s=L[i];LONG=!!s.long;TEL=s.ty==='tel';TS={mode:''};const INFO=!!(s.info&&s.info());if(s.qf)s.q=s.qf();if(INFO&&V[s.k]==null)V[s.k]=s.o.slice();
  $('#bar i').style.width=(i/L.length*100)+'%';
  let body='';
  if(s.ty==='date'){const now=new Date().getFullYear(),op=(v,t)=>`<option value="${v}">${t}</option>`;
@@ -302,6 +322,8 @@ function draw(){if(!ready)return micStep();if(D.wonbon.length&&!agreed)return or
  if(s.ty==='date'&&V.birth){const[y,m,d]=V.birth.split('-').map(Number);$('#bY').value=y;$('#bM').value=m;$('#bD').value=d}
  if(s.ty==='one'||s.ty==='many')mark(s,[].concat(V[s.k]||[]));
  const apply=(pre,fin,alts)=>{let txt=pre+pickAlt(alts,s);if(s.ty==='place'||s.k==='school'||s.k==='op')txt=town(txt);
+  if(fin&&AUTO&&TEL&&!CMD(txt)&&(TS.mode||!FIX(txt,s))){const h=telTalk(alts,txt);if(h){if(h.ok){TS={mode:''};t.value=fTel(h.ok);interpret(s,h.ok,true);return advance()}
+   heard(`<small>지금까지 들은 번호입니다.</small><b>${esc(TS.mode==='yes'?fTel(TS.cand):TS.mode==='last'?'010-'+TS.mid+'-____':'010-____-'+(TS.seven?'·'.repeat(4):'____'))}</b>`);t.value='';tries++;return tries<7?ask(h.q):stopAuto('번호를 다 알아듣지 못했습니다. 아래 칸에 숫자로 적어 주십시오.')}}
   if(fin&&AUTO){const fx=FIX(txt,s);if(fx){t.value='';heard('');return goFix(fx)}const c=CMD(txt);if(c){t.value='';heard('');if(c==='stop')return stopAuto('멈췄습니다. 손으로 고치시거나 🎤를 누르면 다시 이어 갑니다.');if(c==='prev')return goFix('prev');if(c==='again')return again();if(c==='skip'){if(s.need){warn('이 칸은 꼭 필요합니다.');return again()}delete V[s.k];delete P[s.k];return next()}}}
   if(s.ty==='place'&&P[s.k]?.wait){if(!fin||!AUTO)return;if(followUp(s,txt))advance();else{tries++;tries<3?sayAsk(P[s.k].wait==='apt'?'정문, 후문, 또는 몇 동 앞이라고 말씀해 주십시오.':'모르시면 다음이라고 하십시오. 끝나는 시간을 말씀해 주십시오.',e=>AUTO&&listen($('.mic'),apply,fail,e)):stopAuto('멈췄습니다. 아래에서 고르시거나 적어 주십시오.')}return}
   t.value=txt;if(!fin&&s.ty!=='name'&&s.ty!=='text')return;const ok=interpret(s,txt,fin);

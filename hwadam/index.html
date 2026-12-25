@@ -418,8 +418,20 @@ function label(){$('play').textContent=words[R.dataset.l][run?1:n===caps.length-
 function show(i){n=Math.max(0,Math.min(caps.length-1,i));caps.forEach((c,j)=>c.hidden=j!==n);
  for(const p of parts)p.style.opacity=p.dataset.s.split(' ').includes(String(n))?1:0;
  dots.forEach((d,j)=>{d.className=j<n?'done':j===n?'now':''});clearTimeout(timer);
- if(run)timer=setTimeout(()=>{if(n<caps.length-1)show(n+1);else{stop()}},9000);label()}
-function stop(){run=false;clearTimeout(timer);box.classList.remove('run');label()}
+ if(run)say(n);label()}
+/* 1분 맛보기 목소리: 기기의 한국어·영어 읽기 목소리로 한 줄씩 읽고, 다 읽으면 다음 장으로. 목소리가 없으면 9초마다 넘긴다. */
+const TTS=window.speechSynthesis;let token=0;
+function pickVoice(l){const vs=TTS?TTS.getVoices():[],want=l==='ko'?'ko':'en',m=vs.filter(v=>v.lang.toLowerCase().replace('_','-').startsWith(want));
+ return m.find(v=>/natural|online|google|neural/i.test(v.name))||m[0]||null}
+function next(){if(!run)return;if(n<caps.length-1)show(n+1);else stop()}
+function say(i){const my=++token;clearTimeout(timer);if(TTS)TTS.cancel();
+ const l=R.dataset.l,v=TTS&&pickVoice(l);if(!v){timer=setTimeout(next,9000);return}
+ const u=new SpeechSynthesisUtterance(caps[i].querySelector('.'+l).textContent.replace(/[「」]/g,'').replace(/\([^)]*\)/g,''));
+ u.voice=v;u.lang=v.lang;u.rate=l==='ko'?.92:.95;
+ u.onend=()=>{if(my===token){clearTimeout(timer);timer=setTimeout(next,1100)}};u.onerror=()=>{if(my===token){clearTimeout(timer);timer=setTimeout(next,6000)}};
+ timer=setTimeout(next,20000);TTS.speak(u)}
+if(TTS&&TTS.getVoices().length===0)TTS.onvoiceschanged=()=>{};
+function stop(){run=false;token++;clearTimeout(timer);if(TTS)TTS.cancel();box.classList.remove('run');label()}
 $('play').onclick=()=>{if(run)return stop();run=true;box.classList.add('run');show(n===caps.length-1?0:n)};
 $('prev').onclick=()=>{stop();show(n-1)};$('next').onclick=()=>{stop();show(n+1)};show(0);
 }</script>
@@ -433,7 +445,7 @@ $('prev').onclick=()=>{stop();show(n-1)};$('next').onclick=()=>{stop();show(n+1)
  function fail(){if(over)return;over=true;clearTimeout(timer);box.hidden=true;box.innerHTML='';label('유튜브에서 듣기','Listen on YouTube');say('재생 창이 열리지 않습니다. 단추를 누르시면 유튜브에서 14분 13초부터 나옵니다.','The player did not open. The button takes you to 14:13 on YouTube.')}
  function start(){if(over)return;try{new YT.Player(box.firstChild,{host:'https://www.youtube-nocookie.com',videoId:'w07-2AEuqAM',width:'100%',height:'100%',
   playerVars:{start:853,end:861,autoplay:1,playsinline:1,rel:0,origin:location.origin},
-  events:{onReady:function(e){if(over)return;clearTimeout(timer);e.target.playVideo()},onError:fail}})}catch(x){fail()}}
+  events:{onReady:function(e){if(over)return;clearTimeout(timer);e.target.playVideo()},onStateChange:function(e){if(e.data===0)e.target.cueVideoById({videoId:'w07-2AEuqAM',startSeconds:853,endSeconds:861})},onError:fail}})}catch(x){fail()}}
  a.addEventListener('click',function(e){
   if(used||e.ctrlKey||e.metaKey||e.shiftKey)return;
   e.preventDefault();used=true;box.hidden=false;box.innerHTML='<div></div>';timer=setTimeout(fail,8000);

@@ -45,7 +45,8 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
 #rec{width:132px;height:132px;border-radius:50%;border:0;background:#c8291e;color:#fff;font:700 19px/1.3 inherit;font-family:inherit;display:block;margin:20px auto;cursor:pointer}#rec.on{border-radius:24px}
 .note{font-size:15px;color:var(--sub)}#mp{position:fixed;inset:0;background:var(--bg);z-index:9;display:grid;grid-template-rows:auto 1fr auto;gap:10px;padding:14px 16px}#mp p{margin:0;font-weight:700}#mpW{position:relative}#mpM{position:absolute;inset:0;border-radius:10px}#mpW i{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;border-radius:50%;background:#c8291e;border:4px solid #fff;box-shadow:0 0 0 2px #c8291e;z-index:500;pointer-events:none}[hidden]{display:none!important}
 #no{font:700 clamp(21px,6vw,30px)/1.3 "Noto Sans KR";color:var(--sea);margin:14px 0}:root[data-theme=dark] #no{color:#8fd0f0}
-button.btn{font-family:inherit;font-size:17px}</style></head><body>
+button.btn{font-family:inherit;font-size:17px}
+.bd{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px}.bd select{width:100%;font:inherit;font-size:17px;padding:12px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:52px}</style></head><body>
 <div id="pv"><div class="wrap"><span>미리보기입니다. 적으신 내용은 어디에도 보내지 않습니다.</span><button type="button" data-d="yongdu">용두도장</button><button type="button" data-d="ilgok">일곡본관</button></div></div>
 <nav id="bar" aria-label="진행"><ol id="steps"></ol></nav>
 <main>
@@ -70,7 +71,7 @@ button.btn{font-family:inherit;font-size:17px}</style></head><body>
 </section>
 <section class="pg" id="p2"><div class="wrap"><h2>입관원서</h2><p style="margin:8px 0 24px">수련생이 미성년자이면 보호자께서 적어 주십시오.</p>
  <div class="f"><label class="l" for="kid">수련생 이름</label><input type="text" id="kid" autocomplete="off"></div>
- <div class="f"><label class="l" for="birth">생년월일</label><input type="date" id="birth" min="1930-01-01" max="2030-12-31"></div>
+ <div class="f"><fieldset style="margin:0"><legend>생년월일 <span class="opt">연도부터 골라 주십시오</span></legend><div class="bd"><select id="bY" aria-label="태어난 해"></select><select id="bM" aria-label="태어난 달"></select><select id="bD" aria-label="태어난 날"></select></div></fieldset><input type="hidden" id="birth"></div>
  <div class="f"><label class="l" for="school">학교와 학년 <span class="opt">선택</span></label><input type="text" id="school"></div>
  <div class="f"><label class="l" for="ref">추천한 분 (예: 준우, 준우맘) <span class="opt">선택. 우리 도장에 다니는 수련생 이름으로 적어 주십시오.</span></label><input type="text" id="ref" autocomplete="off"><p class="note" id="refN"></p></div>
  <div aria-hidden="true" style="position:absolute;left:-9999px"><label for="site2">비워 두십시오</label><input type="text" id="site2" tabindex="-1" autocomplete="off"></div>
@@ -125,6 +126,7 @@ const paint=()=>{const d=D[dj];$('hT').textContent=d.full+' 입관원서';$('car
 $('info').innerHTML=[['위치',d.addr],['수련일',d.days],['시간','오후 3:30, 5:00, 6:30, 8:00 (각 50분)'],['전화','010-7355-8838, 062-681-8838']].map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
 $('links').innerHTML=[['지도에서 보기','https://map.kakao.com/link/search/'+encodeURIComponent(d.q)],['홈페이지','https://www.eastseasword.com'],[d.n+' 블로그',d.blog],[d.n+' 밴드',d.band]].map(l=>`<a href="${l[1]}" target="_blank" rel="noopener">${l[0]}</a>`).join('');
 const c=$('cls');c.innerHTML=`<div data-q="cl" data-t="희망 수련반" data-o="${d.cls}"></div><div data-q="dy" data-m="1" data-t="희망 요일" data-o="${d.dd}"></div>`;all('[data-q]',c).forEach(chips);if(!d.cls.includes('|'))all('input',c).forEach(e=>{e.checked=true});all('#pv [data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===dj))};
+{const Y=$('bY'),M=$('bM'),Dd=$('bD'),now=new Date().getFullYear(),op=(v,t)=>`<option value="${v}">${t}</option>`;Y.innerHTML=op('','연도')+Array.from({length:now-1929},(_,i)=>op(now-i,(now-i)+'년')).join('');M.innerHTML=op('','월')+Array.from({length:12},(_,i)=>op(i+1,(i+1)+'월')).join('');const days=()=>{const k=Dd.value,n=new Date(+Y.value||2000,+M.value||1,0).getDate();Dd.innerHTML=op('','일')+Array.from({length:n},(_,i)=>op(i+1,(i+1)+'일')).join('');if(k&&+k<=n)Dd.value=k};days();const set=()=>{$('birth').value=Y.value&&M.value&&Dd.value?`${Y.value}-${String(M.value).padStart(2,'0')}-${String(Dd.value).padStart(2,'0')}`:''};Y.onchange=M.onchange=()=>{days();set()};Dd.onchange=set}
 all('[data-q]').forEach(chips);paint();show(1);
 all('#pv [data-d]').forEach(b=>b.onclick=()=>{dj=b.dataset.d;paint();show(1)});
 const need={2:()=>!$('kid').value.trim()?'수련생 이름을 적어 주십시오.':!$('birth').value?'생년월일을 골라 주십시오.':!$('par').value.trim()?'보호자 이름을 적어 주십시오.':!val('rel')?'수련생과의 관계를 골라 주십시오.':$('tel').value.replace(/\D/g,'').length<10?'휴대전화 번호를 확인해 주십시오.':!val('cl')?'희망 수련반을 골라 주십시오.':!val('time')?'희망 시간을 골라 주십시오.':'',

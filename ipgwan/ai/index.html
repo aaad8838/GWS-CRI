@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>이순신검도 입관원서 AI (견본)</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#fff;--ink:#10222e;--sub:#4a606d;--sea:#0b4a6f;--line:#c3d2da;--soft:#e6f1f5;--red:#c8291e;--on:#fff}
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#fff,#0a2233);--ink:light-dark(#10222e,#eaf3f7);--sub:light-dark(#4a606d,#a9c0cc);--sea:light-dark(#0b4a6f,#0d5a86);--line:light-dark(#c3d2da,#2c4d62);--soft:light-dark(#e6f1f5,#11344a);--red:light-dark(#c8291e,#ff7364)}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.wrap{max-width:640px;margin:0 auto;padding:0 20px}
+header{background:#0b4a6f;color:#fff;padding:18px 0 14px}header h1{margin:0;font-size:24px;line-height:1.25}header .motto{font-family:"Gowun Batang",serif;font-size:15px;opacity:1;margin:0 0 4px;letter-spacing:.04em;color:#ffd98a}header p{margin:4px 0 0;font-size:14px;opacity:.85}
+#bar{height:6px;background:var(--line)}#bar i{display:block;height:100%;background:var(--red);width:0;transition:width .2s}
+#cnt{font-size:14px;color:var(--sub);margin:14px 0 4px}
+h2{font-size:26px;line-height:1.3;margin:0 0 6px}
+.ex{color:var(--sub);margin:0 0 16px}
+.mic{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:72px;border:0;border-radius:14px;background:var(--red);color:#fff;font:700 21px/1.2 inherit;font-family:inherit;cursor:pointer}
+.mic.on{animation:pu 1s infinite}@keyframes pu{50%{opacity:.6}}
+.or{text-align:center;color:var(--sub);font-size:14px;margin:12px 0 6px}
+input[type=text],input[type=tel],textarea,select{width:100%;font:inherit;font-size:20px;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:56px}
+select{font-size:18px}
+.heard{margin:12px 0 0;padding:12px 14px;border-radius:10px;background:var(--soft);display:none}.heard.on{display:block}.heard b{font-size:22px;color:var(--sea)}
+.heard small{display:block;color:var(--sub);font-size:14px}
+.warn{color:var(--red);font-weight:700;min-height:1.6em;margin:10px 0 0}
+.ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.ch button{min-height:54px;padding:8px 18px;border:1.5px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:500 18px/1.3 inherit;font-family:inherit;cursor:pointer}
+.ch button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff;font-weight:700}
+.b3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin-top:12px}
+.nav{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin:22px 0 10px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:56px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--sea);background:none;color:var(--ink);font:500 17px/1.3 inherit;font-family:inherit;cursor:pointer;text-decoration:none;text-align:center}
+.btn.go{background:var(--sea);color:#fff;font-weight:700;font-size:19px}
+.skip{background:none;border:0;color:var(--sub);text-decoration:underline;font:inherit;font-size:15px;padding:8px 0;cursor:pointer}
+#res{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}#res button{width:100%;text-align:left;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:inherit;cursor:pointer}#res b{display:block;font-size:18px}#res span{font-size:14px;color:var(--sub)}
+.picked{margin-top:12px;padding:12px 14px;border:2px solid var(--sea);border-radius:10px}.picked b{color:var(--sea);font-size:18px}
+dl.rv{margin:8px 0 0}dl.rv div{display:grid;grid-template-columns:6.5em 1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}dl.rv dt{color:var(--sub);font-size:15px}dl.rv dd{margin:0;font-size:19px;font-weight:700}
+dl.rv button{min-height:44px;padding:0 12px;border:1.5px solid var(--sea);border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.box{margin-top:18px;padding:14px;border-radius:10px;background:var(--soft);font-size:15px}
+.note{font-size:14px;color:var(--sub);margin:16px 0 0}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><p class="motto">전통을 기억하되 행동은 최첨단으로</p><h1>이순신검도 입관원서 AI</h1><p id="dojoN">견본 · 말로 쓰고, 틀린 곳은 손으로 고칩니다</p></div></header>
+<div id="bar"><i></i></div>
+<main class="wrap" id="app"></main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const QS=new URLSearchParams(location.search);
+// 카카오 JavaScript 키(공개용, 카카오 개발자 콘솔에서 eastseasword.com 도메인만 허용). 비어 있으면 무료 OSM 검색으로 대신합니다.
+const KAKAO_KEY=QS.get('kk')||'';
+const DJ=QS.get('d')==='yongdu'?'yongdu':'ilgok';
+const D={yongdu:{n:'용두도장',ll:[35.2150,126.8696],cls:['주1회반 (월 4일)','주2회반 (월 8일)','주3회반 (월 12일)'],dd:['월','수','금']},
+ilgok:{n:'일곡본관',ll:[35.2107,126.8907],cls:['주2회반 (화·목, 월 8회)'],dd:['화','목']}}[DJ];
+$('#dojoN').textContent=D.n+' · 견본 · 말로 쓰고, 틀린 곳은 손으로 고칩니다';
+
+/* ---------- 말 → 값 풀이 ---------- */
+const KD={영:0,공:0,빵:0,일:1,하나:1,이:2,둘:2,삼:3,셋:3,사:4,넷:4,오:5,육:6,륙:6,칠:7,팔:8,구:9};
+const kn=s=>{if(/^\d+$/.test(s))return +s;let t=0,c=0;for(const ch of s){if(ch in KD)c=KD[ch];else if(/\d/.test(ch))c=c*10+ +ch;else if(ch==='십'){t+=(c||1)*10;c=0}else if(ch==='백'){t+=(c||1)*100;c=0}else if(ch==='천'){t+=(c||1)*1000;c=0}else return NaN}return t+c};
+const NUM='[0-9영공일이삼사오육륙칠팔구십백천]+';
+function pDate(t){t=t.replace(/\s+/g,' ');const now=new Date().getFullYear();let y,m,d,r;
+ let a=t.match(new RegExp('('+NUM+')\\s*년'));if(a){y=kn(a[1]);r=t.slice(a.index+a[0].length);
+  let b=r.match(new RegExp('('+NUM+')\\s*월'));if(b){m=kn(b[1]);r=r.slice(b.index+b[0].length);let c=r.match(new RegExp('('+NUM+')\\s*일'));if(c)d=kn(c[1])}}
+ if(!(y&&m&&d)){const n=t.match(/\d+/g)||[];if(n.length===1&&n[0].length===8){y=+n[0].slice(0,4);m=+n[0].slice(4,6);d=+n[0].slice(6)}else if(n.length===1&&n[0].length===6){y=+n[0].slice(0,2);m=+n[0].slice(2,4);d=+n[0].slice(4)}else if(n.length>=3){[y,m,d]=n.slice(0,3).map(Number)}}
+ if(y<100)y+=y<=now%100?2000:1900;
+ if(!(y>=1930&&y<=now&&m>=1&&m<=12&&d>=1&&d<=new Date(y,m,0).getDate()))return null;return{y,m,d}}
+function pTel(t){const map={...KD};let s='';const w=t.replace(/하나|둘|셋|넷/g,x=>KD[x]);for(const ch of w){if(/\d/.test(ch))s+=ch;else if(ch in map)s+=map[ch]}if(/^10\d{8}$/.test(s))s='0'+s;return s}
+const fTel=s=>s.length===11?s.replace(/(\d{3})(\d{4})(\d{4})/,'$1-$2-$3'):s.length===10?s.replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3'):s;
+const pName=t=>t.replace(/[.,!?~"'·]/g,' ').replace(/^\s*(우리\s*)?(아이|애|아들|딸|제|저|보호자)?\s*(의\s*)?(이름은|이름|는|은)\s*/,'').replace(/^(저는|제가)\s*/,'').replace(/\s*(입니다|이에요|예요|이요|이고요|이구요|요)\s*$/,'').replace(/(?<=[가-힣])\s+(?=[가-힣])/g,'').trim();
+const clean=t=>t.replace(/\s*(입니다|이에요|이요)\s*[.!]?\s*$/,'').trim();
+const flat=t=>t.replace(/\s+/g,'');
+
+/* ---------- 묻는 차례 ---------- */
+const S=[
+ {k:'kid',q:'수련생 이름을 말씀해 주십시오.',ex:'예: 「홍길동」',ty:'name',need:1},
+ {k:'birth',q:'수련생 생년월일을 말씀해 주십시오.',ex:'예: 「2015년 3월 5일」',ty:'date',need:1},
+ {k:'school',q:'학교와 학년을 말씀해 주십시오.',ex:'예: 「일곡초 3학년」. 없으면 건너뛰십시오.',ty:'text'},
+ {k:'par',q:'보호자 이름을 말씀해 주십시오.',ex:'예: 「김영희」',ty:'name',need:1},
+ {k:'rel',q:'수련생과 어떤 관계이십니까?',ex:'예: 「엄마예요」',ty:'one',o:['어머니','아버지','그 밖의 법정대리인','본인(만 19세 이상)'],
+  m:[/어머니|엄마|모친/,/아버지|아빠|부친/,/할머니|할아버지|이모|고모|삼촌|대리인|그밖|보호자/,/본인|제가|저예요|저입니다|나예요/],need:1},
+ {k:'telM',q:'어머니 휴대전화 번호를 말씀해 주십시오.',ex:'예: 「공일공 일이삼사 오육칠팔」. 없으면 건너뛰십시오.',ty:'tel'},
+ {k:'telF',q:'아버지 휴대전화 번호를 말씀해 주십시오.',ex:'없으면 건너뛰십시오. 어머니나 아버지 번호가 하나는 있어야 합니다.',ty:'tel'},
+ {k:'telS',q:'학생 휴대전화 번호가 있으면 말씀해 주십시오.',ex:'없으면 건너뛰십시오.',ty:'tel'},
+ ...(D.cls.length>1?[{k:'cl',q:'희망 수련반을 말씀해 주십시오.',ex:'예: 「주 3회」',ty:'one',o:D.cls,m:[/1회|한번|일회|주1/,/2회|두번|이회|주2/,/3회|세번|삼회|주3/],need:1}]:[]),
+ {k:'dy',q:'희망 요일을 말씀해 주십시오.',ex:'예: 「'+D.dd.join(', ')+' 다요」 또는 「'+D.dd[0]+'요일만」',ty:'many',o:D.dd,m:D.dd.map(x=>new RegExp(x)),all:/둘다|모두|전부|다요|다$|매번|다할|다나/,need:1},
+ {k:'time',q:'희망 시간을 말씀해 주십시오.',ex:'예: 「2부」 또는 「다섯 시」',ty:'one',o:['1부 오후 3:30','2부 오후 5:00','3부 오후 6:30','4부 오후 8:00'],
+  m:[/1부|일부|첫|세시반|3시반|3시30|15시30/,/2부|이부|두번째|다섯시|5시|17시/,/3부|삼부|세번째|여섯시반|6시반|6시30|18시30/,/4부|사부|네번째|마지막|여덟시|8시|20시/],need:1},
+ {k:'car',q:'차량이 필요하십니까?',ex:'예: 「데리러 와 주세요」, 「둘 다요」, 「필요 없어요」',ty:'one',o:['필요 없습니다','데리러 와 주세요','데려다 주세요','둘 다 필요합니다'],
+  m:[/필요없|안타|안 타|괜찮|직접|아니/,/데리러|픽업|태우러|타는/,/데려다|집까지|내려|하원/,/둘다|모두|왕복|둘 다|양쪽/],pri:[3,0,1,2],need:1},
+ {k:'on',q:'차를 타는 곳을 말씀해 주십시오.',ex:'예: 「일곡 지엔비 영어학원」, 「일곡초 정문」, 「현대아파트 101동」',ty:'place',when:()=>/데리러|둘 다/.test(V.car||'')},
+ {k:'off',q:'차에서 내리는 곳을 말씀해 주십시오.',ex:'예: 「청솔아파트 103동」',ty:'place',when:()=>/데려다|둘 다/.test(V.car||'')},
+ {k:'op',q:'우리 아이에 대해 알려 주실 점이 있으면 말씀해 주십시오.',ex:'예: 「수줍음이 많아요」. 없으면 건너뛰십시오.',ty:'text',long:1}
+];
+const LB={kid:'수련생',birth:'생년월일',school:'학교·학년',par:'보호자',rel:'관계',telM:'어머니 전화',telF:'아버지 전화',telS:'학생 전화',cl:'수련반',dy:'요일',time:'시간',car:'차량',on:'타는 곳',off:'내리는 곳',op:'알려 주실 점'};
+const V={},P={};let i=0,back=null;
+const steps=()=>S.filter(s=>!s.when||s.when());
+
+/* ---------- 음성 인식 ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,micOK=!!SR;
+function listen(btn,on){if(!SR)return;if(rec){rec.abort();rec=null}
+ const r=new SR();rec=r;r.lang='ko-KR';r.interimResults=true;r.maxAlternatives=1;r.continuous=false;let got='';
+ btn.classList.add('on');btn.textContent='듣고 있습니다… 말씀하십시오';
+ const done=()=>{btn.classList.remove('on');btn.innerHTML='🎤 말로 하기';if(rec===r)rec=null};
+ r.onresult=e=>{got=Array.from(e.results).map(x=>x[0].transcript).join('');on(got,e.results[e.results.length-1].isFinal)};
+ r.onerror=e=>{done();if(/not-allowed|service-not-allowed/.test(e.error)){micOK=false;warn('마이크가 막혀 있습니다. 아래 칸을 누르고 자판의 🎤 단추로 말씀하시거나 직접 적어 주십시오.');$('.mic')?.remove()}else if(e.error==='no-speech')warn('말소리가 들리지 않았습니다. 다시 눌러 말씀해 주십시오.');else if(e.error!=='aborted')warn('알아듣지 못했습니다. 다시 말씀하시거나 직접 적어 주십시오.')};
+ r.onend=done;try{r.start()}catch(_){done()}}
+const warn=t=>{const w=$('#warn');if(w)w.textContent=t};
+
+/* ---------- 장소 찾기 ---------- */
+let kakaoP=null;
+function kakaoReady(){if(kakaoP)return kakaoP;kakaoP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&libraries=services&appkey='+encodeURIComponent(KAKAO_KEY);s.onload=()=>kakao.maps.load(ok);s.onerror=no;document.head.append(s)});return kakaoP}
+async function findPlace(q){
+ if(KAKAO_KEY){await kakaoReady();return new Promise(ok=>new kakao.maps.services.Places().keywordSearch(q,(d,st)=>ok(st===kakao.maps.services.Status.OK?d.slice(0,6).map(p=>({n:p.place_name,a:p.road_address_name||p.address_name,lat:+p.y,lng:+p.x})):[]),{location:new kakao.maps.LatLng(...D.ll),radius:20000}))}
+ const u='https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=kr&accept-language=ko&viewbox=126.75,35.28,127.00,35.10&q='+encodeURIComponent(q);
+ const r=await fetch(u);const j=await r.json();return j.map(p=>({n:p.name||p.display_name.split(',')[0],a:p.display_name.split(', ').slice(1,5).reverse().join(' '),lat:+p.lat,lng:+p.lon}))}
+
+/* ---------- 화면 ---------- */
+function draw(){const L=steps();if(i>=L.length)return review();const s=L[i];
+ $('#bar i').style.width=(i/L.length*100)+'%';
+ let body='';
+ if(s.ty==='date'){const now=new Date().getFullYear(),op=(v,t)=>`<option value="${v}">${t}</option>`;
+  body=`<div class="b3"><select id="bY" aria-label="연도">${op('','연도')}${Array.from({length:now-1929},(_,n)=>op(now-n,(now-n)+'년')).join('')}</select><select id="bM" aria-label="월">${op('','월')}${Array.from({length:12},(_,n)=>op(n+1,(n+1)+'월')).join('')}</select><select id="bD" aria-label="일">${op('','일')}${Array.from({length:31},(_,n)=>op(n+1,(n+1)+'일')).join('')}</select></div>`}
+ if(s.ty==='one'||s.ty==='many')body=`<div class="ch" role="group">${s.o.map((o,n)=>`<button type="button" data-n="${n}" aria-pressed="false">${esc(o)}</button>`).join('')}</div>`;
+ const box=s.ty==='date'||s.ty==='one'||s.ty==='many'?`<input type="text" id="t" placeholder="말하신 내용이 여기 나옵니다" aria-label="말하신 내용">`:
+  s.long?`<textarea id="t" rows="3" aria-label="${esc(LB[s.k])}"></textarea>`:`<input type="${s.ty==='tel'?'tel':'text'}" id="t" ${s.ty==='tel'?'inputmode="tel"':''} aria-label="${esc(LB[s.k])}">`;
+ $('#app').innerHTML=`<p id="cnt">${i+1} / ${L.length}</p><h2>${esc(s.q)}</h2><p class="ex">${esc(s.ex)}</p>
+ ${micOK?'<button type="button" class="mic">🎤 말로 하기</button><p class="or">또는 아래 칸에 직접 적으십시오 (자판의 🎤로 말해도 됩니다)</p>':'<p class="or">아래 칸을 누르고 자판의 🎤 단추로 말씀하시거나 직접 적어 주십시오</p>'}
+ ${box}${s.ty==='place'?'<button type="button" class="btn" id="fnd" style="width:100%;margin-top:8px">🔍 찾기</button><ul id="res"></ul><div id="pk"></div>':''}
+ <div class="heard" id="hd"></div>${body}<p class="warn" id="warn" role="status"></p>
+ <div class="nav"><button type="button" class="btn" id="prv">◀ 이전</button><button type="button" class="btn go" id="nxt">${back!=null?'고치고 확인 화면으로':'다음 ▶'}</button></div>
+ ${s.need?'':'<button type="button" class="skip" id="skp">건너뛰기</button>'}
+ ${i===0?`<p class="note">말로 하기를 누르면 말소리가 핸드폰의 음성 인식(안드로이드는 구글, 아이폰은 애플)으로 글자가 됩니다. 장소를 찾을 때는 장소 이름만 지도 검색에 보냅니다. 개인정보·건강·사진 동의와 서명은 말로 대신하지 않고 마지막에 직접 누르고 씁니다.</p>`:''}`;
+ const t=$('#t');
+ // 되돌아왔을 때 값 채우기
+ if(V[s.k]!=null){if(s.ty==='name'||s.ty==='text')t.value=V[s.k];if(s.ty==='tel')t.value=V[s.k];if(s.ty==='place'){t.value=P[s.k]?.q||'';showPick(s.k)}}
+ if(s.ty==='date'&&V.birth){const[y,m,d]=V.birth.split('-').map(Number);$('#bY').value=y;$('#bM').value=m;$('#bD').value=d}
+ if(s.ty==='one'||s.ty==='many')mark(s,[].concat(V[s.k]||[]));
+ const apply=(txt,fin)=>{t.value=txt;if(!fin&&s.ty!=='name'&&s.ty!=='text')return;interpret(s,txt,fin)};
+ $('.mic')&&($('.mic').onclick=e=>{warn('');listen(e.currentTarget,apply)});
+ t.oninput=()=>{if(s.ty==='tel'||s.ty==='date'||s.ty==='one'||s.ty==='many')interpret(s,t.value,false,true)};
+ t.onchange=()=>interpret(s,t.value,true,true);
+ if(s.ty==='one')$('.ch').onclick=e=>{const b=e.target.closest('button');if(!b)return;mark(s,[s.o[+b.dataset.n]]);warn('')};
+ if(s.ty==='many')$('.ch').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');warn('')};
+ if(s.ty==='place'){const go=async()=>{const q=t.value.trim();if(!q)return warn('장소 이름을 말씀하시거나 적어 주십시오.');warn('');const ul=$('#res');ul.innerHTML='<li>찾고 있습니다…</li>';
+   try{const r=await findPlace(q);ul.innerHTML=r.length?r.map((p,n)=>`<li><button type="button" data-n="${n}"><b>${esc(p.n)}</b><span>${esc(p.a)}</span></button></li>`).join('')+'<li class="note" style="margin:0">맞는 곳을 누르십시오. 없으면 근처 학교·아파트 이름이나 주소로 다시 말씀해 주십시오.</li>':'<li class="warn">찾지 못했습니다. 근처 학교·아파트 이름이나 도로명 주소로 다시 말씀해 주십시오.</li>';
+    ul.onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=r[+b.dataset.n];P[s.k]={...p,q,desc:p.n};V[s.k]=p.n;ul.innerHTML='';showPick(s.k)}}
+   catch(_){ul.innerHTML='<li class="warn">지도 검색이 잠시 안 됩니다. 설명 칸에 장소를 적어 두시면 됩니다.</li>'}};
+  $('#fnd').onclick=go;s._go=go;t.onkeydown=e=>{if(e.key==='Enter')go()}}
+ $('#prv').onclick=()=>{if(i>0){i--;draw()}};$('#prv').disabled=i===0;
+ $('#skp')&&($('#skp').onclick=()=>{delete V[s.k];delete P[s.k];next()});
+ $('#nxt').onclick=()=>{if(save(s))next()};
+ scrollTo(0,0)}
+function mark(s,sel){document.querySelectorAll('.ch button').forEach(b=>b.setAttribute('aria-pressed',sel.includes(s.o[+b.dataset.n])))}
+function heard(html){const h=$('#hd');h.innerHTML=html;h.classList.toggle('on',!!html)}
+function showPick(k){const p=P[k],d=$('#pk');if(!p||!d)return;d.innerHTML=`<div class="picked"><b>✓ ${k==='on'?'타는 곳':'내리는 곳'}을 넣었습니다</b><div style="font-size:18px;font-weight:700;margin-top:4px">${esc(p.n)}</div><div class="note" style="margin:0">${esc(p.a)}</div><a href="https://map.kakao.com/link/map/${encodeURIComponent(p.n)},${p.lat.toFixed(6)},${p.lng.toFixed(6)}" target="_blank" rel="noopener">지도에서 자리 보기</a><label style="display:block;font-weight:700;margin-top:10px" for="ds">설명 (고칠 수 있습니다)</label><input type="text" id="ds" value="${esc(p.desc)}" placeholder="예: 정문 앞, 2시 40분"></div>`;$('#ds').oninput=e=>{p.desc=e.target.value}}
+function interpret(s,txt,fin,typed){const t=$('#t');txt=txt.trim();if(!txt){heard('');return}
+ if(s.ty==='name'){const v=pName(txt);if(!typed)t.value=v;if(fin&&!typed)heard(`<small>이렇게 알아들었습니다. 틀리면 위 칸에서 고쳐 주십시오.</small><b>${esc(v)}</b>`)}
+ else if(s.ty==='text'){const v=s.long?txt:clean(txt);if(!typed)t.value=v}
+ else if(s.ty==='tel'){const v=pTel(txt);if(!typed||/[^\d\s-]/.test(txt))t.value=fTel(v);heard(v?`<small>${v.length===11&&v.startsWith('01')?'이 번호가 맞습니까? 틀리면 위 칸에서 고쳐 주십시오.':'아직 번호가 모자랍니다. 010으로 시작하는 열한 자리입니다.'}</small><b>${esc(fTel(v))}</b>`:'')}
+ else if(s.ty==='date'){const d=pDate(txt);if(d){$('#bY').value=d.y;$('#bM').value=d.m;$('#bD').value=d.d;heard(`<small>이렇게 알아들었습니다. 틀리면 아래 연도·월·일에서 고쳐 주십시오.</small><b>${d.y}년 ${d.m}월 ${d.d}일</b>`)}else if(fin)heard('<small>날짜를 알아듣지 못했습니다. 「2015년 3월 5일」처럼 다시 말씀하시거나 아래에서 골라 주십시오.</small>')}
+ else if(s.ty==='one'){const f=flat(txt);const order=s.pri||s.o.map((_,n)=>n);const n=order.find(n=>s.m[n].test(f));if(n!=null){mark(s,[s.o[n]]);heard(`<small>이렇게 알아들었습니다. 틀리면 아래에서 다시 누르십시오.</small><b>${esc(s.o[n])}</b>`)}else if(fin)heard('<small>알아듣지 못했습니다. 아래에서 눌러 주십시오.</small>')}
+ else if(s.ty==='many'){const f=flat(txt);let sel=s.all.test(f)?s.o.slice():s.o.filter((o,n)=>s.m[n].test(f));if(sel.length){mark(s,sel);heard(`<small>이렇게 알아들었습니다. 틀리면 아래에서 다시 누르십시오.</small><b>${esc(sel.join('·'))}</b>`)}else if(fin)heard('<small>알아듣지 못했습니다. 아래에서 눌러 주십시오.</small>')}
+ else if(s.ty==='place'&&fin&&!typed)s._go?.()}
+function save(s){const t=$('#t'),v=t?.value.trim()||'';
+ if(s.ty==='name'){if(!v)return warn('이름을 말씀하시거나 적어 주십시오.'),false;V[s.k]=pName(v)}
+ else if(s.ty==='text'){if(v)V[s.k]=v;else delete V[s.k]}
+ else if(s.ty==='tel'){const p=pTel(v);if(!p){delete V[s.k];if(s.k==='telF'&&!V.telM&&!String(V.rel).startsWith('본인'))return warn('어머니나 아버지 번호가 하나는 있어야 합니다.'),false;return true}if(!(p.length===11&&p.startsWith('01')))return warn('휴대전화 번호를 확인해 주십시오. 010으로 시작하는 열한 자리입니다.'),false;V[s.k]=fTel(p)}
+ else if(s.ty==='date'){const y=$('#bY').value,m=$('#bM').value,d=$('#bD').value;if(!(y&&m&&d))return warn('생년월일을 말씀하시거나 아래에서 골라 주십시오.'),false;if(+d>new Date(y,m,0).getDate())return warn(`${m}월에는 ${d}일이 없습니다. 날짜를 확인해 주십시오.`),false;V.birth=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
+ else if(s.ty==='one'||s.ty==='many'){const sel=[...document.querySelectorAll('.ch button[aria-pressed=true]')].map(b=>s.o[+b.dataset.n]);if(!sel.length)return warn('하나를 골라 주십시오.'),false;V[s.k]=s.ty==='one'?sel[0]:sel}
+ else if(s.ty==='place'){if(!P[s.k]){if(!v)return warn('장소를 말씀하시거나 적은 뒤 🔍 찾기를 눌러 주십시오.'),false;P[s.k]={n:v,a:'(지도 자리 없음, 설명만)',q:v,desc:v,lat:null};V[s.k]=v}}
+ return true}
+function next(){const L=steps();if(back!=null){back=null;i=L.length}else i++;
+ // 차량 답이 바뀌어 빠진 칸은 지움
+ ['on','off'].forEach(k=>{if(!L.some(s=>s.k===k)){delete V[k];delete P[k]}});draw()}
+function review(){$('#bar i').style.width='100%';const L=steps();
+ const val=k=>k==='birth'&&V.birth?V.birth.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1년 $2월 $3일'):Array.isArray(V[k])?V[k].join('·'):(k==='on'||k==='off')&&P[k]?P[k].n+(P[k].desc&&P[k].desc!==P[k].n?' ('+P[k].desc+')':''):V[k];
+ $('#app').innerHTML=`<p id="cnt">확인</p><h2>이렇게 적었습니다</h2><p class="ex">글자가 크게 보이게 모았습니다. 이름과 번호를 꼭 한 번 보시고, 틀린 곳은 「고치기」를 누르십시오.</p>
+ <dl class="rv">${L.map((s,n)=>`<div><dt>${LB[s.k]}</dt><dd>${esc(val(s.k)||'—')}</dd><button type="button" data-n="${n}">고치기</button></div>`).join('')}</dl>
+ <div class="box"><b>견본은 여기까지입니다.</b> 실제 원서에서는 이다음에 개인정보·건강·사진 동의를 직접 누르고, 서명을 손으로 쓰고, 부모님 목소리를 녹음한 뒤 접수합니다. 견본이라 접수는 하지 않습니다(도장으로 아무것도 가지 않습니다).</div>
+ <div class="nav"><button type="button" class="btn" id="rst">처음부터</button><button type="button" class="btn go" id="end">확인했습니다</button></div>`;
+ $('.rv').onclick=e=>{const b=e.target.closest('button');if(!b)return;back=1;i=+b.dataset.n;draw()};
+ $('#rst').onclick=()=>{for(const k in V)delete V[k];for(const k in P)delete P[k];i=0;back=null;draw()};
+ $('#end').onclick=()=>{$('#end').textContent='✓ 견본 확인 끝';$('#end').disabled=true};scrollTo(0,0)}
+draw();
+</script>
+</body>
+</html>

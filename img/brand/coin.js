@@ -8,7 +8,7 @@
  var calm=matchMedia('(prefers-reduced-motion:reduce)').matches,IDLE=36; /* 평소 초당 36도 */
  function face(el,k){el.innerHTML=k==='gh'?'<span class="gh"><img src="/img/brand/logo-geomhwaseo.png" alt=""></span>':'<img src="'+k+'" alt="" draggable="false">'}
  /* ---- 소리 ---- */
- var AC=null,soundKind=(function(){try{return localStorage.getItem('coinSnd')||'top'}catch(e){return 'top'}})(),muted=(function(){try{return localStorage.getItem('coinMute')==='1'}catch(e){return false}})();
+ var AC=null,soundKind=(function(){try{return localStorage.getItem('coinSnd')||'tick'}catch(e){return 'tick'}})(),muted=(function(){try{return localStorage.getItem('coinMute')==='1'}catch(e){return false}})();
  function ac(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==='suspended')AC.resume();return AC}
  function noiseBuf(a){var b=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=b.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
  function Voice(kind){var a=ac();if(!a)return null;var o={a:a,kind:kind,out:a.createGain()};o.out.gain.value=0;o.out.connect(a.destination);
@@ -75,6 +75,7 @@
   function fling(dx,dy,power){if(mt)mt.classList.remove('show');if(pause){pause=0;T.style.transition='';last=0;if(Mt)M=Mt}if(!hand)c.coinTurns=0;hand=true;c.dispatchEvent(new CustomEvent('coinfling'));var L=Math.hypot(dx,dy);if(L<1){dx=(Math.random()-.5);dy=(Math.random()-.5);L=Math.hypot(dx,dy)}
    /* 미는 방향에 수직인 축으로 돈다: 오른쪽으로 밀면 좌우, 위로 밀면 상하 */
    ax=-dy/L;ay=dx/L;   w=Math.min(2600,Math.max(w,IDLE)+power);if(power>=1500)big=true;if(!voice){voice=Voice(soundKind)}}
+  if(c.dataset.auto!=null)return; /* 저절로 도는 모습만(손으로는 못 돌림) */
   c.style.touchAction='none';c.style.cursor='grab';
   c.addEventListener('pointerdown',function(e){drag={x:e.clientX,y:e.clientY,t:performance.now()};c.setPointerCapture&&c.setPointerCapture(e.pointerId);e.preventDefault()});
   c.addEventListener('pointerup',function(e){if(!drag)return;var dx=e.clientX-drag.x,dy=e.clientY-drag.y,dt=Math.max(30,performance.now()-drag.t),sp=Math.hypot(dx,dy)/dt*1000;drag=null;

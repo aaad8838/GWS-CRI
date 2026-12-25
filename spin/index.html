@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="canonical" href="https://eastseasword.com/spin/"><meta property="og:title" content="열받을 때, 우주 명상."><meta property="og:description" content="이순신검도 우주 명상판 · 손가락으로 밀어 돌려 보세요"><meta property="og:image" content="https://eastseasword.com/img/og-spin.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://eastseasword.com/spin/"><meta property="og:type" content="website"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>이순신검도 우주 명상판</title>
+<link rel="stylesheet" href="/img/brand/coin.css?v=1798209785"><style>
+html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 42%,#18213a,#070912 72%);color:#f4f1e8;font-family:"Noto Sans KR",sans-serif;overflow:hidden;overscroll-behavior:none}
+.wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:18px 14px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box}
+.top{text-align:center}.top b{font-family:"Noto Serif KR",serif;font-size:22px;color:#f2c14e}.top p{transition:opacity 1.2s;margin:6px 0 0;font-size:14px;color:#bdbbb4}
+.mid{display:flex;flex-direction:column;align-items:center;gap:18px}
+.rec{display:none}.rec.on{display:block}.now{font-size:30px;font-weight:800;color:#fff;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 0 18px #f2c14e66}.now small{font-size:18px;color:#bdbbb4;margin-left:4px}
+.best{font-size:16px;color:#f2c14e}.new{color:#fff3c4;font-weight:700;opacity:0;transition:opacity .4s}.new.on{opacity:1}
+.bot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:14px}.bot a{color:#f2c14e}
+.rbtn{font-size:14px;background:none;border:1px solid #55534d;border-radius:6px;color:#bdbbb4;padding:7px 10px}.coin-snd{font-size:20px;background:none;border:1px solid #55534d;border-radius:6px;color:#eee;padding:4px 10px}
+#sky{position:fixed;inset:0;z-index:-2;pointer-events:none}body{background:transparent}.wrap{position:relative}
+</style></head><body><canvas id="sky" aria-hidden="true"></canvas><div class="wrap">
+<div class="top" id="top"><b>이순신검도 우주 명상판</b><p id="ed" style="margin:4px 0 0;font-size:13px;letter-spacing:.1em"></p><p id="hint">손가락으로 밀어 보세요.</p></div>
+<div class="mid"><div class="now rec"><span id="now">0</span><small>바퀴</small></div>
+<span class="coin" id="c" data-motto="motto" style="--w:min(86vw,420px)" tabindex="0" role="button" aria-label="금단추, 밀어서 돌리기"><span class="c3"><span class="fa"></span><span class="fb"></span></span></span>
+<span class="coin-motto" id="motto">앞면이 없으면, 뒷면도 없다.</span>
+<div class="best rec">내 최고 기록 <b id="best">0</b>바퀴 <span class="new" id="new">· 새 기록!</span></div></div>
+<div class="bot"><button class="coin-snd"></button><button class="rbtn" id="rb">바퀴 수 보기</button><button class="rbtn" id="share" hidden>친구에게 보내기</button><a href="/">이순신검도 홈페이지 →</a></div>
+</div>
+<script>(function(){var g=false,c=document.getElementById('c');if(!g)c.classList.add('silver');var e=document.getElementById('ed');e.textContent=g?'금띠판 · 관원 전용':'은색판 · 친구에게 보내도 돼요';e.style.color=g?'#f2c14e':'#cfd8e6';document.querySelector('.top b').style.color=g?'#f2c14e':'#e6ebf2';if(!g){var sb=document.getElementById('share');sb.hidden=false;sb.onclick=function(){var u=location.origin+location.pathname,d={title:'이순신검도 우주 명상판',text:'열받을 때, 우주 명상.\n이순신검도 우주 명상판',url:u};if(navigator.share)navigator.share(d).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText('열받을 때, 우주 명상.\n이순신검도 우주 명상판\n'+u).then(function(){sb.textContent='주소를 복사했어요'})}}})();</script>
+<script src="/img/brand/coin.js?v=1798209785"></script>
+<script>(function(){var c=document.getElementById('c'),now=document.getElementById('now'),bestEl=document.getElementById('best'),nw=document.getElementById('new'),best=0;
+try{best=+localStorage.getItem('coinBest')||0}catch(e){}bestEl.textContent=best.toFixed(1);
+c.addEventListener('coinfling',function(){nw.classList.remove('on');document.getElementById('hint').style.opacity=0});
+var rb=document.getElementById('rb'),on=false;try{on=localStorage.getItem('coinRec')==='1'}catch(e){}function sh(){document.querySelectorAll('.rec').forEach(function(x){x.classList.toggle('on',on)});rb.textContent=on?'바퀴 수 숨기기':'바퀴 수 보기'}sh();rb.onclick=function(){on=!on;try{localStorage.setItem('coinRec',on?'1':'0')}catch(e){}sh()};
+(function tick(){now.textContent=(c.coinTurns||0).toFixed(1);requestAnimationFrame(tick)})();
+c.addEventListener('coinrest',function(e){var t=Math.round(e.detail.turns*10)/10;now.textContent=t.toFixed(1);if(t>best){best=t;try{localStorage.setItem('coinBest',best)}catch(x){}bestEl.textContent=best.toFixed(1);nw.classList.add('on')}});
+document.addEventListener('touchmove',function(e){if(e.target.closest&&e.target.closest('.coin'))e.preventDefault()},{passive:false});})();;(function(){var cv=document.getElementById('sky'),x=cv.getContext('2d'),S=[],calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function size(){var d=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*d;cv.height=innerHeight*d;S=[];var n=Math.round(innerWidth*innerHeight/2600);
+for(var i=0;i<n;i++)S.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:(Math.random()<.92?.5+Math.random()*.8:1.3+Math.random()*1.1)*d,p:Math.random()*6.28,s:.3+Math.random()*.9,g:Math.random()<.12})}
+function draw(t){x.clearRect(0,0,cv.width,cv.height);for(var i=0;i<S.length;i++){var o=S[i],a=calm?.7:.45+.45*Math.sin(o.p+t/1000*o.s);x.globalAlpha=a;x.fillStyle=o.g?'#ffe7a8':'#dfe6ff';x.beginPath();x.arc(o.x,o.y,o.r,0,6.283);x.fill()}
+if(!calm)requestAnimationFrame(draw)}addEventListener('resize',size);size();requestAnimationFrame(draw)})();</script>
+<script data-goatcounter="https://eastseasword.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body></html>

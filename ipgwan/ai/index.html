@@ -131,7 +131,7 @@ const V={},P={},PQ={};let i=0,back=null;
 const steps=()=>S.filter(s=>!s.when||s.when());
 
 // 새 판이 올라왔으면 시작 전에 한 번만 새로 받습니다(핸드폰에 남은 옛 화면 방지). 고칠 때마다 VER를 바꿉니다.
-const VER='20261225-1810';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
+const VER='20261225-1830';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
 
 /* ---------- 음성 인식 ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;// 인사말·끝인사는 여기 두 줄만 고치면 화면과 소리가 함께 바뀝니다.
@@ -224,6 +224,10 @@ function goFix(k){const L=steps(),here=L[i].k;let n=k==='prev'?i-1:L.findIndex(x
 const CMD=t=>{const f=flat(t).replace(/[.!?]/g,'');return /^(멈춰|멈춰요|멈춤|그만|그만해|정지|스톱)$/.test(f)?'stop':/^(이전|뒤로|앞으로|이전으로)$/.test(f)?'prev':/^(다시|다시요|다시할게요)$/.test(f)?'again':/^(건너뛰기|건너뛰어|건너뛰어요|건너뛸게요|넘어가|넘어가요|패스|없어요|없습니다|없음|없어|안타요|안탈게요|안타|필요없어요|필요없습니다|안내려요)$/.test(f)?'skip':''};
 // 마이크가 막혔을 때: 단추는 남기고, 푸는 길을 차례로 보여 줍니다.
 const ANDROID=/Android/i.test(navigator.userAgent),IOS=/iPhone|iPad|iPod/i.test(navigator.userAgent),INAPP=/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|; wv\)/i.test(navigator.userAgent);
+// 카톡 안의 창은 마이크가 막힘 → 카톡 공식 주소(kakaotalk://web/openExternal)로 핸드폰 기본 브라우저에서 다시 연다. 바깥 브라우저는 카톡 표시가 없어 되풀이되지 않음.
+const KAKAO=/KAKAOTALK/i.test(navigator.userAgent),KEXT='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);
+const KBAD=KAKAO&&(ANDROID||!(window.SpeechRecognition||window.webkitSpeechRecognition));
+if(KBAD)setTimeout(()=>{location.href=KEXT},300);
 async function micHelp(err,st0){let st=st0||'';if(!st)try{st=(await navigator.permissions.query({name:'microphone'})).state}catch(_){}
  const chrome='intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;end';
  const top=!!$('#m0'),steps=[];let head='마이크가 막혀 있습니다.';
@@ -291,6 +295,7 @@ function origStep(){$('#bar i').style.width='0%';
 function micStep(){$('#bar i').style.width='0%';
  $('#app').innerHTML=`<p id="cnt">시작</p><p style="margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#0a2047;color:#f3dfa0;font-size:20px;font-weight:800">🏯 ${D.full} 입관원서 <span style="font-size:15px;font-weight:600;color:#fff">(${D.days})</span><br><a href="?d=${DJ==='yongdu'?'ilgok':'yongdu'}" style="color:#9fd0ff;font-size:15px;font-weight:600">${DJ==='yongdu'?'일곡본관':'용두도장'} 원서가 맞으면 여기를 누르십시오 ›</a></p><h2>🤖 이순신검도 AI입니다.<br>제가 들을 수 있게 마이크를 켜 주세요.</h2>
  <p class="ex" style="font-size:19px">이 버튼을 누르면 마이크가 켜집니다. 마이크를 쓰겠냐고 물으면 <b>「허용」</b>을 누르십시오.</p>
+ ${KBAD?`<div style="margin:8px 0;padding:12px;border-radius:12px;background:#fff3cd;border:2px solid #e0a800;font-size:18px;line-height:1.5"><b>카톡 안에서는 마이크가 막힙니다.</b><br>아래 단추를 누르면 ${IOS?'사파리':'핸드폰 인터넷(크롬·삼성 인터넷)'}에서 열립니다.<a class="btn" href="${KEXT}" style="display:block;margin-top:8px;text-align:center">바깥 브라우저로 열기</a><span style="font-size:15px">안 열리면 카톡 오른쪽 위 ${IOS?'공유 단추 → 「Safari로 열기」':'점 세 개(⋮) → 「다른 브라우저로 열기」'}를 눌러 주십시오.</span></div>`:''}
  ${SR?'<button type="button" class="mic" id="m0">🎤 마이크 켜기</button>':'<p class="warn">이 화면에서는 말하기를 쓸 수 없습니다.</p>'}
  <p class="warn" id="warn" role="status"></p>
  <button type="button" class="skip" id="hand">마이크 없이 손으로 쓰기 ▶</button>

@@ -1,4 +1,4 @@
-.coin{--w:200px;width:var(--w);user-select:none;-webkit-user-select:none;aspect-ratio:360/202;perspective:calc(var(--w)*5);display:inline-block;flex:none}
+.coin{--w:200px;position:relative;width:var(--w);user-select:none;-webkit-user-select:none;aspect-ratio:360/202;perspective:calc(var(--w)*5);display:inline-block;flex:none}
 .coin .c3{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d}
 .coin .fa,.coin .fb{display:block;position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:50%;overflow:hidden}
 .coin .fa{transform:translateZ(2.2px)}.coin .fb{transform:rotateY(180deg) translateZ(2.2px)}
@@ -13,3 +13,8 @@
 .coin-motto{display:block;text-align:center;font-family:"Noto Serif KR",serif;font-weight:700;font-size:clamp(18px,2.4vw,26px);letter-spacing:.04em;color:#f2c14e;text-shadow:0 0 12px #f2c14e88,0 0 2px #000;opacity:0;transform:translateY(8px) scale(.96);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.8,.2,1);pointer-events:none;min-height:1.6em}
 .coin-motto.show{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.coin-motto{opacity:1;transform:none}}
+.coin-tg{position:absolute;left:50%;top:50%;width:calc(var(--w)*.9);height:calc(var(--w)*.9);border-radius:50%;transform:translate(-50%,-50%);opacity:0;pointer-events:none;z-index:-1;
+ background:radial-gradient(circle at 50% 25%,#c8102e 0 13%,transparent 13.5%),radial-gradient(circle at 50% 75%,#0047a0 0 13%,transparent 13.5%),linear-gradient(90deg,#c8102e 50%,#0047a0 50%);filter:blur(calc(var(--w)*.06));mix-blend-mode:screen}
+.coin-fl{position:absolute;inset:-6%;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,#fffbe8 0,#ffe9a0aa 22%,#f2c14e44 45%,transparent 70%)}
+.coin-fl.go{animation:coinflash 1.1s ease-out}
+@keyframes coinflash{0%{opacity:0;transform:scale(.7)}18%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(1.5)}}

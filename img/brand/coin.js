@@ -8,7 +8,7 @@
  var calm=matchMedia('(prefers-reduced-motion:reduce)').matches,IDLE=36; /* 평소 초당 36도 */
  function face(el,k){el.innerHTML=k==='gh'?'<span class="gh"><img src="/img/brand/logo-geomhwaseo.png" alt=""></span>':'<img src="'+k+'" alt="" draggable="false">'}
  /* ---- 소리 ---- */
- var AC=null,soundKind=(function(){try{return localStorage.getItem('coinSnd')||'tick'}catch(e){return 'tick'}})(),muted=(function(){try{return localStorage.getItem('coinMute')==='1'}catch(e){return false}})();
+ var AC=null,soundKind=(function(){try{return localStorage.getItem('coinSnd')||'top'}catch(e){return 'top'}})(),muted=(function(){try{return localStorage.getItem('coinMute')==='1'}catch(e){return false}})();
  function ac(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==='suspended')AC.resume();return AC}
  var BUS=null,REV=null;
  function bus(a){if(BUS)return BUS;var cmp=a.createDynamicsCompressor();cmp.threshold.value=-18;cmp.knee.value=12;cmp.ratio.value=8;cmp.attack.value=.005;cmp.release.value=.3;
@@ -17,7 +17,7 @@
   var len=a.sampleRate*3.5|0,ir=a.createBuffer(2,len,a.sampleRate);for(var ch=0;ch<2;ch++){var d=ir.getChannelData(ch);for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
   REV=a.createConvolver();REV.buffer=ir;var wet=a.createGain();wet.gain.value=.55;REV.connect(wet);wet.connect(cmp);BUS=cmp;return BUS}
  function noiseBuf(a){var b=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=b.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
- function Voice(kind){var a=ac();if(!a)return null;var o={a:a,kind:kind,out:a.createGain()};o.out.gain.value=0;o.out.connect(bus(a));
+ function Voice(kind){var a=ac();if(!a)return null;var o={a:a,kind:kind,out:a.createGain()};o.out.gain.value=0;o.out.connect(kind==='top'?a.destination:bus(a)); /* 바람(top)은 총사령관이 고른 처음 소리 그대로 */
   if(kind==='top'||kind==='windchime'){ /* 팽이: 바람 가르는 쉬익 소리, 도는 빠르기만큼 높아지고 맥박친다 */
    var n=a.createBufferSource();n.buffer=noiseBuf(a);n.loop=true;var f=a.createBiquadFilter();f.type='bandpass';f.Q.value=2.2;
    var am=a.createGain();am.gain.value=.5;var lfo=a.createOscillator();lfo.type='sine';var lg=a.createGain();lg.gain.value=.5;lfo.connect(lg);lg.connect(am.gain);

@@ -131,12 +131,12 @@ const V={},P={},PQ={};let i=0,back=null;
 const steps=()=>S.filter(s=>!s.when||s.when());
 
 // 새 판이 올라왔으면 시작 전에 한 번만 새로 받습니다(핸드폰에 남은 옛 화면 방지). 고칠 때마다 VER를 바꿉니다.
-const VER='20261225-1830';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
+const VER='20261225-1840';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
 
 /* ---------- 음성 인식 ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;// 인사말·끝인사는 여기 두 줄만 고치면 화면과 소리가 함께 바뀝니다.
 // 끝인사 뒤 소개 안내(총사령관 12/25 하명)
-const INVITE='든든하게 함께 다닐 수 있는 친구가 있으면 바로 소개해 주세요. 아래 버튼으로 바로 소개할 수 있습니다. 이순신검도 홈페이지 등은 아래를 참고해 주세요.',CHECK='다 적었습니다. 꼼꼼하게 다 확인하시고, 다 맞으시면 아래에 사인하시고 확인 단추를 눌러 주세요.';
+const INVITE='든든하게 함께 다닐 수 있는 친구가 있으면 바로 소개해 주세요. 아래 버튼으로 바로 소개할 수 있습니다. 이순신검도 홈페이지 등은 아래를 참고해 주세요.',CHECK=()=>'다 적었습니다. 꼼꼼하게 다 확인해 주세요. 아래 동의 사항은 직접 다 체크해 주셔야 됩니다. '+(REFW?'':'혹시 추천인이 있으면 추천인 이름은 적어 주시고, 없으면 비워 두시고, ')+'사인하시고 확인 버튼을 눌러 주세요.';
 const BYE=['입관원서가 다 완성되었습니다.','수고하셨습니다.','이순신검도 가족이 되신 것을 환영합니다.','이순신검도, 그리고 사랑에 충성!'];
 // 첫 인사(총사령관 12/25 하명). 핸드폰 소리가 처음에 늦게 나와 앞이 잘리므로 2초 쉬고 말합니다(WAIT1).
 const INTRO='안녕하세요, 이순신검도 '+D.n+' 입관원서 AI입니다.',ORIG='아래쪽에 보시면 입관원서 원본이 있습니다. 원본을 충분히 숙지하신 다음, 다 봤다고 저한테 말씀해 주세요. 그러면 말씀으로 편하게 입관원서를 작성하실 수 있게 도와드리겠습니다.',HOW='제가 입력칸에 글자를 채워 드릴게요. 말씀으로 편하게 하시면 됩니다. 혹시 제가 입력한 것이 틀리면 틀렸다고 말씀해 주시고, 중간에 뒤로 가고 싶으시면 뒤로라고 말씀해 주세요. 그러면 제가 거기서부터 다시 도와드리겠습니다.',GREET=INTRO+' '+HOW,WAIT1=2000;let greeted=false,rec=null,micOK=!!SR,AUTO=false,TTS=true,tries=0,micWorked=false,tapEach=false,autoT=null;
@@ -429,7 +429,7 @@ function done(R){R=R||{};$('#bar i').style.width='100%';const msg=BYE.join(' ')+
  $('#shB').onclick=async()=>{const t=$('#shT').value.trim(),st=$('#shS');const cp=async()=>{try{await navigator.clipboard.writeText(t+'\n'+url);st.textContent='글과 주소를 복사했습니다. 카톡 대화방에 붙여 넣어 보내 주십시오.'}catch(_){st.textContent='복사가 안 되어 글을 골라 두었습니다. 길게 눌러 복사해 주십시오.';$('#shT').value=t+'\n'+url;$('#shT').select()}};
   if(!navigator.share)return cp();try{await navigator.share({text:t,url})}catch(e){if(e.name!=='AbortError')cp()}};
  scrollTo(0,0);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.lang='ko-KR';speechSynthesis.speak(u)}catch(_){}}
-function review(){LONG=false;if(AUTO){stopAuto();say(CHECK)}$('#bar i').style.width='100%';const L=steps();
+function review(){LONG=false;if(AUTO){stopAuto();say(CHECK())}$('#bar i').style.width='100%';const L=steps();
  const val=k=>k==='birth'&&V.birth?V.birth.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1년 $2월 $3일'):Array.isArray(V[k])?V[k].join('·'):(k==='on'||k==='off')&&P[k]?(P[k].desc&&P[k].desc.includes(P[k].n.replace(/\s*\(버스 정류장\)$/,''))?P[k].desc:P[k].n+(P[k].desc&&P[k].desc!==P[k].n?' ('+P[k].desc+')':'')):V[k];
  $('#app').innerHTML=`<p id="cnt">확인</p><h2>이렇게 적었습니다</h2><p class="box" style="font-size:19px;font-weight:700">꼼꼼하게 다 확인하시고, 다 맞으시면 아래에 사인하시고 「✓ 서명하고 확인」을 눌러 주세요.</p><p class="ex">글자가 크게 보이게 모았습니다. 이름과 번호를 꼭 한 번 보시고, 틀린 곳은 「고치기」를 누르십시오.</p>
  <dl class="rv">${L.map((s,n)=>`<div><dt>${LB[s.k]}</dt><dd>${esc(val(s.k)||'—')}</dd><button type="button" data-n="${n}">고치기</button></div>`).join('')}</dl>
@@ -443,7 +443,7 @@ function review(){LONG=false;if(AUTO){stopAuto();say(CHECK)}$('#bar i').style.wi
  <label class="ck"><input type="checkbox" name="a3" value="1"> 수련 사진·영상을 밴드, 유튜브, 홈페이지 등 도장 홍보에 쓰는 데 동의합니다</label></div>
  ${carNeed()?`<div class="box cs"><b>차량 위치 (차량 신청에 필요)</b><ul><li>알려 주신 위치는 차량 운행에만 쓰고, 이용이 끝나면 지웁니다.</li></ul><label class="ck"><input type="checkbox" name="a4" value="1"> 위치를 차량 운행에 쓰는 데 동의합니다</label></div>`:''}
  <p style="font-weight:700;margin:10px 0">✓ 구체적인 사항은 종이 입관원서 원본(앞·뒷면)을 확인했음${agreed?' ('+esc(agreedAt())+' 동의)':''}</p>
- <label class="l" for="refI" style="display:block;margin-top:8px">추천해 주신 분 (선택) ${REFW?'· <b>'+esc(REFW)+'</b> 소개로 오셨습니다':''}</label><input type="text" id="refI" style="width:100%" placeholder="예: 홍길동 (다니는 수련생 이름)" ${REFW?'hidden':''}>
+ <label class="l" for="refI" style="display:block;margin-top:8px">추천인 (선택, 없으면 비워 두세요) ${REFW?'· <b>'+esc(REFW)+'</b> 소개로 오셨습니다':''}</label><input type="text" id="refI" style="width:100%" placeholder="예: 홍길동 (다니는 수련생 이름)" ${REFW?'hidden':''}>
  <h3 style="margin:18px 0 6px">보호자 서명 <span class="note" style="font-weight:400">(손가락으로 쓰십시오)</span></h3><canvas id="sg" width="600" height="220" style="width:100%;height:auto;border:1.5px solid var(--line);border-radius:10px;background:#fff;touch-action:none"></canvas><button type="button" class="skip" id="sgc">서명 지우기</button>
  <div class="nav"><button type="button" class="btn" id="rst">처음부터</button><button type="button" class="btn go" id="end">✓ 서명하고 확인</button></div>`;
  $('.rv').onclick=e=>{const b=e.target.closest('button');if(!b)return;back=1;i=+b.dataset.n;draw()};

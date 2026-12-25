@@ -82,14 +82,23 @@ const TOWN=[[/일\s?곱(?!\s*(시|살|번|명|개|째|부))/g,'일곡'],[/일\s?
 const WORDS=/일곡|용두|지엔비|설죽|양산|삼각|매곡|신용|운암|동림|오치|각화|문흥|두암|본촌|건국/;
 const town=t=>TOWN.reduce((a,[r,w])=>a.replace(r,w),String(t??''));
 // 동네 사전: 일곡·용두 둘레 3km 학교·학원·아파트·정류장·가게 이름과 자리(OpenStreetMap)
-let TOWNP=null,TOWNS='';const townLoad=()=>TOWNP||(TOWNP=fetch('/ipgwan/ai/town.json').then(r=>r.json()).then(j=>{TOWNS=j.p.map(x=>x[0].replace(/\s+/g,'')).join('|')+'|'+j.roads.join('|');return j}).catch(()=>({p:[],roads:[]})));townLoad();
+// 영어 간판 ↔ 한글 말: 글자로 읽는 말(G&B=지앤비, CU=씨유)과 뜻으로 읽는 말(park=파크)을 같은 꼴로 맞춥니다.
+const LET={a:'에이',b:'비',c:'씨',d:'디',e:'이',f:'에프',g:'지',h:'에이치',i:'아이',j:'제이',k:'케이',l:'엘',m:'엠',n:'엔',o:'오',p:'피',q:'큐',r:'알',s:'에스',t:'티',u:'유',v:'브이',w:'더블유',x:'엑스',y:'와이',z:'제트'};
+const WD={park:'파크',town:'타운',hill:'힐',hills:'힐스',city:'시티',english:'잉글리시',academy:'아카데미',math:'매스',kids:'키즈',kid:'키드',center:'센터',centre:'센터',mart:'마트',cafe:'카페',coffee:'커피',world:'월드',star:'스타',land:'랜드',top:'탑',best:'베스트',smart:'스마트',happy:'해피',dream:'드림',edu:'에듀',club:'클럽',sports:'스포츠',sport:'스포츠',music:'뮤직',art:'아트',piano:'피아노',life:'라이프',plus:'플러스',one:'원',first:'퍼스트',new:'뉴',green:'그린',blue:'블루',gold:'골드',golden:'골든',sky:'스카이',sun:'선',hi:'하이',high:'하이',class:'클래스',campus:'캠퍼스',prime:'프라임',royal:'로얄',palace:'팰리스',castle:'캐슬',ville:'빌',villa:'빌라',the:'더',my:'마이',lotte:'롯데',emart:'이마트',seven:'세븐',eleven:'일레븐',daiso:'다이소',olive:'올리브',young:'영',xi:'자이',prugio:'푸르지오',raemian:'래미안',ipark:'아이파크',hillstate:'힐스테이트',apt:'아파트',school:'스쿨',study:'스터디',reading:'리딩',speaking:'스피킹',wonderland:'원더랜드',little:'리틀',big:'빅',king:'킹',queen:'퀸',love:'러브',good:'굿',nice:'나이스',fun:'펀',joy:'조이',fit:'핏',fitness:'피트니스',gym:'짐',bank:'뱅크',station:'스테이션',coin:'코인',pc:'피씨',ok:'오케이',dance:'댄스',studio:'스튜디오',taekwondo:'태권도'};
+const latKo=s=>String(s??'').replace(/([A-Za-z])\s*[&＆+]\s*([A-Za-z])/g,'$1앤$2').replace(/(^|[^A-Za-z])([A-Z])n([A-Z])(?![A-Za-z])/g,'$1$2앤$3')
+ .replace(/[A-Za-z]+/g,w=>{const l=w.toLowerCase();return WD[l]||(w.length<=4||w===w.toUpperCase()?[...l].map(c=>LET[c]).join(''):l)});
+// 애/에, 얘/예, 왜/외/웨, 쥐/지 처럼 말로는 잘 안 갈리는 소리를 하나로
+const jm=s=>s.replace(/[가-힣]/g,ch=>{let c=ch.charCodeAt(0)-0xAC00,f=Math.floor(c/588),m=Math.floor(c%588/28),t=c%28;m={1:5,3:7,10:15,11:15}[m]??m;return String.fromCharCode(0xAC00+f*588+m*28+t)}).replace(/쥐/g,'지');
+const canon=s=>jm(latKo(s)).toLowerCase().replace(/[\s()（）·,.\-_'"!?~/]/g,'');
+let TOWNP=null,TOWNS='';const townLoad=()=>TOWNP||(TOWNP=fetch('/ipgwan/ai/town.json').then(r=>r.json()).then(j=>{j.p.forEach(x=>x.k=canon(x[0])+'|'+x[0].toLowerCase().replace(/\s+/g,''));TOWNS=j.p.map(x=>x.k).join('|')+'|'+j.roads.map(canon).join('|');return j}).catch(()=>({p:[],roads:[]})));townLoad();
 const toks=t=>flat(t).length?t.split(/\s+/).map(x=>x.replace(/(에서|앞에|앞|정문|후문|쪽|근처|이요|요)$/,'')).filter(x=>x.length>=2&&!/^(입구|정문|후문|근처|건너편|맞은편)$/.test(x)):[];
-const inTown=t=>toks(town(t)).reduce((a,x)=>a+(TOWNS.includes(x)||TOWNS.includes(x.replace(/초$/,'초등학교'))?x.length:0),0);
+const inTown=t=>toks(town(t)).reduce((a,x)=>{const c=canon(x);return a+(c.length>=2&&(TOWNS.includes(c)||TOWNS.includes(c.replace(/초$/,'초등학교')))?c.length:0)},0);
 const dist=(a,b)=>{const R=6371,r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return R*Math.hypot(x,y)};
-async function localFind(q){const j=await townLoad(),T=toks(q).map(x=>{const m=x.match(/^(.+)(초|중|고)$/);return m?m[1]+{초:'초등학교',중:'중학교',고:'고등학교'}[m[2]]+'|'+x:x});if(!T.length)return[];
- const sc=j.p.map(x=>{const n=x[0].replace(/\s+/g,'');let m=0,L=0;for(const t of T){const alt=t.split('|');const hit=alt.find(a=>n.includes(a));if(hit){m++;L+=hit.length}}return{x,m,L}}).filter(o=>o.m===T.length);
- sc.sort((a,b)=>b.m-a.m||b.L-a.L||dist(D.ll,[a.x[1],a.x[2]])-dist(D.ll,[b.x[1],b.x[2]]));
- return sc.slice(0,5).map(({x})=>({n:x[0]+(x[3]==='정류장'?' (버스 정류장)':''),a:'도장에서 '+dist(D.ll,[x[1],x[2]]).toFixed(1)+'km · 지도 자리: OpenStreetMap',lat:x[1],lng:x[2]}))}
+const kindOf=n=>/학원|어학원|교습소|아카데미|캠퍼스|공부방/.test(n)?'aca':/아파트|주공|타운|빌라|에버빌|맨션|자이|푸르지오|래미안|힐스|캐슬|하이츠|파크|빌$|빌\s/.test(n)&&!/정류장/.test(n)?'apt':'';
+async function localFind(q){const j=await townLoad(),T=toks(q).map(x=>{x=canon(x);const m=x.match(/^(.+)(초|중|고)$/);return m?m[1]+{초:'초등학교',중:'중학교',고:'고등학교'}[m[2]]+'|'+x:x}).filter(x=>x.length>=2);if(!T.length)return[];
+ const sc=j.p.map(x=>{const n=x.k;let m=0,L=0;for(const t of T){const alt=t.split('|');const hit=alt.find(a=>n.includes(a));if(hit){m++;L+=hit.length}}return{x,m,L}}).filter(o=>o.m===T.length);
+ const dd=x=>x[1]==null?9:dist(D.ll,[x[1],x[2]]),pr=x=>kindOf(x[0])==='apt'||kindOf(x[0])==='aca'?0:/학교|초교/.test(x[0])?1:2;sc.sort((a,b)=>b.m-a.m||b.L-a.L||pr(a.x)-pr(b.x)||dd(a.x)-dd(b.x));
+ return sc.slice(0,5).map(({x})=>x[1]==null?{n:x[0],a:x[4]+' · 고르시면 이름만 설명 칸에 들어갑니다',lat:null,lng:null}:{n:x[0]+(x[3]==='정류장'?' (버스 정류장)':''),a:'도장에서 '+dist(D.ll,[x[1],x[2]]).toFixed(1)+'km · 지도 자리: OpenStreetMap',lat:x[1],lng:x[2]})}
 const pickAlt=(alts,s)=>{if(!(s.ty==='place'||s.k==='school'||s.k==='op'))return alts[0];const sc=alts.map(a=>(town(a).match(new RegExp(WORDS.source,'g'))||[]).length*5+inTown(a));const n=sc.indexOf(Math.max(...sc));return alts[n<0?0:n]};
 
 /* ---------- 묻는 차례 ---------- */
@@ -167,6 +176,7 @@ function draw(){const L=steps();if(i>=L.length)return review();const s=L[i];
  if(s.ty==='one'||s.ty==='many')mark(s,[].concat(V[s.k]||[]));
  const apply=(pre,fin,alts)=>{let txt=pre+pickAlt(alts,s);if(s.ty==='place'||s.k==='school'||s.k==='op')txt=town(txt);
   if(fin&&AUTO){const c=CMD(txt);if(c){t.value='';heard('');if(c==='stop')return stopAuto('멈췄습니다. 손으로 고치시거나 🎤를 누르면 다시 이어 갑니다.');if(c==='prev'){if(i>0){i--;draw()}else again();return}if(c==='again')return again();if(c==='skip'){if(s.need){warn('이 칸은 꼭 필요합니다.');return again()}delete V[s.k];delete P[s.k];return next()}}}
+  if(s.ty==='place'&&P[s.k]?.wait){if(!fin||!AUTO)return;if(followUp(s,txt))advance();else{tries++;tries<3?say(P[s.k].wait==='apt'?'정문, 후문, 또는 몇 동 앞이라고 말씀해 주십시오.':'끝나는 시간을 말씀해 주십시오. 모르시면 다음이라고 하십시오.',()=>listen($('.mic'),apply,fail)):stopAuto('멈췄습니다. 아래에서 고르시거나 적어 주십시오.')}return}
   t.value=txt;if(!fin&&s.ty!=='name'&&s.ty!=='text')return;const ok=interpret(s,txt,fin);
   if(fin&&AUTO&&s.ty!=='place'){if(ok)advance();else{tries++;tries<3?say('다시 말씀해 주십시오.',()=>listen($('.mic'),apply,fail)):stopAuto('세 번 알아듣지 못해 멈췄습니다. 아래에서 고르시거나 적어 주십시오.')}}};
  const again=()=>say(s.q,()=>AUTO&&listen($('.mic'),apply,fail));
@@ -182,7 +192,7 @@ function draw(){const L=steps();if(i>=L.length)return review();const s=L[i];
  if(s.ty==='many')$('.ch').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');warn('')};
  if(s.ty==='place'){const go=async()=>{const q=town(t.value.trim());t.value=q;if(!q)return warn('장소 이름을 말씀하시거나 적어 주십시오.');warn('');const ul=$('#res');ul.innerHTML='<li>찾고 있습니다…</li>';
    try{const r=await findPlace(q);ul.innerHTML=r.length?r.map((p,n)=>`<li><button type="button" data-n="${n}"><b>${esc(p.n)}</b><span>${esc(p.a)}</span></button></li>`).join('')+'<li class="note" style="margin:0">맞는 곳을 누르십시오. 없으면 근처 학교·아파트 이름이나 주소로 다시 말씀해 주십시오.</li>':'<li class="warn">찾지 못했습니다. 근처 학교·아파트 이름이나 도로명 주소로 다시 말씀해 주십시오.</li>';
-    ul.onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=r[+b.dataset.n];P[s.k]={...p,q,desc:p.n};V[s.k]=p.n;ul.innerHTML='';showPick(s.k);if(AUTO)s._adv()};
+    ul.onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=r[+b.dataset.n];P[s.k]={...p,q,desc:p.n};V[s.k]=p.n;ul.innerHTML='';showPick(s.k);if(AUTO){const pp=P[s.k];if(pp.ty==='apt'&&pp.gate==='정문'){pp.wait='apt';tries=0;say('정문에서 타십니까? 후문이나 몇 동 앞이면 말씀해 주십시오.',()=>AUTO&&listen($('.mic'),apply,fail))}else if(pp.ty==='aca'){pp.wait='aca';tries=0;say('학원은 몇 시에 끝납니까?',()=>AUTO&&listen($('.mic'),apply,fail))}else s._adv()}};
     if(AUTO){if(r.length)say('맞는 곳을 눌러 주십시오.');else{tries++;tries<3?say('찾지 못했습니다. 근처 학교나 아파트 이름으로 다시 말씀해 주십시오.',()=>AUTO&&listen($('.mic'),apply,fail)):stopAuto('찾지 못해 멈췄습니다. 설명 칸에 적어 두셔도 됩니다.')}}}
    catch(_){ul.innerHTML='<li class="warn">지도 검색이 잠시 안 됩니다. 설명 칸에 장소를 적어 두시면 됩니다.</li>'}};
   $('#fnd').onclick=go;s._go=go;t.onkeydown=e=>{if(e.key==='Enter')go()}}
@@ -192,7 +202,24 @@ function draw(){const L=steps();if(i>=L.length)return review();const s=L[i];
  scrollTo(0,0);tries=0;if(AUTO&&micOK)tapEach?say(s.q):again()}
 function mark(s,sel){document.querySelectorAll('.ch button').forEach(b=>b.setAttribute('aria-pressed',sel.includes(s.o[+b.dataset.n])))}
 function heard(html){const h=$('#hd');h.innerHTML=html;h.classList.toggle('on',!!html)}
-function showPick(k){const p=P[k],d=$('#pk');if(!p||!d)return;d.innerHTML=`<div class="picked"><b>✓ ${k==='on'?'타는 곳':'내리는 곳'}을 넣었습니다</b><div style="font-size:18px;font-weight:700;margin-top:4px">${esc(p.n)}</div><div class="note" style="margin:0">${esc(p.a)}</div><a href="https://map.kakao.com/link/map/${encodeURIComponent(p.n)},${p.lat.toFixed(6)},${p.lng.toFixed(6)}" target="_blank" rel="noopener">지도에서 자리 보기</a><label style="display:block;font-weight:700;margin-top:10px" for="ds">설명 (고칠 수 있습니다)</label><input type="text" id="ds" value="${esc(p.desc)}" placeholder="예: 정문 앞, 2시 40분"></div>`;$('#ds').oninput=e=>{p.desc=e.target.value}}
+function showPick(k){const p=P[k],d=$('#pk');if(!p||!d)return;const base=p.n.replace(/\s*\(버스 정류장\)$/,'');p.ty=p.ty??kindOf(base);
+ if(p.ty==='apt'&&p.gate==null){p.gate=/정문|후문|입구/.test(base)?'':'정문'}
+ const compose=()=>{p.desc=p.ty==='apt'?[base,p.gate].filter(Boolean).join(' '):p.ty==='aca'&&p.end?`${base}, ${p.end} 끝남`:base;const ds=$('#ds');if(ds)ds.value=p.desc};
+ compose();
+ const more=p.ty==='apt'&&!/정문|후문|입구/.test(base)?`<div style="margin-top:10px"><b>아파트 어디서 타십니까?</b><div class="ch" id="gt">${['정문','후문'].map(g=>`<button type="button" data-g="${g}" aria-pressed="${p.gate===g}">${g}</button>`).join('')}<input type="text" id="dong" inputmode="numeric" placeholder="○동 앞" style="width:8em;min-height:54px;font-size:18px" value="${/동 앞$/.test(p.gate)?p.gate.replace(/동 앞$/,''):''}"></div><p class="note" style="margin:6px 0 0">지도 점은 단지 가운데일 수 있습니다. 「지도에서 자리 보기」로 정문 자리를 확인해 주십시오.</p></div>`
+  :p.ty==='aca'?`<div style="margin-top:10px"><label for="end" style="font-weight:700;display:block">학원이 몇 시에 끝납니까?</label><input type="text" id="end" placeholder="예: 4시 40분" value="${esc(p.end||'')}"></div>`:'';
+ d.innerHTML=`<div class="picked"><b>✓ ${k==='on'?'타는 곳':'내리는 곳'}을 넣었습니다</b><div style="font-size:18px;font-weight:700;margin-top:4px">${esc(p.n)}</div><div class="note" style="margin:0">${esc(p.a)}</div>${p.lat==null?'<div class="note" style="margin:0">지도 자리는 아직 없습니다. 이름으로 도장에 전해집니다.</div>':`<a href="https://map.kakao.com/link/map/${encodeURIComponent(base)},${p.lat.toFixed(6)},${p.lng.toFixed(6)}" target="_blank" rel="noopener">지도에서 자리 보기</a>`}${more}<label style="display:block;font-weight:700;margin-top:10px" for="ds">설명 (고칠 수 있습니다)</label><input type="text" id="ds" value="${esc(p.desc)}" placeholder="예: 정문 앞, 2시 40분"></div>`;
+ $('#ds').oninput=e=>{p.desc=e.target.value};
+ $('#gt')&&($('#gt').onclick=e=>{const b=e.target.closest('button');if(!b)return;p.gate=b.dataset.g;$('#dong').value='';document.querySelectorAll('#gt button').forEach(x=>x.setAttribute('aria-pressed',x===b));compose()});
+ $('#dong')&&($('#dong').oninput=e=>{const v=e.target.value.replace(/\D/g,'');p.gate=v?v+'동 앞':'정문';document.querySelectorAll('#gt button').forEach(x=>x.setAttribute('aria-pressed',!v&&x.dataset.g==='정문'));compose()});
+ $('#end')&&($('#end').oninput=e=>{p.end=e.target.value.trim();compose()});
+ p.refresh=()=>showPick(k)}
+// 아파트면 정문·후문·몇 동, 학원이면 끝나는 시간을 말로 이어 묻기
+function followUp(s,txt){const p=P[s.k];const f=flat(txt);
+ if(p.wait==='apt'){const m=txt.match(new RegExp('('+NUM+')\\s*동'));if(/후문/.test(f))p.gate='후문';else if(m&&kn(m[1])>0)p.gate=kn(m[1])+'동 앞';else if(/정문|다음|네|예|맞|그래/.test(f))p.gate='정문';else return false}
+ else if(p.wait==='aca'){if(/몰라|모르|다음|건너|없/.test(f))p.end='';else if(/시|분|반/.test(txt))p.end=clean(txt).replace(/(열두|열한|열|한|두|세|네|다섯|여섯|일곱|여덟|아홉)\s*시/g,(m,h)=>({한:1,두:2,세:3,네:4,다섯:5,여섯:6,일곱:7,여덟:8,아홉:9,열:10,열한:11,열두:12}[h])+'시').replace(new RegExp('('+NUM+')\\s*(시|분)','g'),(m,a,u)=>(isNaN(kn(a))?a:kn(a))+u).replace(/\s*(에\s*)?끝(나요|납니다|나)?$/,'').trim();else return false}
+ p.wait=null;p.refresh();return true}
+
 function interpret(s,txt,fin,typed){const t=$('#t');txt=txt.trim();if(!txt){heard('');return false}let ok=false;
  if(s.ty==='name'){const v=pName(txt);ok=!!v;if(!typed)t.value=v;if(fin&&!typed)heard(`<small>이렇게 알아들었습니다. 틀리면 위 칸에서 고쳐 주십시오.</small><b>${esc(v)}</b>`)}
  else if(s.ty==='text'){const v=s.long?txt:clean(txt);ok=!!v;if(!typed)t.value=v}
@@ -232,7 +259,7 @@ function done(){$('#bar i').style.width='100%';const msg=BYE.join(' ');
   if(!navigator.share)return cp();try{await navigator.share({text:t,url})}catch(e){if(e.name!=='AbortError')cp()}};
  $('#rst2').onclick=()=>location.reload();scrollTo(0,0);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.lang='ko-KR';speechSynthesis.speak(u)}catch(_){}}
 function review(){if(AUTO){stopAuto();say('다 적었습니다. 이름과 번호를 한 번 확인해 주십시오.')}$('#bar i').style.width='100%';const L=steps();
- const val=k=>k==='birth'&&V.birth?V.birth.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1년 $2월 $3일'):Array.isArray(V[k])?V[k].join('·'):(k==='on'||k==='off')&&P[k]?P[k].n+(P[k].desc&&P[k].desc!==P[k].n?' ('+P[k].desc+')':''):V[k];
+ const val=k=>k==='birth'&&V.birth?V.birth.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1년 $2월 $3일'):Array.isArray(V[k])?V[k].join('·'):(k==='on'||k==='off')&&P[k]?(P[k].desc&&P[k].desc.includes(P[k].n.replace(/\s*\(버스 정류장\)$/,''))?P[k].desc:P[k].n+(P[k].desc&&P[k].desc!==P[k].n?' ('+P[k].desc+')':'')):V[k];
  $('#app').innerHTML=`<p id="cnt">확인</p><h2>이렇게 적었습니다</h2><p class="ex">글자가 크게 보이게 모았습니다. 이름과 번호를 꼭 한 번 보시고, 틀린 곳은 「고치기」를 누르십시오.</p>
  <dl class="rv">${L.map((s,n)=>`<div><dt>${LB[s.k]}</dt><dd>${esc(val(s.k)||'—')}</dd><button type="button" data-n="${n}">고치기</button></div>`).join('')}</dl>
  <div class="box">실제 원서에서는 여기서 개인정보·건강·사진 동의를 직접 누르고 부모님 목소리를 녹음합니다. 견본에서는 서명만 해 보십시오.</div>

@@ -111,7 +111,8 @@ def translate(code, T, src):
     head = head.replace('content="ko_KR"', f'content="{locale}"')
     head = head.replace('href="favicon.svg"', 'href="../favicon.svg"')
     body = re.sub(r'<section id="en".*?</section>\n?', '', body, flags=re.S)  # 한국어판의 짧은 영어 안내 칸
-    body = body.replace('href="/xmas/"', f'href="/xmas/?lang={code}"')  # 크리스마스 앨범 띠 → 그 언어 앨범 화면
+    body = body.replace('href="/xmas/"', f'href="/xmas/?lang={code}"')
+    body = re.sub(r'href="/hwadam/(#\w+)?"', lambda m: f'href="/hwadam/?lang=en{m.group(1) or ""}"', body)  # 화담서원 방은 한·영 두 말뿐 → 외국어판은 영어로
     miss = []
 
     def tx(m):
@@ -163,6 +164,7 @@ def main():
         loc = SITE + ('' if c == 'ko' else c + '/')
         alts = ''.join(f'<xhtml:link rel="alternate" hreflang="{hl}" href="{SITE}{"" if cc == "ko" else cc + "/"}"/>' for cc, _, hl, _, _ in LANGS)
         sm.append(f'<url><loc>{loc}</loc><lastmod>{today}</lastmod>{alts}</url>')
+    sm.append(f'<url><loc>{SITE}hwadam/</loc><lastmod>{today}</lastmod></url>')  # 화담서원 대문 방
     sm.append(f'<url><loc>{SITE}xmas/</loc><lastmod>{today}</lastmod></url>')  # 크리스마스 앨범(?lang= 으로 언어 전환)
     sm.append('</urlset>')
     open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write('\n'.join(sm) + '\n')

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ko" data-l="ko">
+<head>
+<meta charset="utf-8">
+<title>화담서원 대문 방</title>
+<meta name="claude:search" content="해 질 녘 불 켜진 한옥 서원의 문이 열리고 안으로 들어가는 한국어·영어 소개 방. 서원 이야기, 「친」 한 글자 1분 맛보기, 함께하는 모임들이 붉은 기둥과 검은 현판 글씨로 이어진다. A Korean academy gate that opens into a storytelling room.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="꽃이 피는 못, 화담서원. 지금도 글을 읽는 광주의 옛 학교로 들어오세요.">
+<meta name="theme-color" content="#1c2350">
+<link rel="canonical" href="https://eastseasword.com/hwadam/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="화담서원 · 꽃이 피는 못, 지금도 글을 읽는 집">
+<meta property="og:description" content="꽃이 피는 못, 화담서원. 지금도 글을 읽는 광주의 옛 학교로 들어오세요.">
+<meta property="og:url" content="https://eastseasword.com/hwadam/">
+<meta property="og:image" content="https://eastseasword.com/hwadam/m/og-hwadam.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Song+Myung&family=Yuji+Boku&display=swap" rel="stylesheet">
+<script>/* 말 고르기와 대문 닫아 두기. 스크립트가 꺼진 화면에서는 대문 없이 방이 바로 보인다. */
+(function(d){var q=(location.search.match(/[?&]lang=(\w+)/)||[])[1],l=q||navigator.language||'ko';
+d.dataset.l=/^ko/i.test(l)?'ko':'en';d.lang=d.dataset.l;
+if(!/^#(room|doors|path|house|society|tea|floor|jongjung|forum|gumdo|dream|word)$/.test(location.hash))d.classList.add('shut')})(document.documentElement)</script>
+<style>
+:root{color-scheme:dark;--red:#5d1f1a;--red2:#7c2c22;--green:#23452f;--green2:#3d6b43;--gold:#f6c445;--ember:#e8653a;--lacquer:#16161a;--night:#1b2250;--hanji:#f6e7c1;--ink:#2a1a12;--cream:#fbf1dc;
+--t:"Song Myung","Nanum Myeongjo","AppleMyungjo",serif;--b:"Gowun Batang","Nanum Myeongjo","AppleMyungjo",serif;--h:"Yuji Boku","Song Myung",serif;--g:clamp(20px,6vw,88px)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--red);color:var(--cream);font:400 18px/1.75 var(--b);word-break:keep-all;overflow-wrap:break-word;overflow-x:clip}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}ul,ol{list-style:none}img,svg{display:block;max-width:100%}img{height:auto}
+h1,h2,h3{font-family:var(--t);font-weight:400;line-height:1.16;text-wrap:balance}
+h2{font-size:clamp(38px,8.4vw,68px)}
+p+p{margin-top:1em}a{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+[data-l=ko] .en,[data-l=en] .ko{display:none!important}
+[data-l=en] body{font-size:17px;line-height:1.65}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:8px 28px;border:0;border-radius:2px;background:var(--gold);color:var(--ink);font:700 18px/1.3 var(--b);text-decoration:none}
+.btn.line{background:none;color:var(--cream);box-shadow:inset 0 0 0 2px currentColor}
+.eave{height:clamp(66px,9vw,132px);background:url(m/eave.jpg) center/cover;box-shadow:0 14px 22px -8px rgba(0,0,0,.55);position:relative;z-index:1}
+
+/* 위쪽 줄 */
+.top{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:10px var(--g)}
+.top a,.top button{min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0 2px;text-decoration:none;font-size:16px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+
+/* 대문: --u 는 사진 한 점의 크기. 사진은 가로 4000 세로 2030 점으로 센다. */
+.gate{display:none}
+.shut .gate{display:block}.shut,.shut body{overflow:hidden}
+.gate{position:fixed;inset:0;z-index:20;overflow:hidden;background:var(--night);--u:max(100vw/4000,100vh/2030);--u:max(100vw/4000,100svh/2030)}
+.world{position:absolute;width:calc(4000*var(--u));height:calc(2030*var(--u));left:clamp(100vw - 4000*var(--u),50vw - 2030*var(--u),0px);top:0;transform-origin:0 0;will-change:transform}
+.world>picture img{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+@media(max-aspect-ratio:68/100){.world>picture img{left:32.5%;width:35%}}
+.day{animation:dusk 2.8s .5s ease-in-out both}@keyframes dusk{to{opacity:0;visibility:hidden}}
+.hole{position:absolute;left:45.9%;top:58.621%;width:8.3%;height:15.567%;perspective:calc(900*var(--u))}
+.hole svg{position:absolute;inset:0;width:100%;height:100%;clip-path:polygon(6.6% 2.5%,98.2% 6.3%,97% 98%,1.5% 97.5%)}
+.hole i{position:absolute;inset:0;background:url(m/doors.jpg) 0 0/100% 100%}
+.hole .l{clip-path:polygon(6.6% 2.5%,50% 4.4%,49.1% 97.8%,1.5% 97.5%);transform-origin:4% 50%}
+.hole .r{clip-path:polygon(50% 4.4%,98.2% 6.3%,97% 98%,49.1% 97.8%);transform-origin:97.6% 50%}
+.name{position:absolute;left:0;right:0;top:max(64px,7vh);text-align:center;text-shadow:0 2px 22px rgba(10,14,44,.75);pointer-events:none}
+.name h1{font-size:clamp(66px,min(19vw,17vh),150px);line-height:1;color:#fff6df}
+.name p{margin:8px 0 0;padding:0 20px;font-size:19px;text-wrap:balance}
+.name{animation:rise 1.4s 1.5s both}@keyframes rise{from{opacity:0}}
+.open{position:absolute;left:50%;bottom:max(30px,5vh);transform:translateX(-50%);min-width:210px;box-shadow:0 0 0 5px rgba(246,196,69,.28),0 10px 34px rgba(0,0,0,.5)}
+.tap{position:absolute;inset:0;border:0;background:none;width:100%;height:100%}
+.gate.go .name,.gate.go .open,.gate.go .top{opacity:0;transition:opacity .5s;pointer-events:none}.gate.go .open{visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+
+/* 들어선 방 */
+.hall{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:#2a1109}
+.hall>svg{position:absolute;inset:0;width:100%;height:100%}
+.hall::after{content:"";position:absolute;inset:58% 0 0;background:linear-gradient(transparent,rgba(30,10,6,.88) 46%,#2a0f0b)}
+.hall::before{content:"";position:absolute;inset:0 0 auto;height:110px;z-index:1;background:linear-gradient(rgba(30,10,6,.8),transparent)}
+.hall .say{position:relative;z-index:1;text-align:center;padding:0 var(--g) clamp(26px,5vh,56px)}
+.hall h2{font-size:clamp(46px,11vw,84px);color:#fff3d4}
+.hall p{margin-top:10px}
+
+/* 네 기둥 */
+.path{background:linear-gradient(90deg,var(--red),var(--red2) 50%,var(--red));padding:0 0 clamp(48px,7vw,90px)}
+.path>p{padding:clamp(34px,5vw,56px) var(--g) 0;text-align:center}
+.boards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,3vw,44px);max-width:860px;margin:30px auto 0;padding:0 clamp(14px,5vw,60px)}
+.boards a{text-decoration:none;text-align:center;font-size:15px;line-height:1.45}
+.boards b{display:flex;align-items:center;justify-content:center;height:clamp(290px,62vw,400px);margin-bottom:12px}
+.plank{writing-mode:vertical-rl;background:linear-gradient(90deg,#0d0d10,var(--lacquer) 18%,#232329 60%,#0f0f12);box-shadow:inset 0 0 0 3px #7c2c22,0 12px 20px rgba(0,0,0,.45);font:400 clamp(30px,7.4vw,46px)/1.2 var(--t);letter-spacing:.04em;color:#fff}
+.boards b{width:min(100%,92px);margin-left:auto;margin-right:auto}
+[data-l=ko] .plank{text-orientation:upright}
+[data-l=en] .plank{font-size:clamp(24px,5.6vw,34px);letter-spacing:.02em}
+.boards a:hover b{box-shadow:inset 0 0 0 3px var(--gold),0 12px 20px rgba(0,0,0,.45)}
+
+/* 서원 */
+.house{background:var(--green)}
+.house>picture img{width:100%;max-height:92vh;object-fit:cover}
+.in{max-width:1180px;margin:0 auto;padding:clamp(44px,7vw,96px) var(--g)}
+.two{display:grid;gap:clamp(24px,5vw,72px)}
+@media(min-width:820px){.two{grid-template-columns:1fr 1fr;align-items:start}}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:40px;border-top:2px solid rgba(251,241,220,.4)}
+.facts li{padding:16px 10px 0 0;font-size:16px;line-height:1.5}
+.facts b{display:block;font:400 clamp(31px,8.2vw,66px)/1.1 var(--t);color:var(--gold);white-space:nowrap}.facts small{font-size:.55em}
+.swap{display:grid;gap:18px;margin-top:44px}
+@media(min-width:700px){.swap{grid-template-columns:1fr 1fr}}
+.swap img{width:100%;aspect-ratio:11/5;object-fit:cover}
+.swap figcaption{margin-top:8px;font-size:16px}
+.swap+p{margin-top:24px;max-width:36em}
+
+/* 칸마다 왼쪽에 세로 현판 */
+.bay{display:grid;grid-template-columns:clamp(58px,15vw,120px) minmax(0,1fr);gap:clamp(18px,5vw,72px);max-width:1180px;margin:0 auto;padding:0 var(--g) clamp(54px,8vw,110px)}
+.bay>.plank{padding:26px 0;display:flex;align-items:center;justify-content:center;align-self:start;min-height:360px;font-size:clamp(34px,8.6vw,60px)}
+[data-l=en] .bay>.plank{font-size:clamp(26px,6.4vw,42px);min-height:400px}
+.bay>div{padding-top:clamp(40px,6vw,76px)}
+.bay h2{margin-bottom:20px}
+.society{background:var(--hanji);color:var(--ink)}
+.hours{margin:34px 0 0}
+.hours li{display:flex;align-items:center;min-height:62px;padding:8px 14px;color:#fff;font-size:18px;line-height:1.35;margin-top:4px}
+.hours b{font:400 34px/1 var(--t);margin-right:12px;white-space:nowrap;flex:none}[data-l=en] .hours b{font-size:27px}
+.books{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,2vw,22px);margin-top:36px;max-width:560px}
+.books li{aspect-ratio:3/4.3;background:repeating-linear-gradient(0deg,transparent 0 21%,#e9dcb8 21% 21.8%) right/9% 100% no-repeat,linear-gradient(90deg,#27406b,#1f345a);position:relative;box-shadow:4px 5px 0 #c9b98d,0 12px 18px rgba(60,30,10,.35)}
+.books li>span{position:absolute;left:12%;top:8%;min-width:38%;white-space:nowrap;background:#fdf4dc;color:var(--ink);writing-mode:vertical-rl;padding:8px 2px;font:400 clamp(15px,3.7vw,24px)/1.2 var(--t);display:flex;align-items:center;justify-content:center}
+[data-l=ko] .books li>span{text-orientation:upright}
+[data-l=en] .books li>span{font-size:15px}@media(max-width:640px){[data-l=en] .books{grid-template-columns:1fr 1fr;max-width:270px}}
+
+/* 바닷속에서 온 차 */
+.tea{background:#0e4650}
+.tea .two{align-items:center}
+.tea svg{width:100%;height:auto}
+.tea h2{margin-bottom:20px}
+
+/* 새벽 마루 */
+.floor{background:#141d38}
+.floor>svg{width:100%;height:clamp(250px,46vw,520px)}
+.floor .in{padding-top:clamp(34px,5vw,60px)}
+.floor blockquote{margin:0;font:400 clamp(25px,5.8vw,38px)/1.5 var(--t);color:var(--gold)}
+.floor small{display:block;margin-top:14px;font:400 16px/1.6 var(--b);color:var(--cream)}
+.floor .thanks{margin-top:44px;padding-top:26px;border-top:2px solid rgba(251,241,220,.35);max-width:40em}
+.years+p{margin-top:10px}
+.years{display:flex;flex-wrap:wrap;gap:4px 30px;align-items:baseline;margin-top:34px}
+.years b{font:400 clamp(44px,12vw,84px)/1 var(--t);color:#8f2d20}
+
+/* 친 한 글자 */
+.chin{background:#2a1109;overflow:hidden}
+.chin .in{display:grid;gap:26px;justify-items:center;text-align:center}
+.scroll{position:relative;width:min(74vw,340px);aspect-ratio:3/4;background:radial-gradient(circle at 50% 40%,#fff3cf,#f0d998);border:solid #7c2c22;border-width:26px 0;box-shadow:0 0 90px rgba(246,196,69,.38),0 20px 40px rgba(0,0,0,.5);color:var(--ink)}
+.scroll svg{width:100%;height:100%}
+.scroll .s{opacity:0;transition:opacity .7s}
+.cap{min-height:8.4em;max-width:23em;display:grid;align-content:start}
+.cap p{margin:0;font:400 clamp(23px,5.7vw,32px)/1.5 var(--t)}
+.cap p[hidden]{display:none}
+.dots{display:flex;gap:6px;width:min(74vw,340px)}
+.dots i{flex:1;height:5px;background:rgba(251,241,220,.25);position:relative;overflow:hidden}
+.dots i.done{background:var(--gold)}
+.dots i.now::after{content:"";position:absolute;inset:0;background:var(--gold);transform-origin:0 0}
+.run .dots i.now::after{animation:fill 9s linear both}@keyframes fill{from{transform:scaleX(0)}}
+.ctl{display:flex;gap:10px;justify-content:center}
+.ctl .btn{padding:8px 20px}.ctl .btn.line{min-width:72px;padding:8px 12px}
+.note{font-size:16px;opacity:.85}
+.voice{margin-top:22px;display:grid;gap:10px;justify-items:center;text-align:center}
+
+.jong{background:var(--green)}
+.tree{margin-top:34px;width:100%;max-width:620px}
+.forum{background:var(--night)}
+.pic{margin-top:32px}.pic img{width:100%;max-height:78vh;object-fit:cover}.pic figcaption{font-size:16px;margin-top:10px}
+.gumdo{background:#0e0f11}
+.gumdo .pic img{max-width:460px}
+.big{font:400 clamp(27px,6.4vw,44px)/1.42 var(--t);color:var(--gold);margin-top:34px}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.word{background:linear-gradient(90deg,var(--red),var(--red2) 50%,var(--red))}
+.word .in{max-width:900px}
+.word h2{color:var(--gold)}
+.word blockquote{margin:26px 0 0;font:400 clamp(24px,5.4vw,36px)/1.6 var(--t)}
+.word .by{margin-top:26px}
+footer{background:var(--lacquer);padding:34px var(--g) 60px;font-size:16px}
+footer .row{margin:0 0 24px}
+
+/* 꿈꾸는 터전 */
+.dream{background:#cfe4d8;color:#13271f}
+.dream h2{color:#14432f}
+.mm{display:flex;justify-content:center;font:400 clamp(130px,38vw,248px)/1.05 var(--h);color:#14432f;margin:0 0 6px}
+.mm b{font-weight:400}.mm b+b{color:#a5341f}
+.dream .wish{font:400 clamp(24px,5.6vw,38px)/1.5 var(--t);color:#a5341f;margin:44px 0 0;max-width:24em}
+.dream .lands{display:grid;gap:44px;margin-top:48px}
+@media(min-width:820px){.dream .lands{grid-template-columns:1fr 1fr;gap:56px}}
+.lands svg{width:100%;height:auto}
+.lands h3{font-size:clamp(29px,6.6vw,42px);margin:18px 0 10px;color:#14432f}
+
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.day{display:none}.name{animation:none}.run .dots i.now::after{animation:none}.scroll .s{transition:none}}
+</style>
+</head>
+<body>
+
+<!-- 방 안 그림: 문틈으로도, 들어선 뒤에도 같은 그림을 쓴다 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="lamp" cx=".5" cy=".4" r=".62"><stop offset="0" stop-color="#ffefb4"/><stop offset=".5" stop-color="#f6bb55"/><stop offset="1" stop-color="#a9521f"/></radialGradient>
+<linearGradient id="wood" x2="0" y2="1"><stop offset="0" stop-color="#8a451e"/><stop offset="1" stop-color="#4a1e0d"/></linearGradient>
+<linearGradient id="post"><stop offset="0" stop-color="#4c1711"/><stop offset=".45" stop-color="#93382a"/><stop offset="1" stop-color="#4c1711"/></linearGradient>
+<pattern id="lat" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M0 0H22M0 0V22" stroke="#7a3a1a" stroke-width="5"/></pattern>
+<pattern id="bar" width="22" height="60" patternUnits="userSpaceOnUse"><path d="M0 0V60" stroke="#7a3a1a" stroke-width="5"/></pattern>
+<symbol id="room" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
+<rect width="1000" height="1000" fill="url(#lamp)"/>
+<g id="win"><rect x="42" y="215" width="208" height="450" fill="#ffe9ad"/><rect x="42" y="215" width="208" height="110" fill="url(#lat)"/><rect x="42" y="325" width="208" height="120" fill="url(#bar)"/><rect x="42" y="445" width="208" height="66" fill="url(#lat)"/><rect x="42" y="511" width="208" height="88" fill="url(#bar)"/><rect x="42" y="599" width="208" height="66" fill="url(#lat)"/><path d="M42 215H250V665H42ZM146 215V665" fill="none" stroke="#5f2812" stroke-width="12"/></g>
+<use href="#win" x="708"/>
+<path d="M0 0H1000V120H0Z" fill="#35130b"/><path d="M0 104H1000V136H0Z" fill="#6d2c18"/>
+<g fill="#7d3a1c"><path d="M80 0h54v104H80zM240 0h54v104h-54zM400 0h54v104h-54zM560 0h54v104h-54zM720 0h54v104h-54zM880 0h54v104h-54z"/></g>
+<rect x="282" y="120" width="44" height="600" fill="url(#post)"/><rect x="674" y="120" width="44" height="600" fill="url(#post)"/>
+<path d="M0 690H1000V1000H0Z" fill="url(#wood)"/><path d="M0 690H1000M0 742H1000M0 812H1000M0 900H1000" stroke="#30110799" stroke-width="4"/><path d="M420 690 300 1000M580 690 700 1000M250 690 20 1000M750 690 980 1000" stroke="#30110766" stroke-width="3"/>
+<ellipse cx="500" cy="740" rx="300" ry="40" fill="#ffcf6a" opacity=".32"/>
+<path d="M380 196H620V212H380Z" fill="#401509"/><path d="M394 212H606V640H394Z" fill="#7c2c22"/><path d="M408 240H592V612H408Z" fill="#fff6da"/><path d="M382 632H618V652H382Z" fill="#401509"/><path d="M500 150 420 198M500 150 580 198" stroke="#401509" stroke-width="4"/>
+<text x="500" y="478" text-anchor="middle" font-size="168" fill="#1d120c" font-family="Yuji Boku,Song Myung,serif">親</text>
+<ellipse cx="500" cy="846" rx="170" ry="16" fill="#1d0a05" opacity=".5"/><path d="M340 744H660L672 764H328Z" fill="#a4582a"/><path d="M328 764H672V778H328Z" fill="#5e2811"/><path d="M350 778H372L364 846H346ZM650 778H628L636 846H654Z" fill="#4a1e0d"/>
+<path d="M500 740C470 722 430 722 404 734L396 750C430 740 470 742 500 756C530 742 570 740 604 750L596 734C570 722 530 722 500 740Z" fill="#fffaf0"/><path d="M500 740V756M424 737C446 731 470 733 486 741M576 737C554 731 530 733 514 741" stroke="#b79b67" stroke-width="2" fill="none"/>
+<path d="M632 730H656L652 748H636Z" fill="#9db89a"/>
+</symbol></defs></svg>
+
+<!-- 대문 -->
+<div class="gate" id="gate" role="dialog" aria-label="화담서원 대문 · The gate of Hwadam Seowon">
+ <div class="world" id="world">
+  <picture><source media="(max-aspect-ratio:68/100)" srcset="m/dusk-p.jpg"><img src="m/dusk.jpg" alt="해 질 녘, 창호지에 불이 켜진 화담서원"></picture>
+  <div class="hole"><svg><use href="#room"/></svg><i class="l"></i><i class="r"></i></div>
+  <picture class="dayp"><source media="(max-aspect-ratio:68/100)" srcset="m/day-p.jpg"><img class="day" src="m/day.jpg" alt=""></picture>
+ </div>
+ <button class="tap" id="tap" tabindex="-1" aria-hidden="true"></button>
+ <div class="top"><a href="https://eastseasword.com/"><span class="ko">← 이순신검도</span><span class="en">← Yi Sun-sin Gumdo</span></a><button type="button" class="lang"><span class="ko">English</span><span class="en">한국어</span></button></div>
+ <div class="name"><h1><span class="ko">화담서원</span><span class="en">Hwadam Seowon</span></h1><p><span class="ko">꽃이 피는 못, 지금도 글을 읽는 집</span><span class="en">The Flower Pond Academy, where people still read</span></p></div>
+ <button type="button" class="btn open" id="open"><span class="ko">문 열고 들어가기</span><span class="en">Open the doors</span></button>
+</div>
+
+<main id="main">
+<section class="hall" id="room">
+ <svg role="img" aria-label="親"><use href="#room"/></svg>
+ <div class="top"><a href="https://eastseasword.com/"><span class="ko">← 이순신검도</span><span class="en">← Yi Sun-sin Gumdo</span></a><button type="button" class="lang"><span class="ko">English</span><span class="en">한국어</span></button></div>
+ <div class="say" tabindex="-1" id="hello"><h2><span class="ko">어서 오십시오</span><span class="en">Please come in</span></h2>
+ <p><span class="ko">마루 아래 놓인 신발을 보셨습니까. 안에서는 지금도 공부를 합니다.</span><span class="en">Did you see the shoes below the porch? Inside, people are still studying.</span></p></div>
+</section>
+
+<section class="path" id="path"><div class="eave"></div>
+ <p><span class="ko">이 집에서 네 갈래 길이 이어집니다.</span><span class="en">Four paths begin in this house.</span></p>
+ <div class="boards">
+  <a href="#society"><b class="plank"><span class="ko">화담학회</span><span class="en">Hwadam Society</span></b><span class="ko">글을 읽는 분들</span><span class="en">Readers of old books</span></a>
+  <a href="#jongjung"><b class="plank"><span class="ko">종중학회</span><span class="en">Jongjung Society</span></b><span class="ko">집안의 뿌리를 잇는 분들</span><span class="en">Keepers of family roots</span></a>
+  <a href="#forum"><b class="plank"><span class="ko">전통무예포럼</span><span class="en">Martial Arts Forum</span></b><span class="ko">무예를 잇는 분들</span><span class="en">Keepers of martial arts</span></a>
+  <a href="#gumdo"><b class="plank"><span class="ko">이순신검도</span><span class="en">Yi Sun-sin Gumdo</span></b><span class="ko">검으로 마음을 닦는 곳</span><span class="en">Training the heart with the sword</span></a>
+ </div>
+</section>
+
+<section class="house" id="house">
+ <picture><source media="(max-width:700px)" srcset="m/plaque-p.jpg"><img src="m/plaque.jpg" alt="단청을 입힌 처마 아래 금빛 글씨 현판 花潭書院" loading="lazy"></picture>
+ <div class="in">
+  <div class="two"><h2><span class="ko">꽃이 피는 못,<br>화담서원</span><span class="en">Hwadam means “flower pond”</span></h2>
+  <div><p><span class="ko">서원은 옛날 한국의 학교입니다. 훌륭한 어른을 기리고, 그 곁에서 책을 읽던 곳입니다. 앞에는 공부하는 집이 있고, 뒤에는 화담사라는 사당이 있습니다.</span><span class="en">A seowon was a school in old Korea. People honored great teachers there and read books beside them. The study halls stand in front, and a shrine called Hwadamsa stands behind.</span></p>
+  <p><span class="ko">하동정씨 문중의 땅과 집을 화담사보존회가 돌보고 있습니다.</span><span class="en">The land and the houses belong to the Hadong Jeong family, and the Hwadamsa Preservation Society looks after them.</span></p></div></div>
+  <ul class="facts"><li><b>1735<small class="ko">년</small></b><span class="ko">한 선비의 초상을 모신 집에서 시작</span><span class="en">began as a hall for one scholar’s portrait</span></li><li><b><span class="ko">다섯 분</span><span class="en">Five</span></b><span class="ko">을 지금 사당에 모심</span><span class="en">people are honored in the shrine today</span></li><li><b>1993<small class="ko">년</small></b><span class="ko">광주광역시 기념물로 지정</span><span class="en">named a Monument of Gwangju City</span></li></ul>
+  <div class="swap">
+   <figure><img src="m/gogyeong.jpg" alt="검은 바탕에 금빛 글씨 현판 高景堂" loading="lazy"><figcaption><span class="ko">2021년 11월, 고경당(高景堂)</span><span class="en">November 2021: Gogyeongdang</span></figcaption></figure>
+   <figure><img src="m/plaque-p.jpg" alt="새로 건 현판 花潭書院" loading="lazy" style="object-position:50% 42%"><figcaption><span class="ko">2026년 4월, 화담서원(花潭書院)</span><span class="en">April 2026: Hwadam Seowon</span></figcaption></figure>
+  </div>
+  <p><span class="ko">이 집에서 오래 함께 공부한 분들이 뜻을 모아, 올해 현판을 화담서원으로 바꾸어 걸었습니다.</span><span class="en">After many years of studying here together, the readers of this house agreed on a name, and in 2026 they hung the new sign: Hwadam Seowon.</span></p>
+ </div>
+</section>
+
+<section class="society" id="society"><div class="bay"><div class="plank"><span class="ko">화담학회</span><span class="en">Hwadam Society</span></div><div>
+ <h2><span class="ko">너무나 행복해서 스스로 오십니다</span><span class="en">They come because it makes them happy</span></h2>
+ <p><span class="ko">화담서원에서 공부하는 어르신들의 모임입니다. 누가 시켜서 하는 공부가 아닙니다. 그 모습이 옛 그림 속 신선 같습니다.</span><span class="en">These are the elders who study at Hwadam Seowon. Nobody makes them come. They look like the wise immortals in an old Korean painting.</span></p>
+ <ul class="hours"><li style="background:#7c2c22;width:100%"><b><span class="ko">3시간</span><span class="en">3 hours</span></b><span><span class="ko">함께 책을 읽습니다</span><span class="en">reading together</span></span></li><li style="background:#2f5a3a;width:78%"><b><span class="ko">1시간</span><span class="en">1 hour</span></b><span><span class="ko">함께 점심</span><span class="en">sharing lunch</span></span></li><li style="background:#27406b;width:78%"><b><span class="ko">1시간</span><span class="en">1 hour</span></b><span><span class="ko">차와 이야기</span><span class="en">tea and talk</span></span></li></ul>
+ <ul class="books"><li><span><span class="ko">중용</span><span class="en">Jungyong</span></span></li><li><span><span class="ko">맹자</span><span class="en">Mencius</span></span></li><li><span><span class="ko">격몽요결</span><span class="en">Gyeongmong Yogyeol</span></span></li><li><span><span class="ko">삼국지</span><span class="en">Three Kingdoms</span></span></li></ul>
+ <div class="years"><b><span class="ko">일곱 해</span><span class="en">7 years</span></b><b><span class="ko">1,300시간</span><span class="en">1,300 hours</span></b></div>
+ <p><span class="ko">삼국연의 한 책을 2015년 1월부터 2021년 11월까지 함께 읽었습니다.</span><span class="en">That is how long they read the Romance of the Three Kingdoms together, from January 2015 to November 2021.</span></p>
+ <p style="margin-top:28px"><span class="ko">이 공부의 체계는 정덕규 총재가 만들고, 정환담 학장님과 함께 기틀을 잡았습니다. 그 강의들은 영상으로 남아 있습니다.</span><span class="en">Jeong Deok-gyu, president of Yi Sun-sin Gumdo, built this way of studying and laid its foundation together with Dean Jeong Hwan-dam. The lectures are kept on video.</span></p>
+</div></div></section>
+
+<section class="tea" id="tea"><div class="in two">
+ <!-- 다회 사진이 오면 이 svg 자리에 <img>로 바꿔 넣는다 -->
+ <figure><svg viewBox="0 0 600 440" role="img" aria-label="바닷속 차 항아리와, 물 위에서 김이 오르는 찻잔"><defs><linearGradient id="sea" x2="0" y2="1"><stop offset="0" stop-color="#3f9a9c"/><stop offset="1" stop-color="#08303a"/></linearGradient></defs>
+ <path d="M0 0H600V210H0Z" fill="#f3d9a4"/><path d="M0 206C70 190 120 222 200 206 280 190 330 222 410 206 480 192 530 218 600 204V440H0Z" fill="url(#sea)"/>
+ <path d="M0 250C80 238 130 262 210 250M330 244C400 232 470 258 560 246M90 296C160 286 200 306 270 296" stroke="#bfe3da" stroke-opacity=".45" stroke-width="4" fill="none" stroke-linecap="round"/>
+ <path d="M0 404C110 376 240 412 360 392 450 378 530 398 600 386V440H0Z" fill="#c9a66b"/><path d="M0 420C140 402 300 428 600 408V440H0Z" fill="#a98650"/>
+ <path d="M66 408C60 372 84 366 74 330M92 408C100 380 82 362 98 338M526 398C516 364 542 352 530 318M552 396C562 372 544 354 558 336" stroke="#2f7d6a" stroke-width="9" fill="none" stroke-linecap="round"/>
+ <g transform="rotate(-14 250 350)"><path d="M212 300H288C322 322 324 372 288 404H212C176 372 178 322 212 300Z" fill="#7d4a2a"/><path d="M262 300H288C322 322 324 372 288 404H262C290 372 290 330 262 300Z" fill="#5c331c"/><path d="M216 284H284V302H216Z" fill="#8f2d20"/><path d="M198 326H304" stroke="#c98a55" stroke-width="6"/><path d="M226 334H274V382H226Z" fill="#f6e7c1"/><text x="250" y="372" text-anchor="middle" font-size="37" font-family="Yuji Boku,Song Myung,serif" fill="#1d120c">茶</text></g>
+ <g fill="none" stroke="#d9f1ea" stroke-width="4"><circle cx="330" cy="300" r="9"/><circle cx="350" cy="264" r="13"/><circle cx="338" cy="232" r="7"/></g>
+ <path d="M392 168H540L522 184H410Z" fill="#7c2c22"/><path d="M404 98H528C528 142 504 166 466 166 428 166 404 142 404 98Z" fill="#a9cdb8"/><path d="M484 98H528C528 142 504 166 466 166 490 148 490 122 484 98Z" fill="#86b09a"/><ellipse cx="466" cy="98" rx="62" ry="13" fill="#d6eadd"/><ellipse cx="466" cy="100" rx="51" ry="9" fill="#8a3b1a"/>
+ <path d="M446 78C432 60 460 48 446 26M478 76C466 60 494 46 480 22" stroke="#fffaf0" stroke-width="8" fill="none" stroke-linecap="round"/>
+ <circle cx="108" cy="84" r="34" fill="#e8773f"/></svg></figure>
+ <div><h2><span class="ko">바닷속에서 온 차 한 잔</span><span class="en">A cup of tea from the sea</span></h2>
+ <p><span class="ko">이 집에서는 다회도 열렸습니다. 바닷속에서 발견된, 삼백 년 되었다고 전해지는 보이차를 함께 맛본 자리입니다. 귀한 차의 향과 맛을 서로 나누었습니다.</span><span class="en">This house has held a tea gathering, too. People came together to taste a pu’er tea that was found under the sea and is said to be three hundred years old, and shared its scent and taste with one another.</span></p></div>
+</div></section>
+
+<section class="floor" id="floor">
+ <svg viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice" role="img" aria-label="새벽빛이 드는 마루와 걸레, 물통"><defs><linearGradient id="dn" x2="0" y2="1"><stop offset="0" stop-color="#24365f"/><stop offset="1" stop-color="#e9a875"/></linearGradient><linearGradient id="fl" x2="0" y2="1"><stop offset="0" stop-color="#5a321f"/><stop offset="1" stop-color="#24130f"/></linearGradient><linearGradient id="sh"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".85"/><stop offset="1" stop-color="#ffd9a0" stop-opacity=".12"/></linearGradient></defs>
+ <path d="M0 0H1200V240H0Z" fill="#1b1622"/><path d="M330 40H700V240H330Z" fill="url(#dn)"/><path d="M330 214C400 176 450 190 505 204 560 168 630 170 700 196V240H330Z" fill="#33304f"/><circle cx="600" cy="168" r="22" fill="#ffe3b0"/>
+ <path d="M306 22H724V40H306ZM306 22H330V240H306ZM700 22H724V240H700Z" fill="#5b231a"/>
+ <g fill="#2c4a35" stroke="#17261c" stroke-width="5"><path d="M118 40H306V240H118ZM724 40H912V240H724Z"/></g><g stroke="#8d8a74" stroke-width="6"><path d="M140 62V178M160 62V178M180 62V178M200 62V178M220 62V178M240 62V178M260 62V178M280 62V178M746 62V178M766 62V178M786 62V178M806 62V178M826 62V178M846 62V178M866 62V178M886 62V178"/><path d="M134 90H290M134 150H290M740 90H896M740 150H896"/></g>
+ <path d="M0 240H1200V520H0Z" fill="url(#fl)"/>
+ <path d="M345 240H690L900 520H190Z" fill="#ffb978" opacity=".22"/>
+ <path d="M0 276H1200M0 326H1200M0 394H1200M0 478H1200" stroke="#160a08" stroke-width="5"/><path d="M180 240V276M520 240V276M860 240V276M340 276V326M760 276V326M1080 276V326M120 326V394M620 326V394M980 326V394M420 394V478M860 394V478" stroke="#160a08" stroke-width="4"/>
+ <path d="M210 398H640V474H180Z" fill="url(#sh)"/>
+ <path d="M588 452C584 424 600 408 628 408C662 408 684 396 716 398C752 400 770 414 780 440C786 462 772 476 744 474C706 470 676 482 640 478C608 478 590 472 588 452Z" fill="#f4efe2"/><path d="M588 452C612 462 650 456 684 452C720 446 756 452 780 440C786 462 772 476 744 474C706 470 676 482 640 478C608 478 590 472 588 452Z" fill="#cfc6b3"/><path d="M618 432C648 420 672 430 700 416M716 412C732 412 744 418 752 428" stroke="#cfc6b3" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="905" cy="458" rx="86" ry="14" fill="#0d0605" opacity=".6"/><path d="M828 352H982L966 456C930 470 880 470 844 456Z" fill="#9a5a30"/><path d="M905 352H982L966 456C948 463 926 466 905 466Z" fill="#6f3b1d"/><ellipse cx="905" cy="352" rx="77" ry="16" fill="#c98a55"/><ellipse cx="905" cy="354" rx="64" ry="11" fill="#46608c"/><path d="M832 384C880 398 930 398 978 384M840 430C880 444 930 444 970 430" stroke="#e0b070" stroke-width="7" fill="none"/></svg>
+ <div class="in"><div class="two"><div><h2><span class="ko">새벽마다 정장을 입고 무릎을 꿇고</span><span class="en">Before dawn, in a suit, kneeling on the floor</span></h2></div>
+ <div><p><span class="ko">금곡 박형준 선생님은 새벽같이 나와, 정장 차림으로 무릎을 꿇고 걸레로 이 집을 닦으셨습니다. 한 번에 한 시간씩, 정장이 더러워지도록 닦으셨습니다. 그렇게 3년이었습니다.</span><span class="en">Park Hyeong-jun, a teacher known by the pen name Geumgok, came early in the morning. Dressed in a suit, kneeling, cloth in hand, the teacher cleaned this house for an hour at a time, until the suit itself was dirty. This went on for three years.</span></p>
+ <p><span class="ko">왜 이렇게까지 하시느냐고 여쭈었습니다.</span><span class="en">We asked why anyone would go so far.</span></p></div></div>
+ <blockquote style="margin-top:36px"><span class="ko">「하동정씨 가문이 이 좋은 서원을 광주 시민에게 내어 준 것이 고맙습니다. 이 집에서 많은 후손이 좋은 기운을 받기를 바라며 정성을 들입니다.」</span><span class="en">“I am grateful that the Hadong Jeong family opened this seowon to the people of Gwangju. I give it this care so that those who come after us may receive its good spirit.”</span>
+ <small><span class="ko">정덕규 총재가 전하는 금곡 선생님의 뜻</span><span class="en">The teacher’s words, as retold by President Jeong</span></small></blockquote>
+ <p class="thanks"><span class="ko">고마운 분이 더 계십니다. 전화 한 통이면 무거운 책을 날라다 주신 충장서림 사장님, 그리고 함께 공부하러 오신 교수님들입니다.</span><span class="en">There are others to thank: the owner of Chungjang Bookstore, who carried heavy books here after a single phone call, and the professors who came to study with us.</span></p>
+ </div></section>
+
+<section class="chin" id="chin"><div class="in">
+ <h2><span class="ko">1분 맛보기, 「친」 한 글자</span><span class="en">One minute, one character: chin</span></h2>
+ <div class="scroll"><svg viewBox="0 0 300 360" id="art" role="img" aria-label="親">
+  <text class="s" data-s="0 1 4 5" x="150" y="222" text-anchor="middle" font-size="200" font-family="Yuji Boku,Song Myung,serif" fill="#1d120c">親</text>
+  <g class="s" data-s="1" font-family="Song Myung,serif" font-size="31" text-anchor="middle" fill="#8f2d20"><text x="150" y="318" class="ko">어버이 + 사랑</text><text x="150" y="318" class="en" font-size="28">parent + love</text></g>
+  <g class="s" data-s="2 3" fill="none" stroke-width="13" stroke-linecap="round"><path d="M192 98A62 62 0 1 0 186 196" stroke="#27406b"/><path d="M128 112A62 62 0 1 1 122 178" stroke="#a63a28"/></g>
+  <g class="s" data-s="3"><path d="M150 214V240" stroke="#1d120c" stroke-width="6" stroke-linecap="round"/><circle cx="150" cy="286" r="33" fill="#f0b02e" stroke="#1d120c" stroke-width="8"/></g>
+  <g class="s" data-s="5" fill="#a63a28"><path d="M150 330C128 312 118 300 118 287A17 17 0 0 1 150 279A17 17 0 0 1 182 287C182 300 172 312 150 330Z"/></g>
+ </svg></div>
+ <div class="dots" id="dots" aria-hidden="true"></div>
+ <div class="cap" id="cap" aria-live="polite">
+  <p><span class="ko">화담학회는 율곡 이이 선생의 「격몽요결」을 읽으며 이 한 글자를 깊이 새깁니다. 친(親).</span><span class="en">The Hwadam Society reads a 450-year-old book for beginners, and dwells on this one character: chin.</span></p>
+  <p><span class="ko">친은 어버이라는 뜻입니다. 그리고 서로 아끼는 사랑이라는 뜻입니다.</span><span class="en">It means parent. It also means the love between people who hold each other dear.</span></p>
+  <p><span class="ko">다른 집안에서 자란 두 사람이 만나 부부가 됩니다. 사람이 맺은 사이, 인륜입니다.</span><span class="en">Two people from two families marry. That is a bond made by people.</span></p>
+  <p><span class="ko">그 사이에서 아이가 태어납니다. 하늘이 맺은 사이, 천륜입니다.</span><span class="en">Then a child is born. That is a bond made by heaven.</span></p>
+  <p><span class="ko">천륜의 사랑으로 가르치는 일에는 거짓이 없습니다.</span><span class="en">When we teach with that love, there is nothing false in it.</span></p>
+  <p><span class="ko">가장 사랑하는 어버이가 가장 사랑하는 아이를 가르치는 것. 그것이 교육의 근본입니다.</span><span class="en">A loving parent teaching a beloved child. That is where all education begins.</span></p>
+ </div>
+ <div class="ctl"><button type="button" class="btn line" id="prev"><span class="ko">이전</span><span class="en">Back</span></button><button type="button" class="btn" id="play"></button><button type="button" class="btn line" id="next"><span class="ko">다음</span><span class="en">Next</span></button></div>
+ <p class="note"><span class="ko">풀이: 정덕규 이순신검도 총재 및 총사령관</span><span class="en">Reading by Jeong Deok-gyu, president of Yi Sun-sin Gumdo</span></p>
+ <div class="voice">
+   <a class="btn" href="https://www.youtube.com/watch?v=w07-2AEuqAM&amp;t=853s" target="_blank" rel="noopener"><span class="ko">강의 목소리로 듣기</span><span class="en">Hear it in the lecture</span></a>
+   <p class="note"><span class="ko">정환담 학장님의 「격몽요결」 강의, 14분 13초부터. 유튜브가 열립니다.</span><span class="en">From Dean Jeong Hwan-dam's lecture, starting at 14:13, in Korean. Opens YouTube.</span></p>
+  </div>
+</div></section>
+
+<section class="jong" id="jongjung"><div class="eave"></div><div class="bay"><div class="plank"><span class="ko">대한민국종중학회</span><span class="en">Jongjung Society</span></div><div>
+ <h2><span class="ko">같은 조상을 모시는 집안들</span><span class="en">Families who share their ancestors</span></h2>
+ <p><span class="ko">종중은 같은 조상을 모시는 집안의 모임입니다. 우리는 빠르게 현대화되면서 옛 가르침의 소중함을 많이 잊었습니다. 대한민국종중학회는 그 정신을 다시 이으려는 모임으로, 이 집에서 함께한 공부에서 태어났습니다.</span><span class="en">A jongjung is a family association that honors the same ancestors. As Korea modernized so quickly, we forgot much of what makes the old teaching precious. The Korean Jongjung Society hopes to carry it forward again. It was born here, out of the studies shared in this house.</span></p>
+ <svg class="tree" viewBox="0 0 620 330" role="img" aria-label="한 조상에서 뻗어 나온 집안"><g fill="none" stroke="#fbf1dc" stroke-width="5"><path d="M310 60V110M120 160V110H500V160M310 110V160M120 200V236M60 276V236H180V276M120 236V276M310 200V236M250 276V236H370V276M310 236V276M500 200V236M440 276V236H560V276M500 236V276"/></g><circle cx="310" cy="40" r="34" fill="#f6c445"/><g fill="#e8653a"><circle cx="120" cy="180" r="24"/><circle cx="310" cy="180" r="24"/><circle cx="500" cy="180" r="24"/></g><g fill="#fbf1dc"><circle cx="60" cy="294" r="17"/><circle cx="120" cy="294" r="17"/><circle cx="180" cy="294" r="17"/><circle cx="250" cy="294" r="17"/><circle cx="310" cy="294" r="17"/><circle cx="370" cy="294" r="17"/><circle cx="440" cy="294" r="17"/><circle cx="500" cy="294" r="17"/><circle cx="560" cy="294" r="17"/></g></svg>
+</div></div></section>
+
+<section class="forum" id="forum"><div class="bay"><div class="plank"><span class="ko">전통무예포럼</span><span class="en">Martial Arts Forum</span></div><div>
+ <h2><span class="ko">몸으로 이어 온 무예가 모입니다</span><span class="en">Where Korea’s martial arts meet</span></h2>
+ <p><span class="ko">전통무예를 하는 사람들의 모임입니다. 2018년, 정덕규 총재가 종목별 대표자 모임의 사무총장을 맡았습니다.</span><span class="en">A gathering of people who practice Korea’s traditional martial arts. In 2018, President Jeong became secretary general of its assembly of representatives.</span></p>
+ <figure class="pic"><img src="m/forum.jpg" alt="진검을 들고 마주 선 두 무예인" loading="lazy" width="900" height="675"><figcaption><span class="ko">2019년, 문체부 전통무예 화보 촬영</span><span class="en">2019, a photo shoot on traditional martial arts for Korea’s culture ministry</span></figcaption></figure>
+</div></div></section>
+
+<section class="gumdo" id="gumdo"><div class="bay"><div class="plank"><span class="ko">이순신검도</span><span class="en">Yi Sun-sin Gumdo</span></div><div>
+ <h2><span class="ko">책으로 닦고, 검으로 닦습니다</span><span class="en">The heart, by book and by sword</span></h2>
+ <p><span class="ko">서원에서는 책으로 마음을 닦고, 도장에서는 검으로 마음을 닦습니다. 이순신검도는 민족정기, 곧 한 겨레를 바르게 세우는 맑은 기운을 앞세우는 전통무예입니다.</span><span class="en">In the academy we train the heart with books. In the dojang, our training hall, we train it with the sword. At the heart of Yi Sun-sin Gumdo is minjok jeonggi, the clear and upright spirit of a people.</span></p>
+ <figure class="pic"><img src="m/chongjae.jpg" alt="붓글씨 앞에서 검을 쥔 정덕규 총재" loading="lazy" width="900" height="1200"><figcaption><span class="ko">정덕규 이순신검도 총재 및 총사령관</span><span class="en">Jeong Deok-gyu, president and commander of Yi Sun-sin Gumdo</span></figcaption></figure>
+ <p style="margin-top:28px"><span class="ko">총재의 스승, 고 정동성 목사님이 남기신 뜻이 있습니다. 도복을 입은 스승이 부모를 대신하고, 제자 곁에 오래 머물며 좋은 영향을 주는 것이 가장 좋은 교육이라는 뜻입니다.</span><span class="en">His own teacher, the late Reverend Jeong Dong-seong, left him a wish: a teacher in a training uniform stands in for the parent and stays beside a student for many years. That long, good influence is the best education.</span></p>
+ <p class="big"><span class="ko">부모와 자식의 사랑에서, 스승과 제자의 오랜 인연으로.</span><span class="en">From the love of parent and child to the long bond of teacher and student.</span></p>
+ <div class="row"><a class="btn" href="https://eastseasword.com/#dojo"><span class="ko">도장 안내 보기</span><span class="en">Visit our dojang</span></a><a class="btn line" href="https://www.youtube.com/@eastseasword"><span class="ko">강의 영상 채널</span><span class="en">Lectures on YouTube</span></a></div>
+</div></div></section>
+
+<section class="dream" id="dream"><div class="in">
+ <div class="two"><div class="mm" aria-hidden="true"><b>文</b><b>武</b></div>
+ <div><h2><span class="ko">우리가 꿈꾸는 터전</span><span class="en">The place we dream of</span></h2>
+ <p style="margin-top:20px"><span class="ko">5·18의 광주는 세계가 기억하는 이름이 되었습니다. 한강 작가의 「소년이 온다」를 읽고 그 마음을 알게 된 분도 많습니다. 우리는 이 광주 정신 위에, 문과 무가 만나는 배움터가 서기를 꿈꿉니다.</span><span class="en">The world remembers Gwangju for May 18, 1980. Many came to know its heart through Han Kang’s novel Human Acts. On that spirit, we dream of a place of learning where the pen and the sword meet.</span></p>
+ <p><span class="ko">전통무예와 고전, 현대 학문과 AI가 한 지붕 아래에서 어우러지는 곳. 빼앗는 문화에서 돌아서는 곳. 사람에게 지킬 만한 가치가 있음을 보여 주는 곳. 인류의 평화를 위한 일도 이 터전에서 자라나기를, 광주가 그런 도시가 되기를 바랍니다.</span><span class="en">Traditional martial arts and the classics, modern learning and AI, together under one roof. A turn away from a culture of plunder. A proof that there is something in humankind worth keeping. We hope that work for peace will grow from this ground, and that Gwangju can be such a city.</span></p>
+ <p><span class="ko">대한민국종중학회라는 이름은 다른 나라에서 찾아보기 어렵습니다. 다음 세대가 그 이름으로 이 뜻을 이어 가기를 바랍니다.</span><span class="en">A name like the Korean Jongjung Society is hard to find in any other country. We hope the next generations will carry this wish on under that name.</span></p></div></div>
+ <div class="lands">
+ <figure><svg viewBox="0 0 560 400" role="img" aria-label="고경당 옆에 꿈꾸는 집: 2층, 1층, 지하 각 200평"><rect width="560" height="400" fill="#f7c98b"/><circle cx="96" cy="86" r="38" fill="#fff0c4"/><path d="M0 200C90 130 170 150 250 176 340 110 450 120 560 170V300H0Z" fill="#7fae95"/><path d="M0 268H560V400H0Z" fill="#6b4a33"/><path d="M0 268H560V280H0Z" fill="#3d6b43"/>
+ <path d="M8 196C44 188 64 176 84 158H156C172 176 192 188 224 196L218 208H14Z" fill="#3a4048"/><path d="M34 208H200V268H34Z" fill="#7c2c22"/><path d="M52 218H82V268H52ZM102 218H132V268H102ZM152 218H182V268H152Z" fill="#ffe0a0"/>
+ <path d="M246 116C292 104 318 86 340 60H452C474 86 500 104 546 116L538 132H254Z" fill="#2c323a"/><path d="M340 60H452V68H340Z" fill="#4a525c"/>
+ <path d="M272 132H520V200H272Z" fill="#fff3d2"/><path d="M272 200H520V268H272Z" fill="#ffe9b8"/><path d="M272 280H520V350H272Z" fill="#e9d2a0"/>
+ <path d="M272 132H520V350H272ZM272 200H520M272 274H520" fill="none" stroke="#7c2c22" stroke-width="10"/>
+ <g font-family="Song Myung,serif" font-size="29" text-anchor="middle" fill="#2a1a12"><g class="ko"><text x="396" y="177">2층 200평</text><text x="396" y="245">1층 200평</text><text x="396" y="325">지하 200평</text></g><g class="en" font-size="25"><text x="396" y="176">2F · 660 m²</text><text x="396" y="244">1F · 660 m²</text><text x="396" y="324">Below · 660 m²</text></g></g></svg>
+ <h3><span class="ko">고경당 옆, 600평의 집</span><span class="en">A house beside Gogyeongdang</span></h3>
+ <p><span class="ko">함께 배우는 집 한 채를 고경당 곁에 짓고 싶다는, 오래 품어 온 꿈입니다.</span><span class="en">For a long time we have dreamed of building one more house of learning next to the old one, about 2,000 m² in all.</span></p></figure>
+ <figure><svg viewBox="0 0 560 400" role="img" aria-label="소나무가 선 푸른 터"><rect width="560" height="400" fill="#9fd0dc"/><circle cx="452" cy="82" r="34" fill="#fff6d8"/><path d="M0 190C110 120 210 140 290 172 380 116 470 128 560 164V400H0Z" fill="#6fa58c"/><path d="M0 246C140 204 380 204 560 246V400H0Z" fill="#4e8a4c"/><path d="M0 320C180 268 400 280 560 318V400H0Z" fill="#3d7440"/>
+ <g id="pine"><path d="M128 330C134 276 118 240 136 196 142 180 150 170 160 160" stroke="#6d3b25" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M128 236C108 226 92 222 76 222" stroke="#6d3b25" stroke-width="10" fill="none" stroke-linecap="round"/><g fill="#1f5236"><ellipse cx="166" cy="146" rx="78" ry="27"/><ellipse cx="72" cy="212" rx="54" ry="20"/><ellipse cx="196" cy="196" rx="50" ry="18"/></g><g fill="#2f6d48"><ellipse cx="156" cy="138" rx="58" ry="15"/><ellipse cx="66" cy="207" rx="38" ry="10"/><ellipse cx="192" cy="191" rx="34" ry="9"/></g></g>
+ <use href="#pine" transform="translate(560 66) scale(-.74 .74)"/><use href="#pine" transform="translate(262 128) scale(.42)"/></svg>
+ <h3><span class="ko">대학 한가운데, 3,600평의 푸른 터</span><span class="en">A green in the middle of a campus</span></h3>
+ <p><span class="ko">전남대학교 가운데에 있는 이 푸른 터를, 하동정씨 집안은 약포 할아버지의 선산으로 지켜 왔다고 이야기합니다. 그저 파는 것보다, 문과 무가 만나는 배움터가 되기를 꿈꿉니다.</span><span class="en">In the middle of Chonnam National University lies a green of about 11,900 m². The Hadong Jeong family says it has kept this land as the family hill of its ancestor Yakpo. Rather than simply sell it, they dream of seeing the pen and the sword meet here.</span></p>
+ <p class="note" style="margin-top:14px"><span class="ko">하동정씨 약포문회 이사 정덕규가 전하는 이야기</span><span class="en">As told by Jeong Deok-gyu, a director of the family’s Yakpo association</span></p></figure>
+ </div>
+ <p class="wish"><span class="ko">아직은 꿈입니다. 한 사람이 할 수 있는 일에는 끝이 있습니다. 누군가, 언젠가, 그리고 나라에서도 이 글을 읽고 마음을 보태 주시기를 바랍니다.</span><span class="en">It is still a dream, and one person can only do so much. We hope that someone, someday, and our country too, will read this and lend their heart.</span></p>
+</div></section>
+
+<section class="word" id="word"><div class="eave"></div><div class="in">
+ <h2><span class="ko">이 방을 만든 까닭</span><span class="en">Why we made this room</span></h2>
+ <p style="margin-top:22px"><span class="ko">이 배움이 잊히기 전에 흔적을 남겨, 후손들에게 이야기로 전하고 싶었습니다. 그리고 멀리서 이 이야기를 들은 분들이 광주에 찾아와, 깊은 정신의 K컬처를 느끼는 터전이 되기를 바랍니다. 살아 있는 동안 정성껏 가꾸겠습니다.</span><span class="en">We wanted to leave a trace of this learning before it is forgotten, and hand it down to our descendants as a story. And we hope that people who hear it from far away will come to Gwangju and feel a deeper K-culture, one of the spirit. I will tend this place for as long as I live.</span></p>
+ <h2 style="margin-top:clamp(54px,8vw,96px)"><span class="ko">화담학회 반장의 한마디</span><span class="en">A word from the class leader</span></h2>
+ <blockquote><p><span class="ko">이 동네 이름 화정동의 「화」는 화담사에서 왔습니다. 동네 이름의 뿌리가 된 집에, 오랜 공부 끝에 화담서원 현판을 다시 걸었습니다.</span><span class="en">This neighborhood is called Hwajeong-dong, and its “Hwa” comes from Hwadamsa. On the house that gave the neighborhood its name, after long years of study, we have hung the sign of Hwadam Seowon once again.</span></p>
+ <p><span class="ko">그래서인지 앞으로 전남광주통합특별시에 좋은 일이 많이 생길 것 같은 느낌이 듭니다. 그렇게 되기를 바랍니다.</span><span class="en">Perhaps that is why I feel that many good things are on their way to Gwangju and Jeonnam. That is my hope.</span></p></blockquote>
+ <p class="by"><span class="ko">화담학회 반장 정덕규</span><span class="en">Jeong Deok-gyu, class leader, Hwadam Society</span></p>
+</div></section>
+</main>
+<footer><div class="row"><button type="button" class="btn line" id="again"><span class="ko">대문 다시 열어 보기</span><span class="en">Open the gate again</span></button><a class="btn line" href="https://eastseasword.com/"><span class="ko">이순신검도 홈페이지</span><span class="en">Yi Sun-sin Gumdo home</span></a></div>
+ <p><span class="ko">화담서원(화담사) · 광주 서구 화정동</span><span class="en">Hwadam Seowon (Hwadamsa), Hwajeong-dong, Seo-gu, Gwangju, South Korea</span></p>
+ <p style="margin-top:4px"><span class="ko">참고: 한국민족문화대백과사전 「광주 화담사」, 한국학중앙연구원 디지털인문학 위키. 대문 화면은 2026년 4월 사진에 저녁 빛을 입힌 것입니다.</span><span class="en">Sources: Encyclopedia of Korean Culture; Academy of Korean Studies digital humanities wiki. The gate scene is an April 2026 photograph with evening light added.</span></p></footer>
+<script>{
+const R=document.documentElement,$=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* 말 바꾸기 */
+for(const b of document.querySelectorAll('.lang'))b.onclick=()=>{R.lang=R.dataset.l=R.dataset.l==='ko'?'en':'ko';label()};
+/* 대문 */
+const gate=$('gate'),world=$('world'),main=$('main'),HX=2002,HY=1348;let anims=[],busy=false;
+const inert=v=>{main.inert=v;document.querySelector('footer').inert=v};
+const at=(k,w,h,u,l,t,cy)=>`translate(${w/2-l-k*HX*u}px,${h*cy-t-k*HY*u}px) scale(${k})`;
+function done(){for(const a of anims)a.cancel();anims=[];R.classList.remove('shut');gate.classList.remove('go');gate.style.opacity='';busy=false;inert(false);scrollTo({top:0,behavior:'instant'});$('hello').focus({preventScroll:true})}
+function enter(){
+ if(busy)return done();busy=true;gate.classList.add('go');inert(false);scrollTo(0,0);
+ if(calm||!world.animate){return done()}
+ const w=innerWidth,h=innerHeight,u=world.offsetWidth/4000,l=world.offsetLeft,t=world.offsetTop,
+  near=Math.min(w*.74/(322*u),h*.6/(300*u)),far=Math.max(w/(296*u),h/(282*u))*1.06;
+ for(const d of document.querySelectorAll('.day'))d.style.animationDelay='-9s';
+ const x=(e,k,o)=>{const a=e.animate(k,{fill:'both',...o});anims.push(a);return a};
+ x(world,[{transform:'none',easing:'cubic-bezier(.45,0,.25,1)'},{transform:at(near,w,h,u,l,t,.52),offset:.48,easing:'cubic-bezier(.5,0,.75,.6)'},{transform:at(far,w,h,u,l,t,.5)}],{duration:4000});
+ const [L,D]=gate.querySelectorAll('.hole i'),o={duration:1900,delay:1350,easing:'cubic-bezier(.5,.02,.3,1)'};
+ x(L,[{transform:'rotateY(0)',filter:'brightness(1)'},{transform:'rotateY(-104deg)',filter:'brightness(.45)'}],o);
+ x(D,[{transform:'rotateY(0)',filter:'brightness(1)'},{transform:'rotateY(104deg)',filter:'brightness(.45)'}],o);
+ x(gate,[{opacity:1},{opacity:0}],{duration:700,delay:3500}).onfinish=()=>busy&&done();
+}
+$('open').onclick=$('tap').onclick=enter;
+$('again').onclick=()=>{scrollTo({top:0,behavior:'instant'});R.classList.add('shut');inert(true);$('open').focus()};
+if(R.classList.contains('shut'))inert(true);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&R.classList.contains('shut'))done()});
+/* 친 한 글자 */
+const caps=[...$('cap').children],parts=[...$('art').querySelectorAll('.s')],box=$('chin');let n=0,timer=0,run=false;
+$('dots').innerHTML=caps.map(()=>'<i></i>').join('');const dots=[...$('dots').children];
+const words={ko:['1분 맛보기 시작','멈춤','처음부터'],en:['Start the minute','Pause','Start over']};
+function label(){$('play').textContent=words[R.dataset.l][run?1:n===caps.length-1?2:0]}
+function show(i){n=Math.max(0,Math.min(caps.length-1,i));caps.forEach((c,j)=>c.hidden=j!==n);
+ for(const p of parts)p.style.opacity=p.dataset.s.split(' ').includes(String(n))?1:0;
+ dots.forEach((d,j)=>{d.className=j<n?'done':j===n?'now':''});clearTimeout(timer);
+ if(run)timer=setTimeout(()=>{if(n<caps.length-1)show(n+1);else{stop()}},9000);label()}
+function stop(){run=false;clearTimeout(timer);box.classList.remove('run');label()}
+$('play').onclick=()=>{if(run)return stop();run=true;box.classList.add('run');show(n===caps.length-1?0:n)};
+$('prev').onclick=()=>{stop();show(n-1)};$('next').onclick=()=>{stop();show(n+1)};show(0);
+}</script>
+<script data-goatcounter="https://eastseasword.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

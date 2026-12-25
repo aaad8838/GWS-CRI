@@ -23,9 +23,16 @@
    o.set=function(sp){s1.frequency.value=90+sp*.16;s2.frequency.value=(90+sp*.16)*2.01;l.frequency.value=Math.max(.5,sp/180);return Math.min(.22,sp/3000)};o.nodes=[s1,s2,l]}
   else{o.set=function(){return .5}} /* 'tick': 반 바퀴마다 금화 딸깍 */
   return o}
- function tick(sp){var a=ac();if(!a||muted)return;var t=a.currentTime,o=a.createOscillator(),g=a.createGain(),f=1800+Math.random()*250+Math.min(sp,1500)*.3;
-  o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.7,t+.09);g.gain.setValueAtTime(Math.min(.18,.05+sp/9000),t);g.gain.exponentialRampToValueAtTime(.0005,t+.12);
-  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.13)}
+ /* 금화 소리: 높은 삐 소리 대신 금속 동전이 부딪는 울림(맞지 않는 배음 셋 + 짧은 딸깍 + 낮은 몸통). 1초에 12번을 넘지 않게 */
+ var lastTick=0,NB=null;
+ function tick(sp){var a=ac();if(!a||muted)return;var t=a.currentTime;if(t-lastTick<.083)return;lastTick=t;
+  var v=Math.min(.22,.07+sp/7000),base=520+Math.random()*60,out=a.createGain();out.gain.value=v;out.connect(a.destination);
+  [[1,0.55,.38],[2.76,0.32,.22],[5.40,0.18,.12],[8.93,0.08,.06]].forEach(function(h){var o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=base*h[0];
+   g.gain.setValueAtTime(h[1],t);g.gain.exponentialRampToValueAtTime(.0001,t+h[2]);o.connect(g);g.connect(out);o.start(t);o.stop(t+h[2]+.02)});
+  if(!NB)NB=noiseBuf(a);var n=a.createBufferSource(),f=a.createBiquadFilter(),ng=a.createGain();n.buffer=NB;f.type='highpass';f.frequency.value=2500;
+  ng.gain.setValueAtTime(.35,t);ng.gain.exponentialRampToValueAtTime(.0001,t+.025);n.connect(f);f.connect(ng);ng.connect(out);n.start(t,Math.random());n.stop(t+.03);
+  var bo=a.createOscillator(),bg=a.createGain();bo.type='sine';bo.frequency.setValueAtTime(170,t);bo.frequency.exponentialRampToValueAtTime(90,t+.08);
+  bg.gain.setValueAtTime(.5,t);bg.gain.exponentialRampToValueAtTime(.0001,t+.1);bo.connect(bg);bg.connect(out);bo.start(t);bo.stop(t+.12)}
  window.coinSound={get kind(){return soundKind},set kind(k){soundKind=k;try{localStorage.setItem('coinSnd',k)}catch(e){}},get muted(){return muted},set muted(v){muted=v;try{localStorage.setItem('coinMute',v?'1':'0')}catch(e){}document.querySelectorAll('.coin-snd').forEach(lab)}};
  function lab(b){b.textContent=muted?'🔇':'🔊';b.setAttribute('aria-label',muted?'로고 소리 켜기':'로고 소리 끄기')}
  document.querySelectorAll('.coin-snd').forEach(function(b){lab(b);b.addEventListener('click',function(e){e.preventDefault();window.coinSound.muted=!muted})});
@@ -74,7 +81,7 @@
    if(!mt)return;mt.classList.remove('show');void mt.offsetWidth;mt.classList.add('show');clearTimeout(mtT);mtT=setTimeout(function(){mt.classList.remove('show')},6500)}
   function fling(dx,dy,power){if(mt)mt.classList.remove('show');if(pause){pause=0;T.style.transition='';last=0;if(Mt)M=Mt}if(!hand)c.coinTurns=0;hand=true;c.dispatchEvent(new CustomEvent('coinfling'));var L=Math.hypot(dx,dy);if(L<1){dx=(Math.random()-.5);dy=(Math.random()-.5);L=Math.hypot(dx,dy)}
    /* 미는 방향에 수직인 축으로 돈다: 오른쪽으로 밀면 좌우, 위로 밀면 상하 */
-   ax=-dy/L;ay=dx/L;   w=Math.min(2600,Math.max(w,IDLE)+power);if(power>=1500)big=true;if(!voice){voice=Voice(soundKind)}}
+   ax=-dy/L;ay=dx/L;   w=Math.min(2600,Math.max(w,IDLE)+power);if(power>=1500)big=true;if(!voice){voice=Voice(c.dataset.snd||soundKind)}}
   if(c.dataset.auto!=null)return; /* 저절로 도는 모습만(손으로는 못 돌림) */
   c.style.touchAction='none';c.style.cursor='grab';
   c.addEventListener('pointerdown',function(e){drag={x:e.clientX,y:e.clientY,t:performance.now()};c.setPointerCapture&&c.setPointerCapture(e.pointerId);e.preventDefault()});

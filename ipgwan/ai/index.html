@@ -21,6 +21,9 @@ h2{font-size:26px;line-height:1.3;margin:0 0 6px}
 .mic.on{animation:pu 1s infinite}@keyframes pu{50%{opacity:.6}}
 .auto{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:15px}.auto .ab{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.auto button{min-height:44px;padding:0 14px;border:1.5px solid var(--sea);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
 .greet{margin:16px 0 0;padding:12px 14px;border-left:5px solid var(--red);background:var(--soft);border-radius:8px;font-size:17px;line-height:1.5}
+.share{margin-top:18px;padding-top:18px;border-top:2px solid var(--line)}.gift{padding:12px 14px;border-radius:10px;background:#fff4dc;color:#3b2a00;margin:10px 0 0}
+.hero{display:block;position:relative;border-radius:12px;overflow:hidden;text-decoration:none;color:#fff}.hero img{display:block;width:100%;height:auto}.hero span{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:linear-gradient(transparent,rgba(0,0,0,.7));font-weight:700;font-size:18px}
+.lk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.lk a{display:block;padding:12px;border:1.5px solid var(--sea);border-radius:10px;text-decoration:none;color:var(--ink)}.lk b{display:block}.lk span{font-size:14px;color:var(--sub)}
 .or{text-align:center;color:var(--sub);font-size:14px;margin:12px 0 6px}
 input[type=text],input[type=tel],textarea,select{width:100%;font:inherit;font-size:20px;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:56px}
 select{font-size:18px}
@@ -54,8 +57,8 @@ const QS=new URLSearchParams(location.search);
 // 카카오 JavaScript 키(공개용, 카카오 개발자 콘솔에서 eastseasword.com 도메인만 허용). 비어 있으면 무료 OSM 검색으로 대신합니다.
 const KAKAO_KEY=QS.get('kk')||'';
 const DJ=QS.get('d')==='yongdu'?'yongdu':'ilgok';
-const D={yongdu:{n:'용두도장',ll:[35.2150,126.8696],cls:['주1회반 (월 4일)','주2회반 (월 8일)','주3회반 (월 12일)'],dd:['월','수','금']},
-ilgok:{n:'일곡본관',ll:[35.2107,126.8907],cls:['주2회반 (화·목, 월 8회)'],dd:['화','목']}}[DJ];
+const D={yongdu:{n:'용두도장',full:'이순신검도 용두도장',addr:'광주 북구 임방울대로1041번길 16, 3층',days:'월·수·금',prog:'음악줄넘기, 경기, 명상과 단전호흡도 같이 한대요',blog:'https://blog.naver.com/aaad8838',band:'https://www.band.us/band/103845811',ll:[35.2150,126.8696],cls:['주1회반 (월 4일)','주2회반 (월 8일)','주3회반 (월 12일)'],dd:['월','수','금']},
+ilgok:{n:'일곡본관',full:'이순신검도 일곡본관',addr:'광주 북구 일곡마을로 9, 2층 (컴포즈커피 2층)',days:'화·목',prog:'음악줄넘기로 체력이랑 리듬감도 길러 준대요',blog:'https://blog.naver.com/eastseasword',band:'https://www.band.us/band/93383279',ll:[35.2107,126.8907],cls:['주2회반 (화·목, 월 8회)'],dd:['화','목']}}[DJ];
 $('#dojoN').textContent=D.n+' · 견본 · 말로 쓰고, 틀린 곳은 손으로 고칩니다';
 
 /* ---------- 말 → 값 풀이 ---------- */
@@ -211,7 +214,22 @@ function next(){const L=steps();if(back!=null){back=null;i=L.length}else i++;
  ['on','off'].forEach(k=>{if(!L.some(s=>s.k===k)){delete V[k];delete P[k]}});draw()}
 const alertBox=t=>{let w=$('#endw');if(!w){w=document.createElement('p');w.id='endw';w.className='warn';$('#end').parentNode.before(w)}w.textContent=t};
 function done(){$('#bar i').style.width='100%';const msg=BYE.join(' ');
- $('#app').innerHTML=`<div style="text-align:center;padding:40px 0 20px"><div style="font-size:64px">🫡</div><h2 style="font-size:30px">${esc(BYE[0])}</h2><p style="font-size:22px;font-weight:700;margin:6px 0">${BYE.slice(1).map(esc).join('<br>')}</p><p class="box" style="text-align:left">견본이라 실제로 접수되지 않았습니다. 도장으로 아무것도 가지 않았습니다.</p><button type="button" class="btn" id="rst2" style="width:100%;margin-top:14px">처음부터 다시 해 보기</button></div>`;
+ $('#app').innerHTML=`<div style="text-align:center;padding:40px 0 20px"><div style="font-size:64px">🫡</div><h2 style="font-size:30px">${esc(BYE[0])}</h2><p style="font-size:22px;font-weight:700;margin:6px 0">${BYE.slice(1).map(esc).join('<br>')}</p><p class="box" style="text-align:left">견본이라 실제로 접수되지 않았습니다. 도장으로 아무것도 가지 않았습니다.</p></div>
+ <section class="share"><h2 style="font-size:26px">친한 친구와 함께 다니면 더 즐겁습니다</h2>
+ <p style="margin:6px 0 0">아이와 친한 친구가 있으면 그 부모님께 한번 알려 주셔도 좋습니다. 안 하셔도 괜찮습니다.</p>
+ <label class="l" for="shT" style="font-weight:700;display:block;margin:14px 0 6px">보낼 글 (고치셔도 됩니다)</label><textarea id="shT" rows="7"></textarea>
+ <button type="button" class="mic" id="shB" style="margin-top:10px">💬 친구 부모님께 카톡으로 알리기</button>
+ <p class="gift" style="font-size:15px">🎁 소개 선물: 추천한 수련생 이름을 적고 입관하는 새 수련생에게 한 달 수련비 무료를 선물로 드립니다.</p>
+ <p class="note" id="shS" role="status">누르면 카톡·문자 등 보낼 곳을 고르는 창이 뜹니다. 원서에 적으신 아이 정보는 이 글과 링크에 들어가지 않습니다.</p>
+ <p class="note">실제 원서에서는 다니는 수련생 이름으로 소개 링크를 만들어 받는 분 원서에 추천한 이름이 저절로 들어갑니다. 견본은 원서 주소만 보냅니다.</p>
+ <h3 style="margin:22px 0 8px">이순신검도를 더 보시려면</h3>
+ <a class="hero" href="https://www.eastseasword.com" target="_blank" rel="noopener"><img src="/img/og.jpg" alt="이순신검도" loading="lazy"><span>이순신검도 홈페이지</span></a>
+ <div class="lk">${[[D.n+' 블로그','수련 소식과 사진',D.blog],[D.n+' 밴드','학부모님 소식방',D.band],['유튜브','수련 영상','https://www.youtube.com/@eastseasword'],['게임관','검의 박자·일기당천','https://aaad8838.github.io/geomui-bakja-ar/hall/']].map(l=>`<a href="${l[2]}" target="_blank" rel="noopener"><b>${esc(l[0])}</b><span>${esc(l[1])}</span></a>`).join('')}</div></section>
+ <button type="button" class="btn" id="rst2" style="width:100%;margin:24px 0 10px">처음부터 다시 해 보기</button>`;
+ const url='https://eastseasword.com/ipgwan/'+DJ+'/';
+ $('#shT').value=`우리 아이가 이번에 ${D.full}에 다니기로 했어요. 친구랑 같이 다니면 더 좋겠다 싶어서 알려 드려요.\n${D.addr}에 있고, ${D.days} 수련이에요. ${D.prog}.\n핸드폰으로 입관원서를 바로 쓸 수 있어요. 원서 「추천한 분」 칸에 저희 아이를 적으시면 한 달 수련비가 무료래요.`;
+ $('#shB').onclick=async()=>{const t=$('#shT').value.trim(),st=$('#shS');const cp=async()=>{try{await navigator.clipboard.writeText(t+'\n'+url);st.textContent='글과 주소를 복사했습니다. 카톡 대화방에 붙여 넣어 보내 주십시오.'}catch(_){st.textContent='복사가 안 되어 글을 골라 두었습니다. 길게 눌러 복사해 주십시오.';$('#shT').value=t+'\n'+url;$('#shT').select()}};
+  if(!navigator.share)return cp();try{await navigator.share({text:t,url})}catch(e){if(e.name!=='AbortError')cp()}};
  $('#rst2').onclick=()=>location.reload();scrollTo(0,0);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.lang='ko-KR';speechSynthesis.speak(u)}catch(_){}}
 function review(){if(AUTO){stopAuto();say('다 적었습니다. 이름과 번호를 한 번 확인해 주십시오.')}$('#bar i').style.width='100%';const L=steps();
  const val=k=>k==='birth'&&V.birth?V.birth.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1년 $2월 $3일'):Array.isArray(V[k])?V[k].join('·'):(k==='on'||k==='off')&&P[k]?P[k].n+(P[k].desc&&P[k].desc!==P[k].n?' ('+P[k].desc+')':''):V[k];

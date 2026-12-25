@@ -21,14 +21,16 @@
    var trem=a.createGain();trem.gain.value=.7;var l=a.createOscillator();var lg2=a.createGain();lg2.gain.value=.3;l.connect(lg2);lg2.connect(trem.gain);
    s1.connect(trem);s2.connect(g2);g2.connect(trem);trem.connect(o.out);s1.start();s2.start();l.start();
    o.set=function(sp){s1.frequency.value=90+sp*.16;s2.frequency.value=(90+sp*.16)*2.01;l.frequency.value=Math.max(.5,sp/180);return Math.min(.22,sp/3000)};o.nodes=[s1,s2,l]}
-  else{o.set=function(){return .5}} /* 'tick': 반 바퀴마다 금화 딸깍 */
+  else{o.set=function(){return .5}} /* 'tick*': 반 바퀴마다 금화 딸깍 */
   return o}
  /* 금화 소리: 높은 삐 소리 대신 금속 동전이 부딪는 울림(맞지 않는 배음 셋 + 짧은 딸깍 + 낮은 몸통). 1초에 12번을 넘지 않게 */
  var lastTick=0,NB=null;
- function tick(sp){var a=ac();if(!a||muted)return;var t=a.currentTime;if(t-lastTick<.083)return;lastTick=t;
-  var v=Math.min(.22,.07+sp/7000),base=520+Math.random()*60,out=a.createGain();out.gain.value=v;out.connect(a.destination);
+ /* tick=짧게, tick2=여운 길게(약 1초), tick3=종처럼 아주 길고 낮게(약 2초). 여운이 길수록 덜 자주 울려 겹쳐도 시끄럽지 않게 */
+ var TK={tick:{L:1,f:520,gap:.083},tick2:{L:3,f:430,gap:.16},tick3:{L:6,f:340,gap:.26}};
+ function tick(sp,kind){var a=ac();if(!a||muted)return;var K=TK[kind]||TK.tick,t=a.currentTime;if(t-lastTick<K.gap)return;lastTick=t;
+  var v=Math.min(.22,.07+sp/7000)/Math.sqrt(K.L*.6+.4),base=K.f+Math.random()*50,out=a.createGain();out.gain.value=v;out.connect(a.destination);
   [[1,0.55,.38],[2.76,0.32,.22],[5.40,0.18,.12],[8.93,0.08,.06]].forEach(function(h){var o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=base*h[0];
-   g.gain.setValueAtTime(h[1],t);g.gain.exponentialRampToValueAtTime(.0001,t+h[2]);o.connect(g);g.connect(out);o.start(t);o.stop(t+h[2]+.02)});
+   g.gain.setValueAtTime(h[1],t);g.gain.exponentialRampToValueAtTime(.0001,t+h[2]*K.L);o.connect(g);g.connect(out);o.start(t);o.stop(t+h[2]*K.L+.02)});
   if(!NB)NB=noiseBuf(a);var n=a.createBufferSource(),f=a.createBiquadFilter(),ng=a.createGain();n.buffer=NB;f.type='highpass';f.frequency.value=2500;
   ng.gain.setValueAtTime(.35,t);ng.gain.exponentialRampToValueAtTime(.0001,t+.025);n.connect(f);f.connect(ng);ng.connect(out);n.start(t,Math.random());n.stop(t+.03);
   var bo=a.createOscillator(),bg=a.createGain();bo.type='sine';bo.frequency.setValueAtTime(170,t);bo.frequency.exponentialRampToValueAtTime(90,t+.08);
@@ -65,7 +67,7 @@
    else if(uy<-.99&&k>0){M=new DOMMatrix().rotateAxisAngleSelf(0,0,1,180*k).multiply(M)}
    T.style.transform=TILT+M.toString();
    tga=(tga+w*dt*.35)%360;var to=fx('tg')?Math.max(0,Math.min(.7,(boost-260)/1600)):0;tg.style.opacity=to.toFixed(3);if(to>0)tg.style.transform='translate(-50%,-50%) rotate('+tga.toFixed(1)+'deg)';
-   var f=M.m33>=0;if(f!==front){front=f;if(FACES.length>2){i=(i+1)%FACES.length;face(f?B:A,FACES[(i+1)%FACES.length])}if(voice&&voice.kind==='tick'&&boost>20)tick(w)}
+   var f=M.m33>=0;if(f!==front){front=f;if(FACES.length>2){i=(i+1)%FACES.length;face(f?B:A,FACES[(i+1)%FACES.length])}if(voice&&voice.kind.indexOf('tick')===0&&boost>20)tick(w,voice.kind)}
    if(voice){var g=muted?0:voice.set(w)*Math.min(1,boost/80);voice.out.gain.setTargetAtTime(g,voice.a.currentTime,.05);
     if(boost<=0){voice.out.gain.setTargetAtTime(0,voice.a.currentTime,.05);var v=voice;voice=null;setTimeout(function(){v.nodes&&v.nodes.forEach(function(n){try{n.stop()}catch(e){}});v.out.disconnect()},400)}}
    if(hand){c.coinTurns+=w*dt/360}

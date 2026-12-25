@@ -1,25 +1,26 @@
 <!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>금단추 돌리기 · 이순신검도</title>
-<link rel="stylesheet" href="/img/brand/coin.css?v=1798209492"><style>
+<link rel="stylesheet" href="/img/brand/coin.css?v=1798209571"><style>
 html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 42%,#1d2433,#0b0c0f 72%);color:#f4f1e8;font-family:"Noto Sans KR",sans-serif;overflow:hidden;overscroll-behavior:none}
 .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:18px 14px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box}
-.top{text-align:center}.top b{font-family:"Noto Serif KR",serif;font-size:22px;color:#f2c14e}.top p{margin:6px 0 0;font-size:14px;color:#bdbbb4}
+.top{text-align:center}.top b{font-family:"Noto Serif KR",serif;font-size:22px;color:#f2c14e}.top p{transition:opacity 1.2s;margin:6px 0 0;font-size:14px;color:#bdbbb4}
 .mid{display:flex;flex-direction:column;align-items:center;gap:18px}
-.now{font-size:54px;font-weight:800;color:#fff;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 0 18px #f2c14e66}.now small{font-size:18px;color:#bdbbb4;margin-left:4px}
+.rec{display:none}.rec.on{display:block}.now{font-size:30px;font-weight:800;color:#fff;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 0 18px #f2c14e66}.now small{font-size:18px;color:#bdbbb4;margin-left:4px}
 .best{font-size:16px;color:#f2c14e}.new{color:#fff3c4;font-weight:700;opacity:0;transition:opacity .4s}.new.on{opacity:1}
 .bot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:14px}.bot a{color:#f2c14e}
-.coin-snd{font-size:20px;background:none;border:1px solid #55534d;border-radius:6px;color:#eee;padding:4px 10px}
+.rbtn{font-size:14px;background:none;border:1px solid #55534d;border-radius:6px;color:#bdbbb4;padding:7px 10px}.coin-snd{font-size:20px;background:none;border:1px solid #55534d;border-radius:6px;color:#eee;padding:4px 10px}
 </style></head><body><div class="wrap">
-<div class="top"><b>금단추 돌리기</b><p>손가락으로 세게 밀어 보세요. 몇 바퀴나 돌까요?</p></div>
-<div class="mid"><div class="now"><span id="now">0</span><small>바퀴</small></div>
+<div class="top" id="top"><b>금단추</b><p id="hint">손가락으로 밀어 보세요.</p></div>
+<div class="mid"><div class="now rec"><span id="now">0</span><small>바퀴</small></div>
 <span class="coin" id="c" data-motto="motto" style="--w:min(86vw,420px)" tabindex="0" role="button" aria-label="금단추, 밀어서 돌리기"><span class="c3"><span class="fa"></span><span class="fb"></span></span></span>
 <span class="coin-motto" id="motto">앞면이 없으면, 뒷면도 없다.</span>
-<div class="best">내 최고 기록 <b id="best">0</b>바퀴 <span class="new" id="new">· 새 기록!</span></div></div>
-<div class="bot"><button class="coin-snd"></button><a href="/">이순신검도 홈페이지 →</a></div>
+<div class="best rec">내 최고 기록 <b id="best">0</b>바퀴 <span class="new" id="new">· 새 기록!</span></div></div>
+<div class="bot"><button class="coin-snd"></button><button class="rbtn" id="rb">바퀴 수 보기</button><a href="/">이순신검도 홈페이지 →</a></div>
 </div>
-<script src="/img/brand/coin.js?v=1798209492"></script>
+<script src="/img/brand/coin.js?v=1798209571"></script>
 <script>(function(){var c=document.getElementById('c'),now=document.getElementById('now'),bestEl=document.getElementById('best'),nw=document.getElementById('new'),best=0;
 try{best=+localStorage.getItem('coinBest')||0}catch(e){}bestEl.textContent=best.toFixed(1);
-c.addEventListener('coinfling',function(){nw.classList.remove('on')});
+c.addEventListener('coinfling',function(){nw.classList.remove('on');document.getElementById('hint').style.opacity=0});
+var rb=document.getElementById('rb'),on=false;try{on=localStorage.getItem('coinRec')==='1'}catch(e){}function sh(){document.querySelectorAll('.rec').forEach(function(x){x.classList.toggle('on',on)});rb.textContent=on?'바퀴 수 숨기기':'바퀴 수 보기'}sh();rb.onclick=function(){on=!on;try{localStorage.setItem('coinRec',on?'1':'0')}catch(e){}sh()};
 (function tick(){now.textContent=(c.coinTurns||0).toFixed(1);requestAnimationFrame(tick)})();
 c.addEventListener('coinrest',function(e){var t=Math.round(e.detail.turns*10)/10;now.textContent=t.toFixed(1);if(t>best){best=t;try{localStorage.setItem('coinBest',best)}catch(x){}bestEl.textContent=best.toFixed(1);nw.classList.add('on')}});
 document.addEventListener('touchmove',function(e){if(e.target.closest&&e.target.closest('.coin'))e.preventDefault()},{passive:false});})();</script>

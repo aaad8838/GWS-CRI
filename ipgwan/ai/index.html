@@ -58,7 +58,7 @@ const QS=new URLSearchParams(location.search);
 const KAKAO_KEY=QS.get('kk')||'';
 const DJ=QS.get('d')==='yongdu'?'yongdu':'ilgok';
 const D={yongdu:{n:'용두도장',wonbon:['/ipgwan/yongdu/wonbon_1.jpg','/ipgwan/yongdu/wonbon_2.jpg'],full:'이순신검도 용두도장',addr:'광주 북구 임방울대로1041번길 16, 3층',days:'월·수·금',prog:'음악줄넘기, 경기, 명상과 단전호흡도 같이 한대요',blog:'https://blog.naver.com/aaad8838',band:'https://www.band.us/band/103845811',ll:[35.2150,126.8696],cls:['주1회반 (월 4일)','주2회반 (월 8일)','주3회반 (월 12일)'],dd:['월','수','금']},
-ilgok:{n:'일곡본관',wonbon:[],full:'이순신검도 일곡본관',addr:'광주 북구 일곡마을로 9, 2층 (컴포즈커피 2층)',days:'화·목',prog:'음악줄넘기로 체력이랑 리듬감도 길러 준대요',blog:'https://blog.naver.com/eastseasword',band:'https://www.band.us/band/93383279',ll:[35.2107,126.8907],cls:['주2회반 (화·목, 월 8회)'],dd:['화','목']}}[DJ];
+ilgok:{n:'일곡본관',wonbon:['/ipgwan/ai/ilgok_wonbon_1.jpg','/ipgwan/ai/ilgok_wonbon_2.jpg'],full:'이순신검도 일곡본관',addr:'광주 북구 일곡마을로 9, 2층 (컴포즈커피 2층)',days:'화·목',prog:'음악줄넘기로 체력이랑 리듬감도 길러 준대요',blog:'https://blog.naver.com/eastseasword',band:'https://www.band.us/band/93383279',ll:[35.2107,126.8907],cls:['주2회반 (화·목, 월 8회)'],dd:['화','목']}}[DJ];
 $('#dojoN').textContent=D.n+' · 견본 · 말로 쓰고, 틀린 곳은 손으로 고칩니다';
 
 /* ---------- 말 → 값 풀이 ---------- */
@@ -129,7 +129,7 @@ const V={},P={},PQ={};let i=0,back=null;
 const steps=()=>S.filter(s=>!s.when||s.when());
 
 // 새 판이 올라왔으면 시작 전에 한 번만 새로 받습니다(핸드폰에 남은 옛 화면 방지). 고칠 때마다 VER를 바꿉니다.
-const VER='20261225-1730';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
+const VER='20261225-1740';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
 
 /* ---------- 음성 인식 ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;// 인사말·끝인사는 여기 두 줄만 고치면 화면과 소리가 함께 바뀝니다.

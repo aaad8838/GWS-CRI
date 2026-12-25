@@ -143,19 +143,32 @@ function say(text,cb){let once=false;const go=()=>{if(!once){once=true;cb&&cb()}
 const CMD=t=>{const f=flat(t).replace(/[.!?]/g,'');return /^(멈춰|멈춰요|멈춤|그만|그만해|정지|스톱)$/.test(f)?'stop':/^(이전|뒤로|앞으로|이전으로)$/.test(f)?'prev':/^(다시|다시요|다시할게요)$/.test(f)?'again':/^(건너뛰기|건너뛰어|건너뛰어요|건너뛸게요|넘어가|넘어가요|패스|없어요|없습니다|없음|없어)$/.test(f)?'skip':''};
 // 마이크가 막혔을 때: 단추는 남기고, 푸는 길을 차례로 보여 줍니다.
 const ANDROID=/Android/i.test(navigator.userAgent),IOS=/iPhone|iPad|iPod/i.test(navigator.userAgent),INAPP=/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|; wv\)/i.test(navigator.userAgent);
-async function micHelp(err){let st='';try{st=(await navigator.permissions.query({name:'microphone'})).state}catch(_){}
+async function micHelp(err,st0){let st=st0||'';if(!st)try{st=(await navigator.permissions.query({name:'microphone'})).state}catch(_){}
  const chrome='intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;end';
- const steps=[];
- if(ANDROID)steps.push(`<li><b>크롬에서 열기.</b> 카톡 등 다른 앱 안의 창(위쪽에 X가 보이는 창)에서는 말하기가 막힐 수 있습니다. <a class="btn" href="${chrome}" style="margin-top:6px">크롬으로 열기</a> 또는 오른쪽 위 ⋮ → 「Chrome에서 열기」</li>`);
- if(IOS)steps.push('<li><b>사파리에서 열기.</b> 카톡 안이면 오른쪽 아래 공유 → 「Safari로 열기」. 설정 → Safari → 마이크 → 「허용」, 설정 → 일반 → 키보드 → 「받아쓰기」를 켜 주십시오.</li>');
- if(ANDROID)steps.push(`<li><b>마이크 허용.</b> 주소창 왼쪽 ⓘ(또는 자물쇠) → 권한 → 마이크 → 「허용」${st==='denied'?' <b style="color:var(--red)">(지금 「차단」으로 되어 있습니다)</b>':''}</li>`);
- if(ANDROID)steps.push('<li><b>화면 위에 떠 있는 창 닫기.</b> 메신저 말풍선, 화면 녹화, 필터 앱이 떠 있으면 마이크 허락 창이 막힙니다.</li>');
- const top=!!$('#m0');steps.push(`<li>다 하셨으면 ${top?'위':'아래'} <b>「🎤 다시 해 보기」</b>를 누르십시오.</li>`);
- warn($('#m0')||err==='unsupported'?(err==='unsupported'?'이 창에서는 말하기를 쓸 수 없습니다.':'마이크가 막혀 있습니다.'):'마이크가 막혀 있습니다. 위 칸을 누르고 자판의 🎤로 말씀하시거나 직접 적으셔도 됩니다.');
+ const top=!!$('#m0'),steps=[];let head='마이크가 막혀 있습니다.';
+ const S={
+  inapp:`<li><b>크롬에서 열기.</b> 카톡 등 다른 앱 안의 창(위쪽에 X가 보이는 창)에서는 말하기가 막힐 수 있습니다. <a class="btn" href="${chrome}" style="margin-top:6px">크롬으로 열기</a></li>`,
+  site:'<li><b>이 홈페이지의 마이크가 「차단」으로 되어 있습니다.</b> 주소창 왼쪽 아이콘(⚙ 또는 ⓘ) → <b>권한</b> → <b>마이크</b> → 「허용」. 「권한 초기화」가 보이면 눌러도 됩니다.</li>',
+  app:'<li><b>크롬 앱의 마이크 권한.</b> 핸드폰 <b>설정 → 애플리케이션 → Chrome → 권한 → 마이크 → 「앱 사용 중에만 허용」</b>.</li>',
+  overlay:'<li><b>화면 위에 떠 있는 창 닫기.</b> 메신저 말풍선, 화면 녹화, 필터·밝기 앱이 떠 있으면 허락 창이 눌리지 않습니다.</li>',
+  busy:'<li><b>다른 앱이 마이크를 쓰고 있습니다.</b> 통화, 녹음기, 음성 비서를 끄고 다시 해 보십시오.</li>',
+  none:'<li><b>이 핸드폰에서 마이크를 찾지 못했습니다.</b></li>',
+  speech:'<li><b>말을 글자로 바꾸는 기능이 꺼져 있습니다.</b> 「Google」 앱을 켜 두거나 업데이트해 주십시오. 그동안은 칸을 누르고 자판의 🎤로 말씀하셔도 됩니다.</li>',
+  ios:'<li><b>사파리에서 열기.</b> 카톡 안이면 공유 → 「Safari로 열기」. 설정 → Safari → 마이크 「허용」, 설정 → 일반 → 키보드 → 「받아쓰기」 켜기.</li>'};
+ if(IOS)steps.push(S.ios);
+ else if(err==='unsupported'){head='이 창에서는 말하기를 쓸 수 없습니다.';if(ANDROID)steps.push(S.inapp)}
+ else if(err==='NotReadableError'||err==='audio-capture'&&st==='granted'){head='마이크를 다른 곳에서 쓰고 있습니다.';steps.push(S.busy)}
+ else if(err==='NotFoundError'){head='마이크를 찾지 못했습니다.';steps.push(S.none)}
+ else if(err==='service-not-allowed'&&st==='granted'){head='마이크는 켜졌지만 말을 글자로 바꾸지 못했습니다.';steps.push(S.speech)}
+ else if(st==='denied'){steps.push(S.site)}
+ else{if(INAPP&&ANDROID)steps.push(S.inapp);if(ANDROID){steps.push(S.overlay,S.app,S.site)}}
+ steps.push(`<li>다 하셨으면 ${top?'위':'아래'} <b>「🎤 다시 해 보기」</b>를 누르십시오.</li>`);
+ warn(top?head:head+' 위 칸을 누르고 자판의 🎤로 말씀하시거나 직접 적으셔도 됩니다.');
  const w=$('#warn');if(!w)return;let h=$('#mh');if(!h){h=document.createElement('div');h.id='mh';h.className='box';w.after(h)}
- h.innerHTML=`<b>말하기를 켜는 방법</b><ol style="margin:6px 0 10px;padding-left:20px">${steps.join('')}</ol>${top?'':'<button type="button" class="mic" id="mretry">🎤 다시 해 보기</button>'}`;
- if(!top)$('#mretry').onclick=()=>{h.remove();warn('');($('#m0')||$('.mic'))?.click()};
- const m=$('.mic');if(m&&!$('#m0'))m.innerHTML='🎤 다시 해 보기'}
+ h.innerHTML=`<b>말하기를 켜는 방법</b><ol style="margin:6px 0 10px;padding-left:20px">${steps.join('')}</ol>${top?'':'<button type="button" class="mic" id="mretry">🎤 다시 해 보기</button>'}<p class="note" style="margin:8px 0 0">확인용: ${esc(err)} · 권한 ${esc(st||'알 수 없음')}</p>`;
+ if(!top)$('#mretry').onclick=()=>{h.remove();warn('');$('.mic')?.click()};
+ const m=$('.mic');if(m&&!top)m.innerHTML='🎤 다시 해 보기'}
+
 const warn=t=>{const w=$('#warn');if(w)w.textContent=t};
 
 /* ---------- 장소 찾기 ---------- */
@@ -181,10 +194,13 @@ function micStep(){$('#bar i').style.width='0%';
  $('#hand').onclick=()=>{ready=true;AUTO=false;i=0;draw()};
  if(!SR){micHelp('unsupported');return}
  const b=$('#m0');b.classList.add('mic');
- b.onclick=()=>{warn('');$('#mh')?.remove();b.textContent='🔊 안내를 듣고 계십니다…';
+ b.onclick=async()=>{warn('');$('#mh')?.remove();let st='';try{st=(await navigator.permissions.query({name:'microphone'})).state}catch(_){}
+  // 누른 그 순간에 마이크 허락 창을 띄웁니다(인사말을 먼저 읽으면 크롬이 허락 창을 막습니다).
+  if(navigator.mediaDevices?.getUserMedia){b.textContent='마이크 허락을 기다립니다…';try{const ms=await navigator.mediaDevices.getUserMedia({audio:true});ms.getTracks().forEach(t=>t.stop())}catch(e){b.textContent='🎤 다시 해 보기';return micHelp(e.name||'NotAllowedError',st==='granted'?'':st)}}
+  b.textContent='🔊 안내를 듣고 계십니다…';
   const test=()=>{const r=new SR();r.lang='ko-KR';r.interimResults=false;let ok=false;b.classList.add('on');b.textContent='듣고 있습니다… 「네」라고 말씀하십시오';
    const good=()=>{if(ok)return;ok=true;try{r.abort()}catch(_){}b.classList.remove('on');b.textContent='✓ 마이크가 켜졌습니다';micWorked=true;greeted=true;ready=true;AUTO=true;i=0;say('마이크가 켜졌습니다.',()=>draw())};
-   r.onresult=good;r.onerror=e=>{b.classList.remove('on');if(e.error==='no-speech'||e.error==='aborted'&&ok)return good();b.textContent='🎤 다시 해 보기';if(/not-allowed|service-not-allowed|audio-capture/.test(e.error))micHelp(e.error);else warn('잘 듣지 못했습니다. 「🎤 다시 해 보기」를 눌러 「네」라고 말씀해 주십시오.')};
+   r.onresult=good;r.onerror=e=>{b.classList.remove('on');if(e.error==='no-speech'||e.error==='aborted'&&ok)return good();b.textContent='🎤 다시 해 보기';if(/not-allowed|service-not-allowed|audio-capture/.test(e.error))micHelp(e.error==='not-allowed'?'service-not-allowed':e.error,'granted');else warn('잘 듣지 못했습니다. 「🎤 다시 해 보기」를 눌러 「네」라고 말씀해 주십시오.')};
    r.onend=()=>{if(!ok&&b.classList.contains('on')){b.classList.remove('on');b.textContent='🎤 다시 해 보기';warn('잘 듣지 못했습니다. 다시 눌러 「네」라고 말씀해 주십시오.')}};
    try{r.start()}catch(_){micHelp('start')}};
   greeted?test():(greeted=true,say(GREET+' 「네」라고 말씀해 주십시오.',test))}}

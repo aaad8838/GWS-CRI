@@ -32,7 +32,10 @@
  /* ---- 동전 ---- */
  document.querySelectorAll('.coin').forEach(function(c){
   var T=c.querySelector('.c3'),A=c.querySelector('.fa'),B=c.querySelector('.fb'),i=0;
-  var rim='';for(var z=0;z<9;z++)rim+='<i class="rim" style="transform:translateZ('+(z-4)*0.5+'px)"></i>';T.insertAdjacentHTML('afterbegin',rim);
+  /* 두께: 지름의 7%. 얇은 금판을 겹쳐 옆면을 만들고, 한 장 걸러 어둡게 해 톱니 결을 낸다. 가장자리 두 장은 밝게(모서리 빛) */
+  var th=Math.max(4,c.offsetWidth*.07),N=Math.max(6,Math.min(28,Math.round(th/.9))),rim='';
+  for(var z=0;z<N;z++){var zz=-th/2+th*z/(N-1),edge=z===0||z===N-1;rim+='<i class="rim'+(edge?' e':z%2?' d':'')+'" style="transform:translateZ('+zz.toFixed(2)+'px)"></i>'}
+  T.insertAdjacentHTML('afterbegin',rim);var FZ=(th/2+.3).toFixed(2)+'px';A.style.transform='translateZ('+FZ+')';B.style.transform='rotateY(180deg) translateZ('+FZ+')';
   face(A,FACES[0]);face(B,FACES[1]);
   /* 태극 빛(빠르게 돌 때만 동전 뒤에서 붉고 푸른 빛이 돈다, 로고와 겹치지 않음) · 번쩍(한 번 돌릴 때 많아야 한 번) */
   var tg=document.createElement('i');tg.className='coin-tg';c.insertBefore(tg,c.firstChild);var fl=document.createElement('i');fl.className='coin-fl';c.appendChild(fl);var tga=0;

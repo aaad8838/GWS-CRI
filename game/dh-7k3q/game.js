@@ -1562,13 +1562,16 @@ function isEcho(heard) {
   const h = nrm(heard); if (!h) return true;
   if ((nrm(ACK).includes(h) || QUIPS.some(q => nrm(q).includes(h))) && h.length >= 2 && Date.now() - (STAFF.saidAt || 0) < 5000) return true;
   if (!STAFF.speaking && Date.now() - (STAFF.saidAt || 0) > 1500) return false;
-  if (localStorage.getItem('donghae_headset') === '1') return false;
+  if (localStorage.getItem('donghae_headset') === '1' || STAFF.btSeen) return false; // 헤드셋이면 메아리 걱정 적음 → 명령을 살린다
   const said = nrm(STAFF.said); if (h.length >= 6 && said.includes(h)) return true;
   if (h.length >= 8) { let hit = 0, n = 0; for (let i = 0; i < h.length - 1; i++) { n++; if (said.includes(h.slice(i, i + 2))) hit++; } if (hit / n > .7) return true; }
   return false;
 }
 // 들은 말 하나(끝난 말) → 참모 말을 끊고 명령 실행, 실행되면 「예, 알겠습니다. 충성!」
 let modalN = 0;
+// 끝말을 기다리지 않아도 되는 짧은 명령 (중간 결과로 바로 실행)
+function quickCmd(t) { const h = nrm(t); if (!h || h.length > 8) return false;
+  return /^(다음|다음달|넘어가|넘겨|패스|스킵|계속|알겠다|알겠어|좋아|그렇게해|그렇게하자|실시|출동|공격|돌격|그만|취소|멈춰|후퇴|닫기|확인|예|네|응|오케이|[1-9일이삼사오육칠팔구]번|[abcABC에이비씨]안)$/i.test(h); }
 function heardFinal(text, alts) {
   if (isEcho(text)) return;
   const wasTalking = STAFF.speaking, n0 = modalN, open0 = $('modal').classList.contains('on');
@@ -1631,12 +1634,18 @@ function micListen(auto) {
   try {
     const R = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); STAFF.rec = R;
     R.lang = 'ko-KR'; R.interimResults = true; R.maxAlternatives = 3; R.continuous = !!STAFF.keep; let got = false;
-    R.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; listenShow(r[0].transcript, r.isFinal); if (r.isFinal) { got = true; const alts = [...r].map(x => x.transcript); heardFinal(alts[0], alts); } } };
-    const t0 = Date.now();
+    R.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i], t = r[0].transcript; listenShow(t, r.isFinal);
+      const key = R.sid + ':' + i;
+      if (r.isFinal) { got = true; if (STAFF.doneKey === key) continue; const alts = [...r].map(x => x.transcript); heardFinal(alts[0], alts); continue; }
+      // 통화하듯: 말소리가 들어오는 순간 참모가 말을 멈추고, 짧은 명령은 끝말을 기다리지 않고 바로 실행
+      if (STAFF.speaking && nrm(t).length >= 2 && !isEcho(t)) hush();
+      if (STAFF.doneKey !== key && quickCmd(t) && !isEcho(t)) { STAFF.doneKey = key; heardFinal(t, [t]); }
+    } };
+    const t0 = Date.now(); R.sid = (STAFF.sid = (STAFF.sid || 0) + 1);
     R.onend = () => { STAFF.listening = false; if (STAFF.rec === R) STAFF.rec = null; micUI();
       if (STAFF.keep) { // 금방 끊기면(장치 바뀜 등) 점점 늦게 다시 켬 → 헤드셋이 통화·음악 모드를 왔다 갔다 하지 않게
         STAFF.fails = Date.now() - t0 < 2500 ? Math.min(6, (STAFF.fails || 0) + 1) : 0;
-        clearTimeout(STAFF.reT); STAFF.reT = setTimeout(() => micListen(), [250, 600, 1200, 2500, 4000, 6000, 8000][STAFF.fails]); return; } if (!got && auto && $('modal').classList.contains('on')) { const h = $('micTxt'); if (h) h.textContent = '말씀이 들리지 않았습니다. 마이크를 눌러 주십시오'; } };
+        clearTimeout(STAFF.reT); STAFF.reT = setTimeout(() => micListen(), [150, 300, 500, 800, 1200, 1500, 1500][STAFF.fails]); return; } if (!got && auto && $('modal').classList.contains('on')) { const h = $('micTxt'); if (h) h.textContent = '말씀이 들리지 않았습니다. 마이크를 눌러 주십시오'; } };
     R.onerror = e => {
       const m = { 'not-allowed': '마이크가 막혀 있습니다. 주소창 왼쪽 표시 → 권한 → 마이크 허용', 'audio-capture': '다른 앱(통화 등)이 마이크를 쓰고 있습니다', 'no-speech': '말씀이 들리지 않았습니다. 다시 누르십시오', 'network': '음성 인식 서버에 닿지 않습니다. 인터넷을 확인하십시오', 'service-not-allowed': '이 브라우저는 음성 인식을 막았습니다. 크롬에서 여십시오' }[e.error];
       if (e.error === 'aborted' || (STAFF.keep && e.error === 'no-speech')) return;

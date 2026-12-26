@@ -2159,6 +2159,7 @@ V.voice = true;
 })();
 // 말하고, 말이 끝나면 풀리는 약속을 돌려준다
 function staffSay(text, opt) {
+  if (!text || !String(text).trim()) return Promise.resolve();
   if (!V.voice) return Promise.resolve();
   STAFF.voiceKind = opt?.voice || (opt?.field ? fieldVoice() : 'F1'); // 현장 장수 보고는 다른 목소리 (겹치지 않음: 새 말이 앞 말을 끊음)
   let plain = String(text).replace(/<[^>]+>/g, '');
@@ -2277,7 +2278,7 @@ document.addEventListener('pointerdown', e => { if (STAFF.speaking && !e.target.
 function hush(why) { STAFF.lastHush = { why: why || '명령', t: Date.now() }; stCancel(); try { STAFF.voA?.pause(); } catch (e) {} STAFF.sayId = (STAFF.sayId || 0) + 1; try { speechSynthesis.cancel(); } catch (e) {} try { STAFF.tts?.stop(); } catch (e) {} STAFF.speaking = false; micUI(); }
 const ACK = '예, 알겠습니다. 충성!';
 const QUIPS = ['신라군 오늘 밤 잠 못 자겠습니다.', '역시 총사령관님, 결단이 번개 같으십니다.', '김유신 장군이 지금 재채기하고 있을 겁니다.', '결사대 사기가 하늘을 찌릅니다.', '이 참모, 메모해 두었습니다.', '군량 담당이 벌써 웃고 있습니다.'];
-function ackLine() { return Math.random() < .3 ? ACK + ' ' + QUIPS[Math.floor(Math.random() * QUIPS.length)] : ACK; }
+function ackLine() { return ''; } // 총사령관: 복명 뒤 「예, 알겠습니다」·농담 덧붙이지 말 것 (1227n). 실행한 쪽이 제 말로 복명함
 const nrm = x => String(x || '').replace(/[\s.,!?·…「」'"()~-]/g, '');
 // 참모 자신의 목소리가 스피커로 다시 들어온 것인가 (긴 말이 참모가 방금 한 말 속에 그대로 있으면 메아리로 봄)
 function isEcho(heard) {
@@ -2319,9 +2320,10 @@ function heardFinal(text, alts) {
   const h = fixHeard(nrm(text));
   // 「클로드 기억해」「체크해」「이거 고쳐」「나중에」 = 명령이 아니라 메모 (1227i)
   if (/(클로드|클라우드|크로드|글로드).*(기억|체크|고쳐|메모|적어)|기억해(놔|둬|라|놔라)?$|체크해(봐|봐라)?$|나중에(고쳐|봐|체크|해)|이거고쳐|이영상기억/.test(h)) { saveMemo(text); staffSay('예, 적어 두었습니다.'); return; }
-  if (open0 && /^(오케이|오케|오키|오캐|오께|ok|okay|콜|고고)(요|이|야|해|하자)?$/i.test(h)) { // 「오케이」 = 어느 창이든 권하는 선택 (단추 하나면 그것)
+  if (open0 && /^(오케이|오케|오키|오캐|오께|ok|okay|콜|고고|예|네|응|그래|알겠다|알겠어|알았어|좋아)(요|이|야|해|하자|예)?$/i.test(h)) { // 「오케이」 = 어느 창이든 권하는 선택 (단추 하나면 그것)
     const bs = [...$('mbox').querySelectorAll('[data-m]')].filter(b => b.offsetParent);
     const b = $('mbox').querySelector('[data-kw="ok"]') || bs.find(x => x.classList.contains('main')) || bs[0]; if (b) { b.click(); return; } }
+  if (open0) { for (const k of ['cav', 'more']) { const b = $('mbox').querySelector(`[data-kw="${k}"]`); if (b && KW[k]?.test(h)) { b.click(); return; } } } // 창에 「기병 더」「병력 더」 단추가 있으면 그 단추가 먼저 (1227n)
   if (open0 && V.curEv?.haggle && haggleVoice(h)) return;
   if (open0 && V.curEv?.cityId && !V.curEv.councilAll) { // 성마다 내정 회의: 「그렇게 해, 상업」「개간」 = 그 내정으로 바로 (총사령관 「다 오케이로」)
     const hs = cityHits(h, fCities(S.player)); const a = dActOf(h);
@@ -2991,7 +2993,7 @@ function makePlan(targetHex, enemyPower, opt = {}) {
   const byWar = l => l.slice().sort((a, b) => (b.war + b.lead) - (a.war + a.lead))[0];
   const byCav = l => l.find(o => o.sk === '기마' || o.sk === '신속' || o.sk === '돌격') || byWar(l);
   if (!fa) take('선봉', .5, byWar);
-  take('후방 기병', opt.cav ? .4 : .25, byCav);
+  take('후방 기병', Math.min(.6, .25 + .15 * (+opt.cav || 0)), byCav);
   take('증원 대기군', .3, byWar);
   if (!parts.length) return null;
   const sent = parts.filter(p => p.role !== '증원 대기군').reduce((s, p) => s + p.troops, 0);
@@ -3049,6 +3051,10 @@ function staffPlan(t, opt = {}) {
   const hex = t.kind === 'def' ? t.army.q : CITY_HEX[t.city.id];
   const ep = t.kind === 'def' ? t.army.troops * myQ(t.army.f) : t.def;
   const p = makePlan(hex, ep, opt);
+  if (p && opt.more) { // 「병력 더 보내」: 대기군까지 출진시키고, 성마다 남는 병력을 더 붙임 (1227n)
+    for (const x of p.parts) { if (x.field) continue; if (x.role === '증원 대기군') x.role = '2진'; const spare = r100(Math.max(0, x.city.troops - 1500) - p.parts.filter(y => y !== x && y.city === x.city).reduce((a, y) => a + y.troops, 0)); x.troops = Math.max(x.troops, Math.min(spare, r100(x.troops * (1 + .5 * opt.more)))); }
+    p.sent = p.parts.filter(x => x.role !== '증원 대기군').reduce((a, x) => a + x.troops, 0); p.all = p.parts.reduce((a, x) => a + x.troops, 0);
+  }
   if (!p) { staffCard('병력 부족', `장군님, 지금 보낼 수 있는 장수와 병력이 없습니다. ${t.kind === 'def' ? '성벽을 높이고 버티시기를 건의합니다.' : '징병부터 하시기를 건의합니다.'}`, '장군님, 지금 보낼 병력이 없습니다.'); return; }
   const tName = t.kind === 'def' ? `${F(t.army.f).n}군` : cname(t.city), tEul = eul(tName);
   const pc = chance(p.sent * myQ(S.player), ep), pcAll = chance(p.all * myQ(S.player), ep);
@@ -3063,13 +3069,17 @@ function staffPlan(t, opt = {}) {
   const html = `${esc(tEul)} 상대하려면 약 <b>${p.need.toLocaleString()}명</b>이 필요합니다. 이렇게 보내시면 좋겠습니다.${planHtml(p)}<span class="sc">먼저 나가는 병력만으로 승산 약 ${pc}%, 증원 대기군까지 넣으면 약 ${pcAll}%.${short}${adv}</span>${supT ? `<br><span class="sc">${esc(supT)}</span>` : ''}${gogT ? `<br><span class="sc">${esc(gogT)}</span>` : ''}<br><span class="sc">진형: 창병·검병을 앞에, 궁병은 두 칸 뒤에 두면 궁병이 덜 다치고 앞줄이 엄호를 받습니다.${t.kind === 'atk' && t.city ? (techOf(S.player)['충차'] <= S.turn ? ' 충차를 붙이면 성벽이 빨리 무너집니다.' : ' 충차를 개발해 두면 성벽을 빨리 무너뜨릴 수 있습니다.') : ''}</span>`;
   const choices = [
     { t: gog ? '그래, 그렇게 해 (연통도 보내)' : '그래, 그렇게 해', kw: 'ok', f: () => { staffGo(t, p); if (gog) goguryeoAsk(t.city); } },
-    { t: '기병을 더 보내', kw: 'cav', f: () => staffPlan(t, { ...opt, cav: true }) },
-    { t: '병력을 더 보내', kw: 'more', f: () => staffPlan(t, { ...opt, more: true }) },
+    { t: '기병을 더 보내', kw: 'cav', f: () => staffPlan(t, { ...opt, cav: (opt.cav || 0) + 1, prev: p.sent, why: 'cav' }) },
+    { t: '병력을 더 보내', kw: 'more', f: () => staffPlan(t, { ...opt, more: (opt.more || 0) + 1, prev: p.sent, why: 'more' }) },
   ];
   if (gog) choices.push({ t: '연통은 빼고 우리끼리', f: () => staffPlan(t, { ...opt, noGog: true }) });
   else if (gogOk) choices.push({ t: '연개소문에게 연통도 보내', f: () => staffPlan(t, { ...opt, noGog: false }) });
   choices.push({ t: '그만두자', kw: 'no' });
-  staffCard('작전 회의', html, `${tEul} 상대하려면 약 ${p.need.toLocaleString()}명이 필요합니다. ${planSay(p)}, 이렇게 보내시면 좋을 것 같습니다. 승산은 약 ${pcAll}%입니다.${adv}${gog ? ' 고구려 연개소문에게도 함께 치자는 연통을 넣겠습니다.' : ''}`, choices);
+  const delta = opt.prev != null ? p.sent - opt.prev : null;
+  const sayTop = delta == null ? `${tName}에 ${fmt(p.need)}명 필요, 출진 ${fmt(p.sent)}명으로 승산 ${pc}%입니다.`
+    : delta > 0 ? `${opt.why === 'cav' ? '기병' : '병력'} ${fmt(delta)} 더해 출진 ${fmt(p.sent)}명, 승산 ${pc}%입니다.`
+    : `더 보낼 ${opt.why === 'cav' ? '기병' : '병력'}이 없습니다(성마다 1,500은 남김), 출진 ${fmt(p.sent)}명, 승산 ${pc}%입니다.`;
+  staffCard('작전 회의', (delta != null ? `<p><b>${esc(sayTop)}</b></p>` : '') + html, sayTop, choices);
   EV[EV.length - 1].opine = () => pcAll < 50 ? { pick: 2, why: `지금 짠 병력으로는 증원 대기군까지 넣어도 승산이 약 ${pcAll}%밖에 안 됩니다`, risk: '병력을 더 빼면 그만큼 성이 비게 됩니다' }
     : { pick: 0, why: `먼저 나가는 병력으로 승산 약 ${pc}%, 증원 대기군까지 넣으면 약 ${pcAll}%입니다`, risk: pc < 50 ? '먼저 나간 부대만으로는 밀릴 수 있으니 증원군을 제때 보내셔야 합니다' : '나간 병력만큼 성 수비가 얇아집니다' }
 }
@@ -3082,7 +3092,7 @@ function staffGo(t, p) {
     const a = makeArmy(S.player, x.city, x.off ? [x.off] : [], Math.min(x.troops, x.city.troops)); a.label = x.off ? x.role : `${x.role}(${x.city.name} 부장)`;
     a.dest = p.targetHex; a.path = findPath(a.q, a.dest) || []; st.armies.push(a.id);
   }
-  staffCard('명 받았습니다', `「명 받겠습니다! 출동하겠습니다. 충성!」${st.reserve ? `<br><span class="sc">증원 대기군은 ${esc(cname(cityById(st.reserve.city)))}에서 명을 기다립니다.</span>` : ''}`, '명 받겠습니다! 출동하겠습니다. 충성!');
+  staffSay('명 받들겠습니다. 출동하겠습니다. 충성!'); if (st.reserve) toast(`증원 대기군은 ${cname(cityById(st.reserve.city))}에서 명을 기다립니다`);
   refresh(); draw();
 }
 function staffReinforce() {

@@ -152,7 +152,7 @@ const REG = new Int16Array(N).fill(-1);
   }
 }
 const REG_N = new Int16Array(CITIES.length); for (let i = 0; i < N; i++) if (REG[i] >= 0) REG_N[REG[i]]++;
-const COST = [99, 2, 1, 2, 3, 1, 2];
+const COST = [99, .75, 1, 2, 3, 1, 2]; // 바다(배)는 평지보다 빠름: 한 달에 약 11칸
 const tcost = i => COST[T[i]] + (RIV[i] ? 1 : 0);
 const TNAME = ['먼바다', '바다', '평지', '숲', '산', '초원', '고원'];
 
@@ -947,6 +947,9 @@ function renderTerrain() {
     g.fillStyle = `rgb(${r + n | 0},${gg + n | 0},${b + n * .6 | 0})`;
     hexPath(g, x, y, R + .6); g.fill();
   }
+  // 바다에도 희미한 육각 칸 (뱃길 칸 세기)
+  g.lineWidth = .7; g.strokeStyle = 'rgba(170,210,240,.13)';
+  for (let i = 0; i < N; i++) if (T[i] === 1) { hexPath(g, cx(i), cy(i), R - .3); g.stroke(); }
   // 해안선
   g.lineWidth = 1.6; g.strokeStyle = 'rgba(232,220,176,.55)'; g.beginPath();
   for (let i = 0; i < N; i++) if (T[i] >= 2) for (const j of NBS[i]) if (T[j] < 2) edge(g, i, j);
@@ -1026,6 +1029,9 @@ function draw() {
     ctx.strokeStyle = a === sa ? '#ffd56a' : 'rgba(255,213,106,.45)'; ctx.lineWidth = a === sa ? 2.4 : 1.4; ctx.setLineDash([5, 5]);
     ctx.beginPath(); ctx.moveTo(cx(a.q), cy(a.q)); for (const i of a.path) ctx.lineTo(cx(i), cy(i)); ctx.stroke(); ctx.setLineDash([]);
     const e = a.path[a.path.length - 1]; ctx.fillStyle = '#ffd56a'; ctx.beginPath(); ctx.arc(cx(e), cy(e), 4, 0, 7); ctx.fill();
+    if (a === sa) { const mo = Math.max(1, Math.ceil(a.path.reduce((s2, j) => s2 + tcost(j), 0) / 8)), seaN = a.path.filter(j => T[j] < 2).length, mid = a.path[Math.min(2, a.path.length - 1)];
+      const lb = `${a.path.length}칸 · 약 ${mo}달${seaN ? ` · 뱃길 ${seaN}칸` : ''}`; ctx.font = `700 ${Math.max(7, 11 / Math.max(.6, V.cam.z) * 1.2)}px 'Gowun Dodum',sans-serif`; ctx.textAlign = 'center';
+      ctx.lineWidth = 3; ctx.strokeStyle = '#0a0f14'; ctx.strokeText(lb, cx(mid), cy(mid) - 8); ctx.fillStyle = '#ffd56a'; ctx.fillText(lb, cx(mid), cy(mid) - 8); }
   }
   // 적이 오는 길: 붉은 화살표 (보이는 적만)
   if (V.lay[4]) for (const a of S.armies) if (a.f !== S.player && atWar(a.f, S.player) && a.path?.length && (V.vis[a.q] || a.path.some(i => V.vis[i]))) {
@@ -1234,7 +1240,7 @@ function showPanel() {
     }
   } else if (s.hex != null) {
     const o = S.tOwn[s.hex];
-    h = `<h3>${TNAME[T[s.hex]]}${RIV[s.hex] ? ' · 강' : ''}</h3><p class="sc">${o ? esc(F(o).n) + '의 땅' : T[s.hex] < 2 ? (T[s.hex] === 1 ? '배로 건널 수 있는 바다 (이동 비용 2)' : '먼바다') : '주인 없는 땅'} · 이동 비용 ${T[s.hex] ? tcost(s.hex) : '-'}</p>`;
+    h = `<h3>${TNAME[T[s.hex]]}${RIV[s.hex] ? ' · 강' : ''}</h3><p class="sc">${o ? esc(F(o).n) + '의 땅' : T[s.hex] < 2 ? (T[s.hex] === 1 ? '배로 건널 수 있는 바다 (배는 땅보다 빠름, 한 달 약 11칸)' : '먼바다') : '주인 없는 땅'} · 이동 비용 ${T[s.hex] ? tcost(s.hex) : '-'}</p>`;
   }
   p.innerHTML = h; p.classList.add('on'); hint();
   if (s.army) V.lastArmy = s.army;
@@ -1491,7 +1497,19 @@ function refresh() {
 const KEY = 'haedong_cheonha_v1';
 function snap() { if (!S) return null; return Object.assign({}, S, { exp: packExp(EXP) }); }
 function autosave() { try { localStorage.setItem(KEY, JSON.stringify(snap())); } catch (e) {} }
-function load(d) { S = d; EXP = null; updateVision(true); V.dirtyT = true; V.dirtyF = true; V.sel = null; }
+function load(d) { S = d; EXP = null; addNewOffs(); updateVision(true); V.dirtyT = true; V.dirtyF = true; V.sel = null; }
+/* 판이 바뀌어 새로 들어온 장수: 하던 판에는 「찾아온 인재」로 합류 (1227g) */
+function addNewOffs() {
+  const sc = SCEN[S.sid]; if (!sc) return; const have = new Set(S.offs.map(o => o.name)), mine = [];
+  for (const fd of sc.factions) for (const str of fd.offs) {
+    const name = str.split(',')[0]; if (have.has(name)) continue;
+    const at = (str.split('@')[1] || '').trim(), fa = S.fac[fd.id], alive = fa?.alive && fCities(fd.id).length;
+    const city = alive ? (cityById(at)?.owner === fd.id ? at : capital(fd.id).id) : (cityById(at) ? at : S.cities[0].id);
+    const o = parseOff(str.split('@')[0], alive ? fd.id : null, city); o.city = city; if (!alive) o.fd = [];
+    S.offs.push(o); have.add(name); if (o.f === S.player) mine.push(o);
+  }
+  if (mine.length) { evq(`찾아온 인재 ${mine.length}명`, `<p>소문을 듣고 인재들이 찾아왔습니다.</p><p><b>${mine.map(o => esc(o.name)).join(' · ')}</b></p><p class="sc">모두 기록에 이름이 남은 인물입니다. 능력치는 게임이 매긴 것입니다.</p>`); EV[EV.length - 1].say = `장군님, 인재 ${mine.length}명이 찾아왔습니다.`; setTimeout(() => { try { showEvents(); } catch (e) {} }, 900); }
+}
 window.claude?.hot?.snapshot?.(() => ({ s: snap(), cam: V.cam }));
 
 /* ───────── 첫 화면 ───────── */
@@ -1900,6 +1918,21 @@ function parseAmount(h, from) {
   const d = h.match(/(\d{3,6})명/); if (d) return +d[1];
   return 0;
 }
+/* 「모든 성에서 ○○로 증원」: 성마다 지킬 병력을 남기고 조금씩 (1227g) */
+function doTransferAll(to) {
+  const sent = []; let slow = 0;
+  for (const c of fCities(S.player)) {
+    if (c === to) continue; const path = findPath(CITY_HEX[c.id], CITY_HEX[to.id]); if (!path) continue;
+    const spare = c.troops - 2000; if (spare < 300) continue;
+    const tr = r100(Math.max(300, Math.min(spare, c.troops * .3)));
+    const o = idleIn(c).sort((p, q) => (q.lead + q.war) - (p.lead + p.war))[0];
+    const a = makeArmy(S.player, c, o ? [o] : [], tr); a.dest = CITY_HEX[to.id]; a.path = path; if (!o) a.label = `${c.name} 부장`;
+    slow = Math.max(slow, Math.ceil(path.reduce((s2, j) => s2 + tcost(j), 0) / 8)); sent.push([c.name, tr, !o]);
+  }
+  if (!sent.length) return `지금은 성마다 지킬 병력 2,000을 남기면 ${ro(to.name)} 보낼 병력이 없습니다. 징병부터 하시기를 건의합니다.`;
+  focusHex(CITY_HEX[to.id], `${to.name} 증원`); refresh(); autosave();
+  return `명 받았습니다. ${sent.map(([n, t, b]) => `${n} ${fmt(t)}${b ? '(부장)' : ''}`).join(', ')}, 모두 ${fmt(sent.reduce((s2, x) => s2 + x[1], 0))}이 ${ro(to.name)} 갑니다. 가장 늦은 부대는 약 ${Math.max(1, slow)}달 걸립니다. 충성!`;
+}
 function doTransfer(from, to, h) {
   if (from.id === to.id) return `같은 성입니다.`;
   const o = idleIn(from).sort((p, q) => (q.lead + q.war) - (p.lead + p.war))[0];
@@ -1971,8 +2004,9 @@ function voiceCmd(text, h, open0) {
     const mine = fCities(S.player), hits = cityHits(h, mine);
     let from = null, to = null;
     if (hits.length >= 2) { const toHit = hits.find(x => /^(으로|로|쪽|까지)/.test(h.slice(x.e))) || hits.find(x => /^에(?!서|있|선)/.test(h.slice(x.e))) || hits[hits.length - 1]; to = toHit.c; from = (hits.find(x => x !== toHit && /^(에서|에있는|에있|의|병력|군사)/.test(h.slice(x.e))) || hits.find(x => x !== toHit)).c; }
-    else if (hits.length === 1) { const x = hits[0]; if (/^(에서|에있는|의)/.test(h.slice(x.e))) { from = x.c; } else { to = x.c; from = mine.filter(c => c !== to && idleIn(c).length && c.troops > 3000).sort((p, q) => hdist(CITY_HEX[p.id], CITY_HEX[to.id]) - hdist(CITY_HEX[q.id], CITY_HEX[to.id]))[0] || null; } }
+    else if (hits.length === 1) { const x = hits[0]; if (/^(에서|에있는|의)/.test(h.slice(x.e))) { from = x.c; } else { to = x.c; from = mine.filter(c => c !== to && c.troops > 3000 && findPath(CITY_HEX[c.id], CITY_HEX[to.id])).sort((p, q) => hdist(CITY_HEX[p.id], CITY_HEX[to.id]) - hdist(CITY_HEX[q.id], CITY_HEX[to.id]))[0] || null; } }
     else if (/(여기|저기|거기|이쪽|저쪽|그쪽)/.test(h)) from = ctxCity();
+    if (/(모든|모두|전부|각 ?성|성마다|다 ?같이|여러 ?성|성들)/.test(h) && hits.length) { const t = (hits.find(x => /^(으로|로|쪽|까지|에)/.test(h.slice(x.e))) || hits[hits.length - 1]).c; staffSay(doTransferAll(t)); return true; }
     if (from && to) { staffSay(doTransfer(from, to, h)); return true; }
     if (from || to || hits.length || /(병력|군사|부대|병사)/.test(h)) { STAFF.pendTr = { from: from?.id, to: to?.id, h, t: Date.now() };
       staffSay(from ? `${from.name} 병력을 어느 성으로 보낼까요? 성 이름을 말씀하십시오.` : `어느 성 병력을 ${to ? ro(to.name) : '어디로'} 보낼까요? 「돌산에서 완산으로」처럼 말씀하십시오.`); return true; }
@@ -2057,6 +2091,7 @@ function genList() {
     for (const c of S.cities) if (c.owner && c.owner !== S.player && atWar(S.player, c.owner)) { const k = hdist(a.q, CITY_HEX[c.id]); if (k < d) { d = k; near = null; } }
     if (d <= 4) { rows.push({ a, d }); if (near && d <= 4) { seen.add(near.id); rows.push({ a: near, d }); } } }
   for (const e of foes) if (!seen.has(e.id)) { let d = 99; for (const c of fCities(S.player)) d = Math.min(d, hdist(e.q, CITY_HEX[c.id])); if (d <= 4) rows.push({ a: e, d }); }
+  { rows.sort((x, y) => x.d - y.d); const u = new Set(); for (let k = 0; k < rows.length; k++) { if (u.has(rows[k].a.id)) rows.splice(k--, 1); else u.add(rows[k].a.id); } } // 같은 부대 겹침 없앰
   if (!rows.length) { B.classList.remove('on'); return; }
   rows.sort((x, y) => x.d - y.d || (x.a.f === S.player ? -1 : 1));
   const mb = $('miniBox')?.getBoundingClientRect(); B.style.top = ((mb && mb.height ? mb.bottom : 62) + 8) + 'px';

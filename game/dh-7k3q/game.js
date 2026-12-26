@@ -527,7 +527,7 @@ function economy() {
     o.done = false; o.hurt = 0;
     if (o.st === 'pris') { o.pm = (o.pm || 0) + 1; }
   }
-  prisonMonth();
+  prisonMonth(); recruitMonth();
   for (const [k, r] of Object.entries(S.rel)) if (r.s === 'peace' && r.t) { r.t--; if (r.t <= 0) { r.s = 'war'; const [a, b] = k.split('|'); if (a === S.player || b === S.player) news(`${gwa(F(a === S.player ? b : a).n)}의 휴전이 끝났습니다.`); } }
 }
 
@@ -726,6 +726,46 @@ function releasePris(x) {
 }
 /* 갇힌 포로: 달마다 마음이 약해짐 (총사령관 하명 1227f) */
 const prisLoy = x => Math.max(0, 100 - (x.pm || 0) * (x.firm ? 4 : 14));
+/* ───── 평시 등용 임무 (1227h): 「○○ 등용해」 → 누구에게 맡길지 여쭙고, 다음 달 첫머리에 결과 ───── */
+const offLoy = o => { if (!o.f || o.st !== 'serve') return 0; if (F(o.f)?.ruler === o.id) return 100; const base = o.loy ?? Math.min(98, 55 + (o.id * 37) % 40 + (o.lead + o.war > 170 ? 10 : 0)); return Math.max(10, base - (fCities(o.f).length <= 2 ? 15 : 0)); };
+function recruitChance(ag, t) {
+  const pol = ag.pol + (ag.sk === '등용' ? 15 : 0) + (ag.sk === '인덕' ? 8 : 0);
+  if (t.st === 'free') return Math.min(.9, .45 + pol / 400);
+  if (t.st === 'pris') return t.prev && F(t.prev)?.ruler === t.id ? 0 : Math.min(.85, .3 + pol / 400 + Math.min(.3, (100 - prisLoy(t)) / 250));
+  if (F(t.f)?.ruler === t.id) return 0;
+  return Math.max(.03, Math.min(.7, (100 - offLoy(t)) / 100 * (.45 + pol / 220)));
+}
+function recruitAgents(t) { return S.offs.filter(o => o.st === 'serve' && o.f === S.player && o.army == null && !o.done && o.city && (S.recruits || []).every(m => m.a !== o.id)).sort((p, q) => recruitChance(q, t) - recruitChance(p, t)); }
+function recruitAsk(t, skip = 0) {
+  if (t.f === S.player && t.st === 'serve') return staffSay(`${eun(t.name)} 이미 우리 장수입니다.`);
+  if ((S.recruits || []).some(m => m.t === t.id)) return staffSay(`${t.name}에게는 이미 사람을 보냈습니다. 다음 달에 결과를 아뢰겠습니다.`);
+  const ag = recruitAgents(t)[skip];
+  if (!ag) return staffSay('지금 등용 임무를 맡을 장수가 없습니다. 다음 달에 다시 여쭙겠습니다.');
+  const pc = Math.round(recruitChance(ag, t) * 100), c = cityById(t.city);
+  const who = t.st === 'pris' ? `우리 옥에 갇힌 ${t.name}(마음 ${prisLoy(t)})` : t.st === 'free' ? `재야의 ${t.name}` : `${F(t.f).n}의 ${t.name}(충성 ${offLoy(t)})`;
+  const html = `<b>${esc(who)}</b>${c ? ` — ${esc(c.name)}에 있습니다` : ''}.<br>등용 임무를 <b>${esc(ag.name)}</b>(정치 ${ag.pol} · ${esc(ag.sk)})에게 맡기시겠습니까? 성공할 가능성은 약 <b>${pc}%</b>입니다.<span class="sc">결과는 다음 달 첫머리에 아뢰겠습니다. 그사이 그 사람이 다른 성으로 옮기면 만나지 못할 수 있습니다.</span>`;
+  const choices = [{ t: '그렇게 해', kw: 'ok', f: () => { (S.recruits = S.recruits || []).push({ a: ag.id, t: t.id, city: t.city, turn: S.turn }); ag.done = true; staffSay(`명 받았습니다. ${ag.name}을(를) ${t.name}에게 보냅니다. 충성!`.replace(`${ag.name}을(를)`, eul(ag.name))); refresh(); autosave(); } }];
+  if (recruitAgents(t)[skip + 1]) choices.push({ t: '다른 장수를 보내', f: () => recruitAsk(t, skip + 1) });
+  choices.push({ t: '그만두자', kw: 'no' });
+  staffCard('등용 임무', html, `${who}, 등용 임무를 ${ag.name}에게 맡기시겠습니까? 성공 가능성은 약 ${pc}%입니다.`, choices);
+  showEvents();
+}
+function recruitMonth() {
+  const ms = S.recruits || []; if (!ms.length) return; S.recruits = [];
+  const lines = [];
+  for (const m of ms) {
+    const ag = offById(m.a), t = offById(m.t); if (!ag || !t) continue;
+    if (t.city !== m.city || t.army != null) { lines.push(`${eun(t.name)} 다른 곳으로 옮겨 ${ag.name}이(가) 만나지 못했습니다.`.replace(`${ag.name}이(가)`, iga(ag.name))); continue; }
+    if (Math.random() < recruitChance(ag, t)) {
+      const home = ag.city && cityById(ag.city)?.owner === S.player ? cityById(ag.city) : capital(S.player);
+      const wasF = t.st === 'serve' ? t.f : null;
+      t.st = 'serve'; t.f = S.player; t.city = home.id; t.prev = null; t.jail = null; t.army = null; t.done = true;
+      if (wasF) checkRuler(wasF);
+      lines.push(`${iga(t.name)} ${ag.name}의 설득에 마음을 열고 우리 편이 되었습니다! (${home.name})`); news(`${iga(t.name)} ${F(S.player).n}에 들어왔습니다.`);
+    } else lines.push(`${eun(t.name)} ${ag.name}의 설득을 물리쳤습니다. 등용에 실패했습니다.`);
+  }
+  if (lines.length) { evq('등용 결과', `<ul class="log">${lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`); EV[EV.length - 1].say = '장군님, 등용 결과를 아룁니다. ' + lines.join(' '); }
+}
 function prisonMonth() {
   const gave = [];
   for (const x of S.offs.filter(o => o.st === 'pris' && o.f === S.player)) {
@@ -1946,7 +1986,7 @@ function doTransfer(from, to, h) {
     const alt = fCities(S.player).filter(c => c !== from && c !== to && c.troops - 1500 >= 500 && findPath(CITY_HEX[c.id], CITY_HEX[to.id])).sort((x, y) => hdist(CITY_HEX[x.id], CITY_HEX[to.id]) - hdist(CITY_HEX[y.id], CITY_HEX[to.id]))[0];
     return `${from.name} 병력이 ${fmt(from.troops)}뿐이라 성을 지킬 1,500을 남기면 보낼 수 없습니다.${alt ? ` ${alt.name}에는 ${fmt(alt.troops)}이 있어 거기서 보낼 수 있습니다.` : ' 징병부터 하시기를 건의합니다.'}`;
   }
-  const want = parseAmount(h, from) || from.troops * .5;
+  const want = typeof h === 'number' ? h : (parseAmount(h, from) || from.troops * .5);
   const tr = r100(Math.min(spare, want));
   const a = makeArmy(S.player, from, o ? [o] : [], tr); setDest(a, CITY_HEX[to.id]);
   V.sel = { army: a.id, hex: a.q }; V.lastArmy = a.id; focusHex(CITY_HEX[to.id], `${to.name} 증원`); refresh(); autosave();
@@ -2015,6 +2055,11 @@ function voiceCmd(text, h, open0) {
     if (hits.length) { STAFF.pendTr = null; let from = p.from && cityById(p.from), to = p.to && cityById(p.to);
       if (hits.length >= 2) { from = hits[0].c; to = hits[1].c; } else if (from) to = hits[0].c; else from = hits[0].c;
       if (from && to) { staffSay(doTransfer(from, to, p.h + h)); return true; } } }
+  // 등용: 「김유신 등용해」 「설인귀 데려와」
+  if (/(등용|데려와|데려오|영입|모셔|포섭|스카우트|빼와|빼 와)/.test(h)) {
+    const cand = S.offs.filter(o => o.name.length >= 2 && h.includes(o.name.replace(/\s/g, '')) && !(o.f === S.player && o.st === 'serve')).sort((p, q) => q.name.length - p.name.length);
+    if (cand.length) { recruitAsk(cand[0]); return true; }
+  }
   // 성 내정 (여러 성 한 번에)
   const pd = parseDomestic(h);
   if (pd && !(pd.plan.size === 0)) { queueDomestic(pd); return true; }
@@ -2517,6 +2562,12 @@ function staffReinforce() {
 
 /* ───── 매달 끝에: 접근 보고·새 위협 ───── */
 function staffTurn() {
+  // 석 달에 한 번: 마음이 흔들리는 적장·재야·포로가 있으면 등용 건의
+  if (S.turn % 3 === 2 && !(S.recruits || []).length) {
+    const mineC = fCities(S.player), near = o => { const c = cityById(o.city); return c && mineC.some(m => hdist(CITY_HEX[m.id], CITY_HEX[c.id]) <= 6); };
+    const t = S.offs.filter(o => o.city && near(o) && ((o.st === 'serve' && o.f !== S.player && o.f && offLoy(o) < 70 && F(o.f)?.ruler !== o.id) || o.st === 'free' || (o.st === 'pris' && o.f === S.player))).sort((p, q) => (q.lead + q.war + q.int + q.pol) - (p.lead + p.war + p.int + p.pol))[0];
+    if (t && recruitAgents(t).length) STAFF.lines.push({ title: '인재', html: `장군님, <b>${esc(t.name)}</b>${t.st === 'serve' ? `(${esc(F(t.f).n)}, 충성 ${offLoy(t)})` : t.st === 'pris' ? '(우리 옥)' : '(재야)'}의 마음이 흔들리고 있다 합니다. 사람을 보내 등용해 볼까요?`, say: `장군님, ${t.name}의 마음이 흔들린다 합니다. 등용해 볼까요?`, choices: [{ t: '그래, 등용 임무를 짜 봐', kw: 'ok', f: () => recruitAsk(t) }, { t: '그만두자', kw: 'no' }] });
+  }
   const st = S.staff;
   if (st && (st.armies || []).length) {
     st.armies = st.armies.filter(id => S.armies.some(a => a.id === id));
@@ -3063,5 +3114,26 @@ function miniDraw(force) {
     if (war && a.path?.length) { const e = a.path[a.path.length - 1]; g.strokeStyle = 'rgba(192,38,26,.8)'; g.lineWidth = 1.2 * d; g.beginPath(); g.moveTo(x, y); g.lineTo(X(cx(e)), Y(cy(e))); g.stroke(); } }
   if (V.focus && now - V.focus.t < 6000) { const x = X(cx(V.focus.hex)), y = Y(cy(V.focus.hex)), ph = (now - V.focus.t) / 1000; g.strokeStyle = '#c0261a'; g.lineWidth = 2.5 * d; g.beginPath(); g.arc(x, y, (8 + 4 * Math.sin(ph * 7)) * d, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, 2 * d, 0, 7); g.fillStyle = '#c0261a'; g.fill(); }
 }
-window.__hd = { staffCard, showEvents, prisonMonth, releasePris, prisLoy, doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
+/* 말 명령 창구 (1227h): 자유 대화 참모가 부를 함수들을 한곳에. 모두 참모 대답 글(문자열)을 돌려주거나 확인 창을 띄운다 */
+window.HD_CMD = {
+  /** 성 → 성 병력 보내기. amount 없으면 절반 */
+  transfer: (fromName, toName, amount) => { const f = fCities(S.player).find(c => c.name === fromName), t = fCities(S.player).find(c => c.name === toName); if (!f || !t) return '그런 우리 성이 없습니다.'; return doTransfer(f, t, amount ? +amount : ''); },
+  /** 모든 우리 성에서 한 성으로 조금씩 */
+  transferAll: toName => { const t = S.cities.find(c => c.name === toName && c.owner === S.player); return t ? doTransferAll(t) : '그런 우리 성이 없습니다.'; },
+  /** 적 성 공격 작전 회의(확인 창) */
+  attack: cityName => { const c = S.cities.find(x => x.name === cityName && x.owner !== S.player); if (!c) return '그런 적 성이 없습니다.'; staffPlan({ kind: 'atk', city: c, def: c.troops * (1.3 + c.def / 700) * myQ(c.owner) }); showEvents(); return '작전 회의를 엽니다.'; },
+  /** 내정: 문장 그대로 (예: 「사비는 개간 완산은 시장」) */
+  domestic: text => { const p = parseDomestic(text.replace(/\s/g, '')); if (!p.plan.size) return '어느 성에 무엇을 할지 알아듣지 못했습니다.'; const r = runDomestic(p.plan); refresh(); return r.ok.concat(r.bad).join(' '); },
+  /** 장수 등용 임무(확인 창) */
+  recruit: name => { const t = S.offs.find(o => o.name === name); if (!t) return '그런 장수가 없습니다.'; recruitAsk(t); return '등용 임무를 여쭙니다.'; },
+  /** 우리 옥의 포로 풀어 주기 */
+  release: name => { const t = S.offs.find(o => o.name === name && o.st === 'pris' && o.f === S.player); if (!t) return '그런 포로가 없습니다.'; releasePris(t); refresh(); return `${eul(t.name)} 풀어 주었습니다.`; },
+  /** 연개소문에게 원군 청하기 */
+  askGoguryeo: cityName => { const c = S.cities.find(x => x.name === cityName); if (!c) return '그런 성이 없습니다.'; goguryeoAsk(c); showEvents(); return '고구려에 연통을 넣었습니다.'; },
+  /** 지금 판 형편 (참모 AI가 읽을 요약) */
+  state: () => ({ turn: S.turn, year: S.year, month: S.month, gold: F(S.player).gold, food: F(S.player).food, cities: fCities(S.player).map(c => ({ name: c.name, troops: c.troops, def: c.def, agri: c.agri, comm: c.comm, idle: idleIn(c).map(o => o.name) })), armies: fArmies(S.player).map(a => ({ label: a.label || offById(a.offs[0])?.name || '부대', troops: a.troops, to: a.dest != null ? cityAt(a.dest)?.name || null : null })), prisoners: S.offs.filter(o => o.st === 'pris' && o.f === S.player).map(o => ({ name: o.name, from: o.prev && F(o.prev)?.n, heart: prisLoy(o) })) }),
+  /** 한 달 진행 */
+  next: () => { endTurn(); return '다음 달로 넘깁니다.'; },
+};
+window.__hd = { recruitAsk, recruitMonth, offLoy, recruitChance, staffCard, showEvents, prisonMonth, releasePris, prisLoy, doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
 }

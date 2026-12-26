@@ -405,7 +405,10 @@ function tactics(A, D, q, log) {
   return out;
 }
 /* 전법이 터지면: 큰 이름 + 잃은 수 (그리기는 화면 글자만) */
+window.HDSoundShareAC = () => (AC = AC || new AudioContext()); // 효과음이 같은 소리판을 쓰게
+if (window.HDTacFX) HDTacFX.onBeat = (beat, name) => { if (beat === 'dim' && V.sound && V.sfx && window.HDSkillSfx) try { HDSkillSfx.play(name, { out: sfxGain(), fast: PACE.v === 'fast' }); } catch (e) {} }; // 전법 효과음 (소리 스레드 skfx.js)
 function skillFlash(sk, k) {
+  if (window.HDTacFX) { try { HDTacFX.queue({ who: sk.who, name: sk.name, dmg: sk.dmg, note: sk.note, color: F(sk.f)?.c, mine: sk.f === S.player }, { fast: V.fast }); return; } catch (e) {} } // 전법 화면 효과 (그래픽 스레드 tacfx.js)
   setTimeout(() => {
     const d = document.createElement('div'); const c = F(sk.f)?.c || '#ffd56a';
     d.style.cssText = `position:fixed;left:50%;top:${30 + k * 11}%;transform:translate(-50%,-50%) scale(.6);z-index:80;pointer-events:none;text-align:center;font-weight:900;color:#fff;text-shadow:0 0 12px ${c},0 0 4px #000,0 2px 2px #000;transition:transform .35s ease-out,opacity .6s ease-in;opacity:0;font-size:clamp(28px,5vw,72px)`;

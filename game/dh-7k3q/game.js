@@ -1,0 +1,1641 @@
+// 동해천하 — 엔진
+{
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const bat = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 : 0; };
+const eul = w => w + (bat(w) ? '을' : '를'), iga = w => w + (bat(w) ? '이' : '가'), eun = w => w + (bat(w) ? '은' : '는'), gwa = w => w + (bat(w) ? '과' : '와'), ro = w => w + (bat(w) && bat(w) !== 8 ? '으로' : '로');
+const fmt = n => n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1) + '만' : Math.round(n).toLocaleString();
+
+/* ───────── 지도 ───────── */
+const COLS = 72, ROWS = 52, LON0 = 100, LON1 = 146, LAT0 = 45, LAT1 = 20;
+const DX = (LON1 - LON0) / (COLS - 0.5), DY = (LAT0 - LAT1) / (ROWS - 1);
+const N = COLS * ROWS, R = 12, HW = Math.sqrt(3) * R, PAD = 4;
+const WW = HW * (COLS + 0.5) + PAD * 2, WH = R * 1.5 * (ROWS - 1) + R * 2 + PAD * 2;
+const cx = i => { const r = (i / COLS) | 0, c = i % COLS; return HW * (c + 0.5 * (r & 1)) + HW / 2 + PAD; };
+const cy = i => ((i / COLS) | 0) * 1.5 * R + R + PAD;
+const lonOf = i => { const r = (i / COLS) | 0, c = i % COLS; return LON0 + (c + 0.5 * (r & 1)) * DX; };
+const latOf = i => LAT0 - ((i / COLS) | 0) * DY;
+const lx = lon => HW * ((lon - LON0) / DX) + HW / 2 + PAD;
+const ly = lat => ((LAT0 - lat) / DY) * 1.5 * R + R + PAD;
+function hexAt(lon, lat) {
+  let r = Math.round((LAT0 - lat) / DY); r = Math.max(0, Math.min(ROWS - 1, r));
+  let c = Math.round((lon - LON0) / DX - 0.5 * (r & 1)); c = Math.max(0, Math.min(COLS - 1, c));
+  return r * COLS + c;
+}
+function hexAtXY(x, y) {
+  // 가장 가까운 칸 (근처 칸 중 거리 최소)
+  let r = Math.round((y - R - PAD) / (1.5 * R)); r = Math.max(0, Math.min(ROWS - 1, r));
+  let best = -1, bd = 1e9;
+  for (let rr = r - 1; rr <= r + 1; rr++) {
+    if (rr < 0 || rr >= ROWS) continue;
+    let c = Math.round((x - HW / 2 - PAD) / HW - 0.5 * (rr & 1));
+    for (let cc = c - 1; cc <= c + 1; cc++) {
+      if (cc < 0 || cc >= COLS) continue;
+      const i = rr * COLS + cc, d = (cx(i) - x) ** 2 + (cy(i) - y) ** 2;
+      if (d < bd) { bd = d; best = i; }
+    }
+  }
+  return best;
+}
+const NB_E = [[1, 0], [0, -1], [-1, -1], [-1, 0], [-1, 1], [0, 1]], NB_O = [[1, 0], [1, -1], [0, -1], [-1, 0], [0, 1], [1, 1]];
+const NBS = [];
+for (let i = 0; i < N; i++) {
+  const r = (i / COLS) | 0, c = i % COLS, arr = [];
+  for (const [dc, dr] of (r & 1 ? NB_O : NB_E)) { const nc = c + dc, nr = r + dr; if (nc >= 0 && nc < COLS && nr >= 0 && nr < ROWS) arr.push(nr * COLS + nc); }
+  NBS.push(arr);
+}
+function cube(i) { const r = (i / COLS) | 0, c = i % COLS, x = c - (r - (r & 1)) / 2; return [x, r, -x - r]; }
+function hdist(a, b) { const p = cube(a), q = cube(b); return Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1]), Math.abs(p[2] - q[2])); }
+
+// 땅 다각형 (경도, 위도)
+const LAND = [
+  [[100, 21], [106, 21.5], [108, 21.6], [109.7, 21.4], [110.2, 20.3], [110.6, 21.2], [113, 22.2], [114.3, 22.4], [117, 23.5], [118.6, 24.6], [119.5, 25.5], [120, 27], [121.5, 28.5], [122, 30], [121, 30.7], [121.9, 31.7], [120.6, 33.3], [119.2, 34.8], [120.5, 36.2], [122.6, 37.2], [121.5, 37.6], [120.3, 37.6], [119, 37.2], [118.5, 38], [117.7, 38.8], [118.5, 39.2], [119.4, 39.6], [120.6, 40.5], [121.6, 40.9], [122.3, 40.4], [121.2, 39.0], [121.8, 38.8], [122.6, 39.4], [123.6, 39.8], [124.4, 39.9], [125.2, 39.5], [125.4, 38.7], [124.8, 38.1], [125.6, 37.8], [126.3, 37.75], [126.6, 37.0], [126.3, 36.4], [126.5, 35.6], [126.3, 34.7], [126.9, 34.4], [127.6, 34.6], [128.5, 34.85], [129.25, 35.15], [129.5, 36.0], [129.45, 37.0], [128.9, 37.8], [128.3, 38.6], [127.6, 39.3], [127.9, 39.9], [128.9, 40.6], [129.8, 41.2], [129.9, 42.3], [130.7, 42.4], [131.6, 43.0], [133, 43.3], [133.5, 45.2], [100, 45.2]],
+  [[120.1, 23.0], [120.7, 22.0], [121.4, 23.0], [121.7, 24.6], [121.6, 25.3], [121.0, 25.1], [120.3, 24.0]],
+  [[129.6, 33.2], [130.2, 33.95], [131.0, 34.0], [131.9, 33.6], [131.8, 32.3], [131.3, 31.4], [130.6, 31.0], [130.15, 31.4], [130.2, 32.3], [129.8, 32.8]],
+  [[132.4, 33.1], [132.9, 34.1], [134.2, 34.3], [134.7, 33.85], [134.1, 33.3], [133.4, 33.35], [132.9, 32.75]],
+  [[130.85, 34.0], [131.5, 34.7], [132.5, 35.45], [134.0, 35.65], [135.6, 35.75], [136.0, 36.2], [136.9, 37.2], [138.4, 37.8], [139.5, 38.6], [139.9, 39.8], [140.0, 41.3], [141.4, 41.45], [141.9, 40.1], [141.5, 38.3], [141.0, 37.2], [140.8, 35.8], [140.0, 35.0], [139.2, 35.25], [138.8, 34.65], [137.3, 34.6], [136.8, 34.3], [136.0, 33.5], [135.2, 33.9], [135.3, 34.6], [134.2, 34.7], [133.0, 34.4], [132.0, 33.95]],
+  [[140.0, 41.6], [140.4, 42.6], [141.3, 43.3], [141.8, 45.3], [143.0, 44.6], [144.5, 44.0], [145.5, 43.3], [143.3, 42.0], [141.6, 42.5], [141.0, 41.75]],
+];
+const MOUNT = [
+  [[[103.5, 34.2], [106, 34.0], [108, 33.8], [110.5, 33.8], [112, 33.6]], .6], [[[106, 32.3], [108, 31.9], [110, 31.6]], .5],
+  [[[112.8, 35.2], [113.5, 36.5], [114, 38], [114.6, 39.6], [115.5, 40.3]], .45], [[[111, 36], [111.4, 37.6], [111.8, 39]], .4],
+  [[[116.5, 26], [117.5, 27.2], [118.5, 28.3]], .5], [[[110, 25.6], [112, 25.3], [114, 25.1], [116, 24.9]], .5], [[[110, 26.5], [110.6, 28], [111, 29.5]], .4],
+  [[[114, 31.2], [115.5, 31.0], [116.3, 31.2]], .35], [[[116.8, 36.1], [117.8, 36.3]], .3], [[[115.5, 40.4], [117.5, 40.5], [119.2, 40.3]], .4],
+  [[[126.5, 40.6], [127.8, 41.5], [128.8, 42.2]], .55], [[[127.6, 40.5], [127.8, 39.4], [128.3, 38.4], [128.7, 37.4], [128.5, 36.6], [128.0, 35.8]], .42], [[[127.9, 36.6], [127.7, 35.9], [127.5, 35.35]], .3],
+  [[[137.3, 35.3], [137.7, 36.3], [138.0, 37.0]], .5], [[[135.6, 34.0], [136.1, 34.2]], .3], [[[131.5, 34.6], [133.5, 35.1], [134.5, 35.2]], .3], [[[140.7, 37.5], [140.8, 39], [140.9, 40.4]], .3], [[[132.8, 33.6], [134, 33.8]], .3], [[[130.9, 32.5], [131.2, 33.3]], .3],
+];
+const RIVERS = [
+  [[101.5, 28.2], [104.6, 28.8], [106.5, 29.6], [108.4, 30.8], [110.5, 31], [111.3, 30.6], [112.2, 30.2], [113, 29.5], [114.3, 30.6], [115.9, 29.7], [117, 30.5], [118.4, 31.5], [118.8, 32.1], [119.9, 32.3], [121.3, 31.7]],
+  [[101.8, 36], [103.8, 36.1], [105.5, 37.5], [106.5, 39.5], [107.5, 40.8], [109.5, 40.6], [111, 40.2], [111.3, 38], [110.5, 35.6], [111.5, 34.7], [112.5, 34.8], [114.5, 34.9], [116, 35.9], [117, 36.7], [118.6, 37.7]],
+  [[113.5, 32.5], [115, 32.4], [116.5, 32.6], [118.5, 33.2], [119.6, 33.8]], [[106.5, 33.1], [109, 32.7], [111, 32.5], [112.2, 31.9], [113.5, 30.8], [114.3, 30.6]],
+  [[123.8, 43.5], [123, 42], [122.3, 41.0], [122.1, 40.7]], [[128, 41.8], [126.5, 41.4], [125.2, 40.6], [124.4, 39.95]], [[126.8, 39.7], [125.8, 39.05], [125.2, 38.7]],
+  [[128.6, 37.4], [127.6, 37.55], [126.8, 37.6], [126.5, 37.75]], [[127.5, 36.0], [127.4, 36.5], [127.0, 36.35], [126.7, 36.0]], [[128.7, 36.7], [128.45, 35.9], [128.6, 35.4], [128.95, 35.1]],
+  [[106, 23.5], [109.5, 23.5], [112, 23.1], [113.5, 22.8]],
+];
+function inPoly(x, y, p) {
+  let ins = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [xi, yi] = p[i], [xj, yj] = p[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins;
+  }
+  return ins;
+}
+const isLand = (lon, lat) => LAND.some(p => inPoly(lon, lat, p));
+function segDist(px, py, ax, ay, bx, by) {
+  const k = Math.cos(py * Math.PI / 180);
+  const vx = (bx - ax) * k, vy = by - ay, wx = (px - ax) * k, wy = py - ay;
+  const t = Math.max(0, Math.min(1, (wx * vx + wy * vy) / (vx * vx + vy * vy || 1)));
+  return Math.hypot(wx - t * vx, wy - t * vy);
+}
+const lineDist = (lon, lat, pts) => { let d = 1e9; for (let i = 1; i < pts.length; i++) d = Math.min(d, segDist(lon, lat, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1])); return d; };
+const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const h = (a, b) => hash(a * 57 + b * 131);
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v;
+}
+// 지형: 0 먼바다 1 바다(항해 가능) 2 평지 3 숲 4 산 5 초원 6 고원
+const T = new Uint8Array(N), RIV = new Uint8Array(N), LDIST = new Uint8Array(N), COAST = new Uint8Array(N);
+for (let i = 0; i < N; i++) {
+  const lon = lonOf(i), lat = latOf(i);
+  let cnt = isLand(lon, lat) ? 3 : 0;
+  for (const [a, b] of [[.33, 0], [-.33, 0], [.17, .3], [-.17, .3], [.17, -.3], [-.17, -.3]]) if (isLand(lon + a * DX, lat + b * DY)) cnt++;
+  if (cnt < 4) { T[i] = 0; continue; }
+  let t = 2;
+  const n = vnoise(lon * 1.3, lat * 1.3), n2 = vnoise(lon * 3.1 + 40, lat * 3.1);
+  let md = 9; for (const [pts, w] of MOUNT) md = Math.min(md, lineDist(lon, lat, pts) / w);
+  if (lon < 103.6 && lat > 26 && lat < 37) t = 4;
+  else if (lat > 37 && lon < 105.5) t = 6;
+  else if (lat > 41.6 && lon < 121.5) t = 5;
+  else if (lat > 43.5) t = 5;
+  else if (md < 1) t = 4;
+  else if (md < 1.5 && n2 > .55) t = 4;
+  else {
+    const fp = lat < 28 ? .55 : lon > 129.5 ? .5 : lon > 124 ? .38 : .2;
+    if (n * .6 + n2 * .4 < fp) t = 3;
+  }
+  T[i] = t;
+}
+// 해안선과 바다 길
+{
+  const q = []; LDIST.fill(255);
+  for (let i = 0; i < N; i++) if (T[i] >= 2) { LDIST[i] = 0; q.push(i); }
+  for (let h = 0; h < q.length; h++) { const i = q[h]; for (const j of NBS[i]) if (LDIST[j] === 255) { LDIST[j] = LDIST[i] + 1; q.push(j); } }
+  for (let i = 0; i < N; i++) if (T[i] < 2) T[i] = LDIST[i] <= 3 ? 1 : 0;
+  for (let i = 0; i < N; i++) if (T[i] >= 2 && NBS[i].some(j => T[j] < 2)) COAST[i] = 1;
+}
+for (const pts of RIVERS) for (let k = 1; k < pts.length; k++) {
+  const [a, b] = pts[k - 1], [c, d] = pts[k], steps = Math.ceil(Math.hypot(c - a, d - b) / .15);
+  for (let s = 0; s <= steps; s++) { const i = hexAt(a + (c - a) * s / steps, b + (d - b) * s / steps); if (T[i] >= 2) RIV[i] = 1; }
+}
+// 성 위치
+const CITY_HEX = {}, HEX_CITY = new Int16Array(N).fill(-1);
+CITIES.forEach((ct, k) => {
+  let i = hexAt(ct[2], ct[3]);
+  if (HEX_CITY[i] >= 0) { const alt = NBS[i].find(j => HEX_CITY[j] < 0 && T[j] >= 2) ?? NBS[i].find(j => HEX_CITY[j] < 0); i = alt; }
+  if (T[i] < 2) T[i] = 2;
+  if (T[i] === 4 || T[i] === 6) T[i] = 2;
+  CITY_HEX[ct[0]] = i; HEX_CITY[i] = k;
+});
+for (let i = 0; i < N; i++) if (T[i] >= 2) COAST[i] = NBS[i].some(j => T[j] < 2) ? 1 : 0;
+for (let i = 0; i < N; i++) if (T[i] < 2) { LDIST[i] = NBS[i].some(j => T[j] >= 2) ? 1 : Math.max(2, LDIST[i]); }
+// 영역: 땅 위 BFS로 가까운 성
+const REG = new Int16Array(N).fill(-1);
+{
+  const q = [];
+  CITIES.forEach((ct, k) => { const i = CITY_HEX[ct[0]]; REG[i] = k; q.push(i); });
+  for (let h = 0; h < q.length; h++) { const i = q[h]; for (const j of NBS[i]) if (T[j] >= 2 && REG[j] < 0) { REG[j] = REG[i]; q.push(j); } }
+  for (let i = 0; i < N; i++) if (T[i] >= 2 && REG[i] < 0) {
+    let bk = 0, bd = 1e9; CITIES.forEach((ct, k) => { const d = hdist(i, CITY_HEX[ct[0]]); if (d < bd) { bd = d; bk = k; } }); REG[i] = bk;
+  }
+}
+const REG_N = new Int16Array(CITIES.length); for (let i = 0; i < N; i++) if (REG[i] >= 0) REG_N[REG[i]]++;
+const COST = [99, 2, 1, 2, 3, 1, 2];
+const tcost = i => COST[T[i]] + (RIV[i] ? 1 : 0);
+const TNAME = ['먼바다', '바다', '평지', '숲', '산', '초원', '고원'];
+
+/* ───────── 길찾기 ───────── */
+function findPath(from, to) {
+  if (from === to) return [];
+  const g = new Float32Array(N).fill(1e9), prev = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
+  const heap = []; const push = (i, f) => { heap.push([f, i]); let k = heap.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
+  g[from] = 0; push(from, hdist(from, to));
+  while (heap.length) {
+    const [, i] = pop(); if (closed[i]) continue; closed[i] = 1;
+    if (i === to) break;
+    for (const j of NBS[i]) {
+      if (T[j] === 0 || closed[j]) continue;
+      const ng = g[i] + tcost(j);
+      if (ng < g[j]) { g[j] = ng; prev[j] = i; push(j, ng + hdist(j, to)); }
+    }
+  }
+  if (prev[to] < 0) return null;
+  const path = []; for (let k = to; k !== from; k = prev[k]) path.push(k);
+  return path.reverse();
+}
+
+/* ───────── 상태 ───────── */
+let S = null; // 판 전체 (JSON으로 저장)
+let V = { sel: null, cam: { x: WW / 2, y: WH / 2, z: 1 }, vis: null, dirtyT: true, dirtyF: true, anim: 0, busy: false, fast: false, sound: true };
+const F = id => S.fac[id];
+const cityById = id => S.cities.find(c => c.id === id);
+const offById = id => S.offs[id];
+const cityAt = i => HEX_CITY[i] >= 0 ? S.cities[HEX_CITY[i]] : null;
+const relKey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+const rel = (a, b) => (a && b && a !== b) ? (S.rel[relKey(a, b)]?.s || 'war') : 'self';
+const atWar = (a, b) => !a || !b ? a !== b : (a !== b && rel(a, b) === 'war');
+const setRel = (a, b, s, t) => { S.rel[relKey(a, b)] = { s, t: t || 0 }; };
+const met = (a, b) => a === b || !!S.met[relKey(a, b)];
+const REL_NAME = { war: '적대', peace: '휴전', ally: '동맹', blood: '혈맹', son: '아들 나라', self: '-' };
+const fCities = f => S.cities.filter(c => c.owner === f);
+const fArmies = f => S.armies.filter(a => a.f === f);
+const fOffs = f => S.offs.filter(o => o.f === f && o.st === 'serve');
+const ruler = f => offById(F(f).ruler);
+const capital = f => { const r = ruler(f); const c = r && r.city && cityById(r.city); return c && c.owner === f ? c : fCities(f)[0]; };
+const strength = f => fCities(f).reduce((s, c) => s + c.troops, 0) + fArmies(f).reduce((s, a) => s + a.troops, 0);
+const cname = c => c.name;
+const news = t => { S.news.unshift(`${S.year}년 ${S.month}월 · ${t}`); if (S.news.length > 80) S.news.length = 80; };
+
+function parseOff(s, f, defCity) {
+  const [body, at] = s.split('@');
+  const [name, lead, war, int, pol, sk] = body.split(',');
+  return { id: S.offs.length, name, lead: +lead, war: +war, int: +int, pol: +pol, sk, f, city: at && at !== 'army' && at !== 'fleet' ? at : defCity, army: null, st: f ? 'serve' : 'free', done: false, tag: at };
+}
+
+function newGame(sid, pick, cameo) {
+  const sc = SCEN[sid];
+  S = { sid, era: sc.era, year: sc.year, month: sc.month, turn: 0, player: pick || sc.player, fac: {}, order: [], cities: [], offs: [], armies: [], tOwn: new Array(N).fill(null), exp: '', rel: {}, met: {}, news: [], ev: { giri: 0, wsin: 0, queue: [] }, nid: 1, over: false };
+  CITIES.forEach((ct, k) => {
+    S.cities.push({ id: ct[0], name: ct[1][sc.era], owner: null, troops: Math.round(rnd(1500, 3500) / 100) * 100, agri: Math.round(rnd(250, 450)), comm: Math.round(rnd(200, 420)), def: 400, port: ct[4], area: ct[5], k });
+  });
+  for (const fd of sc.factions) {
+    S.fac[fd.id] = { id: fd.id, n: fd.n, c: fd.c, title: fd.title, gold: fd.gold, food: fd.food, ruler: -1, alive: true };
+    S.order.push(fd.id);
+    for (const cid of fd.cities) { const c = cityById(cid); c.owner = fd.id; c.troops = Math.round(rnd(4000, 7000) / 100) * 100; c.agri += 80; c.comm += 80; c.def = 600; }
+    for (const s of fd.offs) { const o = parseOff(s, fd.id, fd.cities[0]); S.offs.push(o); if (o.name === fd.ruler) S.fac[fd.id].ruler = o.id; }
+  }
+  for (const [cid, t] of Object.entries(sc.troops || {})) cityById(cid).troops = t;
+  for (const s of sc.free) S.offs.push(Object.assign(parseOff(s, null, 'ungjin'), { fd: [], legend: true }));
+  if (cameo) {
+    const cap = cityById(sc.factions.find(f => f.id === S.player).cities[0]);
+    const o = parseOff('이순신검도 총재,96,95,93,95,인덕', S.player, cap.id); o.cameo = true; S.offs.push(o);
+  }
+  // 나만의 장수 (이 기기에만 저장된 것)
+  const capId = sc.factions.find(f => f.id === S.player).cities[0];
+  for (const m of myOffs()) {
+    const o = parseOff(`${m.name},${m.lead},${m.war},${m.int},${m.pol},${m.sk}`, m.side === 'free' ? null : S.player, capId);
+    o.mine = true; if (m.side === 'free') { o.fd = []; o.city = capId; } S.offs.push(o);
+  }
+  for (const [a, b, s] of sc.rel) setRel(a, b, s);
+  for (const [a, b] of sc.met) S.met[relKey(a, b)] = 1;
+  if (sid === 's660') { setRel('baekje', 'wa', 'son'); }
+  // 부대
+  for (const ad of sc.armies) {
+    const offs = ad.offs.map(n => S.offs.find(o => o.name === n && o.f === ad.f));
+    const a = { id: S.nid++, f: ad.f, offs: offs.map(o => o.id), troops: ad.troops, morale: ad.morale || 80, q: hexAt(ad.at[0], ad.at[1]), path: [], dest: ad.to ? CITY_HEX[ad.to] : null, label: ad.label || '', anim: [] };
+    if (T[a.q] === 0) a.q = NBS[a.q].find(j => T[j] === 1) ?? a.q;
+    offs.forEach(o => { o.army = a.id; o.city = null; });
+    if (a.dest != null) a.path = findPath(a.q, a.dest) || [];
+    S.armies.push(a);
+  }
+  if (sid === 's660') { const kb = S.armies.find(a => a.f === 'baekje'), sl = S.armies.find(a => a.f === 'silla'); if (kb && sl) { sl.dest = kb.q; sl.path = findPath(sl.q, kb.q) || []; } }
+  // 함대 표시(@fleet)·부대 표시(@army) 중 부대에 안 들어간 장수는 첫 성으로
+  S.offs.forEach(o => { if (o.st === 'serve' && o.army == null && !o.city) o.city = fCities(o.f)[0]?.id; });
+  for (let i = 0; i < N; i++) if (REG[i] >= 0) S.tOwn[i] = S.cities[REG[i]].owner;
+  const ex = new Uint8Array(N); S.exp = ex; EXP = null;
+  updateVision(true);
+  for (const c of fCities(S.player)) { const c0 = CITY_HEX[c.id]; for (let i = 0; i < N; i++) if (hdist(i, c0) <= 6) EXP[i] = 1; }
+  S.exp = packExp(S.exp);
+  S.ev.start = true;
+  news(`${F(S.player).n}의 천하 통일 작전이 시작되었습니다.`);
+}
+const packExp = u => { let s = ''; for (let i = 0; i < N; i += 6) { let v = 0; for (let k = 0; k < 6; k++) if (u[i + k]) v |= 1 << k; s += String.fromCharCode(48 + v); } return s; };
+const unpackExp = s => { const u = new Uint8Array(N); for (let i = 0; i < N; i += 6) { const v = s.charCodeAt(i / 6) - 48; for (let k = 0; k < 6; k++) if (v & (1 << k)) u[i + k] = 1; } return u; };
+let EXP = null;
+
+/* ───────── 시야와 만남 ───────── */
+function visOf(f) {
+  const v = new Uint8Array(N);
+  const mark = (i, r) => { const q = [i]; const d = new Map([[i, 0]]); v[i] = 1; for (let h = 0; h < q.length; h++) { const x = q[h], dx = d.get(x); if (dx >= r) continue; for (const j of NBS[x]) if (!d.has(j)) { d.set(j, dx + 1); v[j] = 1; q.push(j); } } };
+  for (const c of fCities(f)) mark(CITY_HEX[c.id], 3);
+  for (const a of fArmies(f)) mark(a.q, 3);
+  return v;
+}
+function updateVision(init) {
+  if (!EXP || init) EXP = typeof S.exp === 'string' ? unpackExp(S.exp) : S.exp;
+  const v = visOf(S.player);
+  for (let i = 0; i < N; i++) if (v[i]) EXP[i] = 1;
+  V.vis = v; V.dirtyF = true;
+}
+function updateMeetings() {
+  const found = [];
+  for (const f of S.order) {
+    if (!F(f).alive) continue;
+    const v = f === S.player ? V.vis : visOf(f);
+    const seen = new Set();
+    for (let i = 0; i < N; i++) if (v[i]) { const o = S.tOwn[i]; if (o && o !== f) seen.add(o); }
+    for (const a of S.armies) if (a.f !== f && v[a.q]) seen.add(a.f);
+    for (const g of seen) {
+      if (!F(g).alive) continue;
+      const k = relKey(f, g);
+      if (!S.met[k]) { S.met[k] = 1; if (f === S.player || g === S.player) found.push(f === S.player ? g : f); }
+    }
+  }
+  return [...new Set(found)];
+}
+
+/* ───────── 전투 ───────── */
+function sideOf(x) {
+  if (x.isCity) {
+    const c = x.city, offs = S.offs.filter(o => o.st === 'serve' && o.f === c.owner && o.city === c.id && o.army == null);
+    return { f: c.owner, troops: c.troops, offs, morale: 80, isCity: true, city: c, q: CITY_HEX[c.id] };
+  }
+  const a = x.army; return { f: a.f, troops: a.troops, offs: a.offs.map(offById), morale: a.morale, army: a, q: a.q };
+}
+function terrMod(sd, enemy, q, defending) {
+  let m = 1; const t = T[q], sea = t < 2, coastal = sea || COAST[q];
+  const sk = new Set(sd.offs.map(o => o.sk)); const tags = [];
+  if (sk.has('학익') && coastal) { m *= 1.7; tags.push('학익진'); }
+  else if (sk.has('수군') && coastal) { m *= 1.4; tags.push('수군'); }
+  else if (sea) m *= .75;
+  if (sk.has('기마') && (t === 2 || t === 5)) { m *= 1.25; tags.push('기마 돌파'); }
+  if (sk.has('매복') && (t === 3 || t === 4)) { m *= 1.3; tags.push('매복'); }
+  if (sk.has('수성') && sd.isCity) { m *= 1.4; tags.push('수성'); }
+  if (sk.has('궁술')) m *= 1.12;
+  if (sk.has('일기')) m *= 1.15;
+  // 군사의 질: 660 백제는 상시 동원 체계의 정예, 당군은 배 위·갯벌에서 약하다
+  if (S.sid === 's660') {
+    const Q = { baekje: 1.6, goguryeo: 1.2 }[sd.f] || 1;
+    if (Q > 1) { m *= Q; if (sd.f === 'baekje') { tags.push('백제 정예'); } }
+    if (sd.f === 'tang' && coastal) { m *= .75; tags.push('상륙 중 혼란'); }
+  }
+  let red = 1;
+  if (sk.has('결사') && sd.troops < enemy.troops) { const k = Math.min(3, 1 + (enemy.troops / Math.max(1, sd.troops) - 1) * .5); m *= k; red *= Math.sqrt(k); tags.push('결사'); }
+  if (sd.isCity) { const c = sd.city; m *= (1.3 + c.def / 700) * (.6 + .4 * terrRatio(c)); }
+  else if (defending && (t === 4 || t === 3)) m *= 1.12;
+  if (sd.army?.buff && sd.army.buff.until >= S.turn) { m *= sd.army.buff.m; red *= sd.army.buff.m; }
+  if (S.sid === 's660' && sd.f === 'baekje') red *= 1.4; // 훈련된 정예는 덜 죽는다
+  return { m, tags, red };
+}
+function offFactor(sd) {
+  if (!sd.offs.length) return .72;
+  const lead = Math.max(...sd.offs.map(o => o.lead)), war = Math.max(...sd.offs.map(o => o.war));
+  return 1 + (lead - 60) / 120 + (war - 60) / 240 + .04 * (sd.offs.length - 1);
+}
+function battle(A, D) { // A 공격 쪽, D 수비 쪽 (sideOf 결과)
+  const log = [], q = D.q;
+  const a0 = A.troops, d0 = D.troops;
+  if (A.offs.some(o => o.sk === '인덕')) A.morale = Math.min(100, A.morale + 10);
+  if (D.offs.some(o => o.sk === '인덕')) D.morale = Math.min(100, D.morale + 10);
+  const tA = terrMod(A, D, q, false), tD = terrMod(D, A, q, true);
+  if (tA.tags.length) log.push(`${F(A.f).n}: ${tA.tags.join('·')}!`);
+  if (tD.tags.length) log.push(`${D.f ? F(D.f).n : '수비군'}: ${tD.tags.join('·')}!`);
+  const fa = offFactor(A), fd = offFactor(D);
+  // 일기토
+  if (A.offs.length && D.offs.length && Math.random() < .35) {
+    const x = A.offs.reduce((p, o) => o.war > p.war ? o : p), y = D.offs.reduce((p, o) => o.war > p.war ? o : p);
+    const sx = x.war + (x.sk === '일기' ? 8 : 0) + rnd(-14, 14), sy = y.war + (y.sk === '일기' ? 8 : 0) + rnd(-14, 14);
+    const w = sx >= sy ? x : y, l = w === x ? y : x;
+    log.push(`⚔ 일기토: ${x.name} 대 ${y.name} — ${w.name}의 승리`);
+    if (w === x) { A.morale = Math.min(100, A.morale + 15); D.morale -= 15; } else { D.morale = Math.min(100, D.morale + 15); A.morale -= 15; }
+    l.hurt = 1;
+  }
+  for (let r = 0; r < 3 && A.troops > 0 && D.troops > 0; r++) {
+    let pa = A.troops * fa * tA.m * (.6 + A.morale / 250), pd = D.troops * fd * tD.m * (.6 + D.morale / 250);
+    if (r === 0 && A.offs.some(o => o.sk === '돌격')) { pa *= 1.35; log.push(`${F(A.f).n} 돌격`); }
+    if (r === 0 && D.offs.some(o => o.sk === '돌격') && !D.isCity) pd *= 1.2;
+    // 싸움터 너비: 좁은 산길·고개에서는 대군이 한꺼번에 싸우지 못한다
+    const wide = T[q] >= 3 ? 2 : 3;
+    const fA = Math.min(1, wide * D.troops / Math.max(1, A.troops)), fD = Math.min(1, wide * A.troops / Math.max(1, D.troops));
+    let da = pd * fD * .055 * rnd(.85, 1.15), dd = pa * fA * .055 * rnd(.85, 1.15);
+    for (const [S1, S2, isA] of [[A, D, true], [D, A, false]]) {
+      const sm = S1.offs.find(o => o.int >= 85 && (o.sk === '신산' || o.int >= 92));
+      if (sm && T[q] >= 2 && Math.random() < .28) { const x = S2.troops * .07; if (isA) dd += x; else da += x; log.push(`🔥 ${sm.name}의 화계`); }
+    }
+    A.troops = Math.max(0, A.troops - da / tA.red); D.troops = Math.max(0, D.troops - dd / tD.red);
+  }
+  A.troops = Math.round(A.troops); D.troops = Math.round(D.troops);
+  const la = a0 - A.troops, ld = d0 - D.troops;
+  const aWin = D.troops <= 0 || (ld / Math.max(1, d0)) > (la / Math.max(1, a0)) * 1.05;
+  A.morale = Math.max(10, Math.min(100, A.morale + (aWin ? 8 : -12)));
+  D.morale = Math.max(10, Math.min(100, D.morale + (aWin ? -12 : 8)));
+  return { log, aWin, a0, d0, la, ld };
+}
+function applySide(sd) {
+  if (sd.isCity) { sd.city.troops = sd.troops; return; }
+  sd.army.troops = sd.troops; sd.army.morale = sd.morale;
+}
+const reports = [];
+function fight(a, target) { // a 부대가 target(부대 또는 성)을 침
+  const A = sideOf({ army: a });
+  const D = target.troops !== undefined && target.k !== undefined ? sideOf({ isCity: true, city: target }) : sideOf({ army: target });
+  if (D.isCity) D.city.def = Math.max(100, D.city.def - 60);
+  const r = battle(A, D);
+  applySide(A); applySide(D);
+  const rep = { af: A.f, df: D.f, an: A.offs.map(o => o.name), dn: D.offs.map(o => o.name), a0: r.a0, d0: r.d0, a1: A.troops, d1: D.troops, log: r.log, aWin: r.aWin, where: D.isCity ? cname(D.city) : null, captured: false, extra: [] };
+  if (D.isCity) { rep.cityId = D.city.id; }
+  // 결과 처리
+  if (D.isCity && D.troops <= 0) { captureCity(D.city, a, rep); }
+  if (!D.isCity && D.troops < 250) destroyArmy(D.army, A.f, rep);
+  if (A.troops < 250) destroyArmy(a, D.f, rep);
+  else if (!r.aWin && A.troops < r.a0 * .35) { a.path = []; a.dest = null; rep.extra.push(`${F(a.f).n}군이 물러났습니다.`); }
+  // 이야기 사건 훅
+  storyBattle(rep);
+  if (typeof staffFight === 'function') staffFight(rep, a);
+  if (rep.af === S.player || rep.df === S.player) reports.push(rep);
+  else if (rep.where && (met(S.player, rep.af) || met(S.player, rep.df))) news(`${F(rep.af).n} → ${rep.where}: ${rep.captured ? '함락' : '공방'}`);
+  if (V.sound && (rep.af === S.player || rep.df === S.player)) drum();
+  return rep;
+}
+function destroyArmy(a, byF, rep) {
+  for (const oid of a.offs) {
+    const o = offById(oid); o.army = null;
+    if (byF && Math.random() < .35) capture(o, byF, a.q, rep);
+    else { const home = nearestCity(a.f, a.q); if (home) o.city = home.id; else { o.st = 'free'; o.f = null; o.city = S.cities[REG[a.q] >= 0 ? REG[a.q] : 0].id; o.fd = []; } }
+  }
+  S.armies = S.armies.filter(x => x !== a);
+  rep?.extra.push(`${F(a.f).n}의 부대가 무너졌습니다.`);
+  checkRuler(a.f);
+}
+function capture(o, byF, q, rep) {
+  if (!byF) { o.st = 'free'; o.f = null; o.fd = []; o.city = S.cities[REG[q] >= 0 ? REG[q] : 0].id; return; }
+  o.prev = o.f; o.st = 'pris'; o.f = byF; o.army = null; o.pm = 0;
+  const c = nearestCity(byF, q); o.city = c ? c.id : null;
+  rep?.extra.push(`${eul(o.name)} 사로잡았습니다.`);
+  if (byF === S.player && o.name === '관창' && S.sid === 's660' && !S.ev.gwan) { S.ev.gwan = 1; S.ev.queue = S.ev.queue || []; S.ev.queue.push('gwanchang'); }
+  checkRuler(o.prev);
+}
+function nearestCity(f, q) { let b = null, bd = 1e9; for (const c of fCities(f)) { const d = hdist(q, CITY_HEX[c.id]); if (d < bd) { bd = d; b = c; } } return b; }
+function checkRuler(f) {
+  if (!f || !F(f).alive) return;
+  const r = ruler(f);
+  if (r && r.st === 'serve' && r.f === f) return;
+  const cand = fOffs(f).sort((a, b) => (b.lead + b.int + b.pol) - (a.lead + a.int + a.pol))[0];
+  if (cand) { F(f).ruler = cand.id; news(`${F(f).n}의 새 주인은 ${cand.name}입니다.`); }
+}
+function captureCity(c, a, rep) {
+  const old = c.owner;
+  for (const o of S.offs.filter(o => o.st === 'serve' && o.f === old && o.city === c.id && o.army == null)) {
+    const esc2 = old && fCities(old).filter(x => x !== c);
+    if (esc2 && esc2.length && Math.random() < .55) { const n = nearestCity(old, CITY_HEX[c.id]); o.city = (n === c ? esc2[0] : n).id; rep.extra.push(`${eun(o.name)} 달아났습니다.`); }
+    else capture(o, a.f, CITY_HEX[c.id], rep);
+  }
+  c.owner = a.f; c.troops = a.troops; c.def = Math.max(250, c.def);
+  for (const oid of a.offs) { const o = offById(oid); o.army = null; o.city = c.id; }
+  S.armies = S.armies.filter(x => x !== a);
+  for (let i = 0; i < N; i++) if (REG[i] === c.k) S.tOwn[i] = a.f;
+  V.dirtyT = true;
+  rep.captured = true; rep.extra.unshift(`${eul(cname(c))} 차지했습니다.`);
+  news(`${iga(F(a.f).n)} ${eul(cname(c))} 차지했습니다.`);
+  if (old) {
+    checkRuler(old);
+    if (!fCities(old).length) eliminate(old, a.f);
+  }
+  if (a.f === S.player) { S.ev.capt = (S.ev.capt || 0) + 1; storyCapture(c, old); }
+}
+function eliminate(f, byF) {
+  F(f).alive = false;
+  for (const a of fArmies(f)) destroyArmy(a, byF, null);
+  for (const o of S.offs.filter(o => o.f === f)) { if (o.st === 'pris') { o.st = 'free'; o.f = null; o.fd = []; } else if (o.st === 'serve') { o.st = 'free'; o.f = null; o.fd = []; o.city = o.city || cityById(S.cities[0].id).id; } }
+  news(`${iga(F(f).n)} 멸망했습니다.`);
+  if (f === S.player) S.over = 'lose';
+  else if (met(S.player, f)) (S.ev.queue = S.ev.queue || []).push('fall:' + f);
+}
+function terrRatio(c) { let own = 0; for (let i = 0; i < N; i++) if (REG[i] === c.k && S.tOwn[i] === c.owner) own++; return own / REG_N[c.k]; }
+
+/* ───────── 이동 ───────── */
+function moveArmy(a) {
+  a.anim = [a.q];
+  if (!a.path?.length && a.dest != null && a.dest !== a.q) a.path = findPath(a.q, a.dest) || [];
+  let mp = 8 + (a.offs.some(i => offById(i).sk === '신속') ? 4 : 0), first = true;
+  while (a.path.length && S.armies.includes(a)) {
+    const nx = a.path[0], cost = tcost(nx);
+    if (cost > mp && !first) break;
+    first = false;
+    const en = S.armies.find(b => b.q === nx && b.f !== a.f);
+    if (en) { if (atWar(a.f, en.f)) { if (met(a.f, en.f) || true) { S.met[relKey(a.f, en.f)] = 1; fight(a, en); } } else a.path = []; break; }
+    const c = cityAt(nx);
+    if (c && c.owner !== a.f) { if (atWar(a.f, c.owner)) { if (c.owner) S.met[relKey(a.f, c.owner)] = 1; fight(a, c); } else a.path = []; break; }
+    a.q = nx; a.path.shift(); mp -= cost; a.anim.push(nx);
+    const t = S.tOwn[nx];
+    if (T[nx] >= 2 && t !== a.f && atWar(a.f, t)) { S.tOwn[nx] = a.f; V.dirtyT = true; }
+    if (c && c.owner === a.f && !a.path.length && a.dest === nx) { mergeInto(a, c); break; }
+    if (mp <= 0) break;
+  }
+  if (!a.path.length && a.dest === a.q) a.dest = null;
+}
+function mergeInto(a, c) {
+  c.troops += a.troops;
+  for (const oid of a.offs) { const o = offById(oid); o.army = null; o.city = c.id; }
+  S.armies = S.armies.filter(x => x !== a);
+  if (V.sel?.army === a.id) V.sel = { city: c.id };
+}
+
+/* ───────── 경제 ───────── */
+// 보급망: 성에서 출발해 같은 세력 땅으로 이어진 칸들 (달마다 새로 계산)
+function supplyNet(f) {
+  const seen = new Uint8Array(N), q = [];
+  for (const c of fCities(f)) { const h = CITY_HEX[c.id]; seen[h] = 1; q.push(h); }
+  while (q.length) { const h = q.pop(); for (const j of NBS[h]) if (!seen[j] && (S.tOwn[j] === f || T[j] < 2)) { seen[j] = 1; if (S.tOwn[j] === f) q.push(j); } }
+return seen;
+}
+function supplied(a) {
+  if (T[a.q] < 2) return true; // 바다 위 수군은 배로 보급
+  const net = supplyNet(a.f); if (net[a.q]) return true;
+  return NBS[a.q].some(j => net[j] && S.tOwn[j] === a.f);
+}
+function economy() {
+  for (const f of S.order) {
+    const fa = F(f); if (!fa.alive) continue;
+    let g = 0, fo = 0, up = 0;
+    for (const c of fCities(f)) { const r = terrRatio(c); g += c.comm * r / 4; fo += c.agri * r / 2.4; up += c.troops; c.def = Math.min(999, c.def + 15); }
+    for (const a of fArmies(f)) up += a.troops * 1.3;
+    const harvest = S.month === 9 ? 6 : .5; // 곡식은 가을에 거둔다(한 해 몫의 절반 이상이 9월)
+    const winter = S.month === 12 || S.month <= 2;
+    fa.gold += Math.round(g); fa.food += Math.round(fo * harvest - up / 110 * (winter ? 1.25 : 1));
+    for (const a of fArmies(f)) { // 보급선: 우리 성에서 우리 땅으로 이어져 있어야 군량이 닿는다. 끊기면 사기가 꺾이고 병사가 흩어진다
+      const was = a.cut; a.cut = !supplied(a);
+      if (a.cut) { a.troops = Math.round(a.troops * (winter ? .95 : .97)); a.morale = Math.max(10, a.morale - 8); if (f === S.player && !was) news(`${a.label || '우리 부대'}의 보급선이 끊겼습니다.`); }
+      else if (winter && S.tOwn[a.q] !== f) a.morale = Math.max(10, a.morale - 2);
+    }
+    if (fa.food < 0) { fa.food = 0; for (const a of fArmies(f)) { a.troops = Math.round(a.troops * .92); a.morale = Math.max(10, a.morale - 10); } for (const c of fCities(f)) c.troops = Math.round(c.troops * .97); if (f === S.player) news('군량이 바닥났습니다. 굶주린 병사들이 달아나고 사기가 무너집니다.'); }
+  }
+  for (const c of S.cities) if (!c.owner) c.troops = Math.min(5000, c.troops + 60);
+  for (const o of S.offs) {
+    o.done = false; o.hurt = 0;
+    if (o.st === 'pris') { o.pm = (o.pm || 0) + 1; }
+  }
+  for (const [k, r] of Object.entries(S.rel)) if (r.s === 'peace' && r.t) { r.t--; if (r.t <= 0) { r.s = 'war'; const [a, b] = k.split('|'); if (a === S.player || b === S.player) news(`${gwa(F(a === S.player ? b : a).n)}의 휴전이 끝났습니다.`); } }
+}
+
+/* ───────── AI ───────── */
+function aiTurn(f) {
+  const fa = F(f); if (!fa.alive) return;
+  aiArmies(f);
+  const cities = fCities(f);
+  const busy = new Set(fArmies(f).map(a => a.dest));
+  for (const c of cities) {
+    const idle = S.offs.filter(o => o.st === 'serve' && o.f === f && o.city === c.id && o.army == null && !o.done);
+    // 포로
+    for (const p of S.offs.filter(o => o.st === 'pris' && o.f === f && o.city === c.id)) {
+      if (Math.random() < .3 + (ruler(f)?.sk === '인덕' ? .15 : 0) && p.id !== F(p.prev)?.ruler) { p.st = 'serve'; p.prev = null; }
+      else if (p.pm > 3) { p.st = 'free'; p.f = null; p.fd = []; }
+    }
+    if (!idle.length) continue;
+    idle.sort((a, b) => b.pol - a.pol);
+    // 출진
+    const enemyNear = S.armies.some(a => atWar(a.f, f) && hdist(a.q, CITY_HEX[c.id]) <= 3);
+    const armies = fArmies(f).length;
+    if (!enemyNear && fa.food > 3000 && c.troops >= 6500 && armies < Math.max(1, Math.ceil(cities.length / 3)) && Math.random() < .55) {
+      const tgt = pickTarget(f, c, busy);
+      if (tgt) {
+        const offs = idle.slice().sort((a, b) => (b.lead + b.war) - (a.lead + a.war)).slice(0, Math.min(3, idle.length));
+        const troops = Math.round(c.troops * .7 / 100) * 100;
+        const a = makeArmy(f, c, offs, troops);
+        a.dest = CITY_HEX[tgt.id]; a.path = findPath(a.q, a.dest) || [];
+        if (!a.path.length) { mergeInto(a, c); } else busy.add(a.dest);
+        continue;
+      }
+    }
+    // 내정
+    const o = idle[0];
+    if (fa.gold > 150 && fa.food > 6000 && c.troops < 9000 + cities.length * 300) { doRecruit(c, o); }
+    else if (fa.gold > 80) { if (fa.food < 8000 || c.agri < c.comm) doDevelop(c, o, 'agri'); else doDevelop(c, o, 'comm'); }
+    if (idle[1] && Math.random() < .12) doSearch(c, idle[1], true);
+  }
+  // 외교: 오래 싸운 이웃과 휴전
+  if (Math.random() < .04) {
+    const others = S.order.filter(g => g !== f && g !== S.player && F(g).alive && met(f, g) && rel(f, g) === 'war');
+    if (others.length) { const g = others[(Math.random() * others.length) | 0]; setRel(f, g, 'peace', 10); }
+  }
+}
+function aiArmies(f) {
+  const busy = new Set(fArmies(f).map(a => a.dest));
+  for (const a of fArmies(f)) {
+    if (a.path?.length || (a.dest != null && a.dest !== a.q)) continue;
+    // 가까운 적 부대가 있으면 그쪽으로
+    const foe = S.armies.find(b => b.f !== a.f && atWar(a.f, b.f) && met(a.f, b.f) && hdist(a.q, b.q) <= 4 && b.troops < a.troops * 1.3);
+    if (foe) { a.dest = foe.q; a.path = findPath(a.q, foe.q) || []; continue; }
+    const tgt = pickTarget(f, { troops: a.troops / .7 }, busy, a.q);
+    if (tgt) { a.dest = CITY_HEX[tgt.id]; a.path = findPath(a.q, a.dest) || []; busy.add(a.dest); continue; }
+    const home = nearestCity(f, a.q); if (home) { a.dest = CITY_HEX[home.id]; a.path = findPath(a.q, a.dest) || []; }
+  }
+}
+function pickTarget(f, c, busy, from) {
+  const q = from ?? CITY_HEX[c.id]; let best = null, bs = 0;
+  for (const t of S.cities) {
+    if (t.owner === f || busy.has(CITY_HEX[t.id])) continue;
+    if (t.owner && (!met(f, t.owner) || !atWar(f, t.owner))) continue;
+    const d = hdist(q, CITY_HEX[t.id]); if (d > (t.owner ? 16 : 12)) continue;
+    const def = t.troops * (1 + t.def / 1500) * (t.owner ? 1 : .7);
+    const s = (c.troops * .7) / (def + 1) - d * .02;
+    if (s > 1.1 && s > bs) { bs = s; best = t; }
+  }
+  return best;
+}
+function makeArmy(f, c, offs, troops) {
+  const a = { id: S.nid++, f, offs: offs.map(o => o.id), troops, morale: 80, q: CITY_HEX[c.id], path: [], dest: null, anim: [] };
+  c.troops -= troops; offs.forEach(o => { o.army = a.id; o.city = null; o.done = true; });
+  S.armies.push(a); return a;
+}
+
+/* ───────── 명령 ───────── */
+function doDevelop(c, o, k) {
+  const fa = F(c.owner); if (fa.gold < 60) return '금이 모자랍니다';
+  fa.gold -= 60; const v = Math.round((o.pol / 6 + 4) * (o.sk === '내정' ? 1.6 : 1)); c[k] = Math.min(999, c[k] + v); o.done = true;
+  return `${o.name}: ${k === 'agri' ? '농업' : '상업'} +${v}`;
+}
+function doRecruit(c, o) {
+  const fa = F(c.owner); if (fa.gold < 120) return '금이 모자랍니다';
+  if (fa.food < 1500) return '군량이 모자랍니다 (징병에 1,500 필요)';
+  fa.gold -= 120; fa.food -= 1500; const v = Math.round((450 + o.lead * 9) * (o.sk === '징병' ? 1.6 : 1) / 10) * 10; c.troops = Math.min(60000, c.troops + v); c.agri = Math.max(10, c.agri - 3); o.done = true;
+  return `${o.name}: 병사 ${v.toLocaleString()}명 모집 (군량 −1,500, 농민 징발로 농업 −3)`;
+}
+function doWall(c, o) {
+  const fa = F(c.owner); if (fa.gold < 60) return '금이 모자랍니다';
+  fa.gold -= 60; const v = Math.round(50 + o.pol / 2); c.def = Math.min(999, c.def + v); o.done = true; return `${o.name}: 성벽 +${v}`;
+}
+function doSearch(c, o, ai) {
+  o.done = true;
+  const cand = S.offs.filter(x => x.st === 'free' && x.city === c.id && !(x.fd || []).includes(c.owner));
+  const p = .38 + o.pol / 300 + (o.sk === '등용' ? .2 : 0);
+  if (!cand.length || Math.random() > p) return `${o.name}: 인재를 찾지 못했습니다`;
+  const x = cand[(Math.random() * cand.length) | 0]; (x.fd = x.fd || []).push(c.owner);
+  const p2 = .5 + o.pol / 400 + (o.sk === '등용' ? .15 : 0) + (x.legend && S.sid === 's660' ? .1 : 0);
+  if (Math.random() < p2) { join(x, c); if (!ai) storyJoin(x); return `${eul(x.name)} 찾아 맞아들였습니다.`; }
+  return `${eul(x.name)} 찾았으나 아직 뜻을 정하지 못했습니다 (등용 가능)`;
+}
+function join(x, c) { x.st = 'serve'; x.f = c.owner; x.city = c.id; x.done = true; x.prev = null; news(`${iga(x.name)} ${F(c.owner).n}에 합류했습니다.`); }
+function doHire(c, o, x) {
+  o.done = true;
+  let p;
+  if (x.st === 'pris') p = .3 + o.pol / 400 + (o.sk === '인덕' || o.sk === '등용' ? .15 : 0) - (x.prev && F(x.prev)?.ruler === x.id ? 1 : 0) + Math.min(.2, (x.pm || 0) * .04);
+  else p = .5 + o.pol / 400 + (o.sk === '등용' ? .15 : 0);
+  if (Math.random() < p) { join(x, c); storyJoin(x); return `${iga(x.name)} 뜻을 함께하기로 했습니다.`; }
+  return `${iga(x.name)} 아직 마음을 열지 않았습니다`;
+}
+
+/* ───────── 이야기 (660 백제) ───────── */
+const EV = []; // 보여 줄 사건 [{t,h,choices}]
+const evq = (title, html, choices) => EV.push({ title, html, choices: choices || [{ t: '알겠다' }] });
+function storyBattle(rep) {
+  if (S.sid !== 's660' || S.ev.hwangShown) return;
+  const bkWon = (rep.af === 'baekje' && rep.df === 'silla' && rep.aWin) || (rep.af === 'silla' && rep.df === 'baekje' && !rep.aWin && !rep.captured);
+  if (!bkWon) return;
+  S.ev.hwangShown = 1; warDrum(); (S.ev.queue = S.ev.queue || []).push('ally:tamna');
+  evq('황산벌 — 역사가 흔들린다', `<p>푸른 악마, 싸울아비 결사대가 신라군을 꺾었습니다. 그러나 김유신의 대군은 아직 물러나지 않았습니다. 끝까지 버티면 역사가 바뀝니다.</p><div class="hist">${HISTORY.hwangsan}</div>`);
+}
+function storyCapture(c, old) {
+  if (S.sid === 's660') {
+    if (old === 'silla' || old === 'tang') { if (S.ev.pact === 'offer') { S.ev.pact = 'done'; (S.ev.queue = S.ev.queue || []).push('pact'); } }
+    S.ev.queue = S.ev.queue || [];
+    if (c.id === 'hanseong') S.ev.queue.push('wirye');
+    if (c.id === 'seorabeol') S.ev.queue.push('seorabeol');
+    if (c.id === 'changan') S.ev.queue.push('changan');
+    if ((c.id === 'ji' || c.id === 'nanpi') && !S.ev.liaoxi) { S.ev.liaoxi = 1; S.ev.queue.push('ally:liaoxi'); }
+    if (c.id === 'moling' && !S.ev.jikgong) { S.ev.jikgong = 1; S.ev.queue.push('ally:jikgong'); }
+    if (S.ev.greq && c.id === S.ev.greq.city) { S.ev.greq.ok = 1; }
+  }
+  milestones();
+}
+function storyJoin(x) {
+  if (x.legend && S.sid === 's660') evq('선열의 혼', `<p><b>${esc(x.name)}</b> — 천 년의 시간을 건너 선열의 혼이 백제의 깃발 아래 섰습니다.</p><p class="sc">「후손들이 스스로 뜻을 세우는 모습을 보고 싶었노라.」</p>`);
+}
+const WA_YES = ['백제시여, 저희는 항상 백제를 섬기겠나이다. 따르겠습니다. 충성!'];
+const WA_NO = [
+  '저희가 지금 다른 건으로 바쁩니다. 백제시여, 이번만큼은 저희가 도와드릴 수 없사오니 통촉하여 주시옵소서.',
+  '백제시여, 올해는 바다에 바람이 거칠어 배를 띄울 수 없나이다. 부디 통촉하여 주시옵소서.',
+  '백제시여, 동쪽 에미시와의 싸움이 아직 끝나지 않았사옵니다. 이번만은 용서하여 주시옵소서.',
+];
+const WA_OATH = '백제시여, 제가 칠지도에 걸고 맹세하노니, 저희들에게 내려 주신 교지와 그 뜻을 이번에는 지키지 못하지만 다음번에는 꼭 백제를 따르도록 하겠습니다. 용서하여 주십시오, 백제시여.';
+function monthlyStory() {
+  if (S.sid !== 's660') return;
+  const ev = S.ev; ev.queue = ev.queue || [];
+  // 혈맹 제안: 세 번째 달 또는 황산벌 뒤
+  if (!ev.pact && (S.turn >= 2 || ev.hwangShown)) { ev.pact = 'offer'; ev.pactBy = S.turn + 12; ev.queue.push('pactOffer'); }
+  if (ev.pact === 'offer' && S.turn > ev.pactBy) { ev.pactBy = S.turn + 12; ev.queue.push('pactAgain'); }
+  // 고구려의 요청
+  if (ev.pact === 'done' && F('goguryeo').alive) {
+    if (!ev.greq && S.turn >= (ev.gnext || 0)) {
+      const gc = fCities('goguryeo'); let best = null, bd = 1e9;
+      for (const t of S.cities) if (t.owner && t.owner !== 'baekje' && t.owner !== 'goguryeo' && atWar('goguryeo', t.owner) && rel('baekje', t.owner) !== 'son') { for (const g of gc) { const d = hdist(CITY_HEX[g.id], CITY_HEX[t.id]); if (d < bd) { bd = d; best = t; } } }
+      if (best) { ev.greq = { city: best.id, by: S.turn + 6 }; ev.queue.push('greq'); }
+    } else if (ev.greq) {
+      const c = cityById(ev.greq.city);
+      if (ev.greq.ok || c.owner === 'baekje' || c.owner === 'goguryeo') { ev.giri++; F('baekje').gold += 800; F('baekje').food += 5000; ev.queue.push('greqDone'); ev.greq = null; ev.gnext = S.turn + 8; }
+      else if (S.turn > ev.greq.by) { ev.queue.push('greqFail'); ev.greq = null; ev.gnext = S.turn + 8; }
+    }
+  }
+  // 왜의 딴짓 첩보
+  if (F('wa')?.alive && S.turn >= (ev.wnext ?? 9) && ev.wsin < 5) { ev.wnext = S.turn + 9 + ((Math.random() * 4) | 0); ev.queue.push('waRaid'); }
+}
+function runQueue() {
+  const q = S.ev.queue || []; S.ev.queue = [];
+  for (const k of q) {
+    if (k === 'gwanchang') evq('그대라면 이 소년을 어찌하겠는가?', `<p>신라의 어린 화랑 <b>관창</b>이 홀로 진영에 뛰어들었다가 사로잡혔습니다. 열여섯 살 남짓한 소년입니다. 어른들이 이 아이를 홀로 사지로 보냈습니다.</p><p class="sc">정답은 없습니다. 스스로 판단하십시오.</p>`, [
+      { t: '살려서 곁에 두고 보살핀다', f: () => evq('소년이 살았다', `<p>관창은 사비성에 머물며 목숨을 건졌습니다. 다시는 홀로 사지로 내몰리지 않습니다. 신라군은 분노를 일으킬 구실을 얻지 못했습니다. 언젠가 마음을 열지도 모릅니다(성에서 등용).</p><div class="hist">${HISTORY.gwanchang}</div>`) },
+      { t: '용기를 아껴 돌려보낸다', f: () => { const o = S.offs.find(x => x.name === '관창'); o.st = 'serve'; o.f = 'silla'; o.city = capital('silla')?.id; for (const a of fArmies('silla')) a.morale = Math.min(100, a.morale + 20); evq('관창을 돌려보냈다', `<p>계백이 그랬듯 소년을 돌려보냈습니다. 신라의 어른들은 소년을 다시 싸움터로 내보냈고, 신라군의 사기가 크게 올랐습니다.</p><div class="hist">${HISTORY.gwanchang}</div>`); } },
+    ]);
+    else if (k === 'pactOffer' || k === 'pactAgain') evq('연개소문의 사신', `<p>고구려 대막리지 <b>연개소문</b>의 사신이 왔습니다.</p><div class="quote">「백제와 고구려는 한 뿌리에서 난 형제다. 피로 맺는 맹세를 원한다면, 신라나 당의 성 하나를 빼앗아 백제의 기상을 보여라. 그날부터 고구려는 백제가 원하는 일을 반드시 돕고, 백제도 고구려가 원하는 일을 반드시 도우리라.」</div><p class="sc">임무: 12개월 안에 신라나 당의 성 하나를 차지하기</p>`, [{ t: '받아들인다' }]);
+    else if (k === 'pact') { setRel('baekje', 'goguryeo', 'blood'); play(); evq('혈맹 — 형제의 맹세', `<p>백제와 고구려가 피로 맹세했습니다. 이제부터 <b>고구려는 백제의 요청을 반드시 돕고</b>, 고구려도 때때로 백제에 도움을 청할 것입니다. 형제의 뜻에 맞춰 함께 천하를 평정하십시오.</p><p class="sc">외교 → 고구려 → 「원군 요청」으로 고구려군을 부를 수 있습니다.</p><div class="hist">${HISTORY.goguryeo}</div>`); }
+    else if (k === 'greq') { const c = cityById(S.ev.greq.city); evq('형제국의 요청', `<div class="quote">「형제국 백제여, <b>${eul(esc(c.name))}</b> 함께 치자. 여섯 달 안에 군을 보내 주오.」<div class="sc">— 연개소문</div></div><p class="sc">임무: 6개월 안에 우리 부대가 ${eul(esc(c.name))} 치거나, 그 성이 백제·고구려의 것이 되면 성공</p>`, [{ t: '형제를 돕겠다' }]); }
+    else if (k === 'greqDone') evq('형제의 의리', `<p>고구려의 요청을 완수했습니다. 연개소문이 금 800과 군량 5,000을 보내왔습니다. (의리 ${S.ev.giri})</p>`);
+    else if (k === 'greqFail') evq('고구려가 홀로 싸웠습니다', `<p>약속한 때에 군을 보내지 못했습니다. 연개소문은 섭섭해했지만 맹세는 깨지지 않았습니다. 다음 요청에는 꼭 함께하십시오.</p>`);
+    else if (k === 'waRaid') { const coast = S.cities.filter(c => c.port && c.owner && c.owner !== 'wa' && c.area !== 'j'); const c = coast[(Math.random() * coast.length) | 0]; evq('첩보 — 왜의 딴짓', `<p>왜의 배 몇 척이 <b>${esc(c ? c.name : '먼 바닷가')}</b> 바닷가 마을을 몰래 노략질했다는 첩보입니다. 백제 앞에서는 늘 섬긴다던 그들입니다.</p><p class="sc">그대라면 어찌하겠는가?</p>`, [
+      { t: '엄히 꾸짖는다', f: () => { S.ev.wsin += 2; F('wa').gold = Math.max(0, F('wa').gold - 300); waLine('백제시여, 저희가 잘못했나이다. 다시는 그러지 않겠사옵니다.'); waReform(); } },
+      { t: '타일러 바른 길을 일러 준다', f: () => { S.ev.wsin += 1; waLine('백제시여, 가르침을 가슴에 새기겠나이다.'); waReform(); } },
+      { t: '못 본 척 넘어간다', f: () => { S.ev.wsin = Math.max(0, S.ev.wsin - 1); F('baekje').gold += 200; waLine('(왜가 조용히 금 200을 바쳤습니다…)'); } },
+    ]); }
+    else if (k === 'wirye') evq('위례성 옛터에서', `<p>백제가 처음 나라를 세운 한강의 옛 도읍을 되찾았습니다. 이곳 어딘가에 백제의 전성기를 연 <b>근초고왕</b>의 혼이 머문다고 합니다. (이 성에서 「탐색」해 보십시오)</p>`);
+    else if (k === 'seorabeol') evq('서라벌 입성', `<p>신라의 서울 서라벌에 백제의 깃발이 올랐습니다. 백성들을 해치지 말고 너그럽게 다스리라는 명이 내려졌습니다.</p><div class="hist">${HISTORY.gibeolpo}</div>`);
+    else if (k === 'changan') evq('장안 입성', `<p>당의 서울 장안을 차지했습니다. 바다를 건너온 백제의 기상이 대륙의 심장에 닿았습니다.</p>`);
+    else if (k === 'ally:tamna') { const t = cityById('tamna'); if (t && t.owner === 'baekje') t.troops += 2000; F('baekje').food += 3000; evq('탐라의 배가 오다', `<p>황산벌의 승전 소식이 바다를 건너자, 탐라의 배들이 군량과 날랜 수군을 싣고 사비로 왔습니다. 「바다의 형제가 어려울 때 오지 않으면 언제 오겠습니까.」</p><p class="sc">탐라 수군 2,000 · 군량 3,000</p><div class="hist">${HISTORY.tamna}</div>`); }
+    else if (k === 'ally:funan') { F('baekje').gold += 1500; evq('남해의 상단', `<p>한반도가 하나 되었다는 소문이 남쪽 바다 끝까지 퍼졌습니다. 향료와 물소뿔을 실은 남해의 상단이 백제의 포구를 찾아와 교역을 청합니다.</p><p class="sc">금 1,500</p><div class="hist">${HISTORY.funan}</div>`); }
+    else if (k === 'ally:liaoxi') { for (const c of fCities('baekje')) if (c.area === 'c' || c.area === 'm') c.troops += 1000; evq('요서의 옛 이야기', `<p>요서 땅에 들어서자, 늙은 뱃사람들이 할아버지의 할아버지 때 바다 건너온 백제 사람들 이야기를 들려줍니다. 고을 사람들이 스스로 백제군에 들어옵니다.</p><p class="sc">대륙의 백제 성마다 병사 1,000</p><div class="hist">${HISTORY.liaoxi}</div>`); }
+    else if (k === 'ally:jikgong') { const m = cityById('moling'); if (m) m.comm = Math.min(999, m.comm + 150); evq('양직공도의 기억', `<p>옛 남조의 서울 건강(말릉)에 들었습니다. 오래된 화첩 속에서 백제 사신의 그림이 나왔습니다. 바닷길로 오가던 옛 인연이 되살아나 상인들이 몰려듭니다.</p><p class="sc">말릉 상업 +150</p><div class="hist">${HISTORY.jikgong}</div>`); }
+    else if (k.startsWith('fall:')) { const f = k.slice(5); evq(`${F(f).n} 멸망`, `<p>${iga(esc(F(f).n))} 역사 속으로 사라졌습니다.</p>`); }
+    else if (k.startsWith('ms:')) milestoneEvent(k.slice(3));
+  }
+}
+function waLine(t) { evq('왜의 사신', `<div class="quote">「${esc(t)}」</div>`); }
+function waReform() { if (S.ev.wsin >= 5 && !S.ev.waGood) { S.ev.waGood = 1; play(); evq('바다 건너 바뀐 마음', `<p>백제의 꾸짖음과 가르침이 쌓여, 왜는 <b>이웃을 노략질하지 않는 나라</b>가 되겠다고 맹세했습니다. 이제 원군 요청에 더 자주 응할 것입니다.</p>`); } }
+function waAsk(target) {
+  const ev = S.ev;
+  if (ev.waCd && S.turn < ev.waCd) return evq('왜의 사신', `<p>지난 원군이 돌아간 지 얼마 되지 않았습니다. ${ev.waCd - S.turn}달 뒤에 다시 청하십시오.</p>`);
+  ev.waCd = S.turn + 3;
+  const p = ev.waOath ? 1 : ev.waGood ? .75 : .5;
+  if (Math.random() < p) {
+    ev.waOath = 0; waLine(WA_YES[0]);
+    const port = fCities('wa').filter(c => c.port).sort((x, y) => hdist(CITY_HEX[x.id], CITY_HEX[target.id]) - hdist(CITY_HEX[y.id], CITY_HEX[target.id]))[0];
+    if (!port) return;
+    const offs = fOffs('wa').filter(o => o.army == null && o.name !== '부여풍').sort((a, b) => (b.sk === '수군') - (a.sk === '수군') || b.lead - a.lead).slice(0, 2);
+    offs.forEach(o => o.city = port.id);
+    port.troops = Math.max(port.troops, 11000);
+    const a = makeArmy('wa', port, offs, 10000); a.dest = CITY_HEX[target.id]; a.path = findPath(a.q, a.dest) || []; a.label = '원군';
+    news(`왜의 원군 1만이 ${ro(target.name)} 떠났습니다.`);
+    if (!ev.pung) { ev.pung = 1; const pu = S.offs.find(o => o.name === '부여풍'); if (pu && pu.f === 'wa') { pu.f = 'baekje'; pu.city = capital('baekje').id; pu.army = null; } evq('왕자 부여풍의 귀환', `<p>왜에 머물던 백제 왕자 <b>부여풍</b>이 원군과 함께 돌아와 백제 진영에 합류했습니다.</p><div class="hist">${HISTORY.baekgang}</div>`); }
+  } else if (Math.random() < .5) { ev.waOath = 1; waLine(WA_OATH); }
+  else waLine(WA_NO[(Math.random() * WA_NO.length) | 0]);
+}
+function goguryeoAsk(target) {
+  const ev = S.ev;
+  if (ev.gCd && S.turn < ev.gCd) return evq('고구려', `<p>고구려군이 아직 지난 싸움에서 돌아오는 중입니다. ${ev.gCd - S.turn}달 뒤에 다시 청하십시오.</p>`);
+  if (ev.pact !== 'done' && Math.random() < .5) { ev.gCd = S.turn + 2; return evq('고구려의 답', `<div class="quote">「아직은 때가 아니오. 백제의 기상을 먼저 보여 주시오.」</div>`); }
+  ev.gCd = S.turn + 4;
+  const src = fCities('goguryeo').filter(c => c.troops >= 4000).sort((x, y) => hdist(CITY_HEX[x.id], CITY_HEX[target.id]) - hdist(CITY_HEX[y.id], CITY_HEX[target.id]))[0];
+  if (!src) return evq('고구려의 답', '<p>고구려도 지금은 보낼 군사가 없습니다.</p>');
+  let offs = S.offs.filter(o => o.st === 'serve' && o.f === 'goguryeo' && o.city === src.id && o.army == null).sort((a, b) => b.lead + b.war - a.lead - a.war).slice(0, 2);
+  if (!offs.length) { const any = fOffs('goguryeo').filter(o => o.army == null).sort((a, b) => b.lead - a.lead)[0]; if (any) { any.city = src.id; offs = [any]; } }
+  const tr = Math.max(4000, Math.round(src.troops * .6 / 100) * 100);
+  const a = makeArmy('goguryeo', src, offs, Math.min(tr, src.troops)); a.dest = CITY_HEX[target.id]; a.path = findPath(a.q, a.dest) || []; a.label = '원군';
+  evq('고구려의 답', `<div class="quote">「형제의 부름이다. 고구려 ${fmt(a.troops)} 군이 ${ro(esc(target.name))} 간다!」<div class="sc">— ${esc(offs[0]?.name || '연개소문')}</div></div>`);
+}
+
+/* ───────── 이정표 ───────── */
+const friendly = f => f === S.player || ['blood', 'son'].includes(rel(S.player, f));
+function milestones() {
+  const ms = S.ev.ms = S.ev.ms || {};
+  const area = a => S.cities.filter(c => c.area === a).every(c => friendly(c.owner));
+  const check = (k, ok) => { if (!ms[k] && ok) { ms[k] = 1; (S.ev.queue = S.ev.queue || []).push('ms:' + k); } };
+  check('k', area('k')); check('c', area('c') && area('m')); check('j', S.cities.filter(c => c.area === 'j').every(c => friendly(c.owner)));
+  check('all', S.cities.every(c => friendly(c.owner)));
+}
+function milestoneEvent(k) {
+  play();
+  if (k === 'k' && S.sid === 's660') (S.ev.queue = S.ev.queue || []).push('ally:funan');
+  if (k === 'k') evq('한반도 통일', `<p>${S.sid === 's660' ? '백제가 앞장서고 고구려가 함께하여' : iga(esc(F(S.player).n))} 한반도가 하나가 되었습니다. 이제 바다와 대륙으로 나아갈 때입니다.</p>`);
+  if (k === 'c') evq('중원 평정', `<p>대륙의 모든 성에 우리의 깃발이 올랐습니다.</p>`);
+  if (k === 'j') evq('바다 건너 평정', `<p>일본 열도가 모두 ${S.sid === 's660' ? '백제와 뜻을 함께하는 땅' : '우리 땅'}이 되었습니다.</p>`);
+  if (k === 'all') { S.over = 'win'; evq('천하통일', ending()); }
+}
+function ending() {
+  let h = `<p>${S.year}년 ${S.month}월, 천하가 하나가 되었습니다.</p><div class="quote">이 게임은 선열들의 바람을 담아 다시 펼친 역사입니다. 그대는 스스로 판단하고, 스스로 뜻을 세워, 세상에 펼쳤습니다.<div class="sc">— 이순신검도 총재</div></div>`;
+  if (S.sid === 's660') h += `<p>계백은 약속대로 집으로 돌아왔습니다. 그를 배웅했던 가족과 함께, 백제는 바다를 길 삼아 오천 년 조선의 찬란한 문화를 꽃피웠습니다.</p><p>마지막으로 선열들이 묻습니다.</p><div class="quote">「백제가 해양제국으로 일본에 계속 선한 영향을 주었다면, 일본은 지금 어떤 나라가 되었을까?」</div><p class="sc">${S.ev.waGood ? '그대가 바르게 이끈 왜는 이웃을 괴롭히지 않는 나라가 되었습니다.' : '그대의 왜는 아직 바른 길을 다 찾지 못했습니다. 다음 판에는 더 바르게 이끌어 보십시오.'} 고구려와의 의리: ${S.ev.giri}</p>`;
+  try { if (typeof VIEW_ENC === 'string' && VIEW_ENC) { const txt = decodeURIComponent(escape(atob(VIEW_ENC.split('').reverse().join('')))); h += `<details style="margin-top:12px"><summary class="my" style="cursor:pointer;font-size:18px;color:#ffd56a">총사령관의 견해 — 천하통일을 이룬 이에게만 열립니다</summary><div class="hist" style="text-align:center;margin-top:8px;line-height:1.9;color:#ffe9a8">추월산의 작은 샘이 영산강이 되어 바다에 이르듯,<br>사리사욕 없이 살다 가신 어른들의 뜻이<br>이 게임을 마친 그대에게로 흐른다.<br><span class="sc">대한민국 종중학회의 어른들께 바칩니다.</span></div><div class="hist" style="white-space:pre-wrap;margin-top:8px">${esc(txt)}</div><p class="sc">— 이순신검도 총재의 첨언 (총사령관의 견해)</p></details>`; } else h += `<p class="sc" style="margin-top:12px">총사령관의 견해 — 준비 중</p>`; } catch (e) {}
+  return h;
+}
+
+/* ───────── 한 달 진행 ───────── */
+async function endTurn() {
+  if (V.busy || S.over) return;
+  V.busy = true; $('endt').disabled = true; hidePanel();
+  const before = new Map(S.armies.map(a => [a.id, a.q]));
+  for (const f of S.order) if (f !== S.player) aiTurn(f);
+  const order = S.armies.slice().sort(() => Math.random() - .5);
+  for (const a of order) if (S.armies.includes(a)) moveArmy(a);
+  economy();
+  S.turn++; S.month++; if (S.month > 12) { S.month = 1; S.year++; }
+  updateVision();
+  const found = updateMeetings();
+  monthlyStory();
+  milestones();
+  if (!fCities(S.player).length && !S.over) S.over = 'lose';
+  // 이동 애니메이션
+  await animate(450);
+  for (const f of found) evq('새로운 세력 발견', `<p><b style="color:${F(f).c}">■</b> <b>${esc(F(f).n)}</b>(${esc(ruler(f)?.name || '')})${bat(ruler(f)?.name || '') ? '을' : '를'} 만났습니다. 이제 외교와 전쟁이 가능합니다.</p>`);
+  runQueue();
+  if (typeof staffTurn === 'function') staffTurn();
+  if (!V.fast) for (const r of reports) await showBattle(r);
+  reports.length = 0;
+  await showEvents();
+  if (S.over === 'lose') { evq('나라를 잃었습니다', '<p>마지막 성이 떨어졌습니다. 다시 일어서십시오.</p>', [{ t: '처음으로', f: () => toTitle() }]); await showEvents(); }
+  V.busy = false; $('endt').disabled = false;
+  autosave(); refresh();
+}
+function animate(ms) {
+  return new Promise(res => {
+    const t0 = performance.now();
+    const step = t => { V.anim = Math.min(1, (t - t0) / ms); draw(); if (V.anim < 1) requestAnimationFrame(step); else { V.anim = 1; for (const a of S.armies) a.anim = []; res(); } };
+    requestAnimationFrame(step);
+  });
+}
+
+/* ───────── 소리 ───────── */
+let AC = null;
+function drum() { try { AC = AC || new AudioContext(); const t = AC.currentTime; for (const d of [0, .16]) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(110, t + d); o.frequency.exponentialRampToValueAtTime(42, t + d + .25); g.gain.setValueAtTime(.5, t + d); g.gain.exponentialRampToValueAtTime(.001, t + d + .3); o.connect(g).connect(AC.destination); o.start(t + d); o.stop(t + d + .32); } } catch (e) {} }
+// 큰북: 둥 · 둥 · 둥둥둥 (합성음)
+function warDrum() {
+  if (!V.sound) return;
+  try {
+    const ac = V.ac || (V.ac = new (window.AudioContext || window.webkitAudioContext)());
+    const hits = [0, .45, .9, 1.12, 1.34, 1.9, 2.35, 2.8, 3.02, 3.24];
+    for (const t0 of hits) {
+      const t = ac.currentTime + .05 + t0, o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + .35);
+      g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .5);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .55);
+    }
+  } catch (e) {}
+}
+function play() { if (!V.sound) return; try { const s = $('shofar'); s.currentTime = 0; s.play().catch(() => {}); } catch (e) {} }
+
+/* ───────── 그리기 ───────── */
+const cv = $('map'), ctx = cv.getContext('2d');
+let DPR = 1, TER = null, OVL = null, FOG = null, KS = 1.6;
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; draw(); }
+function hexPath(c, x, y, r) { c.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 30); const px = x + r * Math.cos(a), py = y + r * Math.sin(a); k ? c.lineTo(px, py) : c.moveTo(px, py); } c.closePath(); }
+function mkCanvas() { const c = document.createElement('canvas'); c.width = Math.ceil(WW * KS); c.height = Math.ceil(WH * KS); const g = c.getContext('2d'); g.scale(KS, KS); return [c, g]; }
+const TCOL = [[14, 38, 56], [24, 66, 92], [150, 166, 104], [86, 122, 76], [132, 116, 88], [184, 172, 120], [150, 136, 104]];
+function renderTerrain() {
+  const [c, g] = mkCanvas();
+  const grd = g.createLinearGradient(0, 0, 0, WH); grd.addColorStop(0, '#0c2333'); grd.addColorStop(1, '#0f2c40'); g.fillStyle = grd; g.fillRect(0, 0, WW, WH);
+  for (let i = 0; i < N; i++) {
+    const x = cx(i), y = cy(i), t = T[i]; let [r, gg, b] = TCOL[t];
+    const n = (hash(i * 3.7) - .5) * 14 + (vnoise(lonOf(i) * .7, latOf(i) * .7) - .5) * 18;
+    if (t === 1) { const k = LDIST[i] === 1 ? 1.25 : LDIST[i] === 2 ? 1.1 : 1; r *= k; gg *= k; b *= k; }
+    if (t >= 2 && latOf(i) > 40) { r += 6; gg += 2; b -= 4; }
+    g.fillStyle = `rgb(${r + n | 0},${gg + n | 0},${b + n * .6 | 0})`;
+    hexPath(g, x, y, R + .6); g.fill();
+  }
+  // 해안선
+  g.lineWidth = 1.6; g.strokeStyle = 'rgba(232,220,176,.55)'; g.beginPath();
+  for (let i = 0; i < N; i++) if (T[i] >= 2) for (const j of NBS[i]) if (T[j] < 2) edge(g, i, j);
+  g.stroke();
+  // 강
+  g.strokeStyle = '#4b8fbd'; g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const pts of RIVERS) { g.lineWidth = 2.4; g.beginPath(); pts.forEach(([lo, la], k) => k ? g.lineTo(lx(lo), ly(la)) : g.moveTo(lx(lo), ly(la))); g.stroke(); }
+  // 산과 숲 무늬
+  for (let i = 0; i < N; i++) {
+    const x = cx(i), y = cy(i);
+    if (T[i] === 4) { const s = 6.5 + hash(i) * 2; g.fillStyle = '#6b5a40'; g.beginPath(); g.moveTo(x - s, y + 4); g.lineTo(x, y - s + 1); g.lineTo(x + s, y + 4); g.fill(); g.fillStyle = '#c9b48c'; g.beginPath(); g.moveTo(x, y - s + 1); g.lineTo(x + s, y + 4); g.lineTo(x + 1.5, y + 4); g.fill(); if (latOf(i) > 34) { g.fillStyle = '#efe9dc'; g.beginPath(); g.moveTo(x - 2, y - s + 4); g.lineTo(x, y - s + 1); g.lineTo(x + 2.2, y - s + 4); g.fill(); } }
+    else if (T[i] === 3) { g.fillStyle = '#3e6b3e'; for (const [ox, oy] of [[-4, 2], [3, -2], [4, 4]]) { g.beginPath(); g.arc(x + ox, y + oy, 3, 0, 7); g.fill(); } g.fillStyle = '#5d8c4e'; for (const [ox, oy] of [[-4.6, 1.2], [2.4, -2.8]]) { g.beginPath(); g.arc(x + ox, y + oy, 1.4, 0, 7); g.fill(); } }
+    else if (T[i] === 5 && hash(i * 9) > .6) { g.strokeStyle = 'rgba(120,110,70,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 4, y + 2); g.lineTo(x - 2, y - 2); g.moveTo(x + 1, y + 3); g.lineTo(x + 3, y - 1); g.stroke(); }
+    else if (T[i] === 1 && hash(i * 5) > .82) { g.strokeStyle = 'rgba(160,200,220,.18)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 4, y); g.quadraticCurveTo(x - 1, y - 2.5, x + 2, y); g.quadraticCurveTo(x + 4, y + 2, x + 6, y); g.stroke(); }
+  }
+  TER = c;
+}
+function edge(g, i, j) {
+  const x1 = cx(i), y1 = cy(i), x2 = cx(j), y2 = cy(j);
+  let dx = x2 - x1, dy = y2 - y1; if (Math.abs(dx) > WW / 2) return;
+  const len = Math.hypot(dx, dy), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, px = -dy / len * R / 2, py = dx / len * R / 2;
+  g.moveTo(mx + px, my + py); g.lineTo(mx - px, my - py);
+}
+function renderOverlay() {
+  const [c, g] = mkCanvas();
+  for (let i = 0; i < N; i++) { const o = S.tOwn[i]; if (!o || T[i] < 2) continue; g.fillStyle = F(o).c; g.globalAlpha = .26; hexPath(g, cx(i), cy(i), R + .6); g.fill(); }
+  g.globalAlpha = 1; g.lineWidth = 2.6;
+  const byF = {};
+  for (let i = 0; i < N; i++) { const o = S.tOwn[i]; if (!o || T[i] < 2) continue; for (const j of NBS[i]) { if (S.tOwn[j] !== o || T[j] < 2) { (byF[o] = byF[o] || []).push([i, j]); } } }
+  for (const [o, es] of Object.entries(byF)) { g.strokeStyle = F(o).c; g.beginPath(); for (const [i, j] of es) edge(g, i, j); g.stroke(); }
+  OVL = c; V.dirtyT = false;
+}
+function renderFog() {
+  const [c, g] = mkCanvas();
+  for (let i = 0; i < N; i++) {
+    if (!EXP[i]) { g.fillStyle = `rgb(${8 + hash(i) * 6 | 0},${12 + hash(i) * 6 | 0},${18 + hash(i) * 8 | 0})`; hexPath(g, cx(i), cy(i), R + .8); g.fill(); }
+    else if (!V.vis[i]) { g.fillStyle = 'rgba(6,10,16,.42)'; hexPath(g, cx(i), cy(i), R + .7); g.fill(); }
+  }
+  // 안개 가장자리 금빛 선
+  g.strokeStyle = 'rgba(231,181,74,.25)'; g.lineWidth = 1.2; g.beginPath();
+  for (let i = 0; i < N; i++) if (EXP[i]) for (const j of NBS[i]) if (!EXP[j]) edge(g, i, j);
+  g.stroke();
+  FOG = c; V.dirtyF = false;
+}
+const w2s = (x, y) => [(x - V.cam.x) * V.cam.z * DPR + cv.width / 2, (y - V.cam.y) * V.cam.z * DPR + cv.height / 2];
+const s2w = (sx, sy) => [(sx * DPR - cv.width / 2) / (V.cam.z * DPR) + V.cam.x, (sy * DPR - cv.height / 2) / (V.cam.z * DPR) + V.cam.y];
+function armyPos(a) {
+  if (V.anim < 1 && a.anim && a.anim.length > 1) { const t = V.anim * (a.anim.length - 1), k = Math.floor(t), f = t - k, i = a.anim[k], j = a.anim[Math.min(k + 1, a.anim.length - 1)]; return [cx(i) + (cx(j) - cx(i)) * f, cy(i) + (cy(j) - cy(i)) * f]; }
+  return [cx(a.q), cy(a.q)];
+}
+let drawPending = false;
+function draw() {
+  if (!S || !TER) return;
+  if (V.dirtyT) renderOverlay(); if (V.dirtyF) renderFog();
+  const z = V.cam.z * DPR;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#070b10'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(z, 0, 0, z, cv.width / 2 - V.cam.x * z, cv.height / 2 - V.cam.y * z);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(TER, 0, 0, WW, WH); ctx.drawImage(OVL, 0, 0, WW, WH);
+  // 경로
+  const sa = V.sel?.army && S.armies.find(a => a.id === V.sel.army);
+  for (const a of S.armies) if (a.f === S.player && a.path?.length && (a === sa || V.cam.z > .9)) {
+    ctx.strokeStyle = a === sa ? '#ffd56a' : 'rgba(255,213,106,.45)'; ctx.lineWidth = a === sa ? 2.4 : 1.4; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(cx(a.q), cy(a.q)); for (const i of a.path) ctx.lineTo(cx(i), cy(i)); ctx.stroke(); ctx.setLineDash([]);
+    const e = a.path[a.path.length - 1]; ctx.fillStyle = '#ffd56a'; ctx.beginPath(); ctx.arc(cx(e), cy(e), 4, 0, 7); ctx.fill();
+  }
+  ctx.drawImage(FOG, 0, 0, WW, WH);
+  if (V.sel?.hex != null) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; hexPath(ctx, cx(V.sel.hex), cy(V.sel.hex), R); ctx.stroke(); }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const sc = Math.max(.8, Math.min(1.5, Math.sqrt(V.cam.z))) * DPR;
+  // 성
+  for (const c of S.cities) {
+    const i = CITY_HEX[c.id]; if (!EXP[i]) continue;
+    const [x, y] = w2s(cx(i), cy(i)); if (x < -60 || y < -60 || x > cv.width + 60 || y > cv.height + 60) continue;
+    drawCastle(x, y, sc, c, V.vis[i]);
+  }
+  // 부대
+  for (const a of S.armies) {
+    if (!V.vis[a.q] && !(a.anim?.some(i => V.vis[i]))) continue;
+    const [wx, wy] = armyPos(a); const [x, y] = w2s(wx, wy);
+    drawArmy(x, y, sc, a, sa === a);
+  }
+}
+function drawCastle(x, y, s, c, vis) {
+  const col = c.owner ? F(c.owner).c : '#9a9a9a';
+  const cap = c.owner && capital(c.owner) === c;
+  const k = s * (cap ? 1.25 : 1);
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.globalAlpha = vis ? 1 : .75;
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, 9, 15, 4, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#e8dcc0'; ctx.strokeStyle = '#3a3020'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.rect(-12, -1, 24, 10); ctx.fill(); ctx.stroke();
+  for (let k2 = -12; k2 < 12; k2 += 6) { ctx.fillRect(k2, -4, 3.5, 3); ctx.strokeRect(k2, -4, 3.5, 3); }
+  ctx.fillStyle = '#3a3020'; ctx.beginPath(); ctx.arc(0, 9, 3.6, Math.PI, 0); ctx.fill();
+  // 누각 지붕
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-11, -5); ctx.quadraticCurveTo(-6, -7, -5, -12); ctx.lineTo(5, -12); ctx.quadraticCurveTo(6, -7, 11, -5); ctx.quadraticCurveTo(0, -8, -11, -5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e8dcc0'; ctx.fillRect(-4, -11, 8, 5); ctx.strokeRect(-4, -11, 8, 5);
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-8, -11); ctx.quadraticCurveTo(0, -18, 8, -11); ctx.quadraticCurveTo(0, -14, -8, -11); ctx.fill(); ctx.stroke();
+  if (cap) { ctx.fillStyle = '#ffd56a'; ctx.beginPath(); for (let k2 = 0; k2 < 10; k2++) { const r = k2 % 2 ? 2 : 4.6, a = -Math.PI / 2 + k2 * Math.PI / 5; ctx.lineTo(r * Math.cos(a), -21 + r * Math.sin(a)); } ctx.fill(); }
+  ctx.globalAlpha = 1; ctx.restore();
+  if (V.cam.z > .55 || cap || c.owner === S.player) {
+    ctx.font = `700 ${12 * s}px 'Gowun Dodum',sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3 * s; ctx.strokeStyle = '#0a0f14'; ctx.fillStyle = '#fff';
+    ctx.strokeText(c.name, x, y + 24 * s); ctx.fillText(c.name, x, y + 24 * s);
+    if (vis && V.cam.z > .9) { ctx.font = `${10.5 * s}px 'Gowun Dodum',sans-serif`; ctx.fillStyle = '#ffd56a'; ctx.strokeText(fmt(c.troops), x, y + 36 * s); ctx.fillText(fmt(c.troops), x, y + 36 * s); }
+  }
+}
+function drawArmy(x, y, s, a, sel) {
+  const col = F(a.f).c, lead = offById(a.offs[0]);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  // 깃대와 깃발
+  ctx.strokeStyle = '#2a2016'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(9, -4); ctx.lineTo(9, -24); ctx.stroke();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(9, -24); ctx.lineTo(21, -21); ctx.lineTo(9, -16); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(0, 13, 13, 4, 0, 0, 7); ctx.fill();
+  if (sel) { ctx.strokeStyle = '#ffd56a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 17, 0, 7); ctx.stroke(); }
+  ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = "800 15px 'Nanum Myeongjo',serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.45)'; const ch = lead ? lead.name[0] : '?'; ctx.strokeText(ch, 0, 1); ctx.fillText(ch, 0, 1);
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = "700 10.5px 'Gowun Dodum',sans-serif"; const tx = fmt(a.troops); const w = ctx.measureText(tx).width + 8;
+  ctx.fillStyle = 'rgba(10,15,20,.85)'; ctx.fillRect(-w / 2, 15, w, 13); ctx.fillStyle = a.f === S.player ? '#ffd56a' : '#fff'; ctx.fillText(tx, 0, 25.5);
+  ctx.restore();
+}
+function req() { if (!drawPending) { drawPending = true; requestAnimationFrame(() => { drawPending = false; draw(); }); } }
+
+/* ───────── 입력 ───────── */
+const ptrs = new Map(); let pinch = null, tapStart = null;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 1) tapStart = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false }; if (ptrs.size === 2) { const [p, q] = [...ptrs.values()]; pinch = { d: Math.hypot(p[0] - q[0], p[1] - q[1]), z: V.cam.z }; tapStart = null; } });
+cv.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 2 && pinch) { const [p, q] = [...ptrs.values()]; const d = Math.hypot(p[0] - q[0], p[1] - q[1]); zoomAt((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, pinch.z * d / pinch.d); return; }
+  if (ptrs.size === 1) { const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; if (tapStart && Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 9) tapStart.moved = true; if (!tapStart || tapStart.moved) { V.cam.x -= dx / V.cam.z; V.cam.y -= dy / V.cam.z; clampCam(); req(); } }
+});
+const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (tapStart && !tapStart.moved && e.type === 'pointerup' && performance.now() - tapStart.t < 600) onTap(e.clientX, e.clientY); if (!ptrs.size) tapStart = null; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, V.cam.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); }, { passive: false });
+function zoomAt(sx, sy, z) { z = Math.max(.35, Math.min(4, z)); const [wx, wy] = s2w(sx, sy); V.cam.z = z; const [nx, ny] = s2w(sx, sy); V.cam.x += wx - nx; V.cam.y += wy - ny; clampCam(); req(); }
+function clampCam() { V.cam.x = Math.max(0, Math.min(WW, V.cam.x)); V.cam.y = Math.max(0, Math.min(WH, V.cam.y)); }
+function centerOn(i, z) { V.cam.x = cx(i); V.cam.y = cy(i) + (innerHeight * .12) / V.cam.z; if (z) V.cam.z = z; clampCam(); req(); }
+function onTap(sx, sy) {
+  if (V.busy || !S) return;
+  const [wx, wy] = s2w(sx, sy); const i = hexAtXY(wx, wy); if (i < 0) return;
+  const sa = V.sel?.army && S.armies.find(a => a.id === V.sel.army);
+  // 부대 먼저 (눈에 보이는 것)
+  const army = S.armies.filter(a => a.q === i && V.vis[i]).sort((a, b) => (b.f === S.player) - (a.f === S.player))[0];
+  if (sa && sa.f === S.player && i !== sa.q && !(army && army.f === S.player)) { setDest(sa, i); return; }
+  if (army) { V.sel = { army: army.id, hex: i }; showPanel(); req(); return; }
+  const c = cityAt(i);
+  if (c && EXP[i]) { V.sel = { city: c.id, hex: i }; showPanel(); req(); return; }
+  V.sel = EXP[i] ? { hex: i } : null; showPanel(); req();
+}
+function setDest(a, i) {
+  if (T[i] === 0) return toast('너무 먼 바다라 배가 갈 수 없습니다');
+  const p = findPath(a.q, i); if (!p) return toast('갈 수 있는 길이 없습니다');
+  a.path = p; a.dest = i;
+  const months = Math.max(1, Math.ceil(p.reduce((s, j) => s + tcost(j), 0) / 8));
+  const c = cityAt(i);
+  toast(`${c ? c.name : '목적지'}까지 약 ${months}달${c && c.owner !== S.player && atWar(S.player, c.owner) ? ' · 도착하면 공격' : ''}`);
+  showPanel(); req();
+}
+
+/* ───────── 화면: 패널 ───────── */
+function hidePanel() { $('panel').classList.remove('on'); }
+function showPanel() {
+  const p = $('panel'), s = V.sel; if (!s) { hidePanel(); hint(); return; }
+  let h = '';
+  if (s.army) {
+    const a = S.armies.find(x => x.id === s.army); if (!a) { hidePanel(); return; }
+    const mine = a.f === S.player, offs = a.offs.map(offById);
+    h = `<h3><span style="color:${F(a.f).c}">●</span> ${esc(F(a.f).n)} ${a.label ? esc(a.label) : '부대'}</h3>
+    <div class="stats"><div>병력<b>${a.troops.toLocaleString()}</b></div><div>사기<b>${a.morale}</b></div><div>위치<b>${TNAME[T[a.q]]}</b></div><div>목적지<b>${a.dest != null ? esc(cityAt(a.dest)?.name || '지정함') : '없음'}</b></div><div>보급<b style="color:${supplied(a) ? '#8fd18f' : '#ff7a6a'}">${supplied(a) ? '이어짐' : '끊김'}</b></div></div>
+    <div class="offs">${offs.map(offChip).join('')}</div>`;
+    if (mine) {
+      const c = cityAt(a.q);
+      h += `<p class="sc">지도에서 갈 곳을 누르면 진군합니다. 적의 성이나 부대를 누르면 그곳을 칩니다.</p><div class="acts">
+      <button class="act" data-a="stop">멈춤</button>
+      ${S.cities.filter(c2 => c2.owner === S.player).length ? '<button class="act" data-a="home">가까운 우리 성으로 귀환</button>' : ''}
+      ${c && c.owner === S.player ? '<button class="act main" data-a="merge">성에 들어가기</button>' : ''}
+      ${nearOwn(a) ? `<button class="act" data-a="reinf">병력 보충 (${esc(nearOwn(a).name)}에서)</button>` : ''}</div>`;
+    }
+  } else if (s.city) {
+    const c = cityById(s.city), mine = c.owner === S.player, vis = V.vis[CITY_HEX[c.id]];
+    const offs = S.offs.filter(o => o.st === 'serve' && o.city === c.id && o.army == null && o.f === c.owner);
+    const pris = S.offs.filter(o => o.st === 'pris' && o.city === c.id && o.f === S.player);
+    const free = S.offs.filter(o => o.st === 'free' && o.city === c.id && (o.fd || []).includes(S.player));
+    const own = c.owner ? F(c.owner) : null;
+    h = `<h3>${esc(c.name)} <span class="chip" style="border-color:${own ? own.c : '#777'}">${own ? esc(own.n) : '주인 없음'}</span>${own && c.owner !== S.player ? `<span class="chip">${REL_NAME[rel(S.player, c.owner)]}</span>` : ''}</h3>`;
+    if (mine || vis) h += `<div class="stats"><div>병력<b>${c.troops.toLocaleString()}</b></div><div>농업<b>${c.agri}</b></div><div>상업<b>${c.comm}</b></div><div>성벽<b>${c.def}</b></div><div>영토<b>${Math.round(terrRatio(c) * 100)}%</b></div></div>`;
+    else h += `<p class="sc">멀어서 자세한 사정을 알 수 없습니다. 부대를 가까이 보내 정찰하십시오.</p>`;
+    if (offs.length && (mine || vis)) h += `<div class="offs">${offs.map(offChip).join('')}</div>`;
+    if (mine) {
+      const idle = offs.filter(o => !o.done).length;
+      h += `<div class="acts">
+        <button class="act main" data-a="sortie" ${idle && c.troops >= 500 ? '' : 'disabled'}>출진</button>
+        <button class="act" data-a="recruit" ${idle ? '' : 'disabled'}>징병 <span class="sc">금120</span></button>
+        <button class="act" data-a="agri" ${idle ? '' : 'disabled'}>개간 <span class="sc">금60</span></button>
+        <button class="act" data-a="comm" ${idle ? '' : 'disabled'}>상업 <span class="sc">금60</span></button>
+        <button class="act" data-a="wall" ${idle ? '' : 'disabled'}>성벽 보수</button>
+        <button class="act" data-a="search" ${idle ? '' : 'disabled'}>인재 탐색</button>
+        <button class="act" data-a="move" ${idle && fCities(S.player).length > 1 ? '' : 'disabled'}>장수 이동</button></div>`;
+      if (pris.length) h += `<p style="margin:10px 0 4px">포로</p><div class="acts">${pris.map(o => `<button class="act" data-a="hire" data-o="${o.id}">${esc(o.name)} 등용</button><button class="act warn" data-a="free" data-o="${o.id}">석방</button>`).join('')}</div>`;
+      if (free.length) h += `<p style="margin:10px 0 4px">찾은 인재 (${esc(SCEN[S.sid].freeNote)})</p><div class="acts">${free.map(o => `<button class="act" data-a="hire" data-o="${o.id}">${esc(o.name)} 등용</button>`).join('')}</div>`;
+    } else {
+      const sa = S.armies.find(a => a.f === S.player && a.id === V.lastArmy);
+      if (c.owner && !met(S.player, c.owner)) h += `<p class="sc">아직 만나지 못한 세력입니다.</p>`;
+      if (sa && (!c.owner || atWar(S.player, c.owner))) h += `<div class="acts"><button class="act main" data-a="attack">마지막에 고른 부대로 이 성 공격</button></div>`;
+    }
+  } else if (s.hex != null) {
+    const o = S.tOwn[s.hex];
+    h = `<h3>${TNAME[T[s.hex]]}${RIV[s.hex] ? ' · 강' : ''}</h3><p class="sc">${o ? esc(F(o).n) + '의 땅' : T[s.hex] < 2 ? (T[s.hex] === 1 ? '배로 건널 수 있는 바다 (이동 비용 2)' : '먼바다') : '주인 없는 땅'} · 이동 비용 ${T[s.hex] ? tcost(s.hex) : '-'}</p>`;
+  }
+  p.innerHTML = h; p.classList.add('on'); hint();
+  if (s.army) V.lastArmy = s.army;
+}
+const offChip = o => `<span class="off ${o.done ? 'done' : ''}"><b>${esc(o.name)}</b> <span class="k">${o.lead}/${o.war}/${o.int}/${o.pol}</span> ${esc(o.sk)}${F(o.f)?.ruler === o.id ? ' 👑' : ''}</span>`;
+const nearOwn = a => fCities(S.player).filter(c => hdist(CITY_HEX[c.id], a.q) <= 2 && c.troops > 500).sort((x, y) => y.troops - x.troops)[0];
+function hint() {
+  const s = V.sel; let t = '성이나 부대를 누르십시오';
+  if (s?.army) { const a = S.armies.find(x => x.id === s.army); if (a?.f === S.player) t = '갈 곳을 지도에서 누르십시오'; }
+  if (S && S.sid === 's660' && S.turn === 0 && !s) t = '먼저 싸울아비 계백 오천 결사대(「계」 깃발)를 눌러 보십시오';
+  $('hint').textContent = t;
+}
+$('panel').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b || V.busy) return;
+  const a = b.dataset.a, s = V.sel;
+  if (s?.army) {
+    const ar = S.armies.find(x => x.id === s.army); if (!ar) return;
+    if (a === 'stop') { ar.path = []; ar.dest = null; }
+    if (a === 'home') { const c = nearestCity(S.player, ar.q); if (c) setDest(ar, CITY_HEX[c.id]); }
+    if (a === 'reinf') { const c = nearOwn(ar); const n = Math.min(c.troops - 500, 3000); if (n <= 0) toast('성에 남은 병력이 없습니다'); else { c.troops -= n; ar.troops += n; toast(`${c.name}에서 ${n.toLocaleString()}명을 보충했습니다`); } }
+    if (a === 'merge') { const c = cityAt(ar.q); mergeInto(ar, c); V.sel = { city: c.id, hex: ar.q }; }
+    showPanel(); refresh(); return;
+  }
+  const c = cityById(s.city);
+  if (a === 'attack') { const ar = S.armies.find(x => x.id === V.lastArmy); if (ar) { V.sel = { army: ar.id, hex: ar.q }; setDest(ar, CITY_HEX[c.id]); } return; }
+  if (['recruit', 'agri', 'comm', 'wall', 'search'].includes(a)) {
+    const key = { recruit: 'lead', agri: 'pol', comm: 'pol', wall: 'pol', search: 'pol' }[a];
+    pickOff(c, key, 1, ([o]) => { const r = a === 'recruit' ? doRecruit(c, o) : a === 'wall' ? doWall(c, o) : a === 'search' ? doSearch(c, o) : doDevelop(c, o, a); toast(r); showEvents(); after(); });
+  }
+  if (a === 'sortie') pickOff(c, 'lead', 3, offs => sortieDlg(c, offs));
+  if (a === 'move') pickOff(c, 'lead', 1, ([o]) => pickCity(o));
+  if (a === 'hire') { const x = offById(+b.dataset.o); pickOff(c, 'pol', 1, ([o]) => { toast(doHire(c, o, x)); showEvents(); after(); }); }
+  if (a === 'free') { const x = offById(+b.dataset.o); x.st = 'free'; x.f = null; x.fd = [S.player]; x.prev = null; toast(`${eul(x.name)} 풀어 주었습니다`); after(); }
+});
+function after() { showPanel(); refresh(); autosave(); }
+
+/* ───────── 모달 ───────── */
+let modalRes = null;
+function modal(html, onClick) {
+  $('mbox').innerHTML = html; $('modal').classList.add('on');
+  return new Promise(res => { modalRes = v => { $('modal').classList.remove('on'); res(v); }; $('mbox').onclick = e => { const b = e.target.closest('[data-m]'); if (b) onClick ? onClick(b, modalRes) : modalRes(b.dataset.m); }; });
+}
+function pickOff(c, key, max, cb) {
+  const list = S.offs.filter(o => o.st === 'serve' && o.f === S.player && o.city === c.id && o.army == null && !o.done).sort((a, b) => b[key] - a[key]);
+  const sel = new Set(max === 1 ? [] : list.slice(0, Math.min(max, list.length)).map(o => o.id));
+  const KN = { lead: '통솔', war: '무력', int: '지력', pol: '정치' };
+  const render = () => `<h2>${max === 1 ? '누구에게 맡기겠습니까?' : `출진할 장수 (최대 ${max}명)`}</h2><p class="sc">${KN[key]} 순 · 통솔/무력/지력/정치</p><div class="pick">${list.map(o => `<button class="pk ${sel.has(o.id) ? 'sel' : ''}" data-m="${o.id}"><b>${esc(o.name)}</b><span>${KN[key]} ${o[key]}</span><small>${o.lead}/${o.war}/${o.int}/${o.pol} · ${esc(o.sk)} — ${esc(SKILLS[o.sk] || '')}</small></button>`).join('')}</div><div class="row">${max > 1 ? '<button class="act main" data-m="ok">이 장수들로 출진</button>' : ''}<button class="act" data-m="x">취소</button></div>`;
+  modal(render(), (b, done) => {
+    const m = b.dataset.m;
+    if (m === 'x') return done();
+    if (m === 'ok') { if (!sel.size) return toast('장수를 한 명 이상 고르십시오'); done(); cb([...sel].map(offById)); return; }
+    const id = +m; if (max === 1) { done(); cb([offById(id)]); return; }
+    if (sel.has(id)) sel.delete(id); else if (sel.size < max) sel.add(id); $('mbox').innerHTML = render();
+  });
+}
+function sortieDlg(c, offs) {
+  let tr = Math.round(c.troops * .7 / 100) * 100;
+  const render = () => `<h2>출진 — ${esc(c.name)}</h2><p>${offs.map(o => esc(o.name)).join(' · ')}</p><p>데려갈 병력: <b id="trv">${tr.toLocaleString()}</b> / ${c.troops.toLocaleString()}</p><input type="range" id="trs" min="500" max="${c.troops}" step="100" value="${tr}" style="width:100%;height:36px"><div class="row"><button class="act" data-m="30">30%</button><button class="act" data-m="70">70%</button><button class="act" data-m="100">전부</button></div><div class="row"><button class="act main" data-m="go">출진!</button><button class="act" data-m="x">취소</button></div>`;
+  modal(render(), (b, done) => {
+    const m = b.dataset.m;
+    if (m === 'x') return done();
+    if (['30', '70', '100'].includes(m)) { tr = Math.max(500, Math.round(c.troops * +m / 100 / 100) * 100); $('trs').value = tr; $('trv').textContent = tr.toLocaleString(); return; }
+    if (m === 'go') { done(); const a = makeArmy(S.player, c, offs, Math.min(tr, c.troops)); V.sel = { army: a.id, hex: a.q }; V.lastArmy = a.id; toast('출진! 지도에서 갈 곳을 누르십시오'); after(); }
+  });
+  $('mbox').oninput = e => { if (e.target.id === 'trs') { tr = +e.target.value; $('trv').textContent = tr.toLocaleString(); } };
+}
+function pickCity(o) {
+  const list = fCities(S.player).filter(c => c.id !== o.city);
+  modal(`<h2>${eul(esc(o.name))} 어디로 보낼까요?</h2><div class="pick">${list.map(c => `<button class="pk" data-m="${c.id}"><b>${esc(c.name)}</b><span>병력 ${fmt(c.troops)}</span></button>`).join('')}</div><div class="row"><button class="act" data-m="x">취소</button></div>`).then(m => { if (!m || m === 'x') return; o.city = m; o.done = true; toast(`${o.name} → ${cityById(m).name}`); after(); });
+}
+async function showBattle(r) {
+  const af = F(r.af), df = r.df ? F(r.df) : { n: '수비군', c: '#888' };
+  const youA = r.af === S.player, win = youA ? r.aWin || r.captured : !r.aWin && !r.captured;
+  const pct = (a, b) => Math.max(0, Math.round(a / Math.max(1, b) * 100));
+  const h = `<h2>${r.where ? esc(r.where) + ' 공방전' : '들판의 싸움'}</h2>
+  <div class="bt"><div class="side"><div class="ban" style="background:${af.c}">${esc((r.an[0] || af.n)[0])}</div><b>${esc(af.n)}</b><div class="sc">${esc(r.an.join('·') || '-')}</div><div class="sc">${r.a0.toLocaleString()} → <b>${r.a1.toLocaleString()}</b></div><div class="bar"><i id="ba" style="width:100%;background:${af.c}"></i></div></div>
+  <div class="vs">VS</div>
+  <div class="side"><div class="ban" style="background:${df.c}">${esc((r.dn[0] || df.n)[0])}</div><b>${esc(df.n)}</b><div class="sc">${esc(r.dn.join('·') || '성 수비군')}</div><div class="sc">${r.d0.toLocaleString()} → <b>${r.d1.toLocaleString()}</b></div><div class="bar"><i id="bd" style="width:100%;background:${df.c}"></i></div></div></div>
+  <div class="res" style="color:${win ? '#ffd56a' : '#e66'}">${win ? '승리!' : '패배…'}</div>
+  <ul class="log">${[...r.log, ...r.extra].map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+  <div class="row"><button class="act main" data-m="ok">계속</button><button class="act" data-m="fast">전투 보고 그만 보기</button></div>`;
+  const p = modal(h);
+  setTimeout(() => { const ba = $('ba'), bd = $('bd'); if (ba) ba.style.width = pct(r.a1, r.a0) + '%'; if (bd) bd.style.width = pct(r.d1, r.d0) + '%'; }, 60);
+  const m = await p; if (m === 'fast') { V.fast = true; toast('전투 보고를 끕니다 (메뉴에서 다시 켬)'); }
+}
+async function showEvents() {
+  while (EV.length) {
+    const e = EV.shift();
+    if (e.say && typeof staffSay === 'function') staffSay(e.say);
+    if (e.fx && typeof celebrate === 'function') celebrate(e.fx === 'big');
+    const m = await modal(`<h2>${esc(e.title)}</h2>${e.html}<div class="row">${e.choices.map((c, k) => `<button class="act ${k === 0 ? 'main' : ''}" data-m="${k}"${c.kw ? ` data-kw="${c.kw}"` : ''}>${esc(c.t)}</button>`).join('')}</div>`);
+    const ch = e.choices[+m]; if (ch?.f) ch.f();
+  }
+  refresh();
+}
+let tt = 0;
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2200); }
+
+/* ───────── 외교·장수·메뉴 ───────── */
+$('bDip').onclick = () => {
+  if (V.busy) return;
+  const fs = S.order.filter(f => f !== S.player && F(f).alive && met(S.player, f));
+  const me = F(S.player);
+  const row = f => {
+    const r = rel(S.player, f), fa = F(f);
+    let btn = '';
+    if (r === 'war') btn = `<button class="act" data-m="truce:${f}">휴전 제의 (금 300)</button>`;
+    if (r === 'peace') btn = `<button class="act" data-m="ally:${f}">동맹 제의 (금 600)</button><button class="act warn" data-m="war:${f}">선전포고</button>`;
+    if (r === 'ally') btn = `<button class="act warn" data-m="war:${f}">동맹 파기</button>`;
+    if (S.sid === 's660' && f === 'goguryeo') btn = `<button class="act main" data-m="gask">원군 요청</button>` + (r === 'blood' ? '' : `<span class="sc"> 혈맹 임무: 신라·당의 성 하나 차지</span>`);
+    if (S.sid === 's660' && f === 'wa') btn = `<button class="act main" data-m="wask">원군 요청 (두 번에 한 번꼴로 응함)</button>`;
+    return `<div class="pk" style="grid-template-columns:1fr"><div><b style="color:${fa.c}">■</b> <b>${esc(fa.n)}</b> · ${esc(fa.title)} ${esc(ruler(f)?.name || '')} <span class="chip">${REL_NAME[r]}${S.rel[relKey(S.player, f)]?.t ? ' ' + S.rel[relKey(S.player, f)].t + '달' : ''}</span></div><small>성 ${fCities(f).length} · 병력 약 ${fmt(strength(f))}</small><div class="acts" style="margin-top:4px">${btn}</div></div>`;
+  };
+  const extra = S.sid === 's660' ? `<p class="sc">고구려 의리 ${S.ev.giri} · 왜의 신의 ${S.ev.wsin}/5${S.ev.waOath ? ' · 칠지도 맹세: 다음 요청은 반드시 응함' : ''}${S.ev.greq ? ` · 진행 중인 고구려 요청: ${esc(cityById(S.ev.greq.city).name)} (${S.ev.greq.by - S.turn}달 남음)` : ''}</p>` : '';
+  modal(`<h2>외교</h2><p class="sc">만난 세력만 보입니다. 우리 금 ${me.gold.toLocaleString()}</p>${extra}<div class="pick">${fs.map(row).join('') || '<p>아직 만난 세력이 없습니다.</p>'}</div><div class="row"><button class="act" data-m="x">닫기</button></div>`, (b, done) => {
+    const [k, f] = b.dataset.m.split(':'); done();
+    if (k === 'truce' || k === 'ally') {
+      const cost = k === 'truce' ? 300 : 600; if (me.gold < cost) return toast('금이 모자랍니다');
+      me.gold -= cost;
+      const ratio = strength(S.player) / Math.max(1, strength(f));
+      const p = (k === 'truce' ? .35 : .2) + Math.min(.4, ratio * .15) + (k === 'ally' ? .1 : 0);
+      if (Math.random() < p) { setRel(S.player, f, k === 'truce' ? 'peace' : 'ally', k === 'truce' ? 12 : 0); evq('외교 성공', `<p>${iga(esc(F(f).n))} ${k === 'truce' ? '1년 휴전' : '동맹'}을 받아들였습니다.</p>`); }
+      else evq('외교 실패', `<p>${iga(esc(F(f).n))} 거절했습니다. (금은 돌아오지 않습니다)</p>`);
+    }
+    if (k === 'war') { setRel(S.player, f, 'war'); evq('선전포고', `<p>${gwa(esc(F(f).n))} 전쟁을 시작합니다.</p>`); }
+    if (k === 'gask' || k === 'wask') return pickTargetDlg(k === 'gask' ? 'goguryeo' : 'wa');
+    showEvents();
+  });
+};
+function pickTargetDlg(ally) {
+  const list = S.cities.filter(c => c.owner && c.owner !== S.player && c.owner !== ally && met(S.player, c.owner) && atWar(S.player, c.owner) && EXP[CITY_HEX[c.id]] && (ally !== 'wa' || c.port))
+    .sort((a, b) => hdist(CITY_HEX[a.id], CITY_HEX[capital(S.player).id]) - hdist(CITY_HEX[b.id], CITY_HEX[capital(S.player).id])).slice(0, 12);
+  modal(`<h2>${ally === 'wa' ? '왜' : '고구려'}에 어디를 쳐 달라고 할까요?</h2>${ally === 'wa' ? '<p class="sc">왜의 배는 바닷가 성만 칠 수 있습니다.</p>' : ''}<div class="pick">${list.map(c => `<button class="pk" data-m="${c.id}"><b>${esc(c.name)}</b><span>${esc(F(c.owner).n)}</span></button>`).join('') || '<p>칠 만한 적의 성이 보이지 않습니다.</p>'}</div><div class="row"><button class="act" data-m="x">취소</button></div>`).then(m => {
+    if (!m || m === 'x') return; const t = cityById(m);
+    if (ally === 'wa') waAsk(t); else goguryeoAsk(t);
+    showEvents(); refresh();
+  });
+}
+$('bOff').onclick = () => {
+  if (V.busy) return;
+  const list = S.offs.filter(o => o.f === S.player && o.st === 'serve').sort((a, b) => (b.lead + b.war + b.int + b.pol) - (a.lead + a.war + a.int + a.pol));
+  const where = o => o.army != null ? '출진 중' : cityById(o.city)?.name || '';
+  modal(`<h2>장수 ${list.length}명</h2><p class="sc">통솔/무력/지력/정치 · 특기</p><div class="pick">${list.map(o => `<button class="pk" data-m="${o.city || ''}"><b>${esc(o.name)}${F(S.player).ruler === o.id ? ' 👑' : ''}${o.cameo || o.mine ? ' ★' : ''}</b><span>${esc(where(o))}</span><small>${o.lead}/${o.war}/${o.int}/${o.pol} · ${esc(o.sk)} — ${esc(SKILLS[o.sk] || '')}${o.done ? ' · 이번 달 명령 끝' : ''}</small></button>`).join('')}</div><div class="row"><button class="act" data-m="x">닫기</button></div>`).then(m => { if (m && m !== 'x') { V.sel = { city: m, hex: CITY_HEX[m] }; centerOn(CITY_HEX[m]); showPanel(); } });
+};
+$('bMenu').onclick = () => {
+  if (V.busy) return;
+  modal(`<h2>메뉴</h2><div class="pick">
+  <button class="pk" data-m="save"><b>저장하기</b><span>이 기기</span></button>
+  <button class="pk" data-m="news"><b>소식 보기</b><span>${S.news.length}</span></button>
+  <button class="pk" data-m="fast"><b>전투 보고</b><span>${V.fast ? '끔' : '켬'}</span></button>
+  <button class="pk" data-m="sound"><b>소리</b><span>${V.sound ? '켬' : '끔'}</span></button>
+  <button class="pk" data-m="help"><b>도움말</b><span></span></button>
+  <button class="pk" data-m="title"><b>처음 화면으로</b><span>자동 저장됨</span></button></div><div class="row"><button class="act" data-m="x">닫기</button></div>`).then(m => {
+    if (m === 'save') { autosave(); toast('저장했습니다'); }
+    if (m === 'news') modal(`<h2>소식</h2><ul class="log">${S.news.slice(0, 40).map(x => `<li>${esc(x)}</li>`).join('')}</ul><div class="row"><button class="act" data-m="x">닫기</button></div>`);
+    if (m === 'fast') { V.fast = !V.fast; toast(V.fast ? '전투 보고를 끕니다' : '전투 보고를 켭니다'); }
+    if (m === 'sound') { V.sound = !V.sound; toast(V.sound ? '소리 켬' : '소리 끔'); }
+    if (m === 'help') help();
+    if (m === 'title') { autosave(); toTitle(); }
+  });
+};
+function help() {
+  modal(`<h2>작전 교범</h2>
+  <p><b>한 달</b>마다 장수 한 명이 명령 하나를 합니다. 성을 누르고 징병·개간·상업·인재 탐색을 시키십시오.</p>
+  <p><b>출진</b>: 성에서 장수(최대 3명)와 병력을 골라 부대를 만들고, 지도에서 갈 곳을 누릅니다. 적의 성에 닿으면 공격, 우리 성에 닿으면 들어갑니다.</p>
+  <p><b>영토</b>: 부대가 지나간 적의 땅은 우리 색으로 바뀝니다. 땅을 많이 잃은 성은 수입이 줄고 성벽이 약해집니다.</p>
+  <p><b>안개</b>: 아직 가 보지 않은 곳은 검게 덮여 있습니다. 만난 세력과만 외교를 할 수 있습니다.</p>
+  <p><b>특기</b>: ${Object.entries(SKILLS).map(([k, v]) => `<b>${k}</b> ${v}`).join(' · ')}</p>
+  <div class="row"><button class="act main" data-m="x">알겠다</button></div>`);
+}
+
+/* ───────── 상단 ───────── */
+function refresh() {
+  if (!S) return;
+  const me = F(S.player);
+  $('date').textContent = `${S.year}년 ${S.month}월 · ${me.n}`;
+  $('rg').textContent = me.gold.toLocaleString(); $('rf').textContent = fmt(me.food); $('rt').textContent = fmt(strength(S.player)); $('rc').textContent = fCities(S.player).length;
+  const e = $('emb'); e.textContent = me.n[0]; e.style.background = me.c;
+  if (V.sel) showPanel(); else hint();
+  req();
+}
+
+/* ───────── 저장 ───────── */
+const KEY = 'haedong_cheonha_v1';
+function snap() { if (!S) return null; return Object.assign({}, S, { exp: packExp(EXP) }); }
+function autosave() { try { localStorage.setItem(KEY, JSON.stringify(snap())); } catch (e) {} }
+function load(d) { S = d; EXP = null; updateVision(true); V.dirtyT = true; V.dirtyF = true; V.sel = null; }
+window.claude?.hot?.snapshot?.(() => ({ s: snap(), cam: V.cam }));
+
+/* ───────── 첫 화면 ───────── */
+function toTitle() { S && autosave(); $('title').classList.add('on'); renderCards(); }
+function renderCards() {
+  $('cards').innerHTML = SCEN_ORDER.map(id => { const sc = SCEN[id];
+    const pick = sc.choose ? `<div class="nat">${sc.choose.map(f => `<button class="act" data-s="${id}" data-f="${f}" style="border-color:${sc.factions.find(x => x.id === f).c}">${sc.factions.find(x => x.id === f).n}</button>`).join('')}</div>` : `<button class="act main" data-s="${id}">시작</button>`;
+    return `<div class="card"><h3>${esc(sc.title)}</h3><p>${esc(sc.sub)}</p>${pick}</div>`; }).join('');
+  let has = false; try { has = !!localStorage.getItem(KEY); } catch (e) {} $('bLoad').style.display = has ? '' : 'none';
+}
+/* ───────── 나만의 장수 만들기 (이 기기에만 저장) ───────── */
+const MYKEY = 'donghae_my_officers_v1';
+function myOffs() { try { return JSON.parse(localStorage.getItem(MYKEY) || '[]').filter(m => m && m.name); } catch (e) { return []; } }
+function saveMyOffs(l) { try { localStorage.setItem(MYKEY, JSON.stringify(l.slice(0, 12))); } catch (e) {} myBtn(); }
+function myBtn() { const b = $('bMy'); if (b) b.textContent = `나만의 장수 만들기 (${myOffs().length}명)`; }
+const clamp100 = v => Math.max(1, Math.min(100, Math.round(+v || 50)));
+function myEditor(idx) {
+  const list = myOffs(), m = idx != null ? list[idx] : { name: '', lead: 80, war: 80, int: 80, pol: 80, sk: '인덕', side: 'serve' };
+  const stat = (k, n) => `<label class="mrow"><span>${n}</span><input type="range" min="1" max="100" id="my_${k}" value="${m[k]}"><b id="my_${k}_v">${m[k]}</b></label>`;
+  const html = `<h2>${idx != null ? '장수 고치기' : '새 장수 만들기'}</h2>
+    <label class="mrow"><span>이름</span><input id="my_name" maxlength="12" value="${esc(m.name)}" placeholder="예: 홍길동" style="flex:1"></label>
+    ${stat('lead', '통솔')}${stat('war', '무력')}${stat('int', '지력')}${stat('pol', '정치')}
+    <label class="mrow"><span>특기</span><select id="my_sk" style="flex:1">${Object.keys(SKILLS).map(k => `<option value="${k}"${k === m.sk ? ' selected' : ''}>${k} — ${SKILLS[k]}</option>`).join('')}</select></label>
+    <label class="mrow"><span>등장</span><select id="my_side" style="flex:1"><option value="serve"${m.side !== 'free' ? ' selected' : ''}>처음부터 내 나라 장수</option><option value="free"${m.side === 'free' ? ' selected' : ''}>재야에 있다가 찾아서 맞아들이기</option></select></label>
+    <p class="sc">이 장수는 이 기기에만 저장됩니다. 새 판을 시작할 때 등장합니다.</p>
+    <div class="row"><button class="act main" data-m="save">저장</button>${idx != null ? '<button class="act" data-m="del">지우기</button>' : ''}<button class="act" data-m="back">돌아가기</button></div>`;
+  modal(html, (b, done) => {
+    const k = b.dataset.m;
+    if (k === 'save') {
+      const name = $('my_name').value.trim().slice(0, 12); if (!name) { toast('이름을 넣어 주십시오'); return; }
+      const n = { name: name.replace(/[,@]/g, ' '), lead: clamp100($('my_lead').value), war: clamp100($('my_war').value), int: clamp100($('my_int').value), pol: clamp100($('my_pol').value), sk: SKILLS[$('my_sk').value] ? $('my_sk').value : '인덕', side: $('my_side').value === 'free' ? 'free' : 'serve' };
+      if (idx != null) list[idx] = n; else list.push(n);
+      if (list.length > 12) { toast('장수는 12명까지 만들 수 있습니다'); return; }
+      saveMyOffs(list); done('x'); myList(); return;
+    }
+    if (k === 'del') { list.splice(idx, 1); saveMyOffs(list); done('x'); myList(); return; }
+    if (k === 'back') { done('x'); myList(); }
+  });
+  for (const s of ['lead', 'war', 'int', 'pol']) $('my_' + s).oninput = e => { $('my_' + s + '_v').textContent = e.target.value; };
+}
+function myList() {
+  const list = myOffs();
+  modal(`<h2>나만의 장수</h2><p class="sc">통솔/무력/지력/정치 · 특기 · 이 기기에만 저장</p><div class="pick">${list.map((m, i) => `<button class="pk" data-m="e${i}"><b>★ ${esc(m.name)}</b><span>${m.lead}/${m.war}/${m.int}/${m.pol} · ${esc(m.sk)} · ${m.side === 'free' ? '재야' : '내 나라'}</span></button>`).join('') || '<p class="sc">아직 만든 장수가 없습니다.</p>'}</div>
+    <div class="row">${list.length < 12 ? '<button class="act main" data-m="new">새 장수 만들기</button>' : ''}<button class="act" data-m="close">닫기</button></div>`, (b, done) => {
+    const k = b.dataset.m; done('x');
+    if (k === 'new') myEditor(null); else if (k[0] === 'e') myEditor(+k.slice(1));
+  });
+}
+$('bMy').onclick = myList; myBtn();
+$('cards').onclick = e => {
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  newGame(b.dataset.s, b.dataset.f, $('cameo').checked); begin(true);
+};
+$('bLoad').onclick = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { load(d); begin(false); } } catch (e) { toast('저장한 판을 불러오지 못했습니다'); } };
+function begin(fresh) {
+  $('title').classList.remove('on');
+  V.dirtyT = V.dirtyF = true;
+  const cap = capital(S.player);
+  V.cam.z = Math.min(2.2, Math.max(1.4, innerWidth / 420));
+  if (cap) centerOn(CITY_HEX[cap.id]);
+  refresh();
+  if (fresh) opening();
+}
+function opening() {
+  if (S.sid === 's660') {
+    const kb = S.armies.find(a => a.f === 'baekje'); if (kb) { centerOn(kb.q); }
+    evq('동해천하 — 첫 번째 이야기, 백가제해', `<p>백 집이 바다를 건너 세운 나라, 백제. 바다는 백제에게 담이 아니라 길이었습니다.</p><div class="hist">${HISTORY.bgjh}</div><p class="sc">처음에는 바다 건너 우방이 보이지 않습니다. 큰일을 이룰 때마다 백제를 찾아오는 이들이 있을 것입니다.</p>`);
+    evq('출정 전야, 사비성 계백의 집', `<p>급보가 들어온 밤. 계백은 갑옷 끈을 동이고 가족 앞에 섰습니다.</p><div class="quote">아내: 「나라가 부르니 가십시오. 집과 아이들은 제가 지키겠습니다. 다만 반드시 돌아오십시오.」<br>계백: 「돌아오리다. 이 땅의 아이들이 웃으며 자랄 수 있도록.」</div><p>아이들은 아버지의 검집을 잠시 붙들었다가 놓았습니다. 가족은 모든 것을 받아들이고 문 앞에서 그를 배웅했습니다. 백제의 군사는 늘 부름에 응할 채비가 되어 있었고, 계백은 그 길로 황산벌로 달려갔습니다.</p><div class="hist">${HISTORY.family}</div>`);
+    evq('660년 7월, 황산벌', `<p>당나라 소정방의 수군 13만이 서해를 건너 기벌포로 다가오고, 김유신이 이끄는 신라군 5만이 탄현을 넘어 황산벌로 몰려옵니다. 사비성의 운명은 <b>싸울아비 계백 오천 결사대</b>에게 달렸습니다.</p><p class="sc">지도 위 「계」 깃발이 계백의 결사대입니다. 「싸울아비」는 이 게임이 결사대를 부르는 이름입니다(옛 사서에서 확인되는 낱말은 아닙니다).</p><div class="quote" style="border-color:#2f7bff;background:linear-gradient(90deg,rgba(47,123,255,.22),rgba(47,123,255,.05))"><b style="color:#7fb0ff">푸른 악마가 온다.</b> 푸른 깃발이 황산벌을 덮고, 푸른 갑옷의 싸울아비들이 큰북을 울린다. 둥, 둥, 둥둥둥. 「백제! 백제!」 함성이 땅을 흔든다.</div><div class="quote">「옛날 월왕 구천은 오천 군사로 오나라 칠십만 대군을 깨뜨렸다. 오늘 저마다 힘써 싸워 나라의 은혜에 보답하자.」 — 결사대 앞의 계백 (『삼국사기』 계백 열전의 뜻을 옮김)</div>`, [{ t: '다음' }]);
+    evq('그대라면 어찌하겠는가?', `<p>계백 장군이 대왕께 작전을 여쭙니다. 정답은 없습니다. 스스로 판단하십시오.</p>
+      <p><b>A안 「결사 방어」</b> — 황산벌의 세 군영에 버티며 정면으로 맞선다. (결사대 석 달 동안 수비 1.4배)</p>
+      <p><b>B안 「사비 농성과 구원 요청」</b> — 결사대를 사비성으로 물려 성벽을 높이고, 고구려에 급히 구원을 청한다. (사비 성벽 강화, 고구려군 남하)</p>
+      <p><b>C안 「기벌포 선제 기습」</b> — 당군이 갯벌에 내릴 때를 노려 먼저 친다. (당 수군 병력 35% 손실, 사기 저하)</p>`, [
+      { t: 'A안 결사 방어', f: () => { warDrum(); const kb = S.armies.find(a => a.f === 'baekje'); if (kb) { kb.buff = { m: 1.4, until: S.turn + 3 }; kb.morale = 100; } toast('결사대가 황산벌에 세 군영을 쳤습니다'); } },
+      { t: 'B안 농성·구원 요청', f: () => { warDrum(); const kb = S.armies.find(a => a.f === 'baekje'); const sb = cityById('ungjin'); if (kb) mergeInto(kb, sb); sb.def = 999; sb.troops += 1500; const src = cityById('pyeongyang'); const offs = S.offs.filter(o => o.f === 'goguryeo' && o.city === 'pyeongyang' && o.name === '연남건'); const a = makeArmy('goguryeo', src, offs, 12000); a.dest = CITY_HEX.hanseong; a.path = findPath(a.q, a.dest) || []; a.label = '구원군'; toast('사비성 성벽을 높이고, 고구려 구원군이 한산주로 남하합니다'); } },
+      { t: 'C안 기벌포 기습', f: () => { warDrum(); const t = S.armies.find(a => a.f === 'tang'); if (t) { t.troops = Math.round(t.troops * .65); t.morale = Math.max(30, t.morale - 30); } toast('갯벌에 내리던 당군이 크게 흔들렸습니다'); } },
+    ]);
+  } else if (S.sid === 's1592') {
+    evq('1592년 4월, 바다를 지켜라', `<p>일본군이 부산에 상륙해 한양으로 북상하고 있습니다. 전라좌수사 <b>이순신</b>은 여수에서 수군을 정비합니다. 바다를 지키고, 그 너머 천하로 나아가십시오.</p><p class="sc">이순신의 특기 「학익」: 바다와 해안 싸움에서 크게 강해집니다.</p><div class="hist">${HISTORY.imjin}</div>`);
+  } else {
+    evq('189년, 동탁 입경', `<p>동탁이 낙양에 들어와 황제를 쥐고 흔듭니다. 중원이 흔들리는 지금, ${iga(esc(F(S.player).n))} 일어섭니다. 한반도를 하나로 묶고, 바다와 대륙으로 나아가십시오.</p><p class="sc">곳곳의 성에 시대를 건너온 영웅들이 재야로 숨어 있습니다. 「인재 탐색」으로 찾으십시오.</p>`);
+  }
+  showEvents().then(() => { refresh(); autosave(); });
+}
+
+/* ───────── 버튼 ───────── */
+$('endt').onclick = () => endTurn();
+$('zIn').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, V.cam.z * 1.3);
+$('zOut').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, V.cam.z / 1.3);
+$('zHome').onclick = () => { const c = S && capital(S.player); if (c) centerOn(CITY_HEX[c.id]); };
+addEventListener('keydown', e => { if ($('modal').classList.contains('on') || !S || $('title').classList.contains('on')) return; if (e.key === 'Enter') endTurn(); if (e.key === '+') $('zIn').click(); if (e.key === '-') $('zOut').click(); });
+addEventListener('resize', resize);
+
+/* ───────── 시작 ───────── */
+renderTerrain();
+resize();
+const start = d => {
+  renderCards();
+  if (d && d.s) { try { load(d.s); if (d.cam) Object.assign(V.cam, d.cam); $('title').classList.remove('on'); refresh(); return; } catch (e) {} }
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+/* ───────── 참모 ───────── */
+// 동해천하 — 참모(말로 보고하고, 말을 알아듣는 참모) 1단계: 정해진 말 알아듣기 + 실제 판 계산 건의
+const STAFF = { tts: null, dict: null, listening: false, lines: [] };
+V.voice = true;
+
+/* ───── 말하기 ───── */
+(async () => {
+  try { if (window.claude?.use) STAFF.tts = await window.claude.use('tts'); } catch (e) {}
+  try { if (window.claude?.use) STAFF.dict = await window.claude.use('dictation'); } catch (e) {}
+  if (STAFF.dict) {
+    STAFF.dict.onFinal(({ text }) => staffHear(text));
+    STAFF.dict.onPartial(({ text }) => { const h = $('micTxt'); if (h) h.textContent = text; });
+    STAFF.dict.onState(({ state }) => { STAFF.listening = state === 'listening'; micUI(); });
+  }
+  micUI();
+})();
+function staffSay(text) {
+  if (!V.voice) return;
+  const plain = String(text).replace(/<[^>]+>/g, '');
+  if (STAFF.tts) { STAFF.tts.speak(plain, { language: 'ko', rate: 1.05 }).catch(() => fallbackSay(plain)); return; }
+  fallbackSay(plain);
+}
+function fallbackSay(t) {
+  try { const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+V.voice = true;
+
+/* ───── 듣기 ───── */
+function hasWebSpeech() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
+function micUI() {
+  const b = $('mic'); if (!b) return;
+  const ok = STAFF.dict || hasWebSpeech();
+  b.classList.toggle('on', STAFF.listening);
+  b.title = ok ? '참모에게 말하기' : '이 화면에서는 말 듣기가 안 됩니다. 단추로 명령하십시오';
+  b.style.opacity = ok ? 1 : .55;
+}
+function micClick() {
+  if (STAFF.dict) {
+    if (STAFF.listening) { STAFF.dict.stop().catch(() => {}); return; }
+    STAFF.dict.start().catch(e => { toast(e?.code === 'not_granted' ? '마이크가 허락되지 않았습니다. 단추로 명령하십시오' : '말 듣기를 시작하지 못했습니다'); });
+    return;
+  }
+  if (hasWebSpeech()) {
+    try {
+      const R = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); R.lang = 'ko-KR'; R.interimResults = true;
+      R.onresult = e => { const r = e.results[e.results.length - 1]; const h = $('micTxt'); if (h) h.textContent = r[0].transcript; if (r.isFinal) staffHear(r[0].transcript); };
+      R.onend = () => { STAFF.listening = false; micUI(); };
+      R.onerror = e => { STAFF.listening = false; micUI(); if (e.error === 'not-allowed') toast('이 화면에서는 말 듣기가 막혀 있습니다. 단추로 명령하십시오'); };
+      R.start(); STAFF.listening = true; micUI();
+    } catch (e) { toast('말 듣기를 시작하지 못했습니다'); }
+    return;
+  }
+  toast('이 화면에서는 말 듣기가 안 됩니다. 단추로 명령하십시오');
+}
+// 들은 말 → 열려 있는 참모 질문의 선택지, 아니면 평소 명령
+const KW = {
+  ok: /그렇게|좋아|좋다|실시|출동|승인|허가|그래|오케이|가자|보내/,
+  cav: /기병/,
+  more: /더 보내|더 많이|병력.*더|늘려/,
+  reinf: /증원|투입|들여보내/,
+  no: /그만|취소|하지 마|아니|됐다|놔둬|무시/,
+  ask: /몇 명|얼마나|어떻게|대책|막아|방어/,
+  atk: /공격|칠까|쳐라|어디를|목표/,
+  rep: /보고|상황|현황/,
+  next: /다음 달|진행|넘겨|한 달/,
+};
+function staffHear(text) {
+  const t = String(text || '').trim(); if (!t) return;
+  const h = $('micTxt'); if (h) h.textContent = '「' + t + '」';
+  // 참모 질문이 열려 있으면 그 선택지에 맞춘다
+  if ($('modal').classList.contains('on')) {
+    const btns = [...$('mbox').querySelectorAll('[data-m]')];
+    for (const b of btns) { const k = b.dataset.kw; if (k && KW[k] && KW[k].test(t)) { b.click(); return; } }
+    if (KW.ok.test(t) || /계속|알겠|확인/.test(t)) { const b = $('mbox').querySelector('.main[data-m]') || btns[0]; if (b) b.click(); return; }
+    return;
+  }
+  if (KW.next.test(t)) { endTurn(); return; }
+  if (KW.atk.test(t)) { staffOpen('atk'); return; }
+  if (KW.ask.test(t) || KW.rep.test(t)) { staffOpen('rep'); return; }
+  toast('참모가 알아듣지 못했습니다: 「보고」「몇 명 보낼까」「공격」「다음 달」처럼 말씀하십시오');
+}
+
+/* ───── 계산 ───── */
+const myQ = f => (S.sid === 's660' ? ({ baekje: 1.6, goguryeo: 1.2 }[f] || 1) : 1);
+const r100 = n => Math.max(0, Math.round(n / 100) * 100);
+const idleOffs = c => S.offs.filter(o => o.st === 'serve' && o.f === S.player && o.city === c.id && o.army == null);
+function findThreat() {
+  const mine = fCities(S.player); if (!mine.length) return null;
+  let best = null;
+  for (const a of S.armies) {
+    if (a.f === S.player || !atWar(a.f, S.player)) continue;
+    if ((S.staff?.handled || []).includes(a.id)) continue;
+    for (const c of mine) {
+      const d = hdist(a.q, CITY_HEX[c.id]);
+      const aimed = a.dest === CITY_HEX[c.id];
+      if (d <= 4 || (aimed && d <= 10)) {
+        const score = a.troops / (d + 1) * (aimed ? 2 : 1);
+        if (!best || score > best.score) best = { army: a, city: c, d, score };
+      }
+    }
+  }
+  return best;
+}
+function weakestTarget() {
+  const mine = fCities(S.player); let best = null;
+  for (const c of S.cities) {
+    if (!c.owner || c.owner === S.player || !atWar(c.owner, S.player)) continue;
+    let d = 99; for (const m of mine) d = Math.min(d, hdist(CITY_HEX[m.id], CITY_HEX[c.id]));
+    if (d > 12) continue;
+    const def = c.troops * (1.3 + c.def / 700) * myQ(c.owner);
+    const sc = def + d * 400;
+    if (!best || sc < best.sc) best = { city: c, d, def, sc };
+  }
+  return best;
+}
+// 상황에 맞춰 선봉·후방 기병·증원 대기 세 갈래로 나눈 건의를 만든다
+function makePlan(targetHex, enemyPower, opt = {}) {
+  const need = Math.max(2000, enemyPower * 1.25 / myQ(S.player)) * (opt.more ? 1.3 : 1);
+  const pool = fCities(S.player).map(c => ({ c, d: hdist(CITY_HEX[c.id], targetHex), offs: idleOffs(c), spare: Math.max(0, c.troops - 1500) }))
+    .filter(x => x.offs.length && x.spare >= 500 && x.d <= 14).sort((a, b) => a.d - b.d);
+  if (!pool.length) return null;
+  const used = new Set(), parts = [];
+  const take = (role, share, pickOff) => {
+    for (const p of pool) {
+      const cand = p.offs.filter(o => !used.has(o.id)); if (!cand.length || p.spare < 500) continue;
+      const o = pickOff(cand); const tr = r100(Math.min(p.spare, need * share)); if (tr < 500) continue;
+      used.add(o.id); p.spare -= tr; parts.push({ role, city: p.c, off: o, troops: tr, d: p.d }); return;
+    }
+  };
+  const byWar = l => l.slice().sort((a, b) => (b.war + b.lead) - (a.war + a.lead))[0];
+  const byCav = l => l.find(o => o.sk === '기마' || o.sk === '신속' || o.sk === '돌격') || byWar(l);
+  take('선봉', .5, byWar);
+  take('후방 기병', opt.cav ? .4 : .25, byCav);
+  take('증원 대기군', .3, byWar);
+  if (!parts.length) return null;
+  const sent = parts.filter(p => p.role !== '증원 대기군').reduce((s, p) => s + p.troops, 0);
+  const all = parts.reduce((s, p) => s + p.troops, 0);
+  return { parts, need: r100(need), sent, all, targetHex, enemyPower };
+}
+function chance(our, their) { // 대략의 승산 (0~99%)
+  const r = our / Math.max(1, their); return Math.max(3, Math.min(99, Math.round(100 / (1 + Math.exp(-3.2 * (r - 1))))));
+}
+function planHtml(p) {
+  return `<ul class="log">${p.parts.map(x => `<li><b>${esc(x.role)}</b> — ${esc(x.off.name)} 장군, ${x.troops.toLocaleString()}명 (${esc(cname(x.city))}에서, ${x.d}칸)</li>`).join('')}</ul>`;
+}
+function planSay(p) {
+  return p.parts.map(x => `${x.role} ${x.off.name} 장군 ${x.troops.toLocaleString()}명`).join(', ');
+}
+
+/* ───── 참모 보고·건의·결재 ───── */
+function staffOpen(kind) {
+  if (V.busy || !S || S.over) return;
+  if (kind === 'atk') staffAttack(); else staffReport(true);
+  showEvents();
+}
+function staffCard(title, html, say, choices, fx) {
+  evq('참모 보고 — ' + title, `<div class="quote" style="border-color:#7fb0ff">${html}</div>`, choices);
+  EV[EV.length - 1].say = say; EV[EV.length - 1].fx = fx;
+}
+function staffReport(manual) {
+  const th = findThreat();
+  if (!th) {
+    if (manual) { const w = weakestTarget(); staffCard('현황', `장군님, 지금 우리 성을 노리는 적은 보이지 않습니다.${w ? ` 가까운 적성 가운데 가장 약한 곳은 <b>${esc(cname(w.city))}</b>(수비 ${fmt(w.city.troops)})입니다.` : ''}`, `장군님, 지금 우리 성을 노리는 적은 보이지 않습니다.${w ? ` 가장 약한 적성은 ${cname(w.city)}입니다.` : ''}`, w ? [{ t: '그곳을 칠 계획을 세워라', kw: 'atk', f: () => { staffAttack(); } }, { t: '알겠다', kw: 'no' }] : null); }
+    return;
+  }
+  const a = th.army, en = F(a.f).n, c = th.city;
+  const html = `장군님, 지금 <b>${esc(en)}군 ${fmt(a.troops)}</b>이 우리 <b>${esc(cname(c))}</b> 쪽으로 오고 있습니다 (${th.d}칸, 성 수비 ${fmt(c.troops)}). 어떻게 할까요?`;
+  centerOn(a.q);
+  staffCard('적의 움직임', html, `장군님, 지금 ${en}군 ${fmt(a.troops)}이 우리 ${cname(c)} 쪽으로 오고 있습니다. 어떻게 할까요?`, [
+    { t: '몇 명이나 보내면 좋겠나?', kw: 'ask', f: () => staffPlan({ kind: 'def', army: a, city: c }) },
+    { t: '성에서 버틴다', kw: 'no', f: () => { (S.staff = S.staff || {}).handled = [...(S.staff?.handled || []), a.id]; } },
+  ]);
+}
+function staffAttack() {
+  const w = weakestTarget();
+  if (!w) { staffCard('공격 목표', '장군님, 지금 닿을 만한 적성이 없습니다. 먼저 땅을 넓히거나 길을 여십시오.', '장군님, 지금 닿을 만한 적성이 없습니다.'); return; }
+  staffPlan({ kind: 'atk', city: w.city, def: w.def });
+}
+function staffPlan(t, opt = {}) {
+  const hex = t.kind === 'def' ? t.army.q : CITY_HEX[t.city.id];
+  const ep = t.kind === 'def' ? t.army.troops * myQ(t.army.f) : t.def;
+  const p = makePlan(hex, ep, opt);
+  if (!p) { staffCard('병력 부족', `장군님, 지금 보낼 수 있는 장수와 병력이 없습니다. ${t.kind === 'def' ? '성벽을 높이고 버티시기를 건의합니다.' : '징병부터 하시기를 건의합니다.'}`, '장군님, 지금 보낼 병력이 없습니다.'); return; }
+  const tName = t.kind === 'def' ? `${F(t.army.f).n}군` : cname(t.city), tEul = eul(tName);
+  const pc = chance(p.sent * myQ(S.player), ep), pcAll = chance(p.all * myQ(S.player), ep);
+  const short = p.all < p.need ? ` 다만 필요 병력 ${p.need.toLocaleString()}명에 못 미칩니다.` : '';
+  const adv = pc < 50 && t.kind === 'def' ? ' 승산이 낮으니 성에서 버티는 편이 나을 수 있습니다.' : '';
+  const html = `${esc(tEul)} 상대하려면 약 <b>${p.need.toLocaleString()}명</b>이 필요합니다. 이렇게 보내시면 좋겠습니다.${planHtml(p)}<span class="sc">먼저 나가는 병력만으로 승산 약 ${pc}%, 증원 대기군까지 넣으면 약 ${pcAll}%.${short}${adv}</span>`;
+  staffCard('건의', html, `${tEul} 상대하려면 약 ${p.need.toLocaleString()}명이 필요합니다. ${planSay(p)}, 이렇게 보내시면 좋을 것 같습니다.${adv}`, [
+    { t: '그래, 그렇게 해', kw: 'ok', f: () => staffGo(t, p) },
+    { t: '기병을 더 보내', kw: 'cav', f: () => staffPlan(t, { ...opt, cav: true }) },
+    { t: '병력을 더 보내', kw: 'more', f: () => staffPlan(t, { ...opt, more: true }) },
+    { t: '그만두자', kw: 'no' },
+  ]);
+}
+function staffGo(t, p) {
+  const st = S.staff = { handled: [...(S.staff?.handled || [])], kind: t.kind, armies: [], reserve: null, approached: false, tCity: t.kind === 'atk' ? t.city.id : null, tArmy: t.kind === 'def' ? t.army.id : null };
+  if (t.kind === 'def') st.handled.push(t.army.id);
+  for (const x of p.parts) {
+    if (x.role === '증원 대기군') { st.reserve = { city: x.city.id, off: x.off.id, troops: x.troops }; continue; }
+    const a = makeArmy(S.player, x.city, [x.off], Math.min(x.troops, x.city.troops)); a.label = x.role;
+    a.dest = p.targetHex; a.path = findPath(a.q, a.dest) || []; st.armies.push(a.id);
+  }
+  staffCard('명 받았습니다', `「명 받겠습니다! 출동하겠습니다. 충성!」${st.reserve ? `<br><span class="sc">증원 대기군은 ${esc(cname(cityById(st.reserve.city)))}에서 명을 기다립니다.</span>` : ''}`, '명 받겠습니다! 출동하겠습니다. 충성!');
+  refresh(); draw();
+}
+function staffReinforce() {
+  const st = S.staff; if (!st?.reserve) return;
+  const c = cityById(st.reserve.city), o = offById(st.reserve.off);
+  if (!c || c.owner !== S.player || !o || o.army != null || o.f !== S.player) { st.reserve = null; return; }
+  const hex = st.tCity ? CITY_HEX[st.tCity] : (S.armies.find(a => a.id === st.tArmy)?.q);
+  if (hex == null) return;
+  const a = makeArmy(S.player, c, [o], Math.min(st.reserve.troops, Math.max(0, c.troops - 500))); a.label = '증원군';
+  a.dest = hex; a.path = findPath(a.q, a.dest) || []; st.armies.push(a.id); st.reserve = null;
+  toast('증원군이 출동했습니다'); refresh(); draw();
+}
+
+/* ───── 매달 끝에: 접근 보고·새 위협 ───── */
+function staffTurn() {
+  const st = S.staff;
+  if (st && (st.armies || []).length) {
+    st.armies = st.armies.filter(id => S.armies.some(a => a.id === id));
+    if (st.tArmy) { const ta = S.armies.find(a => a.id === st.tArmy); if (ta) for (const id of st.armies) { const a = S.armies.find(x => x.id === id); a.dest = ta.q; a.path = findPath(a.q, a.dest) || []; } else st.tArmy = null; }
+    const hex = st.tCity ? CITY_HEX[st.tCity] : (S.armies.find(a => a.id === st.tArmy)?.q);
+    const lead = S.armies.find(a => a.id === st.armies[0]);
+    if (lead && hex != null && !st.approached && hdist(lead.q, hex) <= 3) {
+      st.approached = true; centerOn(lead.q);
+      const nm = st.tCity ? cname(cityById(st.tCity)) : '적군';
+      staffCard('접근', `장군님, 지금 <b>${esc(nm)}</b> 근처까지 다가왔습니다. 화면을 보시면 아시겠지만 곧 싸움에 들어갑니다.`, `장군님, 지금 ${nm} 근처까지 다가왔습니다. 곧 전투에 돌입합니다.`);
+    }
+    if (!st.armies.length && !st.reserve) S.staff = { handled: st.handled };
+  }
+  for (const a of fArmies(S.player)) {
+    if (a.cut && !a.cutRep) { a.cutRep = 1; centerOn(a.q); staffCard('보급선', `장군님, <b>${esc(a.label || '우리 부대')}</b>의 보급선이 끊겼습니다. 이대로면 달마다 병사가 흩어지고 사기가 꺾입니다. 뒤쪽 땅을 되찾거나 물러나십시오.`, `장군님, ${a.label || '우리 부대'}의 보급선이 끊겼습니다. 뒤쪽 땅을 되찾거나 물러나십시오.`, [{ t: '가까운 성으로 물러나라', kw: 'no', f: () => { const c = nearestCity(S.player, a.q); if (c) { a.dest = CITY_HEX[c.id]; a.path = findPath(a.q, a.dest) || []; } } }, { t: '그대로 간다', kw: 'ok' }]); }
+    else if (!a.cut) a.cutRep = 0;
+  }
+  for (const l of STAFF.lines.splice(0)) staffCard(l.title, l.html, l.say, l.choices, l.fx);
+  if (!S.staff?.armies?.length) staffReport(false);
+}
+// 싸움이 끝날 때마다: 실황 보고, 증원 건의, 함락 축하
+function staffFight(rep, a) {
+  if (!S || rep.af !== S.player) return;
+  const st = S.staff, mineStaff = st && (st.armies || []).includes(a.id);
+  if (rep.captured) {
+    const big = mineStaff || !!st?.tCity && rep.cityId === st.tCity;
+    STAFF.lines.push({ fx: 'big', title: '함락', html: `<b>장군님, ${esc(eul(rep.where))} 함락시켰습니다!</b> 장군님의 전략이 먹혔습니다. 축하드립니다. 충성!`, say: `장군님, ${eul(rep.where)} 함락시켰습니다. 장군님의 전략이 먹혔습니다. 축하드립니다. 충성!` });
+    if (big && st) { st.tCity = null; if (st.reserve) st.reserve = null; }
+    return;
+  }
+  if (!mineStaff) return;
+  if (st.quiet || st.lastTurn === S.turn) return;
+  st.lastTurn = S.turn;
+  st.start = st.start || {}; if (!st.start[a.id]) st.start[a.id] = rep.a0;
+  if (!rep.aWin && a.troops < st.start[a.id] * .3 && S.armies.includes(a)) {
+    STAFF.lines.push({ title: '전황', html: `장군님, ${esc(iga(a.label || '우리 부대'))} 크게 꺾였습니다. 남은 병력 ${fmt(a.troops)}명으로는 더 버티기 어렵습니다. 물러나시겠습니까?`, say: `장군님, 우리 부대가 크게 꺾였습니다. 남은 병력 ${fmt(a.troops)}명으로는 더 버티기 어렵습니다. 물러나시겠습니까?`,
+      choices: [{ t: '가까운 성으로 물러나라', kw: 'no', f: () => { const c = nearestCity(S.player, a.q); if (c && S.armies.includes(a)) { a.dest = CITY_HEX[c.id]; a.path = findPath(a.q, a.dest) || []; st.armies = st.armies.filter(x => x !== a.id); } } }, { t: '끝까지 싸워라', kw: 'ok', f: () => { st.quiet = true; } }] });
+    return;
+  }
+  const fire = rep.log.some(x => x.includes('화계') && rep.an.some(n => x.includes(n)));
+  const lines = [];
+  if (fire) lines.push('저희 화공이 먹혀서 적들이 지금 혼란에 빠졌습니다.');
+  if (rep.where) lines.push(rep.aWin ? `지금 ${eul(rep.where)} 맹렬하게 공격하고 있습니다. 적 수비가 ${fmt(rep.d1)} 남았습니다.` : `${rep.where} 공격이 막혔습니다. 우리 병력 ${fmt(rep.a1)}이 남았습니다.`);
+  else lines.push(rep.aWin ? `들판에서 적을 밀어붙였습니다. 적 ${fmt(rep.d1)}이 남았습니다.` : `적의 저항이 거셉니다. 우리 병력 ${fmt(rep.a1)}이 남았습니다.`);
+  let choices = null;
+  if (st.reserve && rep.d1 > 0) {
+    const c = rep.cityId ? cityById(rep.cityId) : null;
+    const their = c ? c.troops * (1.3 + c.def / 700) * myQ(c.owner) : rep.d1 * myQ(rep.df);
+    const ours = S.armies.filter(x => st.armies.includes(x.id)).reduce((s, x) => s + x.troops, 0);
+    const p0 = chance(ours * myQ(S.player), their), p1 = chance((ours + st.reserve.troops) * myQ(S.player), their);
+    lines.push(`조금만 더 몰아치면 ${c ? '성을 곧 떨어뜨릴' : '적을 무너뜨릴'} 수 있을 것 같습니다. 지금 승산은 약 ${p0}%, 증원군이 들어오면 약 ${p1}%입니다.`);
+    choices = [{ t: '증원군을 투입하라', kw: 'reinf', f: staffReinforce }, { t: '지금 병력으로 간다', kw: 'no' }];
+  }
+  STAFF.lines.push({ fx: rep.aWin ? 'small' : null, title: '전황', html: lines.map(esc).join('<br>'), say: '장군님, ' + lines.join(' '), choices });
+}
+
+/* ───── 축하: 함성·빵빠레·꽃가루 ───── */
+function fanfare(big) {
+  if (!V.sound) return;
+  try {
+    const ac = V.ac || (V.ac = new (window.AudioContext || window.webkitAudioContext)());
+    const notes = big ? [[523, 0, .16], [659, .16, .16], [784, .32, .16], [1047, .48, .7], [784, .9, .14], [1047, 1.04, .9]] : [[784, 0, .14], [1047, .16, .45]];
+    for (const [fq, t0, d] of notes) {
+      for (const det of [0, 4, -4]) {
+        const t = ac.currentTime + .05 + t0, o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter();
+        o.type = 'sawtooth'; o.frequency.value = fq + det; lp.type = 'lowpass'; lp.frequency.value = 2400;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + .03); g.gain.setValueAtTime(.09, t + d * .7); g.gain.exponentialRampToValueAtTime(.001, t + d);
+        o.connect(lp).connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .05);
+      }
+    }
+  } catch (e) {}
+}
+function celebrate(big) {
+  fanfare(big);
+  if (!big) { toast('승전!'); return; }
+  const el = $('cheer'); if (!el) return;
+  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  const cv = $('confetti'), ctx = cv.getContext('2d'); cv.width = innerWidth; cv.height = innerHeight;
+  const P = Array.from({ length: 140 }, () => ({ x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * .5, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 4, r: Math.random() * 6, c: ['#ffd56a', '#2f7bff', '#ffffff', '#7fb0ff', '#f4e3b5'][(Math.random() * 5) | 0], a: Math.random() * 6 }));
+  const t0 = performance.now();
+  const step = t => {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    for (const p of P) { p.x += p.vx; p.y += p.vy; p.a += .15; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-4, -2, 8 + p.r, 4); ctx.restore(); }
+    if (t - t0 < 2600) requestAnimationFrame(step); else ctx.clearRect(0, 0, cv.width, cv.height);
+  };
+  requestAnimationFrame(step);
+}
+
+$('mic').onclick = micClick;
+$('staffBtn').onclick = () => staffOpen('rep');
+
+window.__hd = { get S() { return S; }, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffHear, staffOpen };
+}

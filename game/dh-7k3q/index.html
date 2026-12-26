@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>동해천하 — 오천년간 조선의 얼</title>
+<meta name="claude:search" content="한반도·중국·일본을 육각 칸 지도에 담은 턴제 전략 시뮬레이션 게임. 백제의 계백, 임진왜란의 이순신, 189년 동탁 시대의 고구려·백제·신라·가야 가운데 하나로 시작해 안개 속 지도를 탐험하고 장수를 등용하며 천하를 통일한다. 삼국지·문명 같은 장르의 땅따먹기 전략게임.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700;800&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1620;--panel:#122230;--panel2:#18303f;--ink:#f1ead8;--dim:#a9b3b8;--gold:#e7b54a;--red:#d8453a;--line:#2b4556}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 'Gowun Dodum',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1,h2,h3,.my{font-family:'Nanum Myeongjo',serif}
+#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+/* 상단 띠 */
+#top{position:fixed;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:8px 10px calc(8px) ;background:linear-gradient(#0b1620f2,#0b1620c0 75%,#0b162000);z-index:5;pointer-events:none}
+#top>*{pointer-events:auto}
+#emb{width:34px;height:34px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;font:800 17px 'Nanum Myeongjo',serif;flex:none}
+#res{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;line-height:1.3;flex:1}
+#res b{font-weight:400;color:var(--gold)}
+#date{font:800 15px 'Nanum Myeongjo',serif;width:100%}
+.tb{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:44px;height:40px;padding:0 10px;font-size:14px}
+/* 하단 패널 */
+#panel{position:fixed;left:0;right:0;bottom:0;max-height:52vh;overflow:auto;background:var(--panel);border-top:2px solid var(--gold);border-radius:16px 16px 0 0;padding:12px 14px 86px;z-index:6;transform:translateY(110%);transition:transform .22s}
+#panel.on{transform:none}
+#panel h3{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:8px}
+.chip{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;background:var(--panel2);border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px;margin:8px 0}
+.stats div{background:var(--panel2);border-radius:8px;padding:5px 8px;font-size:13px;color:var(--dim)}
+.stats b{display:block;color:var(--ink);font-size:16px;font-weight:400}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.act{background:#1f3b4d;border:1px solid #35586c;border-radius:10px;min-height:44px;padding:6px 14px;font-size:15px}
+.act.main{background:var(--gold);color:#1b1408;border-color:var(--gold);font-weight:700}
+.act.warn{background:#5a2420;border-color:#8a3a30}
+.act:disabled{opacity:.4}
+.offs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.off{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:13px}
+.off.done{opacity:.45}
+.off .k{color:var(--gold)}
+#endt{position:fixed;right:12px;bottom:14px;z-index:7;height:56px;padding:0 20px;border-radius:28px;border:0;background:var(--gold);color:#1b1408;font:800 17px 'Nanum Myeongjo',serif;box-shadow:0 4px 18px #0008}
+#endt:disabled{opacity:.6}
+.mrow{display:flex;align-items:center;gap:10px;margin:8px 0}.mrow span{width:44px;flex:none;color:#cbb98a}.mrow input[type=range]{flex:1}.mrow b{width:32px;text-align:right}.mrow input,.mrow select{background:#0d1a2a;color:#eee;border:1px solid #445;border-radius:8px;padding:8px;font-size:15px;min-width:0}
+#staffBar{position:fixed;right:12px;bottom:80px;z-index:7;display:flex;gap:8px;align-items:center;flex-direction:row-reverse}
+#staffBar button{height:46px;min-width:46px;padding:0 14px;border-radius:23px;border:1px solid #7fb0ff;background:#0f2346;color:#dce9ff;font:700 15px 'Gowun Dodum',sans-serif;box-shadow:0 3px 12px #0008}
+#mic.on{background:#c8372d;border-color:#ffb0a8;animation:mp 1s infinite}
+@keyframes mp{50%{transform:scale(1.08)}}
+#micTxt{max-width:46vw;font-size:13px;color:#bcd3ff;text-shadow:0 1px 3px #000;text-align:right}
+#confetti{position:fixed;inset:0;z-index:30;pointer-events:none}
+#cheer{position:fixed;left:0;right:0;top:34%;z-index:31;text-align:center;font:900 42px 'Nanum Myeongjo',serif;color:#ffd56a;text-shadow:0 0 18px #2f7bff,0 3px 0 #000;opacity:0;pointer-events:none}
+#cheer.go{animation:ch 2.4s ease-out}
+@keyframes ch{0%{opacity:0;transform:scale(.4)}15%{opacity:1;transform:scale(1.15)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+#hint{position:fixed;left:12px;bottom:22px;z-index:7;max-width:calc(100% - 170px);font-size:13px;color:var(--dim);background:#0b1620cc;border-radius:10px;padding:6px 10px;pointer-events:none}
+#toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:30;background:#000c;color:#fff;padding:8px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+/* 모달 */
+.modal{position:fixed;inset:0;z-index:20;background:#000a;display:none;align-items:center;justify-content:center;padding:14px}
+.modal.on{display:flex}
+.box{background:var(--panel);border:1px solid var(--gold);border-radius:16px;width:min(560px,100%);max-height:88vh;overflow:auto;padding:16px 16px 14px;box-shadow:0 10px 40px #000a}
+.box h2{margin:0 0 8px;font-size:24px;line-height:1.2}
+.box p{margin:6px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pick{display:grid;gap:6px;margin-top:8px}
+.pk{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:48px}
+.pk.sel{border-color:var(--gold);background:#2a3a2a}
+.pk small{color:var(--dim);grid-column:1/-1;font-size:12.5px}
+.pk:disabled{opacity:.4}
+.sc{color:var(--dim);font-size:13px}
+.quote{border-left:3px solid var(--gold);padding:6px 12px;margin:10px 0;font-family:'Nanum Myeongjo',serif;font-size:17px;line-height:1.7}
+.hist{background:#22303a;border-radius:10px;padding:10px 12px;font-size:14.5px;color:#d9e2e6}
+/* 전투 보고 */
+.bt{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:8px 0}
+.side{text-align:center}
+.side .ban{width:54px;height:54px;border-radius:50%;margin:0 auto 4px;display:grid;place-items:center;font:800 24px 'Nanum Myeongjo',serif;border:3px solid #fff}
+.bar{height:10px;background:#0006;border-radius:5px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;transition:width 1.2s ease}
+.vs{font:800 22px 'Nanum Myeongjo',serif;color:var(--gold)}
+.log{font-size:14px;margin:8px 0 0;padding-left:18px}
+.log li{margin:2px 0}
+.res{font:800 26px 'Nanum Myeongjo',serif;text-align:center;margin:6px 0}
+/* 첫 화면 */
+#title{position:fixed;inset:0;z-index:15;overflow:auto;background:radial-gradient(ellipse at 70% 20%,#1d4258 0%,#0b1620 60%);display:none}
+#title.on{display:block}
+#tin{max-width:980px;margin:0 auto;padding:28px 18px 40px}
+#title h1{font-size:clamp(44px,11vw,84px);margin:8px 0 0;line-height:1.02;color:#fff;letter-spacing:2px}
+#title h1 span{color:var(--gold)}
+.tsub{font-size:18px;color:var(--dim);margin:6px 0 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:16px}
+.card{background:#122230e8;border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.card h3{margin:0;font-size:21px}
+.card p{margin:0;color:var(--dim);font-size:14.5px}
+.card .act{margin-top:auto}
+.nat{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.opt{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:15px}
+.opt input{width:22px;height:22px}
+.foot{margin-top:22px;font-size:13px;color:var(--dim)}
+#legend{position:fixed;right:10px;top:96px;z-index:5;display:flex;flex-direction:column;gap:6px}
+#legend button{width:44px;height:44px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-size:20px}
+@media (prefers-reduced-motion:reduce){#panel,.bar i,#toast{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="map" aria-label="천하 지도"></canvas>
+
+<div id="top">
+  <div id="emb">百</div>
+  <div id="res"><span id="date">660년 7월</span><span>금 <b id="rg">0</b></span><span>군량 <b id="rf">0</b></span><span>병력 <b id="rt">0</b></span><span>성 <b id="rc">0</b></span></div>
+  <button class="tb" id="bDip">외교</button>
+  <button class="tb" id="bOff">장수</button>
+  <button class="tb" id="bMenu">≡</button>
+</div>
+<div id="legend"><button id="zIn" aria-label="확대">＋</button><button id="zOut" aria-label="축소">－</button><button id="zHome" aria-label="본성으로">◎</button></div>
+
+<div id="panel"></div>
+<div id="hint">성이나 부대를 누르십시오</div>
+<button id="endt">한 달 진행 ▶</button>
+<div id="staffBar"><button id="staffBtn" title="참모에게 보고 받기">참모</button><button id="mic" title="참모에게 말하기">🎙</button><span id="micTxt"></span></div>
+<canvas id="confetti"></canvas><div id="cheer">와! 장군님 만세!</div>
+<div id="toast"></div>
+
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+
+<div id="title" class="on"><div id="tin">
+  <div class="sc">이순신검도 공식 게임 · 1차판</div>
+  <h1>동해<span>천하</span></h1>
+  <div class="tsub" style="color:#ffd56a">동쪽 끝, 바다와 맞닿아 해가 뜨는 곳. 우리의 아침이 온 인류를 비춘다.<br>우리가 스스로 지은 이름, 동해천하.</div>
+  <div class="tsub" style="font-size:20px;letter-spacing:4px;color:#f4e3b5">오천년간 조선의 얼</div>
+  <div class="quote">이 게임은 선열들의 바람을 담아 다시 펼치는 역사입니다.<br>백제의 기상을 품고 그날의 역사 속으로 들어가,<br>스스로 판단하고, 스스로 뜻을 세워, 세상에 펼쳐 보라.<div class="sc" style="margin-top:4px">— 이순신검도 총재</div></div>
+  <div class="cards" id="cards"></div>
+  <label class="opt"><input type="checkbox" id="cameo" checked> 총사령관 본인(이순신검도 총재)도 장수로 출전</label>
+  <div class="row"><button class="act" id="bMy">나만의 장수 만들기</button><button class="act" id="bLoad">저장한 판 이어하기</button></div>
+  <div class="foot">조작: 지도를 끌어 이동 · 두 손가락이나 ＋/－로 확대 · 성을 눌러 명령 · 부대를 누른 뒤 목적지를 누르면 진군. 장수 능력치와 이야기는 게임을 위해 새로 지은 것입니다.</div>
+</div></div>
+
+<audio id="shofar" src="shofar.mp3" preload="auto"></audio>
+<script src="data.js"></script>
+<script src="view.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

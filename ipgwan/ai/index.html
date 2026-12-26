@@ -123,15 +123,16 @@ const S=[
  {k:'cout',q:'운동 끝나고 집에 갈 때 차량이 필요하십니까? 1번 필요합니다, 2번 필요 없습니다.',ex:'「1번」처럼 번호를 말씀하시거나 눌러 주십시오.',ty:'one',o:['1번 필요합니다','2번 필요 없습니다'],m:[/1번|일번|필요합|필요해|네|예|그래/,/2번|이번|필요없|아니|안타|안탈|안탑|괜찮/],pri:[1,0],need:1,when:()=>/^1번/.test(V.car||'')},
  {k:'same',q:'내리는 곳이 타는 곳과 같습니까? 1번 같은 곳입니다, 2번 다른 곳입니다.',ex:'「1번」처럼 번호를 말씀하시거나 눌러 주십시오.',ty:'one',o:['1번 같은 곳입니다','2번 다른 곳입니다'],m:[/1번|일번|같아|같은|같습|네|예|맞/,/2번|이번|다른|달라|아니/],pri:[1,0],need:1,when:()=>/^1번/.test(V.car||'')&&/^1번/.test(V.cin||'')&&/^1번/.test(V.cout||'')},
  {k:'off',q:'어디서 내리십니까? 아파트나 학원 이름을 말씀해 주십시오.',ex:'예: 「청솔아파트 103동」',ty:'place',when:()=>/^1번/.test(V.car||'')&&/^1번/.test(V.cout||'')&&!/^1번/.test(V.same||'')},
+ {k:'how',q:'어디서 보고 오셨어요? 1번 블로그, 2번 홈페이지, 3번 당근, 4번 네이버 지도, 5번 밴드, 6번 지인 소개, 7번 학교 안내문, 8번 기타.',ex:'「1번」처럼 번호를 말씀하시거나 눌러 주십시오. 없으면 건너뛰십시오.',ty:'one',o:['블로그','홈페이지','당근','네이버 지도','밴드','지인 소개','학교 안내문','기타'],m:[/1번|일번|블로그/,/2번|이번|홈페이지|홈피/,/3번|삼번|당근/,/4번|사번|지도|플레이스/,/5번|오번|밴드/,/6번|육번|지인|소개|친구|아는/,/7번|칠번|학교|안내문|가정통신/,/8번|팔번|기타|그냥|지나가/],pri:[5,6,3,0,1,2,4,7]},
  {k:'op',q:'우리 아이에 대해 알려 주실 점이 있으면 말씀해 주십시오.',ex:'예: 「수줍음이 많아요」. 없으면 건너뛰십시오.',ty:'text',long:1},
  {k:'fb',q:'마지막으로, 오늘 입관원서를 AI로 작성하시면서 불편하셨던 점이 있으면 한 말씀 해 주세요. 개선하겠습니다. 없으면 없어요, 라고 하시면 됩니다.',ex:'예: 「전화번호를 잘 못 알아들었어요」. 없으면 건너뛰십시오.',ty:'text',long:1}
 ];
-const LB={kid:'수련생',birth:'생년월일',school:'학교·학년',par:'보호자',rel:'관계',telM:'어머니 전화',telF:'아버지 전화',telS:'학생 전화',cl:'수련반',dy:'요일',time:'시간',car:'차량',cin:'올 때 차량',on:'타는 곳',cout:'갈 때 차량',same:'타는 곳과 같나',off:'내리는 곳',op:'알려 주실 점',fb:'AI 불편 의견'};
+const LB={kid:'수련생',birth:'생년월일',school:'학교·학년',par:'보호자',rel:'관계',telM:'어머니 전화',telF:'아버지 전화',telS:'학생 전화',cl:'수련반',dy:'요일',time:'시간',car:'차량',cin:'올 때 차량',on:'타는 곳',cout:'갈 때 차량',same:'타는 곳과 같나',off:'내리는 곳',how:'보고 온 곳',op:'알려 주실 점',fb:'AI 불편 의견'};
 const V={},P={},PQ={};let i=0,back=null;
 const steps=()=>S.filter(s=>!s.when||s.when());
 
 // 새 판이 올라왔으면 시작 전에 한 번만 새로 받습니다(핸드폰에 남은 옛 화면 방지). 고칠 때마다 VER를 바꿉니다.
-const VER='20261225-2230';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
+const VER='20261226-2045';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
 
 /* ---------- 음성 인식 ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;// 인사말·끝인사는 여기 두 줄만 고치면 화면과 소리가 함께 바뀝니다.
@@ -501,7 +502,7 @@ function payload(cv){const ci=/^1번/.test(V.cin||''),co=/^1번/.test(V.cout||''
  const on=car==='필요 없습니다'||car==='데려다 주세요'?'':placeTxt('on'),off=car==='필요 없습니다'||car==='데리러 와 주세요'?'':/^1번/.test(V.same||'')?placeTxt('on'):placeTxt('off');
  return{dojo:DJ,site:'',kid:V.kid||'',birth:V.birth||'',school:V.school||'',ref:($('#refI')?.value||'').trim(),r:REF,par:V.par||'',rel:[].concat(V.rel||[]).join(''),tel,cls:D.cls.length===1?D.cls[0]:[].concat(V.cl||[]).join(''),days:[].concat(V.dy||[]).join(', '),time:[].concat(V.time||[]).join(''),
   a1:pick('a1'),a2:pick('a2'),health:pick('a2').startsWith('동의')?[pick('hl'),($('#htx')?.value||'').trim()].filter(Boolean).join(' / '):'',a3:pick('a3')?'동의함':'동의 안 함',
-  promise:'종이 입관원서 원본(앞·뒷면)과 약속 제1~6조 동의 '+agreedAt(),car,on,off,want:'',how:'',op:[(V.op||'').trim(),'[AI 원서]',V.fb?'[AI 불편 의견] '+String(V.fb).trim():''].filter(Boolean).join(' '),sig:cv.toDataURL('image/png').split(',')[1],audio:'',mime:''}}
+  promise:'종이 입관원서 원본(앞·뒷면)과 약속 제1~6조 동의 '+agreedAt(),car,on,off,want:'',how:V.how||'',op:[(V.op||'').trim(),'[AI 원서]',V.fb?'[AI 불편 의견] '+String(V.fb).trim():''].filter(Boolean).join(' '),sig:cv.toDataURL('image/png').split(',')[1],audio:'',mime:''}}
 async function send(cv){const r=await ask(payload(cv));if(!r||!r.no)throw new Error('no');return r}
 if(REF)fetch&&ask({act:'who',r:REF}).then(x=>{REFW=x&&x.label||''}).catch(()=>{});
 draw();

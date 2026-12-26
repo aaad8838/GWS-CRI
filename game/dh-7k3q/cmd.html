@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>동해천하 — 명령창</title>
+<style>
+html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 30%,#0c2238,#04090f 75%);color:#eafcff;font:17px/1.55 'Gowun Dodum','Noto Sans KR',sans-serif}
+#wrap{padding:18px}
+#box{border:1px solid rgba(120,220,255,.55);border-radius:16px;padding:16px;background:rgba(8,26,44,.55);box-shadow:0 0 24px rgba(80,200,255,.3),inset 0 0 30px rgba(80,200,255,.1);text-shadow:0 0 6px rgba(90,210,255,.5)}
+h2{color:#9fe8ff;margin:.2em 0 .5em;font-size:22px}
+button{font:inherit;color:#eafcff;background:rgba(20,60,90,.6);border:1px solid rgba(130,225,255,.6);border-radius:10px;padding:10px 14px;margin:4px;cursor:pointer}
+button:hover{background:rgba(40,110,160,.7)}
+.pick{display:grid;gap:6px}.pick button{text-align:left;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.pick button small{flex-basis:100%;opacity:.75}.sel{outline:2px solid #ffd36b}
+.sc,small{opacity:.8;font-size:14px}.row{display:flex;flex-wrap:wrap;justify-content:flex-end;margin-top:10px}
+.main{background:rgba(200,150,40,.55);border-color:#ffd36b}
+input[type=range]{display:none}
+#idle{opacity:.7;text-align:center;margin-top:30vh}
+#note{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:13px;opacity:.55}
+</style></head><body>
+<div id="wrap"><div id="idle">명령창 대기 중… 게임 창에서 일이 생기면 여기에 뜹니다.</div><div id="box" hidden></div></div>
+<div id="note">마이크와 참모 목소리는 게임 창에서 나옵니다 · 이 창을 닫으면 게임 화면에 다시 뜹니다</div>
+<script>
+const ch = new BroadcastChannel('donghae_cmd'), box = document.getElementById('box'), idle = document.getElementById('idle');
+ch.onmessage = ev => { const d = ev.data || {}; if (d.t !== 'box') return;
+  if (!d.on) { box.hidden = true; idle.hidden = false; return; }
+  // 게임 창이 만든 글(자기 화면의 명령창)을 그대로 비춤. 스크립트·이벤트 속성은 걷어 냄
+  const doc = new DOMParser().parseFromString('<div>' + d.html + '</div>', 'text/html'); const root = doc.body.firstChild;
+  root.querySelectorAll('script,iframe,object,embed').forEach(x => x.remove());
+  root.querySelectorAll('*').forEach(el => [...el.attributes].forEach(a => { if (/^on/i.test(a.name)) el.removeAttribute(a.name); }));
+  box.replaceChildren(...root.childNodes); box.hidden = false; idle.hidden = true; };
+box.addEventListener('click', e => { const b = e.target.closest('[data-ix]'); if (b) ch.postMessage({ t: 'click', ix: +b.dataset.ix }); });
+ch.postMessage({ t: 'hi' }); setInterval(() => ch.postMessage({ t: 'ping' }), 2000);
+addEventListener('pagehide', () => ch.postMessage({ t: 'bye' }));
+</script></body></html>

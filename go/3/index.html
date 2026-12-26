@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>세 기기 사령부 — 크롬으로 열기</title>
+<style>
+body{margin:0;min-height:100vh;background:#0f1622;color:#e9eef7;font-family:system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+.box{max-width:460px;width:100%;text-align:center}
+h1{font-size:22px;margin:0 0 6px}
+p{color:#b9c6da;line-height:1.6;font-size:15px}
+a.big{display:block;margin:16px 0;padding:20px;border-radius:16px;background:#2f6fe0;color:#fff;font-size:21px;font-weight:700;text-decoration:none}
+.warn{background:#3a2a12;border:1px solid #c99a3a;border-radius:12px;padding:12px;text-align:left;font-size:14px;color:#ffe3a3;display:none}
+small{color:#7f8da3}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>⚔ 동해천하 세 기기 사령부</h1>
+  <p id="msg">이동 중입니다…</p>
+  <a class="big" id="go" href="#">열기</a>
+  <div class="warn" id="kk"></div>
+  <p><small>핸드폰은 크롬, 아이패드는 사파리에서 열려야 마이크가 됩니다.<br>Claude에 같은 계정으로 들어가 있어야 세 기기가 이어집니다.</small></p>
+</div>
+<script>
+(function () {
+  var T = 'https://claude.ai/artifact/3T94U48Z7XczpSurynVQhx';
+  var ua = navigator.userAgent, and = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var kakao = /KAKAOTALK/i.test(ua), inapp = kakao || /; wv\)|NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua);
+  var go = document.getElementById('go'), msg = document.getElementById('msg');
+  var chromeIntent = 'intent://' + T.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(T) + ';end';
+  var href = T;
+  if (and && kakao) href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+  else if (and) href = chromeIntent;            // 크롬을 콕 집어 엶: Claude 앱으로 튀지 않음
+  else if (ios && inapp) href = 'x-safari-' + T;
+  go.href = href;
+  go.textContent = and ? '크롬으로 열기' : ios ? '사파리로 열기' : '열기';
+  msg.textContent = and ? '크롬으로 넘어갑니다. 안 넘어가면 아래 단추를 누르십시오.' : ios ? '사파리로 넘어갑니다. 안 넘어가면 아래 단추를 누르십시오.' : '넘어갑니다. 안 넘어가면 아래 단추를 누르십시오.';
+  if (ios && inapp) { var k = document.getElementById('kk'); k.style.display = 'block'; k.textContent = '앱 안 화면입니다. 오른쪽 아래(또는 위) 「…」 → 「Safari로 열기」를 누르십시오.'; }
+  setTimeout(function () { location.href = href; }, 350);
+})();
+</script>
+</body>
+</html>

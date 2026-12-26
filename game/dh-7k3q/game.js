@@ -1127,9 +1127,11 @@ async function showBattle(r) {
 async function showEvents() {
   while (EV.length) {
     const e = EV.shift();
-    if (e.say && typeof staffSay === 'function') staffSay(e.say);
+    const ask = e.say && e.choices.some(c => c.kw);
+    if (e.say && typeof staffSay === 'function') staffSay(e.say).then(() => { if (ask) autoListen(); });
     if (e.fx && typeof celebrate === 'function') celebrate(e.fx === 'big');
-    const m = await modal(`<h2>${esc(e.title)}</h2>${e.html}<div class="row">${e.choices.map((c, k) => `<button class="act ${k === 0 ? 'main' : ''}" data-m="${k}"${c.kw ? ` data-kw="${c.kw}"` : ''}>${esc(c.t)}</button>`).join('')}</div>`);
+    const m = await modal(`<h2>${esc(e.title)}</h2>${e.html}<div class="row">${e.choices.map((c, k) => `<button class="act ${k === 0 ? 'main' : ''}" data-m="${k}"${c.kw ? ` data-kw="${c.kw}"` : ''}>${esc(c.t)}</button>`).join('')}</div>${e.say && e.choices.some(c => c.kw) ? '<button class="micIn act">🎙 말로 답하기</button>' : ''}`);
+    micUI();
     const ch = e.choices[+m]; if (ch?.f) ch.f();
   }
   refresh();
@@ -1337,77 +1339,106 @@ V.voice = true;
   try { if (window.claude?.use) STAFF.tts = await window.claude.use('tts'); } catch (e) {}
   try { if (window.claude?.use) STAFF.dict = await window.claude.use('dictation'); } catch (e) {}
   if (STAFF.dict) {
-    STAFF.dict.onFinal(({ text }) => staffHear(text));
-    STAFF.dict.onPartial(({ text }) => { const h = $('micTxt'); if (h) h.textContent = text; });
+    STAFF.dict.onFinal(({ text }) => { listenShow(text, true); staffHear(text); });
+    STAFF.dict.onPartial(({ text }) => listenShow(text, false));
     STAFF.dict.onState(({ state }) => { STAFF.listening = state === 'listening'; micUI(); });
   }
   micUI();
 })();
+// 말하고, 말이 끝나면 풀리는 약속을 돌려준다
 function staffSay(text) {
-  if (!V.voice) return;
+  if (!V.voice) return Promise.resolve();
   const plain = String(text).replace(/<[^>]+>/g, '');
-  if (STAFF.tts) { STAFF.tts.speak(plain, { language: 'ko', rate: 1.05 }).catch(() => fallbackSay(plain)); return; }
-  fallbackSay(plain);
+  STAFF.speaking = true; if (STAFF.listening) { try { STAFF.rec?.abort(); } catch (e) {} STAFF.listening = false; } micUI();
+  const p = STAFF.tts ? STAFF.tts.speak(plain, { language: 'ko', rate: 1.05 }).catch(() => fallbackSay(plain)) : fallbackSay(plain);
+  return p.then(() => { STAFF.speaking = false; micUI(); if (STAFF.keep) setTimeout(() => micListen(), 250); });
 }
 function fallbackSay(t) {
-  try { const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  return new Promise(res => {
+    try {
+      const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 1.05;
+      const done = () => { clearTimeout(to); res(); }; const to = setTimeout(res, 2500 + t.length * 160);
+      u.onend = done; u.onerror = done; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) { res(); }
+  });
 }
-V.voice = true;
 
 /* ───── 듣기 ───── */
 function hasWebSpeech() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
 function micUI() {
-  const b = $('mic'); if (!b) return;
+  const b = $('mic'), bar = $('listenBar'); if (!b) return;
   const ok = STAFF.dict || hasWebSpeech();
-  b.classList.toggle('on', STAFF.listening);
-  b.title = ok ? '참모에게 말하기' : '이 화면에서는 말 듣기가 안 됩니다. 단추로 명령하십시오';
+  const on = !!(STAFF.listening || STAFF.keep);
+  b.classList.toggle('on', on); b.classList.toggle('talk', !!(STAFF.keep && STAFF.speaking));
+  b.textContent = STAFF.keep && STAFF.speaking ? '참모 말하는 중' : on ? '● 듣는 중' : '🎙 마이크';
   b.style.opacity = ok ? 1 : .55;
+  if (bar) { bar.classList.toggle('on', !!(on && !STAFF.speaking)); }
+  for (const m of document.querySelectorAll('.micIn')) { m.classList.toggle('on', on); m.textContent = on ? '● 듣는 중… 말씀하십시오' : '🎙 말로 답하기'; }
 }
+function listenShow(t, fin) { const e = $('listenTxt'); if (e) e.textContent = fin ? `「${t}」` : t; const h = $('micTxt'); if (h) h.textContent = fin ? `「${t}」` : t; }
+function micWhy(msg) { STAFF.listening = false; STAFF.keep = false; micUI(); const h = $('micTxt'); if (h) h.textContent = msg; toast(msg); }
+function micStop() { STAFF.keep = false; try { STAFF.rec?.abort(); } catch (e) {} try { STAFF.dict?.stop().catch(() => {}); } catch (e) {} STAFF.listening = false; micUI(); }
+// 누른 그 순간: 마이크 허락부터 받고(눌림 없이 오는 요청은 브라우저가 막는다), 그다음 듣기
 function micClick() {
-  if (STAFF.dict) {
-    if (STAFF.listening) { STAFF.dict.stop().catch(() => {}); return; }
-    STAFF.dict.start().catch(e => { toast(e?.code === 'not_granted' ? '마이크가 허락되지 않았습니다. 단추로 명령하십시오' : '말 듣기를 시작하지 못했습니다'); });
-    return;
-  }
-  if (hasWebSpeech()) {
-    try {
-      const R = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); R.lang = 'ko-KR'; R.interimResults = true;
-      R.onresult = e => { const r = e.results[e.results.length - 1]; const h = $('micTxt'); if (h) h.textContent = r[0].transcript; if (r.isFinal) staffHear(r[0].transcript); };
-      R.onend = () => { STAFF.listening = false; micUI(); };
-      R.onerror = e => { STAFF.listening = false; micUI(); if (e.error === 'not-allowed') toast('이 화면에서는 말 듣기가 막혀 있습니다. 단추로 명령하십시오'); };
-      R.start(); STAFF.listening = true; micUI();
-    } catch (e) { toast('말 듣기를 시작하지 못했습니다'); }
-    return;
-  }
-  toast('이 화면에서는 말 듣기가 안 됩니다. 단추로 명령하십시오');
+  if (STAFF.listening || STAFF.keep) { micStop(); toast('마이크를 껐습니다'); return; }
+  STAFF.keep = true; micUI();
+  try { speechSynthesis.cancel(); STAFF.tts?.stop(); } catch (e) {}
+  if (STAFF.dict) { STAFF.dict.start().catch(e => micWhy(e?.code === 'not_granted' ? '마이크가 허락되지 않았습니다. 단추로 명령하십시오' : '말 듣기를 시작하지 못했습니다')); return; }
+  if (!hasWebSpeech()) { micWhy('이 화면에서는 말 듣기가 안 됩니다. 크롬에서 여시거나 단추로 명령하십시오'); return; }
+  if (STAFF.granted || !navigator.mediaDevices?.getUserMedia) { micListen(); return; }
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(s => { s.getTracks().forEach(t => t.stop()); STAFF.granted = true; micListen(); }).catch(e => {
+    const n = e && e.name;
+    micWhy(n === 'NotAllowedError' ? '마이크가 막혀 있습니다. 주소창 왼쪽 표시 → 권한 → 마이크 허용을 눌러 주십시오'
+      : n === 'NotReadableError' ? '다른 앱(통화·녹음 등)이 마이크를 쓰고 있습니다. 통화를 끊고 다시 누르십시오'
+      : n === 'NotFoundError' ? '마이크를 찾지 못했습니다' : '마이크를 켜지 못했습니다 (' + (n || '알 수 없음') + ')');
+  });
 }
-// 들은 말 → 열려 있는 참모 질문의 선택지, 아니면 평소 명령
+function micListen(auto) {
+  if (!hasWebSpeech() || STAFF.listening || STAFF.speaking) return;
+  try {
+    const R = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); STAFF.rec = R;
+    R.lang = 'ko-KR'; R.interimResults = true; R.maxAlternatives = 3; R.continuous = !!STAFF.keep; let got = false;
+    R.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; listenShow(r[0].transcript, r.isFinal); if (r.isFinal) { got = true; const alts = [...r].map(x => x.transcript); staffHear(alts[0], alts); } } };
+    R.onend = () => { STAFF.listening = false; if (STAFF.rec === R) STAFF.rec = null; micUI(); if (STAFF.keep && !STAFF.speaking) { setTimeout(() => micListen(), 300); return; } if (!got && auto && $('modal').classList.contains('on')) { const h = $('micTxt'); if (h) h.textContent = '말씀이 들리지 않았습니다. 마이크를 눌러 주십시오'; } };
+    R.onerror = e => {
+      const m = { 'not-allowed': '마이크가 막혀 있습니다. 주소창 왼쪽 표시 → 권한 → 마이크 허용', 'audio-capture': '다른 앱(통화 등)이 마이크를 쓰고 있습니다', 'no-speech': '말씀이 들리지 않았습니다. 다시 누르십시오', 'network': '음성 인식 서버에 닿지 않습니다. 인터넷을 확인하십시오', 'service-not-allowed': '이 브라우저는 음성 인식을 막았습니다. 크롬에서 여십시오' }[e.error];
+      if (e.error === 'aborted' || (STAFF.keep && e.error === 'no-speech')) return;
+      micWhy(m || '말 듣기 오류: ' + e.error);
+    };
+    R.start(); STAFF.listening = true; micUI();
+  } catch (e) { micWhy('말 듣기를 시작하지 못했습니다'); }
+}
+// 참모가 묻고 말을 마치면 저절로 듣는다 (한 번 허락받은 뒤부터)
+function autoListen() { if (STAFF.granted && !STAFF.keep && !STAFF.dict && V.voice) setTimeout(() => { if ($('modal').classList.contains('on')) micListen(true); }, 250); }
+// 들은 말 → 열려 있는 참모 질문의 선택지, 아니면 평소 명령 (띄어쓰기·말끝 무시)
 const KW = {
-  ok: /그렇게|좋아|좋다|실시|출동|승인|허가|그래|오케이|가자|보내/,
-  cav: /기병/,
-  more: /더 보내|더 많이|병력.*더|늘려/,
-  reinf: /증원|투입|들여보내/,
-  no: /그만|취소|하지 마|아니|됐다|놔둬|무시/,
-  ask: /몇 명|얼마나|어떻게|대책|막아|방어/,
+  reinf: /증원|투입|들여보내|지원군/,
+  cav: /기병|말탄|기마/,
+  more: /더보내|더많이|병력.*더|늘려|더붙여/,
+  no: /그만|취소|하지마|아니|됐다|놔둬|무시|버텨|버티|물러|후퇴|돌아와/,
+  ask: /몇명|몇이나|얼마나|어떻게|대책|막아|방어|보내면|좋겠/,
   atk: /공격|칠까|쳐라|어디를|목표/,
+  ok: /그렇게|좋아|좋다|실시|출동|승인|허가|그래|오케이|가자|알았|알겠|그대로|끝까지/,
   rep: /보고|상황|현황/,
-  next: /다음 달|진행|넘겨|한 달/,
+  next: /다음달|진행|넘겨|한달/,
 };
-function staffHear(text) {
-  const t = String(text || '').trim(); if (!t) return;
-  const h = $('micTxt'); if (h) h.textContent = '「' + t + '」';
-  // 참모 질문이 열려 있으면 그 선택지에 맞춘다
+const KW_ORDER = ['reinf', 'cav', 'more', 'no', 'ask', 'atk', 'ok'];
+function staffHear(text, alts) {
+  const list = (alts && alts.length ? alts : [text]).map(x => String(x || '').replace(/\s+/g, '')).filter(Boolean); if (!list.length) return;
+  const t = list.join('|');
   if ($('modal').classList.contains('on')) {
     const btns = [...$('mbox').querySelectorAll('[data-m]')];
-    for (const b of btns) { const k = b.dataset.kw; if (k && KW[k] && KW[k].test(t)) { b.click(); return; } }
-    if (KW.ok.test(t) || /계속|알겠|확인/.test(t)) { const b = $('mbox').querySelector('.main[data-m]') || btns[0]; if (b) b.click(); return; }
-    return;
+    for (const k of KW_ORDER) { if (!KW[k].test(t)) continue; const b = btns.find(x => x.dataset.kw === k); if (b) { b.click(); return; } }
+    if (KW.ok.test(t) || /계속|확인|다음/.test(t)) { const b = $('mbox').querySelector('.main[data-m]') || btns[0]; if (b) { b.click(); return; } }
+    toast('알아듣지 못했습니다. 단추에 적힌 말로 다시 말씀하십시오'); return;
   }
+  if (!S || $('title').classList.contains('on')) { toast('먼저 이야기를 고르십시오'); return; }
   if (KW.next.test(t)) { endTurn(); return; }
   if (KW.atk.test(t)) { staffOpen('atk'); return; }
   if (KW.ask.test(t) || KW.rep.test(t)) { staffOpen('rep'); return; }
   toast('참모가 알아듣지 못했습니다: 「보고」「몇 명 보낼까」「공격」「다음 달」처럼 말씀하십시오');
 }
+document.addEventListener('click', e => { if (e.target.closest('.micIn')) { e.stopPropagation(); micClick(); } }, true);
 
 /* ───── 계산 ───── */
 const myQ = f => (S.sid === 's660' ? ({ baekje: 1.6, goguryeo: 1.2 }[f] || 1) : 1);

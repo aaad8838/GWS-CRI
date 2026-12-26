@@ -44,16 +44,20 @@ h1,h2,h3,.my{font-family:'Nanum Myeongjo',serif}
 #endt{position:fixed;right:12px;bottom:14px;z-index:7;height:56px;padding:0 20px;border-radius:28px;border:0;background:var(--gold);color:#1b1408;font:800 17px 'Nanum Myeongjo',serif;box-shadow:0 4px 18px #0008}
 #endt:disabled{opacity:.6}
 .mrow{display:flex;align-items:center;gap:10px;margin:8px 0}.mrow span{width:44px;flex:none;color:#cbb98a}.mrow input[type=range]{flex:1}.mrow b{width:32px;text-align:right}.mrow input,.mrow select{background:#0d1a2a;color:#eee;border:1px solid #445;border-radius:8px;padding:8px;font-size:15px;min-width:0}
-#staffBar{position:fixed;right:12px;bottom:80px;z-index:7;display:flex;gap:8px;align-items:center;flex-direction:row-reverse}
-#staffBar button{height:46px;min-width:46px;padding:0 14px;border-radius:23px;border:1px solid #7fb0ff;background:#0f2346;color:#dce9ff;font:700 15px 'Gowun Dodum',sans-serif;box-shadow:0 3px 12px #0008}
-#mic.on{background:#c8372d;border-color:#ffb0a8;animation:mp 1s infinite}
+#staffBar{position:fixed;left:12px;bottom:14px;z-index:40;display:flex;gap:8px;align-items:center}
+#staffBar button{height:56px;min-width:56px;padding:0 16px;border-radius:28px;border:1px solid #7fb0ff;background:#0f2346;color:#dce9ff;font:700 15px 'Gowun Dodum',sans-serif;box-shadow:0 3px 12px #0008}
+#mic.on,.micIn.on{background:#d62828!important;border-color:#ffd0c8!important;color:#fff!important;animation:mp 1s infinite}
+.micIn{display:block;width:100%;margin-top:10px;background:#0f2346;border:1px solid #7fb0ff;color:#dce9ff}
+#listenBar{position:fixed;left:10px;right:10px;top:10px;z-index:26;display:none;align-items:center;gap:12px;padding:14px 18px;border-radius:16px;background:#d62828;color:#fff;font:700 20px 'Gowun Dodum',sans-serif;box-shadow:0 4px 20px #000a}
+#listenBar.on{display:flex}#listenBar b{white-space:nowrap;animation:mp 1s infinite}#listenTxt{font-size:19px;overflow:hidden;text-overflow:ellipsis}
 @keyframes mp{50%{transform:scale(1.08)}}
-#micTxt{max-width:46vw;font-size:13px;color:#bcd3ff;text-shadow:0 1px 3px #000;text-align:right}
+#micTxt{position:absolute;left:0;bottom:62px;width:72vw;font-size:14px;color:#dce9ff;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}
+#mic.talk{background:#e08a1e!important;border-color:#ffe0a8!important;animation:none}
 #confetti{position:fixed;inset:0;z-index:30;pointer-events:none}
 #cheer{position:fixed;left:0;right:0;top:34%;z-index:31;text-align:center;font:900 42px 'Nanum Myeongjo',serif;color:#ffd56a;text-shadow:0 0 18px #2f7bff,0 3px 0 #000;opacity:0;pointer-events:none}
 #cheer.go{animation:ch 2.4s ease-out}
 @keyframes ch{0%{opacity:0;transform:scale(.4)}15%{opacity:1;transform:scale(1.15)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
-#hint{position:fixed;left:12px;bottom:22px;z-index:7;max-width:calc(100% - 170px);font-size:13px;color:var(--dim);background:#0b1620cc;border-radius:10px;padding:6px 10px;pointer-events:none}
+#hint{position:fixed;left:12px;bottom:84px;z-index:7;max-width:calc(100% - 170px);font-size:13px;color:var(--dim);background:#0b1620cc;border-radius:10px;padding:6px 10px;pointer-events:none}
 #toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:30;background:#000c;color:#fff;padding:8px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
 #toast.on{opacity:1}
 /* 모달 */
@@ -118,6 +122,7 @@ h1,h2,h3,.my{font-family:'Nanum Myeongjo',serif}
 <div id="hint">성이나 부대를 누르십시오</div>
 <button id="endt">한 달 진행 ▶</button>
 <div id="staffBar"><button id="staffBtn" title="참모에게 보고 받기">참모</button><button id="mic" title="참모에게 말하기">🎙</button><span id="micTxt"></span></div>
+<div id="listenBar"><b>● 듣는 중</b><span id="listenTxt">말씀하십시오…</span></div>
 <canvas id="confetti"></canvas><div id="cheer">와! 장군님 만세!</div>
 <div id="toast"></div>
 
@@ -136,8 +141,8 @@ h1,h2,h3,.my{font-family:'Nanum Myeongjo',serif}
 </div></div>
 
 <audio id="shofar" src="shofar.mp3" preload="auto"></audio>
-<script src="data.js"></script>
+<script src="data.js?v=1226b"></script>
 <script src="view.js"></script>
-<script src="game.js"></script>
+<script src="game.js?v=1226b"></script>
 </body>
 </html>

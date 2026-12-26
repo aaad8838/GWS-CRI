@@ -1299,7 +1299,7 @@ async function showBattle(r) {
   <div class="side"><div class="ban" style="background:${df.c}">${esc((r.dn[0] || df.n)[0])}</div><b>${esc(df.n)}</b><div class="sc">${esc(r.dn.join('·') || '성 수비군')}</div><div class="sc">${r.d0.toLocaleString()} → <b>${r.d1.toLocaleString()}</b></div><div class="bar"><i id="bd" style="width:100%;background:${df.c}"></i></div></div></div>
   <div class="res" style="color:${win ? '#ffd56a' : '#e66'}">${win ? '승리!' : '패배…'}</div>
   <ul class="log">${[...r.log, ...r.extra].map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-  <div class="row"><button class="act main" data-m="ok">계속</button><button class="act" data-m="fast">전투 보고 그만 보기</button></div>`;
+  <div class="row"><button class="act main" data-m="ok">계속</button><button class="act" data-m="fast">앞으로 전투 보고 끄기</button></div>`;
   const p = modal(h); if (typeof battleSfx === 'function') battleSfx(r); if (typeof battleScene === 'function') battleScene(r, win);
   setTimeout(() => { const ba = $('ba'), bd = $('bd'); if (ba) ba.style.width = pct(r.a1, r.a0) + '%'; if (bd) bd.style.width = pct(r.d1, r.d0) + '%'; }, 60);
   const m = await p; if (m === 'fast') { V.fast = true; toast('전투 보고를 끕니다 (메뉴에서 다시 켬)'); }
@@ -1671,6 +1671,8 @@ const nrm = x => String(x || '').replace(/[\s.,!?·…「」'"()~-]/g, '');
 function isEcho(heard) {
   const h = nrm(heard); if (!h) return true;
   if ((nrm(ACK).includes(h) || QUIPS.some(q => nrm(q).includes(h))) && h.length >= 2 && Date.now() - (STAFF.saidAt || 0) < 5000) return true;
+  if (h.length >= 5 && Date.now() - (STAFF.saidAt || 0) < 9000 && $('modal').classList.contains('on')) { // 창에 적힌 참모 글(단추 빼고)과 같으면 메아리
+    const cl = $('mbox').cloneNode(true); cl.querySelectorAll('.sc, button, table').forEach(x => x.remove()); const q = nrm(cl.textContent); if (q.includes(h)) return true; }
   if (!STAFF.speaking && Date.now() - (STAFF.saidAt || 0) > 1500) return false;
   if (localStorage.getItem('donghae_headset') === '1') return false; // 헤드셋이면 메아리 걱정 적음 → 명령을 살린다
   const said = nrm(STAFF.said); if (h.length >= 6 && said.includes(h)) return true;
@@ -1702,11 +1704,233 @@ function heardFinal(text, alts) {
   if (/^(?:참모)?(중간으로|중간|보통으로|원래대로)/.test(h)) { goLevel('mid'); staffSay('중간 높이로 봅니다.'); return; }
   if (ASKWHAT.test(h)) { staffAdvise(); return; }
   if (/^(듣고있니|듣고있어|들려|들리니|들리나|내말들려|내말들리니|여보세요|참모|참모야)$/.test(h)) { staffSay('예, 듣고 있습니다. 충성!'); return; }
+  if (open0 && V.modalRest && /^(계속|이어서|이어|더읽어|더말해|자세히|그다음|다음이야기|계속읽어|계속해)/.test(h)) { const r = V.modalRest; V.modalRest = null; staffSay(r); return; }
+  if (voiceCmd(text, h, open0)) { $('hintBar')?.classList.remove('on'); return; }
   if (open0 && /^(말해봐|말해|다시|다시말해|다시읽어|계속해|계속말해|뭐라고|뭐야|읽어|읽어봐)/.test(h)) { const o = voiceOpts($('mbox'), '[data-m]'); staffSay(shortSay(modalSummary()) + optsSay(o)); return; }
   if (open0) { const o = voiceOpts($('mbox'), '[data-m]'); if (o.length === 1 && /^(다음|응|어|예|네|알겠|알았|넘어|됐어|됐다|오케이|ok|좋아|그래|계속|확인|가자|진행|패스|스킵|고고|콜)/i.test(h)) { o[0].b.click(); const a = STAFF.ack = ackLine(); setTimeout(() => { if (STAFF.ack === a) { STAFF.ack = null; staffSay(a); } }, 700); return; } }
   staffHear(text, alts);
   const acted = open0 && (modalN !== n0 || !$('modal').classList.contains('on'));
   if (acted && !STAFF.ack) { const a = STAFF.ack = ackLine(); setTimeout(() => { if (STAFF.ack === a) { STAFF.ack = null; staffSay(a); } }, 700); }
+}
+
+/* ───── 말 알아듣기 넓히기 (녹화 1 답답한 곳) ─────
+   ① 여러 성 내정을 한 문장으로 ② 성→성 병력 보내기 ③ 「○○ 어디야」 ④ 「공격」 한 마디는 되묻기
+   ⑤ 칭찬·투덜거림 짧게 받기 ⑥ 「니 맘대로 해」 ⑦ 전투 장면만 넘기기 ⑧ 건의 고치는 말 ⑨ 못 알아들으면 가까운 명령 단추 */
+const DACT = [
+  ['auto', /알아서|맡겨|맡길|맡긴|니맘|네맘|너맘|건의대로|적당히|하던대로/],
+  ['recruit', /징병|모병|병사모|군사모|병력모|병사뽑|군사뽑|병사를모|군사를모|병력을모|병력충원|충원|군사를늘|병력을늘|병력늘|군사늘/],
+  ['wall', /성벽|보수|수리|성곽|방벽|축성|성을높|성쌓|성을쌓|방어시설/],
+  ['comm', /시장|상업|장사|교역|상인|장터|무역|돈벌|금벌|돈을벌|금을벌|상권/],
+  ['agri', /농사|농업|개간|경작|계관|가관|개관|게간|개강|계간|가간|농토|논밭|밭갈|곡식|농경|농지|식량을늘|군량을늘/],
+];
+const DSHORT = { agri: '농사', comm: '시장', wall: '성벽', recruit: '징병' };
+function dActOf(s) { for (const [k, re] of DACT) if (re.test(s)) return k; return null; }
+function cityHits(h, pool) { // 말 속 성 이름의 자리 (긴 이름부터, 겹치면 앞의 것)
+  const hits = []; const taken = new Array(h.length).fill(false);
+  for (const c of pool.slice().sort((x, y) => y.name.length - x.name.length)) {
+    const nm = c.name.replace(/\s+/g, ''); let i = h.indexOf(nm);
+    while (i >= 0) { if (!taken[i]) { hits.push({ c, i, e: i + nm.length }); for (let k = i; k < i + nm.length; k++) taken[k] = true; break; } i = h.indexOf(nm, i + 1); }
+  }
+  return hits.sort((a, b) => a.i - b.i);
+}
+function ctxCity() { // 「거기」·「여기」가 가리키는 성: 떠 있는 내정 창의 성 → 고른 성
+  const id = (($('modal').classList.contains('on') && V.curEv?.cityId) || (!$('modal').classList.contains('on') && V.sel?.city)) || null;
+  const c = id && cityById(id); return c && c.owner === S.player ? c : null;
+}
+function parseDomestic(h) {
+  const mine = fCities(S.player); if (!mine.length) return null;
+  const hits = cityHits(h, mine);
+  const plan = new Map(), unknown = [];
+  const exc = new Set(hits.filter(x => /^(만)?(빼고|말고|제외|빼|는빼|은빼)/.test(h.slice(x.e))).map(x => x.c.id));
+  // 성마다 제 몫의 말 조각
+  for (let k = 0; k < hits.length; k++) {
+    const x = hits[k]; if (exc.has(x.c.id)) continue;
+    let seg = h.slice(x.e, k + 1 < hits.length ? hits[k + 1].i : h.length);
+    const nIdx = seg.search(/나머지|전부|모두|다른성/); if (nIdx >= 0) seg = seg.slice(0, nIdx);
+    const a = dActOf(seg);
+    if (a) plan.set(x.c.id, a);
+    else if (/^(이랑|랑|하고|과|와|및|도|,)?$/.test(seg) && k + 1 < hits.length) unknown.push({ c: x.c, carry: true });
+    else unknown.push({ c: x.c });
+  }
+  // 「사비랑 완산은 농사」: 이어진 성은 다음 성의 일을 따른다
+  for (let k = unknown.length - 1; k >= 0; k--) { const u = unknown[k]; if (!u.carry) continue; const nx = hits.find(y => y.i > hits.find(z => z.c === u.c).i && plan.has(y.c.id)); if (nx) { plan.set(u.c.id, plan.get(nx.c.id)); unknown.splice(k, 1); } }
+  // 「나머지는 시장」, 「전부 농사」, 「탐라만 빼고 다 시장」
+  const restM = h.match(/(나머지|전부|모두|모든성|다른성|싹다|전체|빼고다|말고다|빼고는다|말고는다|빼고|말고|제외하고)(.*)/);
+  const allOnly = !hits.length && /(^|[^가-힣])다(농|시장|상업|성벽|징병|개간|보수|모병|경작|장사)/.test(h);
+  if (restM || allOnly) {
+    const a = dActOf(restM ? restM[2] : h) || (!hits.length ? dActOf(h) : null);
+    if (a) for (const c of mine) if (!plan.has(c.id) && !exc.has(c.id) && !unknown.some(u => u.c === c)) plan.set(c.id, a);
+  }
+  if (!plan.size && !hits.length) { const a = dActOf(h), c = ctxCity(); if (a && c) plan.set(c.id, a); }
+  if (!plan.size) return null;
+  return { plan, unknown: unknown.map(u => u.c) };
+}
+function runDomestic(plan) {
+  const ok = [], bad = [];
+  for (const [id, a] of plan) {
+    const c = cityById(id); if (!c || c.owner !== S.player) continue;
+    let act = a, o;
+    if (a === 'auto') { const r = recFor(c); if (!r) { if (!idleIn(c).length) bad.push(`${c.name}엔 일할 장수가 없습니다`); else ok.push(`${eun(c.name)} 쉬게 둡니다`); continue; } act = r.a; o = r.o; }
+    else o = idleIn(c).sort((p, q) => q[ACTK[act]] - p[ACTK[act]])[0];
+    if (!o) { bad.push(`${c.name}엔 일할 장수가 없습니다`); continue; }
+    const m = doAct(c, act, o);
+    if (/모자랍/.test(m)) bad.push(`${c.name} ${m}`); else ok.push(a === 'auto' ? `${eun(c.name)} 맡아서 ${DSHORT[act]}` : `${c.name} ${DSHORT[act]}`);
+  }
+  return { ok, bad };
+}
+// 말 중간에 쉬어도 이어 듣는다: 내정 명령은 1.4초 모아서 한 번에
+const DOM = { plan: new Map(), unknown: [], t: 0 };
+function queueDomestic(p) {
+  for (const [k, v] of p.plan) DOM.plan.set(k, v);
+  DOM.unknown = DOM.unknown.filter(c => !DOM.plan.has(c.id)).concat(p.unknown.filter(c => !DOM.plan.has(c.id) && !DOM.unknown.includes(c)));
+  clearTimeout(DOM.t); DOM.t = setTimeout(flushDomestic, 1400);
+  toast('듣는 중: ' + [...DOM.plan].map(([id, a]) => `${cityById(id).name} ${a === 'auto' ? '맡김' : DSHORT[a]}`).join(', '), 1600);
+}
+function flushDomestic() {
+  const plan = DOM.plan, unk = DOM.unknown; DOM.plan = new Map(); DOM.unknown = [];
+  if (!plan.size) return;
+  const cc = STAFF.council;
+  if (cc?.all && $('modal').classList.contains('on') && V.curEv?.councilAll) { // 한 화면 회의 중이면: 그 건의를 고친다
+    for (const [id, a] of plan) cc.recs.set(id, a);
+    const allSet = cc.order.every(id => plan.has(id));
+    if (allSet) { const b = $('mbox').querySelector('[data-m="0"]'); if (b) b.click(); return; }
+    const q = $('mbox').querySelector('.quote'); if (q) q.innerHTML = councilHtml(cc);
+    staffSay(`${[...plan].map(([id, a]) => `${cityById(id).name} ${a === 'auto' ? '맡김' : DSHORT[a]}`).join(', ')}으로 바꿨습니다. 이대로 할까요?`); return;
+  }
+  const r = runDomestic(plan); refresh(); autosave();
+  if (cc && !cc.all && V.curEv?.cityId && plan.has(V.curEv.cityId) && $('modal').classList.contains('on')) { // 성마다 회의 중: 다음 성으로
+    cc.q = cc.q.filter(id => !plan.has(id)); const b = [...$('mbox').querySelectorAll('[data-m]')].find(x => /건너뛰/.test(x.textContent)); STAFF.ack = null; if (b) b.click(); }
+  const ask = unk.length ? ` ${unk.map(c => c.name).join('·')}${unk.length > 1 ? '는' : (bat(unk[0].name) ? '은' : '는')} 무엇을 할까요? 농사·시장·성벽·징병으로 말씀하십시오.` : '';
+  STAFF.pendCities = unk.map(c => c.id);
+  staffSay(`${r.ok.length ? r.ok.join(', ') + '. 명 받았습니다. 충성!' : ''}${r.bad.length ? ' ' + r.bad.join('. ') + '.' : ''}${ask}`.trim());
+}
+// 성에서 성으로 병력 보내기 (증원)
+function parseAmount(h, from) {
+  if (/전부|모두|다보내|싹다|몽땅/.test(h)) return 1e9;
+  if (/절반|반만|반을|반쯤/.test(h)) return from.troops * .5;
+  const KN = { 한: 1, 일: 1, 두: 2, 이: 2, 세: 3, 삼: 3, 네: 4, 사: 4, 다섯: 5, 오: 5, 여섯: 6, 육: 6, 일곱: 7, 칠: 7, 여덟: 8, 팔: 8, 아홉: 9, 구: 9 };
+  const m = h.match(/(\d+(?:\.\d+)?|다섯|여섯|일곱|여덟|아홉|한|두|세|네|일|이|삼|사|오|육|칠|팔|구)?(천|만)(명)?/);
+  if (m && (m[1] || m[3])) { const n = m[1] ? (KN[m[1]] || parseFloat(m[1])) : 1; return n * (m[2] === '만' ? 10000 : 1000); }
+  const d = h.match(/(\d{3,6})명/); if (d) return +d[1];
+  return 0;
+}
+function doTransfer(from, to, h) {
+  if (from.id === to.id) return `같은 성입니다.`;
+  const o = idleIn(from).sort((p, q) => (q.lead + q.war) - (p.lead + p.war))[0];
+  if (!o) return `${from.name}에 지금 데려갈 장수가 없습니다. 다음 달에 보내겠습니다.`;
+  const spare = from.troops - 1500; if (spare < 500) return `${from.name} 병력이 ${fmt(from.troops)}뿐이라 보낼 수 없습니다.`;
+  const want = parseAmount(h, from) || from.troops * .5;
+  const tr = r100(Math.min(spare, want));
+  const a = makeArmy(S.player, from, [o], tr); setDest(a, CITY_HEX[to.id]);
+  V.sel = { army: a.id, hex: a.q }; V.lastArmy = a.id; focusHex(CITY_HEX[to.id], `${to.name} 증원`); refresh(); autosave();
+  const d = hdist(CITY_HEX[from.id], CITY_HEX[to.id]);
+  return `명 받았습니다. ${o.name} 장군이 ${from.name} 병력 ${fmt(tr)}을 이끌고 ${ro(to.name)} 갑니다. ${d}칸 길입니다. 충성!`;
+}
+// 못 알아들었을 때 가까운 명령 단추 셋
+function hintCands() {
+  const L = ['회의', '다음 달', '보고', '내가 뭐 하면 돼', '공격', '하늘에서', '땅으로'];
+  if (S) { const mine = fCities(S.player); for (const c of mine) L.push(`${c.name} 농사`, `${c.name} 시장`, `${c.name} 성벽`, `${c.name} 징병`, `${c.name} 어디야`);
+    if (mine.length > 1) L.push(`${mine[1].name}에서 ${ro(mine[0].name)} 증원`, '전부 알아서 해');
+    const w = weakestTarget(); if (w) L.push(`${w.city.name} 어디야`, `${w.city.name} 공격`); }
+  return L;
+}
+function showHints(heard) {
+  const h = nrm(heard); const bi = s => { const r = new Set(); for (let i = 0; i < s.length - 1; i++) r.add(s.slice(i, i + 2)); return r; };
+  const hb = bi(h); const sc = hintCands().map(p => { const pb = bi(nrm(p)); let n = 0; for (const x of pb) if (hb.has(x)) n++; for (const ch of nrm(p)) if (h.includes(ch)) n += .15; return { p, s: n / Math.max(1, Math.sqrt(pb.size)) }; }).sort((a, b) => b.s - a.s);
+  const pick = [...new Set(sc.filter(x => x.s > .4).map(x => x.p))].slice(0, 3); for (const d of ['회의', '보고', '내가 뭐 하면 돼']) if (pick.length < 3 && !pick.includes(d)) pick.push(d);
+  let bar = $('hintBar'); if (!bar) { bar = document.createElement('div'); bar.id = 'hintBar'; document.body.appendChild(bar); bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; bar.classList.remove('on'); heardFinal(b.dataset.p); }); }
+  bar.innerHTML = `<span>혹시 이 말씀이십니까?</span>${pick.map(p => `<button data-p="${esc(p)}">${esc(p)}</button>`).join('')}`;
+  bar.classList.add('on'); clearTimeout(bar._t); bar._t = setTimeout(() => bar.classList.remove('on'), 9000);
+  return pick;
+}
+function voiceCmd(text, h, open0) {
+  if (!S || $('title').classList.contains('on')) return false;
+  h = h.replace(/탐나/g, '탐라').replace(/돌상|돌산성/g, '돌산').replace(/사비성/g, '사비').replace(/완산성|완상/g, '완산');
+  // 칭찬·투덜거림
+  if (/^(참모)?(잘했다|잘했어|잘했네|잘했구나|훌륭하다|훌륭해|최고다|최고야|굿|좋았어|잘한다|잘하네|수고했어|수고했다|고마워|고맙다|멋지다|멋있다)/.test(h) && h.length <= 12) { staffSay(['황공합니다, 장군님! 충성!', '과찬이십니다. 더 힘쓰겠습니다!', '장군님 덕분입니다. 충성!'][Math.floor(Math.random() * 3)]); return true; }
+  if (/^(참모)?(바보|멍청|답답|왜이래|왜그래|짜증|못알아들|말귀|한심|에이씨|아이씨|아놔)/.test(h) && h.length <= 14) { staffSay('송구합니다, 장군님. 짧게 다시 말씀해 주시면 바로 하겠습니다.'); return true; }
+  // 전투 장면: 「전투 그만 보기」는 이번 장면만 넘김. 앞으로 다 끄는 건 「전투 보고 끄기」처럼 분명할 때만
+  if (open0 && $('mbox').querySelector('.bt')) {
+    if (/(끄기|꺼|끄자|끄고|앞으로안|다음부터안|앞으로는안|이제안볼|영영)/.test(h) && /(전투|싸움|보고)/.test(h)) { const b = $('mbox').querySelector('[data-m="fast"]'); if (b) { b.click(); staffSay('앞으로 전투 보고는 건너뜁니다. 메뉴에서 다시 켜실 수 있습니다.'); return true; } }
+    if (/(전투|싸움|장면|이거|그만|넘겨|건너|스킵|패스|빨리|됐어|됐다|닫아|치워)/.test(h)) { const b = $('mbox').querySelector('[data-m="ok"]'); if (b) { b.click(); return true; } }
+  }
+  // 「○○ 어디야」「○○ 안 보여」
+  if (/(어디|안보여|안보이|보여줘|보여봐|찾아|위치|어딨|있는곳|보이니|보이냐|보여)/.test(h)) {
+    const hit = cityHits(h, S.cities)[0];
+    if (hit) { const c = hit.c, mine = fCities(S.player); let d = 99, near = null; for (const m of mine) { const k = hdist(CITY_HEX[m.id], CITY_HEX[c.id]); if (k < d) { d = k; near = m; } }
+      focusHex(CITY_HEX[c.id], c.name); if (!open0) { V.sel = { city: c.id, hex: CITY_HEX[c.id] }; showPanel(); }
+      const own = c.owner === S.player ? '우리 성' : c.owner ? `${F(c.owner).n} 성` : '빈 성';
+      staffSay(`${eun(c.name)} 여기, 깜빡이는 곳입니다. ${own}${near && c.owner !== S.player ? `, ${near.name}에서 ${d}칸` : ''}, 수비 ${fmt(c.troops)}입니다.`); return true; }
+  }
+  // 성→성 병력 보내기
+  if (/(증원|보내|보낼|옮겨|옮기|이동|수송|빼서|빼가지고|데려가|지원)/.test(h) && !/(공격|쳐|치러|함락)/.test(h)) {
+    const mine = fCities(S.player), hits = cityHits(h, mine);
+    let from = null, to = null;
+    if (hits.length >= 2) { const toHit = hits.find(x => /^(으로|로|쪽|까지)/.test(h.slice(x.e))) || hits.find(x => /^에(?!서|있|선)/.test(h.slice(x.e))) || hits[hits.length - 1]; to = toHit.c; from = (hits.find(x => x !== toHit && /^(에서|에있는|에있|의|병력|군사)/.test(h.slice(x.e))) || hits.find(x => x !== toHit)).c; }
+    else if (hits.length === 1) { const x = hits[0]; if (/^(에서|에있는|의)/.test(h.slice(x.e))) { from = x.c; } else { to = x.c; from = mine.filter(c => c !== to && idleIn(c).length && c.troops > 3000).sort((p, q) => hdist(CITY_HEX[p.id], CITY_HEX[to.id]) - hdist(CITY_HEX[q.id], CITY_HEX[to.id]))[0] || null; } }
+    else if (/(여기|저기|거기|이쪽|저쪽|그쪽)/.test(h)) from = ctxCity();
+    if (from && to) { staffSay(doTransfer(from, to, h)); return true; }
+    if (from || to || hits.length || /(병력|군사|부대|병사)/.test(h)) { STAFF.pendTr = { from: from?.id, to: to?.id, h, t: Date.now() };
+      staffSay(from ? `${from.name} 병력을 어느 성으로 보낼까요? 성 이름을 말씀하십시오.` : `어느 성 병력을 ${to ? ro(to.name) : '어디로'} 보낼까요? 「돌산에서 완산으로」처럼 말씀하십시오.`); return true; }
+  }
+  if (STAFF.pendTr && Date.now() - STAFF.pendTr.t < 30000 && !dActOf(h)) { const p = STAFF.pendTr, hits = cityHits(h, fCities(S.player));
+    if (hits.length) { STAFF.pendTr = null; let from = p.from && cityById(p.from), to = p.to && cityById(p.to);
+      if (hits.length >= 2) { from = hits[0].c; to = hits[1].c; } else if (from) to = hits[0].c; else from = hits[0].c;
+      if (from && to) { staffSay(doTransfer(from, to, p.h + h)); return true; } } }
+  // 성 내정 (여러 성 한 번에)
+  const pd = parseDomestic(h);
+  if (pd && !(pd.plan.size === 0)) { queueDomestic(pd); return true; }
+  if (STAFF.pendCities?.length) { const a = dActOf(h); if (a) { const p = { plan: new Map(STAFF.pendCities.map(id => [id, a])), unknown: [] }; STAFF.pendCities = null; queueDomestic(p); return true; } }
+  // 「공격」 한 마디 → 어디를?   「○○ 공격」 → 그 성을 칠 계획
+  if (/(공격|쳐라|쳐|치자|치러|함락|돌격|진격)/.test(h)) {
+    const enemy = cityHits(h, S.cities.filter(c => c.owner !== S.player))[0];
+    const selA = V.sel?.army && S.armies.find(a => a.id === V.sel.army && a.f === S.player);
+    if (enemy && !selA && !fArmies(S.player).some(a => a.offs.some(id => h.includes(offById(id)?.name)))) {
+      if (open0 && !V.curEv?.councilAll) return false;
+      const c = enemy.c; focusHex(CITY_HEX[c.id], c.name);
+      if (!c.owner || !atWar(S.player, c.owner)) { staffSay(`${eun(c.name)} ${c.owner ? F(c.owner).n + '와 싸우는 중이 아니라' : '빈 성이라'} 칠 계획은 세우지 않았습니다. 부대를 보내시려면 장수 이름과 함께 말씀하십시오.`); return true; }
+      if (open0) { const b = $('mbox').querySelector('[data-kw="no"]'); STAFF.council = null; if (b) b.click(); }
+      const def = c.troops * (1.3 + c.def / 700) * myQ(c.owner); staffPlan({ kind: 'atk', city: c, def }); showEvents(); return true;
+    }
+    if (h.length <= 8 && !enemy) {
+      if (open0 && $('mbox').querySelector('[data-kw="atk"]')) return false;
+      const w = weakestTarget();
+      if (!w) { staffSay('지금 닿을 만한 적성이 없습니다.'); return true; }
+      focusHex(CITY_HEX[w.city.id], w.city.name); STAFF.atkAsk = { id: w.city.id, t: Date.now() };
+      staffSay(`어디를 칠까요? 가장 약한 적성은 ${w.city.name}, 수비 ${fmt(w.city.troops)}, ${w.d}칸입니다. 「그래」 하시면 ${w.city.name} 칠 계획을 세우겠습니다.`); return true;
+    }
+  }
+  if (STAFF.atkAsk && Date.now() - STAFF.atkAsk.t < 30000 && !open0 && KW.ok.test(h)) { const c = cityById(STAFF.atkAsk.id); STAFF.atkAsk = null; const def = c.troops * (1.3 + c.def / 700) * myQ(c.owner); staffPlan({ kind: 'atk', city: c, def }); showEvents(); return true; }
+  // 「니 맘대로 해」: 떠 있는 창이면 참모가 권하는 쪽으로, 지도면 이번 달 내정을 건의대로
+  if (KW.auto.test(h) && h.length <= 14) {
+    if (open0) { const o = voiceOpts($('mbox'), '[data-m]'); if (o.some(x => x.b.dataset.kw === 'auto')) return false;
+      const op = V.curEv?.opine ? V.curEv.opine() : null; const rec = (op && o[op.pick]) || o.find(x => x.b.dataset.kw === 'ok') || o.find(x => x.b.classList.contains('main')) || o[0];
+      if (rec) { STAFF.ack = `예, 제 생각대로 「${rec.label}」로 하겠습니다. 충성!`; rec.b.click(); const a = STAFF.ack; setTimeout(() => { if (STAFF.ack === a) { STAFF.ack = null; staffSay(a); } }, 700); return true; } }
+    else { staffCouncil(true); return true; }
+  }
+  return false;
+}
+/* 한 화면 내정 회의: 네 성의 건의를 모아 한 번에 여쭙는다 */
+function councilHtml(cc) {
+  const fa = F(S.player);
+  return `장군님, 이번 달 성마다 할 일을 건의합니다. 나라 금 ${fmt(fa.gold)}, 군량 ${fmt(fa.food)}.<table class="ctab">${cc.order.map(id => { const c = cityById(id), a = cc.recs.get(id), r = cc.why[id];
+    return `<tr><td><b>${esc(c.name)}</b></td><td>병력 ${fmt(c.troops)} · 농 ${c.agri} · 상 ${c.comm} · 벽 ${c.def}</td><td class="cact">${a === 'auto' ? '맡김' : DSHORT[a]}</td><td class="sc">${a === r?.a ? esc(r.o.name) : '바꾸심'}</td></tr>`; }).join('')}</table><p class="sc">바꾸시려면 「완산은 성벽」, 「사비는 농사, 돌산은 징병」처럼 말씀하십시오.</p>`;
+}
+function councilAll(auto) {
+  const order = [], recs = new Map(), why = {};
+  for (const c of fCities(S.player)) { const r = recFor(c); if (!r) continue; order.push(c.id); recs.set(c.id, r.a); why[c.id] = r; }
+  if (!order.length) return false;
+  const cc = STAFF.council = { all: true, order, recs, why, done: [], q: [] };
+  if (auto) { const r = runDomestic(recs); STAFF.ack = '명 받았습니다. ' + r.ok.join(', ') + '.'; STAFF.council = { q: [], done: [] }; councilNext(); return true; }
+  const say = `장군님, 이번 달 건의입니다. ${order.map(id => `${cityById(id).name} ${DSHORT[recs.get(id)]}`).join(', ')}. 그렇게 할까요?`;
+  staffCard('이번 달 내정', councilHtml(cc), say, [
+    { t: '그렇게 해 (모두)', kw: 'ok', f: () => { const r = runDomestic(cc.recs); refresh(); autosave(); STAFF.ack = '명 받았습니다. ' + r.ok.join(', ') + '.' + (r.bad.length ? ' ' + r.bad.join('. ') + '.' : ''); STAFF.council = { q: [], done: [] }; councilNext(); } },
+    { t: '성마다 하나씩 여쭤라', f: () => { STAFF.council = { q: cc.order.slice(), done: [] }; councilNext(); } },
+    { t: '그만', kw: 'no', f: () => { STAFF.council = null; STAFF.ack = null; } },
+  ]);
+  EV[EV.length - 1].councilAll = true;
+  EV[EV.length - 1].opine = () => ({ pick: 0, why: order.map(id => `${eun(cityById(id).name)} ${why[id].why}`).slice(0, 2).join('. '), risk: '' });
+  return true;
 }
 
 
@@ -2229,6 +2453,7 @@ function askAgain(heard, opts, amb, extra) {
 function askAgain2(heard, opts, amb, extra) {
   // 못 알아들으면 길게 다시 읽지 않는다: 「예?」 한마디 + 화면 글. 다시 듣고 싶으면 「말해 봐」
   toast(`「${heard}」 — ${amb ? '여러 가지에 걸립니다. 번호로 말씀하십시오' : '못 알아들었습니다'} (「말해 봐」 하시면 다시 읽습니다)`, 4000);
+  if (S && !$('modal').classList.contains('on') && !$('title').classList.contains('on')) { const pk = showHints(heard); staffSay(`예? 혹시 「${pk[0]}」 말씀이십니까?`); return; }
   if (!STAFF.keep && extra) staffSay(extra); else staffSay(amb ? '어느 것 말씀이십니까?' : '예?');
 }
 function modalSummary() {
@@ -2245,7 +2470,10 @@ function voiceModal() {
   let say = V.modalSay, ask = V.modalAsk; V.modalSay = null; V.modalAsk = false;
   if (STAFF.ack && V.voice && $('modal').classList.contains('on')) { say = STAFF.ack + ' ' + (say || modalSummary()); STAFF.ack = null; }
   if (!V.voice || !$('modal').classList.contains('on')) return;
-  if (STAFF.keep) { const txt = shortSay(say || modalSummary()) + optsSay(voiceOpts($('mbox'), '[data-m]')); if ($('mbox').querySelector('.bt')) setTimeout(() => { if ($('modal').classList.contains('on')) staffSay(txt); }, 2800); else staffSay(txt); }
+  V.modalRest = null;
+  if (STAFF.keep) { const full = say || modalSummary(); let first = shortSay(full);
+    if (!V.curEv?.call && full.length > 110) { first = firstSent(full, 90); const rest = full.slice(full.indexOf(first.replace(/…$/, '')) + first.replace(/…$/, '').length).trim(); if (rest.length > 10) { V.modalRest = rest; first += ' (더 들으시려면 「이어서」)'; } }
+    const txt = first + optsSay(voiceOpts($('mbox'), '[data-m]')); if ($('mbox').querySelector('.bt')) setTimeout(() => { if ($('modal').classList.contains('on')) staffSay(txt); }, 2800); else staffSay(txt); }
   else if (say) staffSay(say).then(() => { if (ask) autoListen(); });
 }
 // 마이크를 켜면 참모가 먼저 말을 건다
@@ -2273,9 +2501,8 @@ function recFor(c) {
 function doAct(c, a, o) { const m = a === 'recruit' ? doRecruit(c, o) : a === 'wall' ? doWall(c, o) : doDevelop(c, o, a); toast(m); refresh(); autosave(); return m; }
 function staffCouncil(auto) {
   if (!S || S.over || V.busy || STAFF.council) return;
-  STAFF.council = { q: fCities(S.player).map(c => c.id), auto: !!auto, done: [] };
-  if (auto) STAFF.ack = '명 받았습니다. 건의대로 처리하겠습니다.';
-  councilNext(); showEvents();
+  if (!councilAll(auto)) { STAFF.council = { q: [], done: [] }; councilNext(); }
+  showEvents();
 }
 function councilNext() {
   const C = STAFF.council; if (!C) return;
@@ -2294,13 +2521,15 @@ function councilNext() {
       { t: '이 성은 건너뛰어', f: () => councilNext() },
       { t: '그만', kw: 'no', f: () => { STAFF.council = null; STAFF.ack = null; } },
     ]);
+    EV[EV.length - 1].cityId = c.id;
     EV[EV.length - 1].opine = () => ({ pick: 0, why: r.why, risk: r.a === 'recruit' ? '징병하면 군량 1,500이 들고 농업이 조금 떨어집니다' : '' });
     return;
   }
   const done = C.done; STAFF.council = null;
   const th = findThreat(), w = weakestTarget();
   const head = done.length ? `${eul(done.join(', '))} 마쳤습니다. ` : '이번 달 성마다 할 일을 마쳤습니다. ';
-  const tail = th ? `다만 ${F(th.army.f).n}군 ${fmt(th.army.troops)}이 ${cname(th.city)} 쪽으로 오고 있습니다. ` : w ? `가장 약한 적성은 ${cname(w.city)}(수비 ${fmt(w.city.troops)})입니다. ` : '';
+  let tail = th ? `다만 ${F(th.army.f).n}군 ${fmt(th.army.troops)}이 ${cname(th.city)} 쪽으로 오고 있습니다. ` : w ? `가장 약한 적성은 ${cname(w.city)}(수비 ${fmt(w.city.troops)})입니다. ` : '';
+  if (tail && tail === STAFF.lastTail) tail = ''; else if (tail) { STAFF.lastTail = tail; if (th) focusHex(th.army.q, `${F(th.army.f).n}군 ${fmt(th.army.troops)}`); else focusHex(CITY_HEX[w.city.id], w.city.name); }
   staffCard('이번 달 마무리', `장군님, ${esc(head)}${esc(tail)}다음 달로 넘길까요?`, `장군님, ${head}${tail}다음 달로 넘길까요?`, [
     { t: '다음 달로 넘겨라', kw: 'next', f: () => { STAFF.ack = null; setTimeout(() => endTurn(), 450); } },
     ...(th ? [{ t: '막을 대책을 말해라', kw: 'ask', f: () => { staffReport(true); } }] : []),
@@ -2581,5 +2810,5 @@ function miniDraw(force) {
     if (war && a.path?.length) { const e = a.path[a.path.length - 1]; g.strokeStyle = 'rgba(192,38,26,.8)'; g.lineWidth = 1.2 * d; g.beginPath(); g.moveTo(x, y); g.lineTo(X(cx(e)), Y(cy(e))); g.stroke(); } }
   if (V.focus && now - V.focus.t < 6000) { const x = X(cx(V.focus.hex)), y = Y(cy(V.focus.hex)), ph = (now - V.focus.t) / 1000; g.strokeStyle = '#c0261a'; g.lineWidth = 2.5 * d; g.beginPath(); g.arc(x, y, (8 + 4 * Math.sin(ph * 7)) * d, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, 2 * d, 0, 7); g.fillStyle = '#c0261a'; g.fill(); }
 }
-window.__hd = { focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
+window.__hd = { showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
 }

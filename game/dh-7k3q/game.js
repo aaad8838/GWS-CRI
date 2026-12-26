@@ -1274,7 +1274,7 @@ async function showEvents() {
   refresh();
 }
 let tt = 0;
-function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2200); }
+function toast(t, ms) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), ms || 2200); }
 
 /* ───────── 외교·장수·메뉴 ───────── */
 $('bDip').onclick = () => {
@@ -1330,7 +1330,7 @@ $('bMenu').onclick = () => {
   <button class="pk" data-m="fast"><b>전투 보고</b><span>${V.fast ? '끔' : '켬'}</span></button>
   <button class="pk" data-m="allrep"><b>작은 싸움</b><span>${(() => { try { return localStorage.getItem('donghae_allrep') === '1'; } catch (e) { return false; } })() ? '따로 보기' : '한 장으로 묶기'}</span></button>
   <button class="pk" data-m="layout"><b>화면 배치</b><span>${({ holo: '홀로그램', side: '오른쪽 고정', center: '가운데', win: '두 번째 창' })[LAY.mode]}</span></button>
-  <button class="pk" data-m="bt"><b>블루투스 헤드셋</b><span>${({ auto: '자동', 1: '켬', 0: '끔' })[btPref()]}</span></button>
+  <button class="pk" data-m="bt"><b>말 주고받기</b><span>${btOn() ? '번갈아(예비)' : '동시 대화'}</span></button>
   <button class="pk" data-m="sound"><b>소리</b><span>${V.sound ? '켬' : '끔'}</span></button>
   <button class="pk" data-m="help"><b>도움말</b><span></span></button>
   <button class="pk" data-m="title"><b>처음 화면으로</b><span>자동 저장됨</span></button></div><div class="row"><button class="act" data-m="x">닫기</button></div>`).then(m => {
@@ -1341,7 +1341,7 @@ $('bMenu').onclick = () => {
     if (m === 'sound') { V.sound = !V.sound; toast(V.sound ? '소리 켬' : '소리 끔'); }
     if (m === 'help') help();
     if (m === 'layout') layoutMenu();
-    if (m === 'bt') { const nx = { auto: '1', 1: '0', 0: 'auto' }[btPref()]; try { localStorage.setItem('donghae_bt', nx); } catch (e) {} toast({ auto: '블루투스: 자동으로 알아봅니다', 1: '블루투스 켬: 참모가 말할 때 마이크를 쉽니다', 0: '블루투스 끔: 말하는 중에도 듣습니다(유선·스피커)' }[nx]); }
+    if (m === 'bt') { const nx = btOn() ? '0' : '1'; try { localStorage.setItem('donghae_bt2', nx); } catch (e) {} toast(nx === '1' ? '번갈아 말하기: 참모가 말할 때 마이크를 쉽니다' : '동시 대화: 참모가 말하는 중에도 듣습니다'); }
     if (m === 'title') { autosave(); toTitle(); }
   });
 };
@@ -1593,11 +1593,12 @@ function listenShow(t, fin) { const e = $('listenTxt'); if (e) e.textContent = f
 function micWhy(msg) { micHold(false); STAFF.listening = false; STAFF.keep = false; micUI(); const h = $('micTxt'); if (h) h.textContent = msg; toast(msg); }
 // 블루투스 헤드셋 모드: 윈도우는 블루투스 마이크가 켜져 있으면 헤드셋을 「통화 모드」로 바꿔 게임 소리(스테레오)가 안 나온다.
 // 그래서 이 모드에서는 참모가 말할 때 마이크를 잠깐 내려놓고, 말이 끝나면 다시 듣는다 (말 끊고 명령은 쉼).
-function btPref() { try { return localStorage.getItem('donghae_bt') || 'auto'; } catch (e) { return 'auto'; } }
-function btOn() { const p = btPref(); return p === '1' || (p === 'auto' && !!STAFF.btSeen); }
+function btPref() { try { return localStorage.getItem('donghae_bt2') === '1' ? '1' : '0'; } catch (e) { return '0'; } }
+// 기본은 동시 대화(총사령관 하명). 번갈아 말하기는 메뉴에서 직접 켤 때만
+function btOn() { return btPref() === '1'; }
 async function btDetect() { try { const ds = await navigator.mediaDevices.enumerateDevices(); const ins = ds.filter(d => d.kind === 'audioinput'); const def = ins.find(d => d.deviceId === 'default') || ins[0];
   const was = !!STAFF.btSeen; STAFF.btSeen = !!def && /hands-?free|headset|bluetooth|buds|airpods|핸즈프리|헤드셋|블루투스/i.test(def.label || '');
-  if (STAFF.btSeen && !was && btPref() === 'auto') toast('블루투스 헤드셋: 참모가 말할 때는 마이크를 잠깐 쉽니다'); } catch (e) {} }
+  if (STAFF.btSeen && !was && !btOn()) toast('블루투스 헤드셋: 참모 소리가 안 들리면 윈도우 오른쪽 아래 🔊 → 출력을 「헤드셋(Hands-Free)」이나 PC 스피커로 바꾸십시오', 9000); } catch (e) {} }
 function micHold(on) { if (on && btOn()) return; // 마이크를 켜 둔 동안 한 줄기로 잡아 둔다: 블루투스 헤드셋이 매번 모드를 바꾸며 소리가 끊기는 것을 막음
   if (on && !STAFF.hold && navigator.mediaDevices?.getUserMedia) navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(st => { if (STAFF.keep && !STAFF.hold) STAFF.hold = st; else st.getTracks().forEach(t => t.stop()); }).catch(() => {});
   if (!on && STAFF.hold) { STAFF.hold.getTracks().forEach(t => t.stop()); STAFF.hold = null; }

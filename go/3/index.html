@@ -2,43 +2,403 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>동해천하 세 기기 사령부</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>세 기기 사령부 — 크롬으로 열기</title>
+<script src="peerjs.min.js"></script>
+<script src="qrcode.js"></script>
 <style>
-body{margin:0;min-height:100vh;background:#0f1622;color:#e9eef7;font-family:system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
-.box{max-width:460px;width:100%;text-align:center}
-h1{font-size:22px;margin:0 0 6px}
-p{color:#b9c6da;line-height:1.6;font-size:15px}
-a.big{display:block;margin:16px 0;padding:20px;border-radius:16px;background:#2f6fe0;color:#fff;font-size:21px;font-weight:700;text-decoration:none}
-.warn{background:#3a2a12;border:1px solid #c99a3a;border-radius:12px;padding:12px;text-align:left;font-size:14px;color:#ffe3a3;display:none}
-small{color:#7f8da3}
+:root{--bk:#2f6fe0;--sl:#d9a521;--bg:#0f1622;--pn:#172234;--tx:#e9eef7;--mu:#93a3bb}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:#0b111a;border-bottom:1px solid #26344b}
+header b{font-size:15px}
+.roles{display:flex;gap:6px;flex-wrap:wrap}
+.roles button,.btn{background:#22324b;color:var(--tx);border:1px solid #33496b;border-radius:10px;padding:8px 12px;font-size:15px;min-height:40px;cursor:pointer}
+.roles button.on{background:var(--bk);border-color:#7fa8ff}
+@media (max-width:640px){.roles button,.btn{font-size:13px;padding:6px 9px;min-height:34px}#archBtn{display:none}header b{display:none}}
+#net{font-size:13px;color:var(--mu);margin-left:auto}
+#net i{font-style:normal;color:#7ee08a}
+main{display:grid;gap:10px;padding:10px;height:calc(100% - 60px)}
+main.all{grid-template-columns:minmax(260px,1fr) 2fr;grid-template-rows:1fr 1fr}
+main.all #vRadio{grid-row:1/3}
+main.one{grid-template-columns:1fr}
+section{background:var(--pn);border:1px solid #26344b;border-radius:14px;padding:10px;display:flex;flex-direction:column;min-height:0}
+section h2{margin:0 0 6px;font-size:16px;color:#bcd0f0}
+.hide{display:none!important}
+#vRadio .big{display:grid;gap:12px;margin-top:6px;flex:1;align-content:start}
+#vRadio .big button{font-size:26px;font-weight:700;padding:20px 10px;border-radius:16px;border:0;color:#fff;cursor:pointer;min-height:76px}
+.cCharge{background:linear-gradient(#c0392b,#8e2318)}.cHold{background:#3b4e6c}.cBack{background:#4a5568}.cFire{background:linear-gradient(#e67e22,#a85410)}.cReset{background:#283247;font-size:16px!important;min-height:48px!important;padding:10px!important}
+#ack{font-size:15px;color:#9fe3a8;min-height:22px;margin-top:8px}
+#rStat{font-size:15px;line-height:1.5;color:#dbe6f7}
+canvas{width:100%;flex:1;min-height:0;border-radius:10px;display:block;background:#1d2a1c}
+#bOver{font-size:14px;color:var(--mu);margin-top:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#arch{position:fixed;inset:0;background:rgba(5,9,15,.92);display:flex;align-items:center;justify-content:center;z-index:9;padding:12px}
+#arch .box{background:#f7f3e8;color:#1b2533;border-radius:16px;max-width:980px;width:100%;padding:14px;max-height:100%;overflow:auto}
+#arch h3{margin:2px 0 8px}
+#arch p{margin:6px 0;font-size:14px;line-height:1.5}
 </style>
 </head>
 <body>
-<div class="box">
-  <h1>⚔ 동해천하 세 기기 사령부</h1>
-  <p id="msg">이동 중입니다…</p>
-  <a class="big" id="go" href="#">열기</a>
-  <div class="warn" id="kk"></div>
-  <p><small>핸드폰은 크롬, 아이패드는 사파리에서 열려야 마이크가 됩니다.<br>Claude에 같은 계정으로 들어가 있어야 세 기기가 이어집니다.</small></p>
+<header>
+  <b>⚔ 세 기기 사령부 견본</b>
+  <div class="roles" id="roles">
+    <button data-r="radio">📱 무전(명령)</button>
+    <button data-r="map">🗺 지도</button>
+    <button data-r="battle">⚔ 전장</button>
+    <button data-r="all">🖥 혼자서 모두</button>
+    <button id="roomBtn">🔗 방 번호·QR</button>
+    <button id="archBtn">ℹ 구조</button>
+  </div>
+  <div id="net">혼자 모드</div>
+</header>
+<div id="ask" class="hide" style="padding:16px;text-align:center;background:#16233a;border-bottom:1px solid #2c3f5e">
+  <div style="font-size:17px;margin-bottom:8px">PC 화면에 보이는 방 번호를 넣어 주세요</div>
+  <input id="codeIn" inputmode="numeric" maxlength="6" placeholder="1234" style="font-size:28px;width:140px;text-align:center;padding:8px;border-radius:12px;border:2px solid #4a6a9a;background:#0d1522;color:#fff">
+  <button class="btn" id="joinBtn" style="font-size:20px;padding:12px 18px;background:#2f6fe0">들어가기</button>
+  <div style="margin-top:8px"><button class="btn" id="newRoom">이 기기에서 새 방 만들기</button></div>
 </div>
+<div id="roomBox" class="hide" style="position:fixed;right:12px;top:66px;z-index:8;background:#f7f3e8;color:#1b2533;border-radius:14px;padding:12px;width:230px;text-align:center;box-shadow:0 6px 24px #000a">
+  <div style="font-size:14px">방 번호</div><div id="rcode" style="font-size:40px;font-weight:800;letter-spacing:4px">-</div>
+  <div id="qr" style="width:180px;margin:4px auto"></div>
+  <div style="font-size:13px;line-height:1.4">핸드폰·아이패드로 QR을 찍거나<br>eastseasword.com/go/3 에서 번호 입력</div>
+</div>
+<main id="main">
+  <section id="vRadio"><h2>📱 무전 — 계백 장군께 명령</h2>
+    <div id="rStat">준비 중…</div>
+    <div style="display:grid;gap:8px;margin-top:8px">
+      <button id="micBtn" style="font-size:21px;font-weight:700;padding:16px;border-radius:16px;border:3px solid #7ee08a;background:#123a24;color:#e8ffe9;min-height:66px;cursor:pointer">🎤 말로 명령 켜기</button>
+      <input id="sayIn" autocomplete="off" placeholder="또는 여기 누르고 자판 🎤로 「돌격」" style="font-size:17px;padding:14px;border-radius:14px;border:2px solid #4a6a9a;background:#0d1522;color:#fff;min-height:54px">
+    </div>
+    <div class="big">
+      <button class="cCharge" data-c="charge">⚔ 돌격!</button>
+      <button class="cFire" data-c="fire">🔥 불화살</button>
+      <button class="cHold" data-c="hold">✋ 멈춰라</button>
+      <button class="cBack" data-c="back">↩ 물러나라</button>
+      <button class="cReset" data-c="reset">처음부터 다시</button>
+    </div>
+    <div id="ack"></div>
+    <button id="more" style="background:none;border:0;color:#7f8da3;font-size:12px;text-align:left;padding:4px 0;cursor:pointer">자세히</button>
+    <div id="diag" class="hide" style="font-size:11.5px;color:#7f8da3;word-break:break-all"></div>
+  </section>
+  <section id="vMap"><h2>🗺 지도 — 깃발이 움직입니다</h2><canvas id="cMap"></canvas></section>
+  <section id="vBattle"><h2>⚔ 전장 — 황산벌</h2><canvas id="cBat"></canvas>
+    <div id="bOver"><span id="bTxt">전투 대기</span><button class="btn" id="sndBtn">🔊 소리 켜기</button></div></section>
+</main>
+
+<div id="arch" class="hide"><div class="box">
+<h3>구조 한 장 — 판은 한 곳, 기기는 명령하고 그리기만</h3>
+<svg viewBox="0 0 940 400" width="100%" role="img" aria-label="세 기기 연동 구조">
+ <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b03a2e"/></marker>
+ <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fe0"/></marker></defs>
+ <rect x="300" y="130" width="340" height="140" rx="18" fill="#1b2533"/>
+ <text x="470" y="170" fill="#ffd56a" font-size="22" font-weight="700" text-anchor="middle">판 (사령부 장부)</text>
+ <text x="470" y="200" fill="#e9eef7" font-size="15" text-anchor="middle">깃발 위치 · 병력 · 전투 · 날짜</text>
+ <text x="470" y="224" fill="#e9eef7" font-size="15" text-anchor="middle">딱 한 곳에만 둔다</text>
+ <text x="470" y="252" fill="#9fb4d6" font-size="13" text-anchor="middle">먼저 연 기기가 맡고, 나가면 다음 기기가 이어받음</text>
+ <rect x="20" y="40" width="230" height="110" rx="16" fill="#fff" stroke="#b03a2e" stroke-width="3"/>
+ <text x="135" y="80" font-size="20" font-weight="700" text-anchor="middle">📱 핸드폰</text><text x="135" y="108" font-size="15" text-anchor="middle">무전 — 명령만 보냄</text><text x="135" y="130" font-size="13" fill="#555" text-anchor="middle">돌격 · 멈춰 · 불화살 (말로도)</text>
+ <rect x="690" y="30" width="230" height="110" rx="16" fill="#fff" stroke="#2f6fe0" stroke-width="3"/>
+ <text x="805" y="70" font-size="20" font-weight="700" text-anchor="middle">📟 아이패드</text><text x="805" y="98" font-size="15" text-anchor="middle">지도 — 판을 그림</text><text x="805" y="120" font-size="13" fill="#555" text-anchor="middle">깃발 · 땅 · 경계</text>
+ <rect x="690" y="260" width="230" height="110" rx="16" fill="#fff" stroke="#2f6fe0" stroke-width="3"/>
+ <text x="805" y="300" font-size="20" font-weight="700" text-anchor="middle">🖥 PC</text><text x="805" y="328" font-size="15" text-anchor="middle">전장 — 판을 그림</text><text x="805" y="350" font-size="13" fill="#555" text-anchor="middle">전투 장면 · 소리</text>
+ <rect x="20" y="260" width="230" height="110" rx="16" fill="#fff" stroke="#888" stroke-width="2" stroke-dasharray="6 5"/>
+ <text x="135" y="300" font-size="18" font-weight="700" text-anchor="middle">한 대만 있으면</text><text x="135" y="328" font-size="15" text-anchor="middle">그 기기가 셋 다 함</text><text x="135" y="350" font-size="13" fill="#555" text-anchor="middle">「혼자서 모두」</text>
+ <path d="M250,110 C285,120 285,150 298,165" stroke="#b03a2e" stroke-width="4" fill="none" marker-end="url(#ar)"/>
+ <text x="256" y="100" fill="#b03a2e" font-size="14" font-weight="700">명령 ①</text>
+ <path d="M642,170 C660,140 668,110 688,95" stroke="#2f6fe0" stroke-width="4" fill="none" marker-end="url(#ag)"/>
+ <path d="M642,240 C660,270 668,300 688,310" stroke="#2f6fe0" stroke-width="4" fill="none" marker-end="url(#ag)"/>
+ <path d="M300,235 C275,235 270,190 252,140" stroke="#2f6fe0" stroke-width="3" fill="none" stroke-dasharray="6 5" marker-end="url(#ag)"/>
+ <text x="600" y="120" fill="#2f6fe0" font-size="14" font-weight="700">바뀐 판 ②</text>
+ <text x="600" y="300" fill="#2f6fe0" font-size="14" font-weight="700">바뀐 판 ②</text>
+ <text x="196" y="215" fill="#2f6fe0" font-size="13">「전달 ✓」</text>
+ <text x="470" y="320" font-size="14" text-anchor="middle" fill="#1b2533">잇는 길: 방 번호(QR)로 잇기 — 0원 · 가입 없음 · 로그인 없음</text>
+ <text x="470" y="342" font-size="14" text-anchor="middle" fill="#1b2533">PC에 뜬 QR을 핸드폰·아이패드로 찍으면 끝</text>
+ <text x="470" y="370" font-size="13" text-anchor="middle" fill="#666">오가는 것은 게임 명령과 판뿐 (이름·계정 없음)</text>
+</svg>
+<p><b>왜 이렇게?</b> 판을 한 곳에만 두면 세 화면이 서로 다른 이야기를 할 일이 없습니다. 핸드폰은 「돌격」 한마디만 보내고, 판이 바뀌면 지도와 전장이 똑같이 그립니다.</p>
+<p><b>끊기면?</b> 판을 맡은 기기가 나가면 남은 기기 중 먼저 들어온 쪽이 마지막 판을 이어받습니다. 한 대만 남아도 게임은 계속됩니다.</p>
+<div style="text-align:right"><button class="btn" id="archX" style="background:#1b2533">닫기</button></div>
+</div></div>
+
 <script>
-(function () {
-  var T = 'https://claude.ai/artifact/3T94U48Z7XczpSurynVQhx';
-  var ua = navigator.userAgent, and = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var kakao = /KAKAOTALK/i.test(ua), inapp = kakao || /; wv\)|NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua);
-  var go = document.getElementById('go'), msg = document.getElementById('msg');
-  var chromeIntent = 'intent://' + T.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(T) + ';end';
-  var href = T;
-  if (and && kakao) href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
-  else if (and) href = chromeIntent;            // 크롬을 콕 집어 엶: Claude 앱으로 튀지 않음
-  else if (ios && inapp) href = 'x-safari-' + T;
-  go.href = href;
-  go.textContent = and ? '크롬으로 열기' : ios ? '사파리로 열기' : '열기';
-  msg.textContent = and ? '크롬으로 넘어갑니다. 안 넘어가면 아래 단추를 누르십시오.' : ios ? '사파리로 넘어갑니다. 안 넘어가면 아래 단추를 누르십시오.' : '넘어갑니다. 안 넘어가면 아래 단추를 누르십시오.';
-  if (ios && inapp) { var k = document.getElementById('kk'); k.style.display = 'block'; k.textContent = '앱 안 화면입니다. 오른쪽 아래(또는 위) 「…」 → 「Safari로 열기」를 누르십시오.'; }
-  setTimeout(function () { location.href = href; }, 350);
+(() => {
+const $ = id => document.getElementById(id);
+const T0 = Date.now() + Math.random();         // 내가 들어온 때 (판 주인 정하기)
+const STEPS = 4;                                // 사비(0) → 황산벌(3)
+const fresh = () => ({ v: 1, bk: { pos: 0, tr: 5000 }, sl: { pos: 0, tr: 50000 }, ph: 'ready', fire: 0, last: null, log: '계백 장군, 사비성에서 명을 기다립니다.' });
+let ST = fresh(), amHost = true;
+let role = localStorage.getItem('dh3_role') || (innerWidth < 640 ? 'radio' : innerWidth < 1180 ? 'map' : 'battle');
+
+/* ── 판 규칙 (판 주인만 실행) ── */
+function apply(c, from, id, at) {
+  const s = JSON.parse(JSON.stringify(ST));
+  if (c === 'reset') Object.assign(s, fresh());
+  else if (s.ph === 'win' || s.ph === 'lose') { s.log = '싸움이 끝났습니다. 「처음부터 다시」를 누르십시오.'; }
+  else if (c === 'charge') {
+    if (s.ph === 'battle') { s.sl.tr = Math.max(0, s.sl.tr - 2500); s.log = '결사대가 다시 돌격! 신라군 대열이 흔들립니다.'; }
+    else { s.bk.pos = Math.min(STEPS - 1, s.bk.pos + 1); s.sl.pos = Math.min(STEPS - 1, s.sl.pos + 1); s.ph = 'march';
+      s.log = s.bk.pos >= STEPS - 1 ? '황산벌에서 두 군대가 맞부딪쳤습니다!' : `결사대 전진! (황산벌까지 ${STEPS - 1 - s.bk.pos}걸음)`;
+      if (s.bk.pos >= STEPS - 1) s.ph = 'battle'; }
+  } else if (c === 'fire') {
+    if (s.ph === 'battle' && !s.fire) { s.fire = Date.now(); s.sl.tr = Math.max(0, s.sl.tr - 6000); s.log = '불화살이 하늘을 덮습니다! 신라군 진영에 불이 붙었습니다.'; }
+    else s.log = s.fire ? '불화살은 이미 썼습니다.' : '불화살은 싸움이 붙은 뒤에 쏠 수 있습니다.';
+  } else if (c === 'hold') { if (s.ph === 'battle') { s.ph = 'march'; s.log = '결사대가 진을 굳히고 숨을 고릅니다.'; } else s.log = '결사대가 그 자리에서 기다립니다.'; }
+  else if (c === 'back') { s.bk.pos = Math.max(0, s.bk.pos - 1); s.ph = s.bk.pos ? 'march' : 'ready'; s.log = '결사대가 한 걸음 물러났습니다.'; }
+  s.last = { c, from, id, at }; s.v++;
+  setState(s, true);
+}
+function tick() {                                  // 전투 진행 (판 주인만)
+  if (!amHost || ST.ph !== 'battle') return;
+  const s = JSON.parse(JSON.stringify(ST));
+  s.sl.tr = Math.max(0, s.sl.tr - Math.round(700 + Math.random() * 900));
+  s.bk.tr = Math.max(0, s.bk.tr - Math.round(20 + Math.random() * 60));
+  if (s.sl.tr <= 18000) { s.ph = 'win'; s.log = '신라군이 무너졌습니다! 다섯 번째 싸움도 이겼습니다!'; }
+  s.v++; setState(s, true);
+}
+setInterval(tick, 700);
+
+/* ── 판 나누기: 방 번호로 잇기 (PeerJS 무료 공개 중계 · 가입 없음 · 게임 명령만 오감) ── */
+function setState(s, mine) { const prev = ST; ST = s; if (mine) bcast(); onChange(prev, s); }
+let pending = null;
+function send(c) {
+  const id = Math.random().toString(36).slice(2, 9), at = Date.now();
+  pending = { id, at }; drum(c); $('ack').textContent = '무전 보내는 중…';
+  if (amHost) apply(c, role, id, at);
+  else if (conn && conn.open) conn.send({ t: 'cmd', c, from: role, id, at });
+  else $('ack').textContent = '아직 연결 전이에요. 잠시 뒤 다시 눌러 주세요.';
+}
+const qs = new URLSearchParams(location.search);
+let CODE = (qs.get('r') || '').replace(/\D/g, '').slice(0, 6);
+const HID = () => 'dhhq3-' + CODE + '-host';
+let peer = null, conn = null, conns = new Map(), netState = '혼자';
+function bcast() { const who = [role, ...[...conns.values()].map(c => c.role)].filter(Boolean); for (const c of conns.values()) if (c.conn.open) c.conn.send({ t: 'st', st: ST, who }); netWho = who; netUI(); }
+let netWho = [role];
+const okSt = s => s && typeof s === 'object' && s.bk && s.sl && typeof s.bk.pos === 'number' && typeof s.sl.tr === 'number' && /^(ready|march|battle|win|lose)$/.test(s.ph);
+function becomeHost(onFail) {
+  const p = new Peer(HID());
+  p.on('open', () => { peer = p; amHost = true; netState = '판 주인'; netUI(); });
+  p.on('error', e => { if (e.type === 'unavailable-id') { p.destroy(); onFail && onFail(); } else { netState = '연결 문제'; netUI(); } });
+  p.on('connection', c => {
+    c.on('data', d => {
+      if (!d || typeof d !== 'object') return;
+      if (d.t === 'hi') { conns.set(c.peer, { conn: c, role: String(d.role || '').slice(0, 8) }); bcast(); if (conns.size >= 2) $('roomBox').classList.add('hide'); }
+      if (d.t === 'cmd' && typeof d.c === 'string' && /^(charge|fire|hold|back|reset)$/.test(d.c)) apply(d.c, String(d.from || '').slice(0, 8), String(d.id || '').slice(0, 12), +d.at || 0);
+    });
+    c.on('open', () => c.send({ t: 'st', st: ST, who: netWho }));
+    c.on('close', () => { conns.delete(c.peer); bcast(); });
+  });
+  p.on('disconnected', () => { try { p.reconnect(); } catch (e) {} });
+}
+function becomeClient() {
+  const p = new Peer();
+  p.on('open', () => {
+    peer = p; amHost = false;
+    conn = p.connect(HID(), { reliable: true });
+    conn.on('open', () => { lastHear = Date.now(); netState = '연결됨'; conn.send({ t: 'hi', role }); netUI(); });
+    conn.on('data', d => { lastHear = Date.now(); if (d && d.t === 'st' && okSt(d.st)) { const prev = ST; ST = d.st; netWho = Array.isArray(d.who) ? d.who.slice(0, 8).map(String) : netWho; onChange(prev, ST); netUI(); } });
+    let gone = false; conn.on('close', () => { if (gone) return; gone = true; netState = '다시 잇는 중'; netUI(); p.destroy(); setTimeout(join, 300 + Math.random() * 1500); });
+  });
+  p.on('error', e => { if (e.type === 'peer-unavailable') { p.destroy(); setTimeout(join, 800); } else { netState = '연결 문제'; netUI(); } });
+}
+setInterval(() => { if (amHost && conns.size) bcast(); }, 2000);
+let lastHear = Date.now();
+setInterval(() => { if (!amHost && conn && conn.open && Date.now() - lastHear > 7000) { try { conn.close(); } catch (e) {} } }, 1500);
+function join() { if (!window.Peer || !CODE) { netUI(); return; } netState = '잇는 중'; netUI(); becomeHost(becomeClient); }
+function newRoom() { CODE = String(1000 + Math.floor(Math.random() * 9000)); history.replaceState(null, '', '?r=' + CODE); showRoom(); $('ask').classList.add('hide'); if (innerWidth >= 900) $('roomBox').classList.remove('hide'); join(); }
+function netHello() { if (!amHost && conn && conn.open) conn.send({ t: 'hi', role }); if (amHost) bcast(); }
+const RN = { radio: '📱무전', map: '🗺지도', battle: '⚔전장', all: '🖥모두' };
+function netUI() {
+  const n = $('net'); n.textContent = '';
+  const s = document.createElement('span');
+  const ok = netState === '판 주인' || netState === '연결됨';
+  s.textContent = (CODE ? `방 ${CODE} · ` : '') + (ok ? '● ' + (amHost && !conns.size ? '다른 기기를 기다려요' : '연결됨') : netState === '혼자' ? '혼자 모드' : '○ ' + netState);
+  s.style.color = ok ? '#7ee08a' : '#e6c26a'; n.appendChild(s);
+  if (ok) { const t = document.createElement('span'); t.textContent = '  ' + netWho.map(r => RN[r] || '').join(' '); n.appendChild(t); }
+}
+function showRoom() {
+  if (!CODE) return;
+  const url = location.origin + location.pathname + '?r=' + CODE;
+  $('rcode').textContent = CODE;
+  try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); } catch (e) {}
+}
+
+/* ── 화면 고르기 ── */
+function setRole(r) {
+  role = r; localStorage.setItem('dh3_role', r);
+  document.querySelectorAll('#roles [data-r]').forEach(b => b.classList.toggle('on', b.dataset.r === r));
+  $('main').className = r === 'all' ? 'all' : 'one';
+  $('vRadio').classList.toggle('hide', !(r === 'radio' || r === 'all'));
+  $('vMap').classList.toggle('hide', !(r === 'map' || r === 'all'));
+  $('vBattle').classList.toggle('hide', !(r === 'battle' || r === 'all'));
+  netHello();
+  resize(); netUI();
+}
+document.querySelectorAll('#roles [data-r]').forEach(b => b.addEventListener('click', () => setRole(b.dataset.r)));
+$('archBtn').addEventListener('click', () => $('arch').classList.remove('hide'));
+$('archX').addEventListener('click', () => $('arch').classList.add('hide'));
+document.querySelectorAll('#vRadio [data-c]').forEach(b => b.addEventListener('click', () => send(b.dataset.c)));
+addEventListener('keydown', e => { const k = { ' ': 'charge', f: 'fire', h: 'hold', b: 'back' }[e.key.toLowerCase()]; if (k && !e.repeat) { e.preventDefault(); send(k); } });
+
+/* ── 판이 바뀌면 ── */
+const NM = { charge: '돌격', fire: '불화살', hold: '멈춰라', back: '물러나라', reset: '처음부터' };
+function onChange(prev, s) {
+  $('rStat').innerHTML = '';
+  const add = (t, st) => { const d = document.createElement('div'); d.textContent = t; if (st) d.style.cssText = st; $('rStat').appendChild(d); };
+  add(s.log, 'font-weight:700;color:#ffe7a3');
+  add(`백제 결사대 ${s.bk.tr.toLocaleString()}명 · 신라군 ${s.sl.tr.toLocaleString()}명`);
+  add({ ready: '대기', march: '행군', battle: '⚔ 전투 중', win: '🏆 승리', lose: '패배' }[s.ph]);
+  if (s.last && pending && s.last.id === pending.id) { $('ack').textContent = `✓ 「${NM[s.last.c]}」 전달됨 (${((Date.now() - pending.at) / 1000).toFixed(1)}초)`; pending = null; if (navigator.vibrate) navigator.vibrate(40); }
+  else if (s.last && (!prev.last || prev.last.id !== s.last.id) && s.last.from && s.last.from !== role) $('ack').textContent = `${RN[s.last.from] || ''}에서 「${NM[s.last.c]}」`;
+  $('bTxt').textContent = s.ph === 'battle' ? '⚔ 전투 중 — 칼이 부딪칩니다' : s.ph === 'win' ? '🏆 승리!' : s.ph === 'march' ? '두 군대가 다가옵니다' : '전투 대기';
+  if (s.ph === 'battle' && prev.ph !== 'battle') { flash = performance.now(); horn(); }
+  if (s.fire && s.fire !== prev.fire) fireSnd();
+  if (s.ph === 'win' && prev.ph !== 'win') { win = performance.now(); fanfare(); }
+}
+
+/* ── 지도 그리기 (아이패드) ── */
+const cm = $('cMap'), cb = $('cBat'), mx = cm.getContext('2d'), bx = cb.getContext('2d');
+let DPR = 1, flash = 0, win = 0;
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); for (const c of [cm, cb]) { const r = c.getBoundingClientRect(); c.width = Math.max(10, r.width * DPR); c.height = Math.max(10, r.height * DPR); } }
+addEventListener('resize', resize);
+const lerp = (a, b, t) => a + (b - a) * t;
+const shown = { bk: 0, sl: 0 };
+function flag(g, x, y, col, ch, s) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, 4, 26, 8, 0, 0, 7); g.fill();
+  g.strokeStyle = '#3a2a18'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 4); g.lineTo(0, -70); g.stroke();
+  const wv = Math.sin(performance.now() / 260) * 4;
+  g.fillStyle = col; g.beginPath(); g.moveTo(0, -70); g.quadraticCurveTo(22, -66 + wv, 44, -70); g.lineTo(44, -34); g.quadraticCurveTo(22, -38 + wv, 0, -34); g.closePath(); g.fill();
+  g.strokeStyle = '#ffd56a'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#fff'; g.font = 'bold 22px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 22, -52 + wv / 2);
+  g.restore();
+}
+function drawMap() {
+  const W = cm.width, H = cm.height; if (!W || cm.offsetParent === null) return;
+  const g = mx; g.setTransform(1, 0, 0, 1, 0, 0);
+  const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#2c4a2a'); gr.addColorStop(1, '#1f3622'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  // 강·산
+  g.strokeStyle = '#3b7bb8'; g.lineWidth = 10 * DPR; g.beginPath(); g.moveTo(0, H * .78); g.bezierCurveTo(W * .25, H * .62, W * .3, H * .95, W * .5, H * .88); g.stroke();
+  g.fillStyle = '#3e5a35'; for (let i = 0; i < 9; i++) { const x = (i * 137 % 100) / 100 * W, y = H * (.1 + (i * 61 % 30) / 100); g.beginPath(); g.moveTo(x - 30 * DPR, y + 20 * DPR); g.lineTo(x, y - 18 * DPR); g.lineTo(x + 30 * DPR, y + 20 * DPR); g.fill(); }
+  // 땅 색 (경계)
+  const bkX = lerp(W * .12, W * .45, shown.bk / (STEPS - 1)), slX = lerp(W * .88, W * .55, shown.sl / (STEPS - 1));
+  g.fillStyle = 'rgba(47,111,224,.18)'; g.fillRect(0, 0, (bkX + slX) / 2, H);
+  g.fillStyle = 'rgba(217,165,33,.14)'; g.fillRect((bkX + slX) / 2, 0, W, H);
+  g.strokeStyle = 'rgba(255,255,255,.7)'; g.setLineDash([8 * DPR, 6 * DPR]); g.lineWidth = 2 * DPR; g.beginPath(); g.moveTo((bkX + slX) / 2, 0); g.lineTo((bkX + slX) / 2, H); g.stroke(); g.setLineDash([]);
+  // 길
+  g.strokeStyle = 'rgba(230,210,160,.6)'; g.lineWidth = 6 * DPR; g.beginPath(); g.moveTo(W * .12, H * .55); g.lineTo(W * .88, H * .55); g.stroke();
+  const town = (x, n, c) => { g.fillStyle = c; g.fillRect(x - 22 * DPR, H * .55 - 40 * DPR, 44 * DPR, 30 * DPR); g.fillStyle = '#fff'; g.font = `${15 * DPR}px sans-serif`; g.textAlign = 'center'; g.fillText(n, x, H * .55 + 30 * DPR); };
+  town(W * .08, '사비성', '#2f5fb8'); town(W * .92, '신라군 진영', '#9b7618');
+  g.fillStyle = '#ffe7a3'; g.font = `bold ${17 * DPR}px sans-serif`; g.textAlign = 'center'; g.fillText('황산벌', W * .5, H * .55 + 52 * DPR);
+  if (ST.ph === 'battle') { const p = (performance.now() / 300) % 1; g.strokeStyle = `rgba(255,80,40,${1 - p})`; g.lineWidth = 4 * DPR; g.beginPath(); g.arc(W * .5, H * .55, (20 + p * 50) * DPR, 0, 7); g.stroke(); g.font = `${30 * DPR}px sans-serif`; g.fillText('⚔', W * .5, H * .55 - 50 * DPR); }
+  const sc = Math.max(.8, Math.min(1.5, W / 900)) * DPR;
+  flag(g, bkX, H * .55, ST.ph === 'win' ? '#2f6fe0' : 'rgba(47,111,224,.95)', '階', sc);
+  if (ST.ph !== 'win') flag(g, slX, H * .55, '#d9a521', '金', sc);
+  g.fillStyle = '#e9eef7'; g.font = `${14 * DPR}px sans-serif`; g.textAlign = 'left';
+  g.fillText(`결사대 ${ST.bk.tr.toLocaleString()}`, 12 * DPR, 22 * DPR); g.textAlign = 'right'; g.fillText(`신라군 ${ST.sl.tr.toLocaleString()}`, W - 12 * DPR, 22 * DPR);
+}
+
+/* ── 전장 그리기 (PC) ── */
+const men = [];
+for (let i = 0; i < 70; i++) men.push({ s: 'bk', r: Math.random(), c: Math.random(), ph: Math.random() * 6 });
+for (let i = 0; i < 200; i++) men.push({ s: 'sl', r: Math.random(), c: Math.random(), ph: Math.random() * 6 });
+const sparks = [];
+function drawBattle(now) {
+  const W = cb.width, H = cb.height; if (!W || cb.offsetParent === null) return;
+  const g = bx; g.setTransform(1, 0, 0, 1, 0, 0);
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#d98c4a'); sky.addColorStop(.35, '#6b5a4a'); sky.addColorStop(.36, '#4f6b3a'); sky.addColorStop(1, '#2d4423'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#3d3a3a'; g.beginPath(); g.moveTo(0, H * .36); for (let x = 0; x <= W; x += W / 12) g.lineTo(x, H * (.25 + .08 * Math.sin(x / W * 9))); g.lineTo(W, H * .36); g.fill();
+  const fight = ST.ph === 'battle' || ST.ph === 'win';
+  const gap = ST.ph === 'ready' ? .34 : ST.ph === 'march' ? .2 - .05 * ST.bk.pos : 0;
+  const bkAlive = ST.bk.tr / 5000, slAlive = ST.sl.tr / 50000;
+  for (const m of men) {
+    if (m.s === 'bk' && m.r > bkAlive + .02) continue; if (m.s === 'sl' && m.r > slAlive) continue;
+    const depth = .42 + m.c * .55, y = H * depth, sz = (6 + 10 * depth) * DPR * Math.max(.7, W / 1600 / DPR * 1.4);
+    let front = .5 + (m.s === 'bk' ? -1 : 1) * (gap + .02 + m.r * (m.s === 'bk' ? .3 : .42));
+    if (ST.ph === 'win' && m.s === 'sl') front += .25 + (now - win) / 6000;
+    const x = W * front + Math.sin(now / 140 + m.ph) * (fight ? 3 : 1) * DPR;
+    g.fillStyle = m.s === 'bk' ? '#1f4fb0' : '#a37b17'; g.fillRect(x - sz * .3, y - sz, sz * .6, sz);
+    g.fillStyle = '#e8c9a0'; g.beginPath(); g.arc(x, y - sz * 1.15, sz * .25, 0, 7); g.fill();
+    g.strokeStyle = '#ddd'; g.lineWidth = 1.2 * DPR; g.beginPath(); g.moveTo(x, y - sz * .7); g.lineTo(x + (m.s === 'bk' ? 1 : -1) * sz * (.7 + .3 * Math.sin(now / 90 + m.ph)), y - sz * 1.3); g.stroke();
+  }
+  if (ST.ph === 'battle') {
+    if (Math.random() < .5) sparks.push({ x: W * (.47 + Math.random() * .06), y: H * (.5 + Math.random() * .4), t: now });
+    if (Math.random() < .08) clang();
+  }
+  for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i], a = 1 - (now - s.t) / 350; if (a <= 0) { sparks.splice(i, 1); continue; } g.fillStyle = `rgba(255,240,180,${a})`; g.beginPath(); g.arc(s.x, s.y, 4 * DPR * a + 1, 0, 7); g.fill(); }
+  if (ST.fire && now - 0 > 0 && Date.now() - ST.fire < 4000) { const k = (Date.now() - ST.fire) / 4000; for (let i = 0; i < 30; i++) { const x = W * (.55 + (i * 37 % 40) / 100), y = H * (.1 + k * .8) + (i * 13 % 50) * DPR; g.strokeStyle = 'rgba(255,140,40,.9)'; g.lineWidth = 2 * DPR; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 12 * DPR, y + 14 * DPR); g.stroke(); } g.fillStyle = `rgba(255,90,20,${.25 * (1 - k)})`; g.fillRect(W * .52, 0, W, H); }
+  if (now - flash < 900) { g.fillStyle = `rgba(255,255,255,${.5 * (1 - (now - flash) / 900)})`; g.fillRect(0, 0, W, H); }
+  g.font = `bold ${Math.max(18, W / 40)}px serif`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 6;
+  g.fillText(ST.ph === 'win' ? '승리! 다섯 번째도 이겼다' : ST.ph === 'battle' ? '황산벌 — 맞부딪쳤다!' : ST.ph === 'march' ? '두 군대가 다가온다' : '결사대, 명을 기다린다', W / 2, H * .12);
+  g.shadowBlur = 0;
+}
+function loop(now) {
+  shown.bk += (ST.bk.pos - shown.bk) * .06; shown.sl += (ST.sl.pos - shown.sl) * .06;
+  drawMap(); drawBattle(now); requestAnimationFrame(loop);
+}
+
+/* ── 소리 (직접 합성) ── */
+let ac = null, sndOn = localStorage.getItem('dh3_snd') === '1';
+function sndUI() { $('sndBtn').textContent = sndOn ? '🔇 소리 끄기' : '🔊 소리 켜기'; }
+$('sndBtn').addEventListener('click', () => { sndOn = !sndOn; localStorage.setItem('dh3_snd', sndOn ? '1' : '0'); if (sndOn && !ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac && ac.state === 'suspended') ac.resume(); sndUI(); });
+document.addEventListener('pointerdown', () => { if (sndOn && !ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac && ac.state === 'suspended') ac.resume(); }, { once: true });
+const canSnd = () => sndOn && ac && (role === 'battle' || role === 'all');
+function noise(t, d, f, v) { const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * d, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length) ** 3; n.buffer = b; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; const gg = ac.createGain(); gg.gain.value = v; n.connect(bp).connect(gg).connect(ac.destination); n.start(t); }
+function clang() { if (!canSnd()) return; const t = ac.currentTime; noise(t, .25, 3200 + Math.random() * 1500, .5); const o = ac.createOscillator(), gg = ac.createGain(); o.frequency.value = 1800 + Math.random() * 900; gg.gain.setValueAtTime(.12, t); gg.gain.exponentialRampToValueAtTime(.001, t + .4); o.connect(gg).connect(ac.destination); o.start(t); o.stop(t + .4); }
+function drum(c) { if (!sndOn || !ac || c !== 'charge') return; const t = ac.currentTime; for (let i = 0; i < 2; i++) { const o = ac.createOscillator(), gg = ac.createGain(), s = t + i * .18; o.frequency.setValueAtTime(110, s); o.frequency.exponentialRampToValueAtTime(45, s + .3); gg.gain.setValueAtTime(.8, s); gg.gain.exponentialRampToValueAtTime(.001, s + .4); o.connect(gg).connect(ac.destination); o.start(s); o.stop(s + .45); } }
+function horn() { if (!canSnd()) return; const t = ac.currentTime, o = ac.createOscillator(), gg = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(196, t); o.frequency.linearRampToValueAtTime(220, t + .8); gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(.15, t + .1); gg.gain.linearRampToValueAtTime(0, t + 1.4); const lp = ac.createBiquadFilter(); lp.frequency.value = 1200; o.connect(lp).connect(gg).connect(ac.destination); o.start(t); o.stop(t + 1.5); }
+function fireSnd() { if (!canSnd()) return; noise(ac.currentTime, 1.6, 600, .6); }
+function fanfare() { if (!canSnd()) return; [392, 494, 587, 784].forEach((f, i) => { const t = ac.currentTime + i * .18, o = ac.createOscillator(), gg = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; gg.gain.setValueAtTime(.2, t); gg.gain.exponentialRampToValueAtTime(.001, t + .6); o.connect(gg).connect(ac.destination); o.start(t); o.stop(t + .65); }); }
+
+/* ── 말로 명령 ── */
+const WORD = t => /불|화살|화계/.test(t) ? 'fire' : /멈|정지|기다/.test(t) ? 'hold' : /물러|후퇴|퇴각/.test(t) ? 'back' : /돌격|공격|진격|가라|나가|돌진/.test(t) ? 'charge' : /처음|다시 시작/.test(t) ? 'reset' : null;
+const say1 = t => { $('ack').textContent = t; };
+let diagTxt = '';
+const diag = async err => { let perm = '?'; try { perm = (await navigator.permissions.query({ name: 'microphone' })).state; } catch (e) { perm = '알 수 없음'; }
+  const ua = navigator.userAgent, br = /SamsungBrowser/.test(ua) ? '삼성 인터넷' : /GSA\//.test(ua) ? '구글 앱' : /; wv\)/.test(ua) ? '앱 안 화면' : /Chrome\//.test(ua) ? '크롬 ' + (ua.match(/Chrome\/(\d+)/) || [])[1] : /Safari/.test(ua) ? '사파리' : '기타';
+  diagTxt = `브라우저 ${br} · 음성인식 ${(window.SpeechRecognition || window.webkitSpeechRecognition) ? '있음' : '없음'} · 마이크 권한 ${perm} · 오류 ${err || '-'}`; $('diag').textContent = diagTxt; };
+diag();
+$('more').addEventListener('click', () => $('diag').classList.toggle('hide'));
+// 자판 🎤 글 칸: 알아들으면 바로 보내고 칸을 비움
+(() => {
+  const inp = $('sayIn'); let tm = null;
+  const check = () => { const t = inp.value.trim(); if (!t) return; const c = WORD(t); if (c) { send(c); inp.value = ''; } };
+  inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(check, 450); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(tm); const t = inp.value.trim(); if (t && !WORD(t)) { say1(`「${t.slice(0, 12)}」는 모르는 명령이에요. 「돌격」처럼 말씀해 주세요.`); inp.value = ''; } else check(); } });
+})();
+// 🎤 단추 하나: 누르면 허락 → 계속 듣기
+(() => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, b = $('micBtn');
+  const OFF = '🎤 말로 명령 켜기', ON = '🎤 듣고 있어요 · 「돌격」이라고 말씀하세요';
+  let rec = null, on = false;
+  const blocked = (t, err) => { on = false; b.textContent = OFF; b.style.borderColor = '#e66'; say1(t); diag(err); $('sayIn').focus(); };
+  const startRec = () => {
+    rec = new SR(); rec.lang = 'ko-KR'; rec.continuous = true; rec.interimResults = false;
+    rec.onresult = e => { const t = e.results[e.results.length - 1][0].transcript, c = WORD(t); if (c) send(c); else say1(`「${t.slice(0, 12)}」 — 다시 말씀해 주세요.`); };
+    rec.onerror = e => { if (e.error === 'no-speech' || e.error === 'aborted') return; blocked(e.error === 'audio-capture' ? '다른 앱이 마이크를 쓰고 있어요. 그 앱을 닫고 다시 눌러 주세요.' : '핸드폰이 마이크를 막았어요. 아래 칸을 누르고 자판의 🎤로 말씀하세요.', e.error); try { rec.stop(); } catch (x) {} };
+    rec.onend = () => { if (on) try { rec.start(); } catch (e) {} };
+    rec.start(); on = true; b.textContent = ON; b.style.borderColor = '#7ee08a'; say1('듣고 있어요.');
+  };
+  b.addEventListener('click', () => {
+    if (on) { on = false; b.textContent = OFF; try { rec.stop(); } catch (e) {} say1('말로 명령을 껐어요.'); return; }
+    if (!SR) return blocked('이 화면은 말을 못 알아들어요. 아래 칸을 누르고 자판의 🎤로 말씀하세요.', 'no-SR');
+    const md = navigator.mediaDevices;
+    if (!md || !md.getUserMedia) { try { startRec(); } catch (e) { blocked('핸드폰이 마이크를 막았어요. 아래 칸을 누르고 자판의 🎤로 말씀하세요.', 'start'); } return; }
+    say1('마이크를 켜는 중이에요…');
+    md.getUserMedia({ audio: true }).then(st => { st.getTracks().forEach(t => t.stop()); try { startRec(); } catch (e) { blocked('핸드폰이 마이크를 막았어요. 아래 칸을 누르고 자판의 🎤로 말씀하세요.', 'start'); } })
+      .catch(e => blocked(e && e.name === 'NotReadableError' ? '다른 앱이 마이크를 쓰고 있어요. 그 앱을 닫고 다시 눌러 주세요.' : '핸드폰이 마이크를 막았어요. 아래 칸을 누르고 자판의 🎤로 말씀하세요.', e && e.name));
+  });
+})();
+// 어느 앱에서 열어도: 말→글 기능이 없으면 🎤 단추를 감추고 자판 🎤 칸을 앞세움
+if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) { $('micBtn').classList.add('hide'); $('sayIn').placeholder = '여기 누르고 자판 🎤로 「돌격」'; $('sayIn').style.borderColor = '#7ee08a'; }
+// 방: 번호가 있으면 들어가고, 없으면 PC(큰 화면)는 새 방을 열고 작은 화면은 번호를 물음
+$('newRoom').addEventListener('click', newRoom);
+$('joinBtn').addEventListener('click', () => { const v = $('codeIn').value.replace(/\D/g, ''); if (v.length < 4) { $('codeIn').focus(); return; } CODE = v; history.replaceState(null, '', '?r=' + CODE); showRoom(); $('ask').classList.add('hide'); join(); });
+$('roomBtn').addEventListener('click', () => $('roomBox').classList.toggle('hide'));
+if (CODE) { showRoom(); join(); }
+else if (innerWidth >= 1000 && !/Mobi|Android|iPad/i.test(navigator.userAgent)) newRoom();
+else $('ask').classList.remove('hide');
+sndUI(); setRole(role); onChange(ST, ST); requestAnimationFrame(loop);
+window.__l3 = { get CODE() { return CODE; }, get conns() { return conns.size; }, get ST() { return ST; }, get amHost() { return amHost; }, send, setRole };
 })();
 </script>
 </body>

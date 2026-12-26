@@ -406,9 +406,10 @@ function tactics(A, D, q, log) {
 }
 /* 전법이 터지면: 큰 이름 + 잃은 수 (그리기는 화면 글자만) */
 window.HDSoundShareAC = () => (AC = AC || new AudioContext()); // 효과음이 같은 소리판을 쓰게
-if (window.HDTacFX) HDTacFX.onBeat = (beat, name) => { if (beat === 'dim' && V.sound && V.sfx && window.HDSkillSfx) try { HDSkillSfx.play(name, { out: sfxGain(), fast: PACE.v === 'fast' }); } catch (e) {} }; // 전법 효과음 (소리 스레드 skfx.js)
-function skillFlash(sk, k) {
-  if (window.HDTacFX) { try { HDTacFX.queue({ who: sk.who, name: sk.name, dmg: sk.dmg, note: sk.note, color: F(sk.f)?.c, mine: sk.f === S.player }, { fast: V.fast }); return; } catch (e) {} } // 전법 화면 효과 (그래픽 스레드 tacfx.js)
+if (window.HDTacFX) HDTacFX.onBeat = (beat, name, ms, big) => { if (!(V.sound && V.sfx && window.HDSkillSfx)) return; try { if (!big && beat === 'dim') HDSkillSfx.play(name, { out: sfxGain(), fast: PACE.v === 'fast' }); if (big && beat === 'hush' && HDTacFX.BIG?.[name]) { const B = HDTacFX.BIG[name], last = B.char0 + ([...name].length - 1) * B.gap + 120; HDSkillSfx.playBig(name, { out: sfxGain(), beats: { hero: B.hero / 1000, name: last / 1000, back: B.back / 1000, strike: B.impact / 1000, end: B.end / 1000 } }); } } catch (e) {} }; // 전법 효과음 (소리 스레드 skfx.js)
+function skillFlash(sk, k, r) {
+  if (window.HDTacFX) { try { let target; const q = r && (sk.f === r.af ? r.q : (S.armies.find(x => x.id === r.aid)?.q ?? r.q)); if (q != null && cv) { const [x, y] = w2s(cx(q), cy(q)); target = [x / DPR, y / DPR]; }
+    HDTacFX.queue({ who: sk.who, name: sk.name, dmg: sk.dmg, note: sk.note, color: F(sk.f)?.c, mine: sk.f === S.player, f: sk.f }, { fast: (V.fast || PACE.v === 'fast') && !((sk.name === '무쌍' || sk.name === '일기당천') && !(V.bigSeen = V.bigSeen || {})[sk.name] && (V.bigSeen[sk.name] = 1)), battle: r ? `${r.af}-${r.df}-${r.q}` : undefined, target }); return; } catch (e) {} } // 전법 화면 효과 (그래픽 스레드 tacfx.js)
   setTimeout(() => {
     const d = document.createElement('div'); const c = F(sk.f)?.c || '#ffd56a';
     d.style.cssText = `position:fixed;left:50%;top:${30 + k * 11}%;transform:translate(-50%,-50%) scale(.6);z-index:80;pointer-events:none;text-align:center;font-weight:900;color:#fff;text-shadow:0 0 12px ${c},0 0 4px #000,0 2px 2px #000;transition:transform .35s ease-out,opacity .6s ease-in;opacity:0;font-size:clamp(28px,5vw,72px)`;
@@ -675,7 +676,7 @@ function fight(a, target) { // a 부대가 target(부대 또는 성)을 침
   if (D.isCity && utA(a) === '충차') D.city.def = Math.max(0, D.city.def - 150); // 충차: 성벽만 크게 // 성벽 내구: 0이 되면 병력이 남아도 점령
   const r = battle(A, D);
   applySide(A); applySide(D);
-  const rep = { aid: a.id, did: D.army?.id, af: A.f, df: D.f, an: A.offs.map(o => o.name), dn: D.offs.map(o => o.name), a0: r.a0, d0: r.d0, a1: A.troops, d1: D.troops, log: r.log, aWin: r.aWin, where: D.isCity ? cname(D.city) : null, captured: false, extra: [], skills: r.skills || [] };
+  const rep = { aid: a.id, did: D.army?.id, af: A.f, df: D.f, an: A.offs.map(o => o.name), dn: D.offs.map(o => o.name), a0: r.a0, d0: r.d0, a1: A.troops, d1: D.troops, log: r.log, aWin: r.aWin, where: D.isCity ? cname(D.city) : null, captured: false, extra: [], skills: r.skills || [], q: D.isCity ? CITY_HEX[D.city.id] : D.army?.q };
   if (D.isCity) { rep.cityId = D.city.id; }
   for (const sk of rep.skills) if (sk.name === '일기당천') ibuScene(sk);
   if (A.f === S.player || D.f === S.player || V.vis?.[a.q]) (V.siege = V.siege || []).push({ hex: D.isCity ? CITY_HEX[D.city.id] : a.q, hex2: D.isCity ? null : D.army?.q, city: D.isCity, af: A.f, df: D.f, turn: S.turn, t: performance.now(), rep });
@@ -1919,7 +1920,7 @@ async function showBattle(r) {
   { const me0 = youA ? r.a0 : r.d0, me1 = youA ? r.a1 : r.d1, e0 = youA ? r.d0 : r.a0, e1 = youA ? r.d1 : r.a1, mine = youA || r.df === S.player;
     V.fieldSay = mine ? `장군님께 보고합니다! ${r.where ? r.where + ' 싸움, ' : ''}${win ? '우리가 이겼습니다' : '우리가 밀렸습니다'}! 우리 ${fmt(me0)}에서 ${fmt(me1)}, 적 ${fmt(e0)}에서 ${fmt(e1)}. ${win ? '사기 드높습니다! 충성!' : '군을 추슬러 다시 싸우겠습니다. 충성!'}` : `장군님께 보고합니다! ${r.where ? r.where + '에서 ' : ''}${af.n}과 ${df.n}이 싸워 ${r.aWin || r.captured ? af.n : df.n}이 이겼습니다. 충성!`; }
   { const ms = (r.skills || []).filter(x => x.f === S.player); if (ms.length && V.fieldSay) V.fieldSay = `${ms[0].who}의 ${ms[0].name}이다! ` + V.fieldSay; }
-  const p = modal(h); (r.skills || []).forEach(skillFlash); if (typeof battleSfx === 'function') battleSfx(r); if (typeof battleScene === 'function') battleScene(r, win);
+  const p = modal(h); (r.skills || []).forEach((sk, k) => skillFlash(sk, k, r)); if (typeof battleSfx === 'function') battleSfx(r); if (typeof battleScene === 'function') battleScene(r, win);
   setTimeout(() => { const ba = $('ba'), bd = $('bd'); if (ba) ba.style.width = pct(r.a1, r.a0) + '%'; if (bd) bd.style.width = pct(r.d1, r.d0) + '%'; }, 60);
   const m = await p; if (m === 'fast') { V.fast = true; toast('전투 보고를 끕니다 (메뉴에서 다시 켬)'); }
   if (m === 'reinf' || m === 'cav') { const ar = myArmyOf(r); if (ar) staffSay(sendReinf(ar, m === 'cav', r.cityId && !r.captured ? cityById(r.cityId) : null)); }
@@ -2370,6 +2371,7 @@ function heardFinal(text, alts) {
   if (isEcho(text)) { const r = residual(text); if (!r || r === text || isEcho(r)) return; if (!CUTIN.test(nrm(r)) && r.split(/\s+/).length * 2 <= String(text).split(/\s+/).length + 1) return; text = r; } // 녹화7: 참모 말이 반 넘게 섞였으면 끊는 말(오케이·노·그만…)만 살림
   const wasTalking = STAFF.speaking, n0 = modalN, open0 = $('modal').classList.contains('on');
   if (wasTalking) hush('말로 명령');
+  if (document.body.classList.contains('tacfx-cine') && window.HDTacFX?.skip && /^(오케이|오케|ok|넘겨|넘어가|스킵|패스|계속|고|고고)/i.test(nrm(text))) { HDTacFX.skip(); return; } // 큰 연출 건너뛰기
   const h = fixHeard(nrm(text)); STAFF.lastAct = Date.now();
   if (STAFF.rptAsk && Date.now() - STAFF.rptAsk < 30000 && !open0) { const yes = /^(오케이|오케|오키|ok|콜|고|고고|예|네|응|그래|좋아|올려|해|해봐|가자)(요|이|야|해|하자|예|라|봐)?$/i.test(h), no = /^(아니|됐어|노|괜찮)/.test(h); STAFF.rptAsk = 0; if (yes) { staffOpen('rep'); return; } if (no) { staffSay('예.'); return; } }
   if (open0 && h.length <= 8) { const head = h.replace(/^\d+번?/, '').replace(/(해라|해|써라|써|쓰라|쓰자|보내라|보내|하자|시켜|해봐|가자|나라|나)$/, ''); if (head.length >= 2 && !/^(오케|다시|자세|그만|아직|계속|진행|확인)/.test(head)) { const bs = [...$('mbox').querySelectorAll('[data-m]')].filter(b => b.offsetParent && b.textContent.replace(/^\s*\d+[.)]?\s*/, '').trim().startsWith(head)); if (bs.length === 1) { bs[0].click(); return; } } } // 녹화6: 「증원」「기병」「돌격」「등용」「물러나」 머리말 한마디
@@ -3858,7 +3860,7 @@ window.HD_CMD = {
   /** 한 달 진행 */
   next: () => { endTurn(); return '다음 달로 넘깁니다.'; },
 };
-window.__hd = { recruitAsk, staffCard, setCtx, ctxSay, staffFight, explainScreen, addFarm, farmCount, buildRoad, ruinFarm, navalMod, narrowAt, NBS, hdist, utOf, utA, utMod, rangedFire, devAsk, deploySiege, formation, utChange, unitHelp, techOf, UT, tactics, tacOf, brOf, tacReady, tacOrder, iganAsk, iganDo, iganChance, skillFlash, ibuScene, battle, sideOf, ransomAsk, envoyAsk, envoyMonth, offVal, kNum, parseOffer, kingsCard, KINGS, capture, recruitAsk, recruitMonth, offLoy, recruitChance, staffCard, showEvents, prisonMonth, releasePris, prisLoy, doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
+window.__hd = { showBattle, recruitAsk, staffCard, setCtx, ctxSay, staffFight, explainScreen, addFarm, farmCount, buildRoad, ruinFarm, navalMod, narrowAt, NBS, hdist, utOf, utA, utMod, rangedFire, devAsk, deploySiege, formation, utChange, unitHelp, techOf, UT, tactics, tacOf, brOf, tacReady, tacOrder, iganAsk, iganDo, iganChance, skillFlash, ibuScene, battle, sideOf, ransomAsk, envoyAsk, envoyMonth, offVal, kNum, parseOffer, kingsCard, KINGS, capture, recruitAsk, recruitMonth, offLoy, recruitChance, staffCard, showEvents, prisonMonth, releasePris, prisLoy, doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
 /* 첫 장면 군가 깔기 (소리 스레드, 총사령관 「군가를 살짝 띄워서 분위기를」): 말할 땐 -18dB, 말 사이 -8dB, 첫 달 지도가 뜨면 4초에 걸쳐 사라짐. Suno 무료판이라 시험판용 — vo/gunga_bed.mp3 하나만 바꿔 끼우면 됨 */
 const BED = { on: false, done: false, g: null, src: null };
 function bedStart() {

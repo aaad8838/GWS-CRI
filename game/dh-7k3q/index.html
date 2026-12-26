@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>동해천하 — 오천년간 조선의 얼</title>
@@ -78,6 +77,7 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
   body:not(.lay-center) #mbox{pointer-events:auto;width:min(var(--boxW,500px),60vw);max-height:calc(100vh - 170px);position:relative}
   body.lay-center #mbox{width:min(var(--boxW,560px),92vw)}
   #mbox .grip{display:block}
+  #mbox [data-n]::before{content:attr(data-n);display:inline-block;min-width:1.35em;height:1.35em;line-height:1.35em;margin-right:.4em;border-radius:50%;background:rgba(255,213,106,.9);color:#1a1a1a;font-weight:800;font-size:.85em;text-align:center;vertical-align:middle}
   body.lay-holo #mbox h2:first-of-type{cursor:move}
   #listenBar{left:12px;right:auto;top:auto;bottom:84px;width:min(460px,34vw);padding:10px 14px;font-size:16px}
   #listenTxt{font-size:15px}
@@ -190,9 +190,9 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 </div></div>
 
 <audio id="shofar" src="shofar.mp3" preload="auto"></audio>
-<script src="data.js?v=1227r"></script>
+<script src="data.js?v=1227s"></script>
 <script src="view.js"></script>
-<script>window.HD_VER='1227r'</script><script src="game.js?v=1227r"></script>
-<div id="verTag" style="position:fixed;left:50%;transform:translateX(-50%);top:2px;z-index:50;font:11px sans-serif;color:#8aa;opacity:.6;pointer-events:none">판 1227r</div>
+<script>window.HD_VER='1227s'</script><script src="game.js?v=1227s"></script>
+<div id="verTag" style="position:fixed;left:50%;transform:translateX(-50%);top:2px;z-index:50;font:11px sans-serif;color:#8aa;opacity:.6;pointer-events:none">판 1227s</div>
 </body>
 </html>

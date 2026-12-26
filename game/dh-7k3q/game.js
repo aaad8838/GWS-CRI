@@ -1830,6 +1830,7 @@ function openCmdWin() {
 function layWinOff() { if (LAY.mode !== 'win') return; LAY.mode = 'holo'; layApply(); $('layPanel')?.querySelectorAll('.pick .pk').forEach(x => x.classList.toggle('sel', x.dataset.l === 'holo')); toast('두 번째 창이 닫혀 이 화면에 띄웁니다'); }
 function modal(html, onClick) {
   $('mbox').innerHTML = '<div class="grip">⠿ 끌어서 옮기기 · 두 번 누르면 제자리 · <u class="laybtn" style="cursor:pointer">⚙ 화면 배치</u></div>' + html; $('modal').classList.add('on'); document.body.classList.toggle('mdim', wide()); modalN++; boxPlace();
+  { const bs = [...$('mbox').querySelectorAll('[data-m]')].filter(b => !b.classList.contains('micIn')); if (bs.length >= 2) bs.forEach((b, i) => { b.dataset.n = i + 1; }); } // 단추 앞 1·2·3 (화면에만, 말로 「1번」 가능)
   if (typeof voiceModal === 'function') { setTimeout(voiceModal, 30 + (V.callDelay || 0)); V.callDelay = 0; }
   return new Promise(res => { modalRes = v => { $('modal').classList.remove('on'); document.body.classList.remove('mdim'); res(v); }; $('mbox').onclick = e => { const b = e.target.closest('[data-m]'); if (b) onClick ? onClick(b, modalRes) : modalRes(b.dataset.m); }; });
 }
@@ -1978,6 +1979,7 @@ $('bMenu').onclick = () => {
   <button class="pk" data-m="allrep"><b>작은 싸움</b><span>${(() => { try { return localStorage.getItem('donghae_allrep') === '1'; } catch (e) { return false; } })() ? '따로 보기' : '한 장으로 묶기'}</span></button>
   <button class="pk" data-m="layout"><b>화면 배치</b><span>${({ holo: '홀로그램', side: '오른쪽 고정', center: '가운데', win: '두 번째 창' })[LAY.mode]}</span></button>
   <button class="pk" data-m="bt"><b>말 주고받기</b><span>${btOn() ? '번갈아(예비)' : '동시 대화'}</span></button>
+  <button class="pk" data-m="pace"><b>읽기 빠르기</b><span>${PACE.v === 'fast' ? '빠른 진행 (한 문장)' : '정상 진행 (끝까지)'}</span></button>
   <button class="pk" data-m="sound"><b>소리</b><span>${V.sound ? '켬' : '끔'}</span></button>
   <button class="pk" data-m="help"><b>도움말</b><span></span></button>
   <button class="pk" data-m="title"><b>처음 화면으로</b><span>자동 저장됨</span></button></div><div class="row"><button class="act" data-m="x">닫기</button></div>`).then(m => {
@@ -1986,6 +1988,7 @@ $('bMenu').onclick = () => {
     if (m === 'fast') { V.fast = !V.fast; toast(V.fast ? '전투 보고를 끕니다' : '전투 보고를 켭니다'); }
     if (m === 'cAll') { setTimeout(() => staffCouncil(false, true), 300); }
     if (m === 'allrep') { let on = false; try { on = localStorage.getItem('donghae_allrep') === '1'; localStorage.setItem('donghae_allrep', on ? '0' : '1'); } catch (e) {} toast(on ? '작은 싸움은 한 장으로 묶습니다' : '싸움마다 따로 보여 드립니다'); }
+    if (m === 'pace') PACE.set(PACE.v === 'fast' ? 'normal' : 'fast');
     if (m === 'sound') { V.sound = !V.sound; toast(V.sound ? '소리 켬' : '소리 끔'); }
     if (m === 'help') help();
     if (m === 'layout') layoutMenu();
@@ -2174,12 +2177,16 @@ V.voice = true;
   micUI();
 })();
 // 말하고, 말이 끝나면 풀리는 약속을 돌려준다
+/* 읽기 빠르기 (총사령관 1227s): 정상 진행 = 화면 글을 책 읽듯 끝까지, 빠른 진행 = 한 문장 + 「오케이?」. 처음 하는 분은 정상, 저장 판이 있던 분은 빠름 */
+const PACE = { get v() { try { const x = localStorage.getItem('donghae_pace'); if (x) return x; const d = localStorage.getItem('donghae_save_v1') ? 'fast' : 'normal'; localStorage.setItem('donghae_pace', d); return d; } catch (e) { return 'fast'; } }, set(x) { try { localStorage.setItem('donghae_pace', x); } catch (e) {} toast(x === 'fast' ? '빠른 진행: 한 문장만 읽습니다' : '정상 진행: 글을 끝까지 읽어 드립니다'); paceUI(); } };
+function paceUI() { const b = $('bPace'); if (b) b.textContent = PACE.v === 'fast' ? '⏩ 빠른 진행' : '📖 정상 진행'; }
+function modalFull() { const c = $('mbox').cloneNode(true); c.querySelectorAll('.grip,.row,button,canvas,.sc,.kq,.kface,script,style').forEach(x => x.remove()); c.querySelectorAll('h1,h2,h3,p,div,li,br,.quote').forEach(x => x.append(' ')); return c.textContent.replace(/\s+/g, ' ').replace(/^참모 보고 — /, '').trim(); }
 function staffSay(text, opt) {
   if (!text || !String(text).trim()) return Promise.resolve();
   if (!V.voice) return Promise.resolve();
   STAFF.voiceKind = opt?.voice || (opt?.field ? fieldVoice() : 'F1'); // 현장 장수 보고는 다른 목소리 (겹치지 않음: 새 말이 앞 말을 끊음)
   let plain = String(text).replace(/<[^>]+>/g, '');
-  if (!opt?.full && !opt?.voice && !opt?.field && plain.length > 70) { STAFF.lastFull = plain; plain = sayShort(plain); } // 짧게: 한두 문장만, 「자세히」 하면 다 말함
+  if (!opt?.full && !opt?.voice && !opt?.field && plain.length > 70 && PACE.v === 'fast') { STAFF.lastFull = plain; plain = sayShort(plain); } // 짧게: 한두 문장만, 「자세히」 하면 다 말함
   const id = STAFF.sayId = (STAFF.sayId || 0) + 1;
   try { speechSynthesis.cancel(); } catch (e) {}
   STAFF.speaking = true; STAFF.said = plain; STAFF.saidAt = Date.now(); STAFF.sayStart = Date.now() + 60000; // 실제 소리가 시작되면(onstart·파일 재생) 다시 잡음
@@ -2351,6 +2358,8 @@ function heardFinal(text, alts) {
     const btnR = open0 && $('mbox').querySelector('[data-m="reinf"],[data-m="cav"]');
     if (a && !btnR && /증원|기병더|병력더/.test(h) && /(보내|붙여|줘|해|가)/.test(h)) { staffSay(sendReinf(a, /기병/.test(h), null)); if (open0 && /^참모 보고 — 전황/.test($('mbox').querySelector('h2')?.textContent || '')) modalRes && modalRes('x'); return; }
     if (a && !open0 && /(후퇴|물러|빠져|철수)/.test(h)) { const nc = nearestCity(S.player, a.q); if (nc) { a.dest = CITY_HEX[nc.id]; a.path = findPath(a.q, a.dest) || []; focusHex(a.dest, `${nc.name}로 후퇴`); refresh(); autosave(); staffSay(`${c.lead} 부대, ${ro(nc.name)} 물러납니다.`); return; } } }
+  if (/(빠르게|빨리|짧게)(해|가|진행|읽)|빠른진행/.test(h) && h.length <= 12) { PACE.set('fast'); staffSay('예, 짧게 하겠습니다.'); return; }
+  if (/(천천히|끝까지|다)(읽|말)|정상진행|길게읽/.test(h) && h.length <= 14) { PACE.set('normal'); staffSay('예, 끝까지 읽어 드리겠습니다.'); return; }
   if (/(화면|지도|이거|이게|여기).*(설명|뭐야|뭐냐|뭔지)|뭐가뭔지|뭐가뭐야/.test(h)) { staffSay(explainScreen(), { full: true }); return; }
   if (open0 && /^(오케이|오케|오키|오캐|오께|ok|okay|콜|고고|예|네|응|그래|알겠다|알겠어|알았어|좋아|좋다|계속|진행|가자|가|넘어가|넘겨|다음|확인|됐어|그렇게)(요|이|야|해|하자|예|해라|하라|하세|해요|합시다)?$/i.test(h)) { // 「오케이」 = 어느 창이든 권하는 선택 (단추 하나면 그것)
     const bs = [...$('mbox').querySelectorAll('[data-m]')].filter(b => b.offsetParent);
@@ -3356,7 +3365,7 @@ function optsSay(opts) {
   if (opts.length === 1) { const L = opts[0].label, c = L.charCodeAt(L.length - 1); const jong = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28; return ` 「${L}」${jong ? '이라고' : '라고'} 말씀하십시오.`; }
   return ' ' + opts.slice(0, 3).map(o => `「${o.label}」`).join(', ') + (opts.length > 3 ? ' 등' : '') + ' 가운데 말씀하십시오. 첫째 것은 「오케이」면 됩니다.';
 }
-const NUMW = [/1번|첫번|첫째|첫번째|일번|하나/, /2번|두번째|둘째|이번째|둘/, /3번|세번째|셋째|삼번|셋/, /4번|네번째|넷째|사번|넷/, /5번|다섯/, /6번|여섯/, /7번|일곱/];
+const NUMW = [/1번|첫번|첫째|첫번째|일번|하나|^1$|^일$/, /2번|두번째|둘째|이번째|둘|^2$/, /3번|세번째|셋째|삼번|셋|^3$|^삼$/, /4번|네번째|넷째|사번|넷|^4$|^사$/, /5번|다섯/, /6번|여섯/, /7번|일곱/];
 const norm = s => String(s).replace(/\s+/g, '').toLowerCase();
 function pickByVoice(t, opts) {
   if (!opts.length) return null; const tl = t.toLowerCase();
@@ -3421,10 +3430,10 @@ function voiceModal() {
     go(); return;
   }
   V.modalRest = null;
-  if (STAFF.keep) { const full = say || modalSummary(); let first = sayShort(full); // 총사령관 「말이 너무 길어, 오케이로 끝내자」 (1227m): 한 문장 + 「오케이?」, 나머지는 「자세히」
+  if (STAFF.keep) { const full = PACE.v === 'normal' ? (modalFull().length > (say || '').length ? modalFull() : say) || modalSummary() : say || modalSummary(); let first = PACE.v === 'normal' ? full : sayShort(full); // 총사령관 「말이 너무 길어, 오케이로 끝내자」 (1227m): 한 문장 + 「오케이?」, 나머지는 「자세히」
     { const rest = full.slice(full.indexOf(first.replace(/…$/, '')) + first.replace(/…$/, '').length).trim(); if (rest.length > 10) V.modalRest = rest; }
     const ops = voiceOpts($('mbox'), '[data-m]'), hasOk = !!$('mbox').querySelector('[data-kw="ok"]');
-    const txt = first + (hasOk || ops.length ? ' 오케이?' : ''); if ($('mbox').querySelector('.bt')) { const fs = V.fieldSay; V.fieldSay = null; setTimeout(() => { if ($('modal').classList.contains('on')) staffSay(fs || txt, { field: true }); }, 2800); } else staffSay(txt); }
+    const txt = first + (hasOk || ops.length ? ' 오케이?' : ''); if ($('mbox').querySelector('.bt')) { const fs = V.fieldSay; V.fieldSay = null; setTimeout(() => { if ($('modal').classList.contains('on')) staffSay(fs || txt, { field: true }); }, 2800); } else staffSay(txt, { full: PACE.v === 'normal' }); }
   else if (say) { const f1 = sayShort(say); const rest = say.slice(say.indexOf(f1.replace(/…$/, '')) + f1.replace(/…$/, '').length).trim(); if (rest.length > 10) V.modalRest = rest; staffSay(f1 + (ask ? ' 오케이?' : '')).then(() => { if (ask) autoListen(); }); }
 }
 // 마이크를 켜면 참모가 먼저 말을 건다
@@ -3615,6 +3624,7 @@ function battleScene(r, win) {
 (() => {
   const bar = $('staffBar'); if (!bar || $('spkBtn')) return;
   const b = document.createElement('button'); b.id = 'spkBtn'; b.title = '마이크·스피커'; b.textContent = '🔊 소리'; bar.insertBefore(b, $('micTxt'));
+  { const pb = document.createElement('button'); pb.id = 'bPace'; pb.title = '읽기 빠르기: 정상 진행(끝까지 읽음) · 빠른 진행(한 문장)'; pb.className = b.className; bar.insertBefore(pb, $('micTxt')); pb.onclick = () => PACE.set(PACE.v === 'fast' ? 'normal' : 'fast'); paceUI(); } // 옵션 단추 (1227s)
   const sinkAll = id => { for (const c of [AC, V.ac]) try { if (c && c.setSinkId) c.setSinkId(id || ''); } catch (e) {} };
   try { const o = localStorage.getItem('donghae_out_dev'); if (o) setTimeout(() => sinkAll(o), 1500); } catch (e) {}
   async function open() {

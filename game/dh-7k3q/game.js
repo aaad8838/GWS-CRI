@@ -323,7 +323,17 @@ function terrMod(sd, enemy, q, defending) {
 function offFactor(sd) {
   if (!sd.offs.length) return .72;
   const lead = Math.max(...sd.offs.map(o => o.lead)), war = Math.max(...sd.offs.map(o => o.war));
-  return 1 + (lead - 60) / 120 + (war - 60) / 240 + .04 * (sd.offs.length - 1);
+  return (1 + (lead - 60) / 120 + (war - 60) / 240 + .04 * (sd.offs.length - 1)) * (1 + .03 * bondOf(sd.offs));
+}
+// 전우 인연: 같은 부대에서 함께 싸울수록 깊어진다 (최대 5단, 단마다 전투력 +3%)
+const bkey = (a, b) => a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id;
+function bondOf(offs) { if (!S.bond || offs.length < 2) return 0; let m = 0; for (let i = 0; i < offs.length; i++) for (let j = i + 1; j < offs.length; j++) m = Math.max(m, S.bond[bkey(offs[i], offs[j])] || 0); return m; }
+function bondUp(offs, rep) {
+  if (offs.length < 2) return; S.bond = S.bond || {};
+  for (let i = 0; i < offs.length; i++) for (let j = i + 1; j < offs.length; j++) {
+    const k = bkey(offs[i], offs[j]), v = Math.min(5, (S.bond[k] || 0) + .25); const up = Math.floor(v) > Math.floor(S.bond[k] || 0); S.bond[k] = v;
+    if (up && rep && offs[i].f === S.player && (v === 3 || v === 5)) rep.extra.push(`${gwa(offs[i].name)} ${offs[j].name}의 전우애가 ${v === 5 ? '생사를 함께하는 사이' : '깊어졌습니다'} (인연 ${v}단, 함께 싸우면 +${v * 3}%)`);
+  }
 }
 function battle(A, D) { // A 공격 쪽, D 수비 쪽 (sideOf 결과)
   const log = [], q = D.q;
@@ -377,6 +387,7 @@ function fight(a, target) { // a 부대가 target(부대 또는 성)을 침
   applySide(A); applySide(D);
   const rep = { af: A.f, df: D.f, an: A.offs.map(o => o.name), dn: D.offs.map(o => o.name), a0: r.a0, d0: r.d0, a1: A.troops, d1: D.troops, log: r.log, aWin: r.aWin, where: D.isCity ? cname(D.city) : null, captured: false, extra: [] };
   if (D.isCity) { rep.cityId = D.city.id; }
+  bondUp(A.offs, rep); bondUp(D.offs, rep);
   // 결과 처리
   if (D.isCity && D.troops <= 0) { captureCity(D.city, a, rep); }
   if (!D.isCity && D.troops < 250) destroyArmy(D.army, A.f, rep);
@@ -999,7 +1010,7 @@ function showPanel() {
     const a = S.armies.find(x => x.id === s.army); if (!a) { hidePanel(); return; }
     const mine = a.f === S.player, offs = a.offs.map(offById);
     h = `<h3><span style="color:${F(a.f).c}">●</span> ${esc(F(a.f).n)} ${a.label ? esc(a.label) : '부대'}</h3>
-    <div class="stats"><div>병력<b>${a.troops.toLocaleString()}</b></div><div>사기<b>${a.morale}</b></div><div>위치<b>${TNAME[T[a.q]]}</b></div><div>목적지<b>${a.dest != null ? esc(cityAt(a.dest)?.name || '지정함') : '없음'}</b></div><div>보급<b style="color:${supplied(a) ? '#8fd18f' : '#ff7a6a'}">${supplied(a) ? '이어짐' : '끊김'}</b></div></div>
+    <div class="stats"><div>병력<b>${a.troops.toLocaleString()}</b></div><div>사기<b>${a.morale}</b></div><div>위치<b>${TNAME[T[a.q]]}</b></div><div>목적지<b>${a.dest != null ? esc(cityAt(a.dest)?.name || '지정함') : '없음'}</b></div><div>전우 인연<b>${bondOf(offs) ? Math.floor(bondOf(offs)) + '단' : '-'}</b></div><div>보급<b style="color:${supplied(a) ? '#8fd18f' : '#ff7a6a'}">${supplied(a) ? '이어짐' : '끊김'}</b></div></div>
     <div class="offs">${offs.map(offChip).join('')}</div>`;
     if (mine) {
       const c = cityAt(a.q);

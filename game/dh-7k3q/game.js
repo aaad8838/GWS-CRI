@@ -1046,7 +1046,7 @@ cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, V.cam.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); }, { passive: false });
 function zoomAt(sx, sy, z) { z = Math.max(.35, Math.min(4, z)); const [wx, wy] = s2w(sx, sy); V.cam.z = z; const [nx, ny] = s2w(sx, sy); V.cam.x += wx - nx; V.cam.y += wy - ny; clampCam(); req(); }
 function clampCam() { V.cam.x = Math.max(0, Math.min(WW, V.cam.x)); V.cam.y = Math.max(0, Math.min(WH, V.cam.y)); }
-function centerOn(i, z) { V.cam.x = cx(i); V.cam.y = cy(i) + (innerHeight * .12) / V.cam.z; if (z) V.cam.z = z; clampCam(); req(); }
+function centerOn(i, z) { const box = innerWidth >= 1100 && (LAY.mode === 'holo' || LAY.mode === 'side') ? Math.min(LAY.w, innerWidth * .6) + 100 : 0; V.cam.x = cx(i) + (box / 2) / V.cam.z; V.cam.y = cy(i) + (innerHeight * .12) / V.cam.z; if (z) V.cam.z = z; clampCam(); req(); }
 function onTap(sx, sy) {
   if (V.busy || !S) return;
   const [wx, wy] = s2w(sx, sy); const i = hexAtXY(wx, wy); if (i < 0) return;
@@ -1583,6 +1583,9 @@ function heardFinal(text, alts) {
   if (isEcho(text)) { const r = residual(text); if (!r || r === text || isEcho(r)) return; text = r; }
   const wasTalking = STAFF.speaking, n0 = modalN, open0 = $('modal').classList.contains('on');
   if (wasTalking) hush();
+  const h = nrm(text);
+  if (open0 && /^(말해봐|말해|다시|다시말해|다시읽어|계속해|계속말해|뭐라고|뭐야|읽어|읽어봐)/.test(h)) { const o = voiceOpts($('mbox'), '[data-m]'); staffSay(shortSay(modalSummary()) + optsSay(o)); return; }
+  if (open0) { const o = voiceOpts($('mbox'), '[data-m]'); if (o.length === 1 && /^(다음|응|어|예|네|알겠|알았|넘어|됐어|됐다|오케이|ok|좋아|그래|계속|확인|가자|진행|패스|스킵|고고|콜)/i.test(h)) { o[0].b.click(); const a = STAFF.ack = ackLine(); setTimeout(() => { if (STAFF.ack === a) { STAFF.ack = null; staffSay(a); } }, 700); return; } }
   staffHear(text, alts);
   const acted = open0 && (modalN !== n0 || !$('modal').classList.contains('on'));
   if (acted && !STAFF.ack) { const a = STAFF.ack = ackLine(); setTimeout(() => { if (STAFF.ack === a) { STAFF.ack = null; staffSay(a); } }, 700); }
@@ -1614,6 +1617,7 @@ function btPref() { try { return localStorage.getItem('donghae_bt2') === '1' ? '
 function btOn() { return btPref() === '1'; }
 async function btDetect() { try { const ds = await navigator.mediaDevices.enumerateDevices(); const ins = ds.filter(d => d.kind === 'audioinput'); const def = ins.find(d => d.deviceId === 'default') || ins[0];
   const was = !!STAFF.btSeen; STAFF.btSeen = !!def && /hands-?free|headset|bluetooth|buds|airpods|핸즈프리|헤드셋|블루투스/i.test(def.label || '');
+  if (STAFF.btSeen && !was) { const hf = ds.find(d => d.kind === 'audiooutput' && /hands-?free|핸즈프리/i.test(d.label)); STAFF.hfOut = hf?.deviceId; for (const c of [AC, V.ac, STAFF.vac]) try { if (c && hf && c.setSinkId) c.setSinkId(hf.deviceId); } catch (e) {} }
   if (STAFF.btSeen && !was && !btOn()) toast('블루투스 헤드셋: 참모 소리가 안 들리면 윈도우 오른쪽 아래 🔊 → 출력을 「헤드셋(Hands-Free)」이나 PC 스피커로 바꾸십시오', 9000); } catch (e) {} }
 // 목소리 감지(통화하듯): 크롬은 참모 목소리가 나오는 동안 말 알아듣기가 먹통이 되는 일이 있어,
 // 마이크 소리 크기를 직접 재다가 사람 목소리가 들리면 참모가 바로 말을 멈추고 듣기를 새로 시작한다.
@@ -1664,7 +1668,7 @@ function micListen(auto) {
       if (r.isFinal) { got = true; if (STAFF.doneKey === key) continue; const alts = [...r].map(x => x.transcript); heardFinal(alts[0], alts); continue; }
       // 통화하듯: 말소리가 들어오는 순간 참모가 말을 멈추고, 짧은 명령은 끝말을 기다리지 않고 바로 실행
       const tr2 = residual(t);
-      if (STAFF.speaking && nrm(tr2).length >= 2 && !isEcho(tr2)) hush();
+      if (STAFF.speaking && (STAFF.btSeen || localStorage.getItem('donghae_headset') === '1') && nrm(tr2).length >= 2 && !isEcho(tr2)) hush(); // 헤드셋이면 말소리만으로 멈춤 (스피커는 참모 소리가 새어 들어 명령일 때만)
       const qc = quickCmd(t) ? t : quickCmd(tr2) ? tr2 : (() => { const w = String(tr2).trim().split(/\s+/); return quickCmd(w[w.length - 1]) ? w[w.length - 1] : null; })();
       if (STAFF.doneKey !== key && qc && !isEcho(qc)) { STAFF.doneKey = key; heardFinal(qc, [qc]); }
     } };
@@ -2024,8 +2028,9 @@ function askAgain(heard, opts, amb, extra) {
   askAgain2(heard, opts, amb, extra);
 }
 function askAgain2(heard, opts, amb, extra) {
-  const m = `「${heard}」${amb ? '은 여러 가지에 걸립니다' : '로 들었습니다. 알아듣지 못했습니다'}. ${extra || '다시 말씀해 주십시오.'}` + optsSay(opts);
-  toast(`「${heard}」 — 다시 말씀해 주십시오`); staffSay(m);
+  // 못 알아들으면 길게 다시 읽지 않는다: 「예?」 한마디 + 화면 글. 다시 듣고 싶으면 「말해 봐」
+  toast(`「${heard}」 — ${amb ? '여러 가지에 걸립니다. 번호로 말씀하십시오' : '못 알아들었습니다'} (「말해 봐」 하시면 다시 읽습니다)`, 4000);
+  if (!STAFF.keep && extra) staffSay(extra); else staffSay(amb ? '어느 것 말씀이십니까?' : '예?');
 }
 function modalSummary() {
   const m = $('mbox'); const h = m.querySelector('h2')?.textContent || '', res = m.querySelector('.res')?.textContent || '';

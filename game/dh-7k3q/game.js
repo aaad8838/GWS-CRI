@@ -939,7 +939,7 @@ function tangReinforce() {
   const sl = S.armies.find(x => x.f === 'silla' && x.offs.some(id => offById(id)?.name === '김유신'));
   if (sl) { sl.troops += 8000; sl.morale = Math.max(sl.morale, 70); }
   warDrum();
-  evq('당의 증원 — 다섯 번째 싸움이 온다', `<p>세 번 꺾인 신라군을 구하러 <b>당군 4만</b>이 기벌포에서 황산벌로 달려옵니다. ${sl ? '김유신도 흩어진 군사를 다시 모았습니다. ' : ''}역사에서 계백이 쓰러진 것은 바로 이 다음, 다섯 번째 싸움이었습니다.</p><p class="sc">결사대를 지키려면 성의 병력으로 증원하거나, 좋은 땅에서 맞서십시오. 참모에게 「어떻게 할까」 물으셔도 됩니다.</p>`);
+  evq('참모 보고 — 당의 증원', `<p>장군님, 급히 보고드립니다. 세 번 꺾인 신라군을 구하러 <b>당군 4만</b>이 기벌포에서 황산벌로 달려오고 있습니다. ${sl ? '김유신도 흩어진 군사를 다시 모았습니다. ' : ''}역사에서 계백 장군이 쓰러진 것은 바로 이 다음, 다섯 번째 싸움이었습니다. 어떻게 할까요?</p><p class="sc">결사대를 지키려면 성의 병력으로 증원하거나, 좋은 땅에서 맞서십시오. 참모에게 「어떻게 할까」 물으셔도 됩니다.</p>`);
 }
 function storyCapture(c, old) {
   if (S.sid === 's660') {
@@ -1019,11 +1019,11 @@ function recruitAsk(t, skip = 0) {
   if (!ag) return staffSay('지금 등용 임무를 맡을 장수가 없습니다. 다음 달에 다시 여쭙겠습니다.');
   const pc = Math.round(recruitChance(ag, t) * 100), c = cityById(t.city);
   const who = t.st === 'pris' ? `우리 옥에 갇힌 ${t.name}(마음 ${prisLoy(t)})` : t.st === 'free' ? `재야의 ${t.name}` : `${F(t.f).n}의 ${t.name}(충성 ${offLoy(t)})`;
-  const html = `<b>${esc(who)}</b>${c ? ` — ${esc(c.name)}에 있습니다` : ''}.<br>등용 임무를 <b>${esc(ag.name)}</b>(정치 ${ag.pol} · ${esc(ag.sk)})에게 맡기시겠습니까? 성공할 가능성은 약 <b>${pc}%</b>입니다.<span class="sc">결과는 다음 달 첫머리에 아뢰겠습니다. 그사이 그 사람이 다른 성으로 옮기면 만나지 못할 수 있습니다.</span>`;
-  const choices = [{ t: '그렇게 해', kw: 'ok', f: () => { (S.recruits = S.recruits || []).push({ a: ag.id, t: t.id, city: t.city, turn: S.turn }); ag.done = true; staffSay(`명 받았습니다. ${ag.name}을(를) ${t.name}에게 보냅니다. 충성!`.replace(`${ag.name}을(를)`, eul(ag.name))); refresh(); autosave(); } }];
+  const html = `<b>${esc(who)}</b>${c ? ` — ${esc(c.name)}에 있습니다` : ''}. 성공 가능성은 약 <b>${pc}%</b>입니다.<br>등용 임무를 <b>${esc(ag.name)}</b>(정치 ${ag.pol} · ${esc(ag.sk)})에게 맡기시겠습니까?<span class="sc"> 결과는 다음 달 첫머리에 아뢰겠습니다.</span>`;
+  const choices = [{ t: '오케이', kw: 'ok', f: () => { (S.recruits = S.recruits || []).push({ a: ag.id, t: t.id, city: t.city, turn: S.turn }); ag.done = true; staffSay(`명 받았습니다. ${ag.name}을(를) ${t.name}에게 보냅니다. 충성!`.replace(`${ag.name}을(를)`, eul(ag.name))); refresh(); autosave(); } }];
   if (recruitAgents(t)[skip + 1]) choices.push({ t: '다른 장수를 보내', f: () => recruitAsk(t, skip + 1) });
   choices.push({ t: '그만두자', kw: 'no' });
-  staffCard('등용 임무', html, `${who}, 등용 임무를 ${ag.name}에게 맡기시겠습니까? 성공 가능성은 약 ${pc}%입니다.`, choices);
+  staffCard('등용 임무', html, `장군님, ${who}, 성공 가능성은 약 ${pc}%입니다. ${ag.name}에게 맡기시겠습니까?`, choices);
   showEvents();
 }
 function recruitMonth() {
@@ -1866,6 +1866,7 @@ async function battleDigest(list) {
   const line = r => { const me = r.af === S.player, win = me ? r.aWin || r.captured : !r.aWin && !r.captured; const who = (me ? r.an : r.dn)[0] || '수비군', foe = F(me ? r.df : r.af)?.n || '적';
     return `<li><b style="color:${win ? '#ffd56a' : '#e66'}">${win ? '승' : '패'}</b> ${esc(who)} ${me ? '→' : '←'} ${esc(foe)}${r.where ? ' · ' + esc(r.where) : ''} <span class="sc">(우리 ${(me ? r.a0 : r.d0).toLocaleString()} → ${(me ? r.a1 : r.d1).toLocaleString()})</span></li>`; };
   const w = list.filter(r => r.af === S.player ? r.aWin || r.captured : !r.aWin && !r.captured).length;
+  V.modalSay = `장군님, 보고드립니다. 이번 달 다른 싸움 ${list.length}번, ${w}승 ${list.length - w}패입니다.`;
   const m = await modal(`<h2>이번 달 다른 싸움 ${list.length}번 — ${w}승 ${list.length - w}패</h2><ul class="log">${list.map(line).join('')}</ul><div class="row"><button class="act main" data-m="ok">계속</button><button class="act" data-m="all">다음부터 싸움마다 따로 보기</button></div>`);
   if (m === 'all') { try { localStorage.setItem('donghae_allrep', '1'); } catch (e) {} toast('다음 달부터 싸움마다 따로 보여 드립니다'); }
 }
@@ -1894,7 +1895,7 @@ async function showBattle(r) {
   <div class="side"><div class="ban" style="background:${df.c}">${esc((r.dn[0] || df.n)[0])}</div><b>${esc(df.n)}</b><div class="sc">${esc(r.dn.join('·') || '성 수비군')}</div><div class="sc">${r.d0.toLocaleString()} → <b>${r.d1.toLocaleString()}</b></div><div class="bar"><i id="bd" style="width:100%;background:${df.c}"></i></div></div></div>
   <div class="res" style="color:${win ? '#ffd56a' : '#e66'}">${r.captured ? (youA ? '함락!' : '성을 잃었습니다…') : r.where && youA && win ? '우세! (성은 아직)' : win ? '승리!' : '패배…'}</div>
   <ul class="log">${[...r.log, ...r.extra].map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-  <div class="row"><button class="act main" data-m="ok">계속</button>${myArmyOf(r) ? '<button class="act" data-m="reinf">증원군 보내</button><button class="act" data-m="cav">기병 더 보내</button>' : ''}<button class="act" data-m="fast">앞으로 전투 보고 끄기</button></div>`;
+  <div class="row"><button class="act main" data-m="ok" data-kw="ok">계속</button>${myArmyOf(r) ? '<button class="act" data-m="reinf">증원군 보내</button><button class="act" data-m="cav">기병 더 보내</button>' : ''}<button class="act" data-m="fast">앞으로 전투 보고 끄기</button></div>`;
   { const me0 = youA ? r.a0 : r.d0, me1 = youA ? r.a1 : r.d1, e0 = youA ? r.d0 : r.a0, e1 = youA ? r.d1 : r.a1, mine = youA || r.df === S.player;
     V.fieldSay = mine ? `장군님께 보고합니다! ${r.where ? r.where + ' 싸움, ' : ''}${win ? '우리가 이겼습니다' : '우리가 밀렸습니다'}! 우리 ${fmt(me0)}에서 ${fmt(me1)}, 적 ${fmt(e0)}에서 ${fmt(e1)}. ${win ? '사기 드높습니다! 충성!' : '군을 추슬러 다시 싸우겠습니다. 충성!'}` : `장군님께 보고합니다! ${r.where ? r.where + '에서 ' : ''}${af.n}과 ${df.n}이 싸워 ${r.aWin || r.captured ? af.n : df.n}이 이겼습니다. 충성!`; }
   { const ms = (r.skills || []).filter(x => x.f === S.player); if (ms.length && V.fieldSay) V.fieldSay = `${ms[0].who}의 ${ms[0].name}이다! ` + V.fieldSay; }
@@ -2184,7 +2185,7 @@ V.voice = true;
 /* 읽기 빠르기 (총사령관 1227s): 정상 진행 = 화면 글을 책 읽듯 끝까지, 빠른 진행 = 한 문장 + 「오케이?」. 처음 하는 분은 정상, 저장 판이 있던 분은 빠름 */
 const PACE = { get v() { try { const x = localStorage.getItem('donghae_pace'); if (x) return x; const d = localStorage.getItem('donghae_save_v1') ? 'fast' : 'normal'; localStorage.setItem('donghae_pace', d); return d; } catch (e) { return 'fast'; } }, set(x) { try { localStorage.setItem('donghae_pace', x); } catch (e) {} toast(x === 'fast' ? '빠른 진행: 한 문장만 읽습니다' : '정상 진행: 글을 끝까지 읽어 드립니다'); paceUI(); } };
 function paceUI() { const b = $('bPace'); if (b) b.textContent = innerWidth < 600 ? (PACE.v === 'fast' ? '⏩' : '📖') : PACE.v === 'fast' ? '⏩ 빠른 진행' : '📖 정상 진행'; }
-function modalFull() { const c = $('mbox').cloneNode(true); c.querySelectorAll('.grip,.row,button,canvas,.sc,.kq,.kface,script,style').forEach(x => x.remove()); c.querySelectorAll('h1,h2,h3,p,div,li,br,.quote').forEach(x => x.append(' ')); return c.textContent.replace(/\s+/g, ' ').replace(/^참모 보고 — /, '').trim(); }
+function modalFull(noT) { const c = $('mbox').cloneNode(true); c.querySelectorAll('.grip,.row,button,canvas,.sc,.kq,.kface,script,style' + (noT ? ',h2' : '')).forEach(x => x.remove()); c.querySelectorAll('h1,h2,h3,p,div,li,br,.quote').forEach(x => x.append(' ')); return c.textContent.replace(/\s+/g, ' ').replace(/^참모 보고 — /, '').trim(); }
 function staffSay(text, opt) {
   if (!text || !String(text).trim()) return Promise.resolve();
   if (!V.voice) return Promise.resolve();
@@ -2352,7 +2353,7 @@ function heardFinal(text, alts) {
     if (/^(아니|아직|잠깐|기다려|노)/.test(h)) { STAFF.nextAsk = 0; staffSay('예.'); return; }
     STAFF.nextAsk = 0; }
   // 「클로드 기억해」「체크해」「이거 고쳐」「나중에」 = 명령이 아니라 메모 (1227i)
-  if (/^(클로드|클라우드|크로드|글로드)(야|아|씨)|(클로드|클라우드|크로드|글로드).*(기억|체크|고쳐|메모|적어|봐봐)|기억해(놔|둬|라|놔라)?$|체크해(봐|봐라)?$|나중에(고쳐|봐|체크|해)|이거고쳐|이영상기억/.test(h)) { saveMemo(text); staffSay('예, 적어 두었습니다.'); return; }
+  if (/(바꾸자|바꿔야|해야지|해야되|해야돼|하면되잖아|이상하잖아|말이안되|싸가지)/.test(h) && h.length >= 8 || /^(클로드|클라우드|크로드|글로드)(야|아|씨)|(클로드|클라우드|크로드|글로드).*(기억|체크|고쳐|메모|적어|봐봐)|기억해(놔|둬|라|놔라)?$|체크해(봐|봐라)?$|나중에(고쳐|봐|체크|해)|이거고쳐|이영상기억/.test(h)) { saveMemo(text); staffSay('예, 적어 두었습니다.'); return; }
   if (/^(음+|어+|아+|됐다|됐어|이렇게|요렇게|저렇게|이거는|그거는|아이겼다|이겼다|좋았어|오+|와+|헐|아답답하네.*|답답하네.*|씨+|에이)$/.test(h)) return; // 맞장구·혼잣말은 명령 아님 (녹화 3)
   if (!open0 && STAFF.hintP && Date.now() - STAFF.hintP.t < 12000 && /^(네|예|응|그래|맞아|오케이|그거)(요|야)?$/.test(h)) { const q = STAFF.hintP.p; STAFF.hintP = null; $('hintBar')?.classList.remove('on'); heardFinal(q); return; } // 「혹시 이 말씀이십니까?」 뒤 「네」 = 첫째
   if (S && !open0 && /(가장|제일)(약한|적은|만만)|병력이제일적은|약한성|약한데/.test(h) && /(어디|어느|뭐|알려)/.test(h)) { const w = weakestTarget(); if (w) { focusHex(CITY_HEX[w.city.id], w.city.name); STAFF.atkAsk = { id: w.city.id, t: Date.now() }; staffSay(`${w.city.name}입니다. 수비 ${fmt(w.city.troops)}, ${w.d}칸. 칠까요?`); } else staffSay('닿을 만한 적성이 없습니다.'); return; }
@@ -2414,6 +2415,7 @@ function heardFinal(text, alts) {
   if (open0 && V.modalRest && /^(계속|이어서|이어|더읽어|더말해|자세히|그다음|다음이야기|계속읽어|계속해)/.test(h)) { const r = V.modalRest; V.modalRest = null; staffSay(r, { full: true }); return; }
   if (!open0 && STAFF.lastFull && /^(자세히|더말해|이어서|계속|무슨말|다시말해)/.test(h)) { staffSay(STAFF.lastFull, { full: true }); STAFF.lastFull = null; return; }
   if (voiceCmd(text, h, open0)) { $('hintBar')?.classList.remove('on'); return; }
+  if (/(무슨말|뭔말|뭐라고했|뭐라는|뭐라고|방금뭐|다시말해|못들었|이게무슨)/.test(h) && h.length <= 16) { const t = open0 ? modalFull(1) : (STAFF.lastFull || STAFF.said || ''); if (t) { staffSay(t.replace(/^참모 보고 — [^ ]+ /, ''), { full: true }); return; } } // 「방금 무슨 말이야」 = 방금 보고를 다시 (녹화 4)
   if (open0 && /^(말해봐|말해|다시|다시말해|다시읽어|계속해|계속말해|뭐라고|뭐야|읽어|읽어봐)/.test(h)) { const o = voiceOpts($('mbox'), '[data-m]'); staffSay(shortSay(modalSummary()) + optsSay(o)); return; }
   if (open0) { const o = voiceOpts($('mbox'), '[data-m]'); if (o.length === 1 && /^(다음|응|어|예|네|알겠|알았|넘어|됐어|됐다|오케이|ok|좋아|그래|계속|확인|가자|진행|패스|스킵|고고|콜)/i.test(h)) { o[0].b.click(); const a = STAFF.ack = ackLine(); setTimeout(() => { if (STAFF.ack === a) { STAFF.ack = null; staffSay(a); } }, 700); return; } }
   staffHear(text, alts);
@@ -3209,12 +3211,12 @@ function staffReinforce() {
 
 /* ───── 매달 끝에: 접근 보고·새 위협 ───── */
 function staffTurn() {
-  { const tr = tacReady(); if (tr) STAFF.lines.push({ title: '전법', html: `장군님, <b>${esc(tr.o.name)}</b> 장군 부대가 ${tr.where ? esc(tr.where) : '적'}과 맞닿았습니다. <b>지금 전법을 쓸 때입니다</b> — 「${esc(tr.n)}」. 쓰라 하시면 다음 싸움에서 반드시 씁니다.`, say: `${tr.o.name} 장군 부대가 적과 맞닿았습니다. ${tr.n} 쓰겠습니다!`, choices: [{ t: `${tr.n} 써라`, kw: 'ok', f: () => staffSay(tacOrder(tr.a, tr.o, tr.n)) }, { t: '아직', kw: 'no' }] }); }
+  { const tr = tacReady(); if (tr) STAFF.lines.push({ title: '전법', html: `장군님, <b>${esc(tr.o.name)}</b> 장군 부대가 ${tr.where ? esc(tr.where) : '적'}과 맞닿았습니다. 「${esc(tr.n)}」이 좋겠습니다. <b>어떻게 할까요?</b>`, say: `장군님, ${tr.o.name} 장군 부대가 적과 맞닿았습니다. ${tr.n}이 좋겠습니다. 어떻게 할까요?`, choices: [{ t: `${tr.n} 써라`, kw: 'ok', f: () => staffSay(tacOrder(tr.a, tr.o, tr.n)) }, { t: '아직', kw: 'no' }] }); }
   // 석 달에 한 번: 마음이 흔들리는 적장·재야·포로가 있으면 등용 건의
   if (S.turn % 3 === 2 && !(S.recruits || []).length) {
     const mineC = fCities(S.player), near = o => { const c = cityById(o.city); return c && mineC.some(m => hdist(CITY_HEX[m.id], CITY_HEX[c.id]) <= 6); };
     const t = S.offs.filter(o => o.city && near(o) && ((o.st === 'serve' && o.f !== S.player && o.f && rel(S.player, o.f) !== 'ally' && o.army == null && offLoy(o) < 70 && F(o.f)?.ruler !== o.id) || o.st === 'free' || (o.st === 'pris' && o.f === S.player))).sort((p, q) => (q.lead + q.war + q.int + q.pol) - (p.lead + p.war + p.int + p.pol))[0];
-    if (t && recruitAgents(t).length) STAFF.lines.push({ title: '인재', html: `장군님, <b>${esc(t.name)}</b>${t.st === 'serve' ? `(${esc(F(t.f).n)}, 충성 ${offLoy(t)})` : t.st === 'pris' ? '(우리 옥)' : '(재야)'}의 마음이 흔들리고 있다 합니다. 사람을 보내 등용해 볼까요?`, say: `장군님, ${t.name}의 마음이 흔들린다 합니다. 등용해 볼까요?`, choices: [{ t: '그래, 등용 임무를 짜 봐', kw: 'ok', f: () => recruitAsk(t) }, { t: '그만두자', kw: 'no' }] });
+    if (t && recruitAgents(t).length) STAFF.lines.push({ title: '인재', html: `장군님, <b>${esc(t.name)}</b>${t.st === 'serve' ? `(${esc(F(t.f).n)}, 충성 ${offLoy(t)})` : t.st === 'pris' ? '(우리 옥)' : '(재야)'}의 마음이 흔들리고 있다 합니다. 등용할까요?`, say: `장군님, ${t.name}의 마음이 흔들린다 합니다. 등용할까요?`, choices: [{ t: '등용', kw: 'ok', f: () => recruitAsk(t) }, { t: '그만두자', kw: 'no' }] });
   }
   const st = S.staff;
   if (st && (st.armies || []).length) {
@@ -3814,5 +3816,5 @@ window.HD_CMD = {
   /** 한 달 진행 */
   next: () => { endTurn(); return '다음 달로 넘깁니다.'; },
 };
-window.__hd = { staffCard, setCtx, ctxSay, staffFight, explainScreen, addFarm, farmCount, buildRoad, ruinFarm, navalMod, narrowAt, NBS, hdist, utOf, utA, utMod, rangedFire, devAsk, deploySiege, formation, utChange, unitHelp, techOf, UT, tactics, tacOf, brOf, tacReady, tacOrder, iganAsk, iganDo, iganChance, skillFlash, ibuScene, battle, sideOf, ransomAsk, envoyAsk, envoyMonth, offVal, kNum, parseOffer, kingsCard, KINGS, capture, recruitAsk, recruitMonth, offLoy, recruitChance, staffCard, showEvents, prisonMonth, releasePris, prisLoy, doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
+window.__hd = { recruitAsk, staffCard, setCtx, ctxSay, staffFight, explainScreen, addFarm, farmCount, buildRoad, ruinFarm, navalMod, narrowAt, NBS, hdist, utOf, utA, utMod, rangedFire, devAsk, deploySiege, formation, utChange, unitHelp, techOf, UT, tactics, tacOf, brOf, tacReady, tacOrder, iganAsk, iganDo, iganChance, skillFlash, ibuScene, battle, sideOf, ransomAsk, envoyAsk, envoyMonth, offVal, kNum, parseOffer, kingsCard, KINGS, capture, recruitAsk, recruitMonth, offLoy, recruitChance, staffCard, showEvents, prisonMonth, releasePris, prisLoy, doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
 }

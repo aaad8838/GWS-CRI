@@ -388,6 +388,7 @@ function fight(a, target) { // a 부대가 target(부대 또는 성)을 침
   applySide(A); applySide(D);
   const rep = { af: A.f, df: D.f, an: A.offs.map(o => o.name), dn: D.offs.map(o => o.name), a0: r.a0, d0: r.d0, a1: A.troops, d1: D.troops, log: r.log, aWin: r.aWin, where: D.isCity ? cname(D.city) : null, captured: false, extra: [] };
   if (D.isCity) { rep.cityId = D.city.id; }
+  if (A.f === S.player || D.f === S.player || V.vis?.[a.q]) (V.siege = V.siege || []).push({ hex: D.isCity ? CITY_HEX[D.city.id] : a.q, city: D.isCity, af: A.f, df: D.f, turn: S.turn, t: performance.now(), rep });
   bondUp(A.offs, rep); bondUp(D.offs, rep);
   // 결과 처리
   if (D.isCity && D.troops <= 0) { captureCity(D.city, a, rep); }
@@ -870,7 +871,7 @@ function play() { if (!V.sound) return; try { const s = $('shofar'); s.currentTi
 
 /* ───────── 그리기 ───────── */
 const cv = $('map'), ctx = cv.getContext('2d');
-let DPR = 1, TER = null, OVL = null, FOG = null, KS = 1.6;
+let DPR = 1, TER = null, OVL = null, OVLF = null, FOG = null, KS = 1.6;
 function resize() { DPR = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; draw(); }
 function hexPath(c, x, y, r) { c.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 30); const px = x + r * Math.cos(a), py = y + r * Math.sin(a); k ? c.lineTo(px, py) : c.moveTo(px, py); } c.closePath(); }
 function mkCanvas() { const c = document.createElement('canvas'); c.width = Math.ceil(WW * KS); c.height = Math.ceil(WH * KS); const g = c.getContext('2d'); g.scale(KS, KS); return [c, g]; }
@@ -911,7 +912,9 @@ function edge(g, i, j) {
 }
 function renderOverlay() {
   const [c, g] = mkCanvas();
-  for (let i = 0; i < N; i++) { const o = S.tOwn[i]; if (!o || T[i] < 2) continue; g.fillStyle = F(o).c; g.globalAlpha = .26; hexPath(g, cx(i), cy(i), R + .6); g.fill(); }
+  const [cf, gf] = mkCanvas(); // 나라 색 칠(높이에 따라 진하기 바꿈)과 경계 빛을 따로 그린다
+  for (let i = 0; i < N; i++) { const o = S.tOwn[i]; if (!o || T[i] < 2) continue; gf.fillStyle = F(o).c; gf.globalAlpha = .26; hexPath(gf, cx(i), cy(i), R + .6); gf.fill(); }
+  OVLF = cf;
   g.globalAlpha = 1; g.lineWidth = 2.6;
   const byF = {};
   for (let i = 0; i < N; i++) { const o = S.tOwn[i]; if (!o || T[i] < 2) continue; for (const j of NBS[i]) { if (S.tOwn[j] !== o || T[j] < 2) { (byF[o] = byF[o] || []).push([i, j]); } } }
@@ -952,7 +955,11 @@ function draw() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#070b10'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(z, 0, 0, z, cv.width / 2 - V.cam.x * z, cv.height / 2 - V.cam.y * z);
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(TER, 0, 0, WW, WH); if (V.cam.z >= 4.5) drawGround(); if (V.lay[1]) ctx.drawImage(OVL, 0, 0, WW, WH);
+  ctx.drawImage(TER, 0, 0, WW, WH); if (V.cam.z >= 4.5) drawGround();
+  if (V.lay[1]) { // 하늘: 누구 땅인가(진하게) · 중간: 반투명 · 땅: 색은 옅게, 경계 빛만
+    const lv = V.cam.z < 1.75 ? 'sky' : V.cam.z >= 4.5 ? 'ground' : 'mid';
+    if (OVLF) { if (lv === 'ground') { ctx.globalAlpha = .3; ctx.drawImage(OVLF, 0, 0, WW, WH); ctx.globalAlpha = 1; } else for (let k = 0; k < (lv === 'sky' ? 3 : 1); k++) ctx.drawImage(OVLF, 0, 0, WW, WH); }
+    ctx.drawImage(OVL, 0, 0, WW, WH); }
   // 경로
   const sa = V.sel?.army && S.armies.find(a => a.id === V.sel.army);
   if (V.lay[4]) for (const a of S.armies) if (a.f === S.player && a.path?.length && (a === sa || V.cam.z > .9)) {
@@ -989,6 +996,7 @@ function draw() {
   items.sort((p, q) => p.y - q.y);
   for (const p of items) { if (Math.hypot(p.x - p.x0, p.y - p.y0) > 10 * DPR) { ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2 * DPR; ctx.setLineDash([3 * DPR, 3 * DPR]); ctx.beginPath(); ctx.moveTo(p.x0, p.y0); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = F(p.a.f).c; ctx.beginPath(); ctx.arc(p.x0, p.y0, 3 * DPR, 0, 7); ctx.fill(); }
     drawArmy(p.x, p.y, sc, p.a, sa === p.a, u, p.L); }
+  drawSieges(hexR, sc);
   // 참모가 말하는 곳: 깜빡이는 금빛 고리
   if (V.focus && performance.now() - V.focus.t < 4500) { const [fx, fy] = w2s(cx(V.focus.hex), cy(V.focus.hex)); const ph = (performance.now() - V.focus.t) / 1000, k = .5 + .5 * Math.sin(ph * 7);
     ctx.strokeStyle = `rgba(255,213,106,${.5 + .5 * k})`; ctx.lineWidth = (3 + 3 * k) * DPR; ctx.beginPath(); ctx.arc(fx, fy, hexR * (1.5 + .25 * k), 0, 7); ctx.stroke();
@@ -1250,9 +1258,9 @@ function openCmdWin() {
 }
 function layWinOff() { if (LAY.mode !== 'win') return; LAY.mode = 'holo'; layApply(); $('layPanel')?.querySelectorAll('.pick .pk').forEach(x => x.classList.toggle('sel', x.dataset.l === 'holo')); toast('두 번째 창이 닫혀 이 화면에 띄웁니다'); }
 function modal(html, onClick) {
-  $('mbox').innerHTML = '<div class="grip">⠿ 끌어서 옮기기 · 두 번 누르면 제자리 · <u class="laybtn" style="cursor:pointer">⚙ 화면 배치</u></div>' + html; $('modal').classList.add('on'); modalN++; boxPlace();
+  $('mbox').innerHTML = '<div class="grip">⠿ 끌어서 옮기기 · 두 번 누르면 제자리 · <u class="laybtn" style="cursor:pointer">⚙ 화면 배치</u></div>' + html; $('modal').classList.add('on'); document.body.classList.toggle('mdim', wide()); modalN++; boxPlace();
   if (typeof voiceModal === 'function') { setTimeout(voiceModal, 30 + (V.callDelay || 0)); V.callDelay = 0; }
-  return new Promise(res => { modalRes = v => { $('modal').classList.remove('on'); res(v); }; $('mbox').onclick = e => { const b = e.target.closest('[data-m]'); if (b) onClick ? onClick(b, modalRes) : modalRes(b.dataset.m); }; });
+  return new Promise(res => { modalRes = v => { $('modal').classList.remove('on'); document.body.classList.remove('mdim'); res(v); }; $('mbox').onclick = e => { const b = e.target.closest('[data-m]'); if (b) onClick ? onClick(b, modalRes) : modalRes(b.dataset.m); }; });
 }
 function pickOff(c, key, max, cb) {
   const list = S.offs.filter(o => o.st === 'serve' && o.f === S.player && o.city === c.id && o.army == null && !o.done).sort((a, b) => b[key] - a[key]);
@@ -1932,6 +1940,35 @@ function voiceCmd(text, h, open0) {
     else { staffCouncil(true); return true; }
   }
   return false;
+}
+/* 싸운 자리 표시 (그 달 동안): 성은 공격군 천막이 빙 둘러싸고 불·연기, 들판은 엇갈린 검과 흙먼지 */
+function drawSieges(hexR, sc) {
+  if (!V.siege?.length) return; V.siege = V.siege.filter(x => x.turn >= S.turn - 1); if (!V.siege.length) return;
+  const now = performance.now(); let anim = false; const seenHex = new Set();
+  for (const m of V.siege) { if (seenHex.has(m.hex) || !EXP[m.hex]) continue; seenHex.add(m.hex);
+    const [x, y] = w2s(cx(m.hex), cy(m.hex)); if (x < -200 || y < -200 || x > cv.width + 200 || y > cv.height + 200) continue;
+    if (!m.seen && !$('modal').classList.contains('on')) m.seen = now; const live = m.seen ? now - m.seen : 0;
+    const ph = (live < 9000 ? now : (m.seen || now) + 9000) / 1000, r0 = hexR * .95, cap = m.rep?.captured, fc = F(m.af).c;
+    if (m.city) {
+      // 둘러싼 군영: 작은 천막 고리 + 금빛 원
+      ctx.strokeStyle = `rgba(255,213,106,${.55 + .25 * Math.sin(ph * 3)})`; ctx.lineWidth = 2.2 * DPR; ctx.setLineDash([6 * DPR, 4 * DPR]); ctx.beginPath(); ctx.arc(x, y, r0 * 1.15, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      const nT = 10; for (let k = 0; k < nT; k++) { const an = k / nT * Math.PI * 2 + .2, tx = x + Math.cos(an) * r0 * 1.15, ty = y + Math.sin(an) * r0 * .95 + 4 * DPR, w = Math.max(6 * DPR, hexR * .2);
+        ctx.fillStyle = fc; ctx.beginPath(); ctx.moveTo(tx - w, ty + w * .6); ctx.lineTo(tx, ty - w * .8); ctx.lineTo(tx + w, ty + w * .6); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1 * DPR; ctx.stroke(); }
+    } else { // 들판 싸움: 흙먼지 + 엇갈린 검
+      const w = Math.max(10 * DPR, hexR * .35); ctx.save(); ctx.translate(x, y - hexR * .55); ctx.strokeStyle = '#e8e8f0'; ctx.lineWidth = Math.max(2, w * .14); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-w, -w); ctx.lineTo(w, w); ctx.moveTo(w, -w); ctx.lineTo(-w, w); ctx.stroke(); ctx.restore(); }
+    // 불과 연기 (보이는 동안만 움직임)
+    const big = m.city ? (cap ? 1.4 : 1) : .6, n = m.city ? 9 : 5;
+    for (let k = 0; k < n; k++) { const s1 = (ph * .6 + k / n) % 1, sx = x + Math.sin(k * 2.3 + ph * .7) * hexR * .3, sy = y - hexR * .2 - s1 * hexR * 1.3 * big, rr = (4 + s1 * 16) * DPR * Math.max(.6, Math.min(2.2, hexR / (30 * DPR))) * big;
+      ctx.fillStyle = `rgba(70,62,58,${.42 * (1 - s1)})`; ctx.beginPath(); ctx.arc(sx, sy, rr, 0, 7); ctx.fill(); }
+    if (m.city) for (let k = 0; k < 6; k++) { const fl = .5 + .5 * Math.sin(ph * 9 + k * 1.7), fx = x + (k - 2.5) * hexR * .12, fy = y - hexR * .1, fh = (8 + 10 * fl) * DPR * Math.max(.6, Math.min(2.2, hexR / (30 * DPR))) * big;
+      const g2 = ctx.createLinearGradient(fx, fy, fx, fy - fh); g2.addColorStop(0, 'rgba(255,120,20,.9)'); g2.addColorStop(1, 'rgba(255,220,80,0)'); ctx.fillStyle = g2;
+      ctx.beginPath(); ctx.moveTo(fx - fh * .3, fy); ctx.quadraticCurveTo(fx, fy - fh * 1.2, fx + fh * .3, fy); ctx.fill(); }
+    // 처음 1.5초: 큰 글자
+    const age = m.seen ? live : 1e9; if (age < 1600) { ctx.font = `900 ${Math.round(26 * DPR * Math.min(1.5, Math.max(1, sc / DPR)))}px 'Nanum Myeongjo',serif`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, (1600 - age) / 500);
+      ctx.lineWidth = 5 * DPR; ctx.strokeStyle = '#1a0a05'; const tx = m.city ? (cap ? '함락!' : '공성') : '격돌'; const ty = y - Math.min(hexR * 1.5, 90 * DPR); ctx.strokeText(tx, x, ty); ctx.fillStyle = cap ? '#ffd56a' : '#ff8a5a'; ctx.fillText(tx, x, ty); ctx.globalAlpha = 1; }
+    if (!m.seen || live < 9000) anim = true; }
+  if (anim && !V.sieTimer) V.sieTimer = setTimeout(() => { V.sieTimer = 0; req(); }, 80);
 }
 /* 교전 중 장수 목록 (넓은 화면, 옛 지도 아래): 싸우거나 다가가는 부대만, 누르면 그 장수에게 간다 */
 function genList() {
@@ -2858,5 +2895,5 @@ function miniDraw(force) {
     if (war && a.path?.length) { const e = a.path[a.path.length - 1]; g.strokeStyle = 'rgba(192,38,26,.8)'; g.lineWidth = 1.2 * d; g.beginPath(); g.moveTo(x, y); g.lineTo(X(cx(e)), Y(cy(e))); g.stroke(); } }
   if (V.focus && now - V.focus.t < 6000) { const x = X(cx(V.focus.hex)), y = Y(cy(V.focus.hex)), ph = (now - V.focus.t) / 1000; g.strokeStyle = '#c0261a'; g.lineWidth = 2.5 * d; g.beginPath(); g.arc(x, y, (8 + 4 * Math.sin(ph * 7)) * d, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, 2 * d, 0, 7); g.fillStyle = '#c0261a'; g.fill(); }
 }
-window.__hd = { staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
+window.__hd = { drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
 }

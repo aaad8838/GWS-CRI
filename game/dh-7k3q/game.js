@@ -882,7 +882,8 @@ function makeArmy(f, c, offs, troops) {
 /* ───────── 명령 ───────── */
 function doDevelop(c, o, k) {
   const fa = F(c.owner); if (fa.gold < 60) return '금이 모자랍니다';
-  fa.gold -= 60; const farm = k === 'agri' ? addFarm(c) : null; const st = k === 'agri' ? o.int * .6 + o.pol * .4 : o.pol; const v = Math.round((st / 6 + 4) * (o.sk === '내정' ? 1.6 : 1)); // 개간은 지력, 시장은 정치 (1227k) c[k] = Math.min(999, c[k] + v); o.done = true;
+  fa.gold -= 60; const farm = k === 'agri' ? addFarm(c) : null; const st = k === 'agri' ? o.int * .6 + o.pol * .4 : o.pol; const v = Math.round((st / 6 + 4) * (o.sk === '내정' ? 1.6 : 1)); // 개간은 지력, 시장은 정치 (1227k)
+  c[k] = Math.min(999, c[k] + v); o.done = true;
   return `${o.name}: ${k === 'agri' ? '농업' : '상업'} +${v}${farm != null ? ' · 농부들이 밭 한 칸을 일굼' : ''}`;
 }
 function doRecruit(c, o) {

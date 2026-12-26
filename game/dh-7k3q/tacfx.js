@@ -202,8 +202,9 @@
       const fired = {}; const beat = (k, t) => { if (!fired[k] && t >= B[k]) { fired[k] = 1; try { HDTacFX.onBeat && HDTacFX.onBeat(k, name, B[k], true); } catch (e) {} } };
       const T0 = performance.now(); let done = false;
       const finish = () => { if (done) return; done = true; skipFn = null; removeEventListener('pointerdown', onSkip, true); removeEventListener('keydown', onSkip, true); document.body.classList.remove('tacfx-cine'); if (shakeEl) shakeEl.style.transform = ''; cv.remove(); try { HDTacFX.onBeat && HDTacFX.onBeat('end', name, B.end, true); } catch (e) {} res(); };
-      const onSkip = e => { if (performance.now() - T0 > 250) { e.stopPropagation?.(); e.preventDefault?.(); finish(); } };
-      skipFn = finish; addEventListener('pointerdown', onSkip, true); addEventListener('keydown', onSkip, true);
+      const skipNow = () => { try { HDTacFX.onBeat && HDTacFX.onBeat('skip', name, performance.now() - T0, true); } catch (e) {} finish(); };
+      const onSkip = e => { if (performance.now() - T0 > 250) { e.stopPropagation?.(); e.preventDefault?.(); skipNow(); } };
+      skipFn = skipNow; addEventListener('pointerdown', onSkip, true); addEventListener('keydown', onSkip, true);
       const frame = now => {
         if (done) return; const t = now - T0; for (const k of Object.keys(B)) if (k !== 'gap' && k !== 'end') beat(k, t);
         g.clearRect(0, 0, W, H);

@@ -924,7 +924,7 @@ function renderOverlay() {
     g.globalAlpha = 1; g.lineWidth = 2.6; path(); g.stroke();
     g.globalAlpha = me ? .85 : .45; g.strokeStyle = '#fff'; g.lineWidth = .9; path(); g.stroke(); g.globalAlpha = 1;
   }
-  OVL = c; V.dirtyT = false;
+  OVL = c; V.dirtyT = false; MINI.dirty = true;
 }
 function renderFog() {
   const [c, g] = mkCanvas();
@@ -952,7 +952,7 @@ function draw() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#070b10'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(z, 0, 0, z, cv.width / 2 - V.cam.x * z, cv.height / 2 - V.cam.y * z);
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(TER, 0, 0, WW, WH); ctx.drawImage(OVL, 0, 0, WW, WH);
+  ctx.drawImage(TER, 0, 0, WW, WH); if (V.cam.z >= 4.5) drawGround(); ctx.drawImage(OVL, 0, 0, WW, WH);
   // 경로
   const sa = V.sel?.army && S.armies.find(a => a.id === V.sel.army);
   for (const a of S.armies) if (a.f === S.player && a.path?.length && (a === sa || V.cam.z > .9)) {
@@ -971,7 +971,7 @@ function draw() {
   ctx.drawImage(FOG, 0, 0, WW, WH);
   if (V.sel?.hex != null) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; hexPath(ctx, cx(V.sel.hex), cy(V.sel.hex), R); ctx.stroke(); }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const sc = Math.max(.8, Math.min(1.5, Math.sqrt(V.cam.z))) * DPR;
+  const sc = Math.max(.8, Math.min(1.5, Math.sqrt(V.cam.z)), V.cam.z >= 4.5 ? R * V.cam.z / 26 : 0) * DPR;
   // 성
   for (const c of S.cities) {
     const i = CITY_HEX[c.id]; if (!EXP[i]) continue;
@@ -979,7 +979,7 @@ function draw() {
     drawCastle(x, y, sc, c, V.vis[i]);
   }
   // 부대: 군사 무리 그림. 성·다른 부대와 겹치면 옆으로 비켜 세우고 가는 줄로 제자리를 이음
-  const hexR = R * V.cam.z * DPR, u = Math.max(7 * DPR, Math.min(20 * DPR, hexR / 2.7));
+  const hexR = R * V.cam.z * DPR, u = Math.max(7 * DPR, Math.min(64 * DPR, hexR / 2.7));
   const items = []; const castles = S.cities.filter(c => EXP[CITY_HEX[c.id]]).map(c => { const [x, y] = w2s(cx(CITY_HEX[c.id]), cy(CITY_HEX[c.id])); return { x, y: y + 6 * sc, r: 24 * sc }; });
   for (const a of S.armies) { if (!V.vis[a.q] && !(a.anim?.some(i => V.vis[i]))) continue; const [wx, wy] = armyPos(a); const [x, y] = w2s(wx, wy); const L = armyLayout(a, u); items.push({ a, x0: x, y0: y, x, y: y + L.h * .2, r: Math.max(L.w, L.h) * .55 + 4 * DPR, L }); }
   for (let it = 0; it < 8; it++) {
@@ -989,6 +989,13 @@ function draw() {
   items.sort((p, q) => p.y - q.y);
   for (const p of items) { if (Math.hypot(p.x - p.x0, p.y - p.y0) > 10 * DPR) { ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2 * DPR; ctx.setLineDash([3 * DPR, 3 * DPR]); ctx.beginPath(); ctx.moveTo(p.x0, p.y0); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = F(p.a.f).c; ctx.beginPath(); ctx.arc(p.x0, p.y0, 3 * DPR, 0, 7); ctx.fill(); }
     drawArmy(p.x, p.y, sc, p.a, sa === p.a, u, p.L); }
+  // 참모가 말하는 곳: 깜빡이는 금빛 고리
+  if (V.focus && performance.now() - V.focus.t < 4500) { const [fx, fy] = w2s(cx(V.focus.hex), cy(V.focus.hex)); const ph = (performance.now() - V.focus.t) / 1000, k = .5 + .5 * Math.sin(ph * 7);
+    ctx.strokeStyle = `rgba(255,213,106,${.5 + .5 * k})`; ctx.lineWidth = (3 + 3 * k) * DPR; ctx.beginPath(); ctx.arc(fx, fy, hexR * (1.5 + .25 * k), 0, 7); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,90,60,.8)'; ctx.lineWidth = 2 * DPR; ctx.beginPath(); ctx.arc(fx, fy, hexR * (2.1 + .4 * k), 0, 7); ctx.stroke();
+    if (V.focus.label) { ctx.font = `800 ${Math.round(15 * DPR * Math.max(1, sc / DPR))}px 'Gowun Dodum',sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4 * DPR; ctx.strokeStyle = '#0a0f14'; ctx.fillStyle = '#ffd56a'; ctx.strokeText(V.focus.label, fx, fy - hexR * 2.3); ctx.fillText(V.focus.label, fx, fy - hexR * 2.3); }
+    req(); }
+  miniDraw();
 }
 // 병력이 많을수록 군사가 많이 그려짐 (5천 ≈ 6명, 5만 ≈ 19명, 13만 ≈ 30명)
 function armyLayout(a, u) {
@@ -1032,10 +1039,10 @@ function drawCastle(x, y, s, c, vis) {
   ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-8, -11); ctx.quadraticCurveTo(0, -18, 8, -11); ctx.quadraticCurveTo(0, -14, -8, -11); ctx.fill(); ctx.stroke();
   if (cap) { ctx.fillStyle = '#ffd56a'; ctx.beginPath(); for (let k2 = 0; k2 < 10; k2++) { const r = k2 % 2 ? 2 : 4.6, a = -Math.PI / 2 + k2 * Math.PI / 5; ctx.lineTo(r * Math.cos(a), -21 + r * Math.sin(a)); } ctx.fill(); }
   ctx.globalAlpha = 1; ctx.restore();
-  if (V.cam.z > .55 || cap || c.owner === S.player) {
-    ctx.font = `700 ${12 * s}px 'Gowun Dodum',sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3 * s; ctx.strokeStyle = '#0a0f14'; ctx.fillStyle = '#fff';
+  if (V.cam.z >= 1.8 || cap || c.owner === S.player) {
+    ctx.font = `700 ${Math.min(26 * DPR, 12 * s)}px 'Gowun Dodum',sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3 * s; ctx.strokeStyle = '#0a0f14'; ctx.fillStyle = '#fff';
     ctx.strokeText(c.name, x, y + 24 * s); ctx.fillText(c.name, x, y + 24 * s);
-    if (vis && V.cam.z > .9) { ctx.font = `${10.5 * s}px 'Gowun Dodum',sans-serif`; ctx.fillStyle = '#ffd56a'; ctx.strokeText(fmt(c.troops), x, y + 36 * s); ctx.fillText(fmt(c.troops), x, y + 36 * s); }
+    if (vis && V.cam.z >= 1.8) { ctx.font = `${Math.min(22 * DPR, 10.5 * s)}px 'Gowun Dodum',sans-serif`; ctx.fillStyle = '#ffd56a'; ctx.strokeText(fmt(c.troops), x, y + 36 * s); ctx.fillText(fmt(c.troops), x, y + 36 * s); }
   }
 }
 function drawArmy(x, y, s, a, sel, u, L) {
@@ -1060,7 +1067,7 @@ function drawArmy(x, y, s, a, sel, u, L) {
   ctx.lineWidth = Math.max(2, u * .25); ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.strokeText(ch, px + fw / 2, top + fh / 2 + u * .05); ctx.fillText(ch, px + fw / 2, top + fh / 2 + u * .05);
   ctx.textBaseline = 'alphabetic';
   // 병력 숫자(작은 보조) + 사기 막대
-  const fs = Math.max(10 * DPR, Math.min(14 * DPR, u * 1.15)); ctx.font = `700 ${fs}px 'Gowun Dodum',sans-serif`; const tx = fmt(a.troops), w = ctx.measureText(tx).width + fs * .8, ty = gh + fs * .2;
+  const fs = Math.max(10 * DPR, Math.min(V.cam.z >= 4.5 ? 22 * DPR : 14 * DPR, u * (V.cam.z >= 4.5 ? .55 : 1.15))); ctx.font = `700 ${fs}px 'Gowun Dodum',sans-serif`; const tx = V.cam.z >= 4.5 ? `${a.offs.map(id => offById(id)?.name).filter(Boolean).slice(0, 3).join('·')} ${fmt(a.troops)} · 사기 ${a.morale}` : fmt(a.troops), w = ctx.measureText(tx).width + fs * .8, ty = gh + fs * .2;
   ctx.fillStyle = 'rgba(10,15,20,.8)'; ctx.fillRect(-w / 2, ty, w, fs * 1.25); ctx.fillStyle = mine ? '#ffd56a' : '#fff'; ctx.fillText(tx, 0, ty + fs * .98);
   ctx.fillStyle = a.morale > 60 ? '#6fd36f' : a.morale > 35 ? '#e0b020' : '#e05a4a'; ctx.fillRect(-w / 2, ty + fs * 1.25, w * a.morale / 100, Math.max(2, fs * .15));
   if (a.cut) { ctx.fillStyle = '#ff6a5a'; ctx.fillText('보급 끊김', 0, ty + fs * 2.5); }
@@ -1080,9 +1087,9 @@ cv.addEventListener('pointermove', e => {
 const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (tapStart && !tapStart.moved && e.type === 'pointerup' && performance.now() - tapStart.t < 600 && !$('modal').classList.contains('on')) onTap(e.clientX, e.clientY); if (!ptrs.size) tapStart = null; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, V.cam.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); }, { passive: false });
-function zoomAt(sx, sy, z) { z = Math.max(.35, Math.min(4, z)); const [wx, wy] = s2w(sx, sy); V.cam.z = z; const [nx, ny] = s2w(sx, sy); V.cam.x += wx - nx; V.cam.y += wy - ny; clampCam(); req(); }
+function zoomAt(sx, sy, z) { z = Math.max(.35, Math.min(14, z)); const [wx, wy] = s2w(sx, sy); V.cam.z = z; const [nx, ny] = s2w(sx, sy); V.cam.x += wx - nx; V.cam.y += wy - ny; clampCam(); req(); lvUI(); }
 function clampCam() { V.cam.x = Math.max(0, Math.min(WW, V.cam.x)); V.cam.y = Math.max(0, Math.min(WH, V.cam.y)); }
-function centerOn(i, z) { const box = innerWidth >= 1100 && (LAY.mode === 'holo' || LAY.mode === 'side') ? Math.min(LAY.w, innerWidth * .6) + 100 : 0; V.cam.x = cx(i) + (box / 2) / V.cam.z; V.cam.y = cy(i) + (innerHeight * .12) / V.cam.z; if (z) V.cam.z = z; clampCam(); req(); }
+function centerOn(i, z) { const box = innerWidth >= 1100 && (LAY.mode === 'holo' || LAY.mode === 'side') ? Math.min(LAY.w, innerWidth * .6) + 100 : 0; const mini = typeof miniOpen === 'function' && miniOpen() && innerWidth >= 1100 ? ($('mini')?.clientWidth || 300) + 24 : 0; V.cam.x = cx(i) + (box / 2 - mini / 2) / V.cam.z; V.cam.y = cy(i) + (innerHeight * .12) / V.cam.z; if (z) V.cam.z = z; clampCam(); req(); }
 function onTap(sx, sy) {
   if (V.busy || !S) return;
   const [wx, wy] = s2w(sx, sy); const i = hexAtXY(wx, wy); if (i < 0) return;
@@ -1497,6 +1504,7 @@ function opening() {
 $('endt').onclick = () => endTurn();
 $('zIn').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, V.cam.z * 1.3);
 $('zOut').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, V.cam.z / 1.3);
+(() => { const b = document.createElement('div'); b.id = 'lvBar'; b.innerHTML = '<button data-lv="sky" title="하늘에서 판세 보기">하늘</button><button data-lv="mid" title="평소 높이">중간</button><button data-lv="ground" title="땅으로, 자세히">땅</button>'; $('legend').appendChild(b); b.onclick = e => { const t = e.target.closest('[data-lv]'); if (t) goLevel(t.dataset.lv); }; })();
 $('zHome').onclick = () => { const c = S && capital(S.player); if (c) centerOn(CITY_HEX[c.id]); };
 // 단축키: 창이 떠 있으면 숫자=그 번호 고르기, Enter·Space=첫 단추 / 지도에선 Space·Enter=한 달 진행, M=마이크, R=참모 보고, H=본성
 addEventListener('keydown', e => {
@@ -1689,6 +1697,9 @@ function heardFinal(text, alts) {
     if (/^(?:참모)?(왜|이유|까닭|왜그래|왜요|무슨이유)/.test(h) && V.curEv?.opine) { const op = V.curEv.opine(); if (op) { staffSay(op.alt?.[op.pick] || op.why + '.'); return; } }
     if (OPINE.test(h)) { staffOpine(); return; }
     if (STAFF.opPick != null && /^(그래|그렇게해|그렇게하자|좋아|오케이|ok|응|네|예|콜|가자|실시)/i.test(h)) { const o = voiceOpts($('mbox'), '[data-m]'); const b = o[STAFF.opPick]; STAFF.opPick = null; if (b) { b.b.click(); const a = STAFF.ack = ackLine(); setTimeout(() => { if (STAFF.ack === a) { STAFF.ack = null; staffSay(a); } }, 700); return; } } }
+  if (/^(?:참모)?(하늘에서|하늘로|하늘|높이올라|위에서|전체보기|전체지도|멀리)/.test(h)) { goLevel('sky'); staffSay('하늘에서 봅니다.'); return; }
+  if (/^(?:참모)?(땅으로|지상으로|지상|가까이|자세히|최대로|크게보여|확대해)/.test(h)) { goLevel('ground'); staffSay('땅으로 내려갑니다.'); return; }
+  if (/^(?:참모)?(중간으로|중간|보통으로|원래대로)/.test(h)) { goLevel('mid'); staffSay('중간 높이로 봅니다.'); return; }
   if (ASKWHAT.test(h)) { staffAdvise(); return; }
   if (/^(듣고있니|듣고있어|들려|들리니|들리나|내말들려|내말들리니|여보세요|참모|참모야)$/.test(h)) { staffSay('예, 듣고 있습니다. 충성!'); return; }
   if (open0 && /^(말해봐|말해|다시|다시말해|다시읽어|계속해|계속말해|뭐라고|뭐야|읽어|읽어봐)/.test(h)) { const o = voiceOpts($('mbox'), '[data-m]'); staffSay(shortSay(modalSummary()) + optsSay(o)); return; }
@@ -1756,12 +1767,12 @@ function staffAdvise() {
   if (th) sit += ` 가장 급한 것은 ${F(th.army.f).n}군 ${fmt(th.army.troops)}이 우리 ${cname(th.city)}에서 ${th.d}칸 거리까지 왔다는 것입니다. ${cname(th.city)} 수비는 ${fmt(th.city.troops)}입니다.`;
   else if (foes.length) sit += ` 싸우는 적의 부대는 모두 ${fmt(foeN)}인데, 지금 우리 성 가까이 온 적은 없습니다.`;
   else sit += ' 지금 싸우는 적의 부대는 보이지 않습니다.';
-  if (th) lines.push({ t: `${eul(cname(th.city))} 지킬 부대를 짜 드릴까요?`, say: `${eul(cname(th.city))} 지킬 부대를 짜 드릴까요?`, hex: th.army.q, f: () => staffPlan({ kind: 'def', army: th.army, city: th.city }) });
-  if (cut) lines.push({ t: `${cut.label || '우리 부대'} 보급선이 끊겼습니다. 가까운 우리 성으로 물릴까요?`, say: `${cut.label || '우리 부대'}의 보급선이 끊겼으니 가까운 우리 성으로 물리십시오.`, hex: cut.q, f: () => { const c = mine.slice().sort((x, y) => hdist(cut.q, CITY_HEX[x.id]) - hdist(cut.q, CITY_HEX[y.id]))[0]; if (c) { setDest(cut, CITY_HEX[c.id]); staffSay(`명 받았습니다. ${cname(c)}으로 물립니다.`); draw(); } } });
-  if (w) lines.push({ t: `가장 약한 적성 ${cname(w.city)}(수비 ${fmt(w.city.troops)}), 그곳을 칠 부대를 짜 드릴까요?`, say: `가장 약한 적성은 ${cname(w.city)}, 수비 ${fmt(w.city.troops)}입니다. 칠 부대를 짜 드릴까요?`, hex: CITY_HEX[w.city.id], f: () => staffPlan({ kind: 'atk', city: w.city, def: w.def }) });
+  if (th) lines.push({ t: `${eul(cname(th.city))} 지킬 부대를 짜 드릴까요?`, say: `${eul(cname(th.city))} 지킬 부대를 짜 드릴까요?`, hex: th.army.q, mark: `${F(th.army.f).n}군 ${fmt(th.army.troops)}`, f: () => staffPlan({ kind: 'def', army: th.army, city: th.city }) });
+  if (cut) lines.push({ t: `${cut.label || '우리 부대'} 보급선이 끊겼습니다. 가까운 우리 성으로 물릴까요?`, say: `${cut.label || '우리 부대'}의 보급선이 끊겼으니 가까운 우리 성으로 물리십시오.`, hex: cut.q, mark: '보급 끊김', f: () => { const c = mine.slice().sort((x, y) => hdist(cut.q, CITY_HEX[x.id]) - hdist(cut.q, CITY_HEX[y.id]))[0]; if (c) { setDest(cut, CITY_HEX[c.id]); staffSay(`명 받았습니다. ${cname(c)}으로 물립니다.`); draw(); } } });
+  if (w) lines.push({ t: `가장 약한 적성 ${cname(w.city)}(수비 ${fmt(w.city.troops)}), 그곳을 칠 부대를 짜 드릴까요?`, say: `가장 약한 적성은 ${cname(w.city)}, 수비 ${fmt(w.city.troops)}입니다. 칠 부대를 짜 드릴까요?`, hex: CITY_HEX[w.city.id], mark: `${w.city.name} 수비 ${fmt(w.city.troops)}`, f: () => staffPlan({ kind: 'atk', city: w.city, def: w.def }) });
   lines.push({ t: '다음 달로 넘기기', say: '할 일이 없으시면 다음 달로 넘기시면 됩니다.', f: () => endTurn() });
   const top = lines.slice(0, 3); const first = top[0];
-  if (first.hex != null) centerOn(first.hex);
+  if (first.hex != null) focusHex(first.hex, first.mark || '');
   const how = '「그래」 하시면 첫째 것을 하고, 다른 것은 번호로 말씀하십시오.';
   staffCard('지금 상황', `<p>${esc(sit)}</p><p><b>하셔야 할 일</b></p><ol>${top.map(x => `<li>${esc(x.t)}</li>`).join('')}</ol><p class="sc">${esc(how)} 성·장수 이름, 「공격」, 「보고」, 「다음 달」로도 명령하실 수 있습니다.${idle.length ? ` 지금 쉬고 있는 우리 부대 ${idle.length}개.` : ''}</p>`,
     `${sit} ${first.say} ${how}`, top.map((x, i) => ({ t: (i + 1) + '. ' + x.t.replace(/[?？]$/, ''), kw: i === 0 ? 'ok' : undefined, f: x.f })).concat([{ t: '아니, 됐다', kw: 'no' }]));
@@ -1923,8 +1934,8 @@ function staffHear(text, alts) {
     const war = city.owner && city.owner !== S.player && atWar(S.player, city.owner);
     staffSay(`명 받았습니다. ${a.label || '우리 부대'}${war ? `, ${cname(city)}을 치러 갑니다` : `, ${cname(city)}으로 갑니다`}. 충성.`); return;
   }
-  if (ar) { V.sel = { army: ar.id, hex: ar.q }; V.lastArmy = ar.id; centerOn(ar.q); showPanel(); staffSay(`${ar.label || '우리 부대'}입니다. 병력 ${fmt(ar.troops)}, 사기 ${ar.morale}. 어디로 보낼까요? 성 이름을 말씀하십시오.` + optsSay(voiceOpts($('panel'), '[data-a]'))); return; }
-  if (city) { V.sel = { city: city.id, hex: CITY_HEX[city.id] }; centerOn(CITY_HEX[city.id]); showPanel(); const mine = city.owner === S.player; staffSay(`${cname(city)}입니다. ${mine || V.vis?.[CITY_HEX[city.id]] ? `병력 ${fmt(city.troops)}.` : '멀어서 자세히 보이지 않습니다.'}` + optsSay(voiceOpts($('panel'), '[data-a]'))); return; }
+  if (ar) { V.sel = { army: ar.id, hex: ar.q }; V.lastArmy = ar.id; focusHex(ar.q, ar.label || ''); showPanel(); staffSay(`${ar.label || '우리 부대'}입니다. 병력 ${fmt(ar.troops)}, 사기 ${ar.morale}. 어디로 보낼까요? 성 이름을 말씀하십시오.` + optsSay(voiceOpts($('panel'), '[data-a]'))); return; }
+  if (city) { V.sel = { city: city.id, hex: CITY_HEX[city.id] }; focusHex(CITY_HEX[city.id], city.name); showPanel(); const mine = city.owner === S.player; staffSay(`${cname(city)}입니다. ${mine || V.vis?.[CITY_HEX[city.id]] ? `병력 ${fmt(city.troops)}.` : '멀어서 자세히 보이지 않습니다.'}` + optsSay(voiceOpts($('panel'), '[data-a]'))); return; }
   if ($('panel').classList.contains('on')) { const opts = voiceOpts($('panel'), '[data-a]'), hit = pickByVoice(t, opts); if (hit && hit !== 'amb') { hit.b.click(); return; } }
   if (KW.atk.test(t)) { staffOpen('atk'); return; }
   if (KW.ask.test(t) || KW.rep.test(t)) { staffOpen('rep'); return; }
@@ -2023,7 +2034,7 @@ function staffReport(manual) {
   }
   const a = th.army, en = F(a.f).n, c = th.city;
   const html = `장군님, 지금 <b>${esc(en)}군 ${fmt(a.troops)}</b>이 우리 <b>${esc(cname(c))}</b> 쪽으로 오고 있습니다 (${th.d}칸, 성 수비 ${fmt(c.troops)}). 어떻게 할까요?`;
-  centerOn(a.q);
+  focusHex(a.q, `${en}군 ${fmt(a.troops)}`);
   staffCard('적의 움직임', html, `장군님, 지금 ${en}군 ${fmt(a.troops)}이 우리 ${cname(c)} 쪽으로 오고 있습니다. 어떻게 할까요?`, [
     { t: '몇 명이나 보내면 좋겠나?', kw: 'ask', f: () => staffPlan({ kind: 'def', army: a, city: c }) },
     { t: '성에서 버틴다', kw: 'no', f: () => { (S.staff = S.staff || {}).handled = [...(S.staff?.handled || []), a.id]; } },
@@ -2084,14 +2095,14 @@ function staffTurn() {
     const hex = st.tCity ? CITY_HEX[st.tCity] : (S.armies.find(a => a.id === st.tArmy)?.q);
     const lead = S.armies.find(a => a.id === st.armies[0]);
     if (lead && hex != null && !st.approached && hdist(lead.q, hex) <= 3) {
-      st.approached = true; centerOn(lead.q);
+      st.approached = true; focusHex(lead.q, '접근');
       const nm = st.tCity ? cname(cityById(st.tCity)) : '적군';
       staffCard('접근', `장군님, 지금 <b>${esc(nm)}</b> 근처까지 다가왔습니다. 화면을 보시면 아시겠지만 곧 싸움에 들어갑니다.`, `장군님, 지금 ${nm} 근처까지 다가왔습니다. 곧 전투에 돌입합니다.`);
     }
     if (!st.armies.length && !st.reserve) S.staff = { handled: st.handled };
   }
   for (const a of fArmies(S.player)) {
-    if (a.cut && !a.cutRep) { a.cutRep = 1; centerOn(a.q); staffCard('보급선', `장군님, <b>${esc(a.label || '우리 부대')}</b>의 보급선이 끊겼습니다. 이대로면 달마다 병사가 흩어지고 사기가 꺾입니다. 뒤쪽 땅을 되찾거나 물러나십시오.`, `장군님, ${a.label || '우리 부대'}의 보급선이 끊겼습니다. 뒤쪽 땅을 되찾거나 물러나십시오.`, [{ t: '가까운 성으로 물러나라', kw: 'no', f: () => { const c = nearestCity(S.player, a.q); if (c) { a.dest = CITY_HEX[c.id]; a.path = findPath(a.q, a.dest) || []; } } }, { t: '그대로 간다', kw: 'ok' }]); }
+    if (a.cut && !a.cutRep) { a.cutRep = 1; focusHex(a.q, '보급 끊김'); staffCard('보급선', `장군님, <b>${esc(a.label || '우리 부대')}</b>의 보급선이 끊겼습니다. 이대로면 달마다 병사가 흩어지고 사기가 꺾입니다. 뒤쪽 땅을 되찾거나 물러나십시오.`, `장군님, ${a.label || '우리 부대'}의 보급선이 끊겼습니다. 뒤쪽 땅을 되찾거나 물러나십시오.`, [{ t: '가까운 성으로 물러나라', kw: 'no', f: () => { const c = nearestCity(S.player, a.q); if (c) { a.dest = CITY_HEX[c.id]; a.path = findPath(a.q, a.dest) || []; } } }, { t: '그대로 간다', kw: 'ok' }]); }
     else if (!a.cut) a.cutRep = 0;
   }
   for (const l of STAFF.lines.splice(0)) staffCard(l.title, l.html, l.say, l.choices, l.fx);
@@ -2272,7 +2283,7 @@ function councilNext() {
     const c = cityById(C.q.shift()); if (!c || c.owner !== S.player) continue;
     const r = recFor(c); if (!r) continue;
     if (C.auto) { const m = doAct(c, r.a, r.o); C.done.push(`${c.name} ${ACTN[r.a]}`); continue; }
-    centerOn(CITY_HEX[c.id]);
+    focusHex(CITY_HEX[c.id], c.name);
     const fa = F(S.player);
     const alts = ['recruit', 'agri', 'comm', 'wall'].filter(x => x !== r.a);
     staffCard('내정 — ' + c.name, `장군님, <b>${esc(cname(c))}</b>입니다. 병력 ${fmt(c.troops)}, 농업 ${c.agri}, 상업 ${c.comm}, 성벽 ${c.def}. 나라 금 ${fmt(fa.gold)}, 군량 ${fmt(fa.food)}.<br>${esc(r.why)}. <b>${esc(r.o.name)}</b>에게 <b>${eul(ACTN[r.a])}</b> 맡기기를 건의합니다.`,
@@ -2455,5 +2466,120 @@ function battleScene(r, win) {
   b.addEventListener('click', e => { e.stopPropagation(); const P = $('devPanel'); if (P && P.classList.contains('on')) P.classList.remove('on'); else open(); });
 })();
 
-window.__hd = { ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
+
+
+/* ───── 보는 높이 세 단계: 하늘(판세) · 중간(평소) · 땅(최대 확대, 한 칸이 화면 크게) ───── */
+const ZL = { sky: 1.2, mid: 3.2, ground: 10 };
+function zoomLevel() { return V.cam.z < 1.75 ? 'sky' : V.cam.z < 4.5 ? 'mid' : 'ground'; }
+function goLevel(lv) { let [wx, wy] = [V.cam.x, V.cam.y]; const z0 = V.cam.z; let z1 = ZL[lv]; const t0 = performance.now();
+  if (lv === 'mid') z1 = Math.min(4, Math.max(1.4, Math.min(innerWidth / 420, innerHeight / 400)));
+  if (lv === 'sky') { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < N; i++) if (EXP?.[i] && T[i] >= 2) { x0 = Math.min(x0, cx(i)); x1 = Math.max(x1, cx(i)); y0 = Math.min(y0, cy(i)); y1 = Math.max(y1, cy(i)); }
+    if (x1 > x0) { z1 = Math.max(.35, Math.min(1.7, innerWidth * .75 / (x1 - x0 + R * 6), innerHeight * .8 / (y1 - y0 + R * 6))); wx = (x0 + x1) / 2; wy = (y0 + y1) / 2; } }
+  const sx = V.cam.x, sy = V.cam.y;
+  const step = () => { const k = Math.min(1, (performance.now() - t0) / 450); V.cam.z = z0 * Math.pow(z1 / z0, k); V.cam.x = sx + (wx - sx) * k; V.cam.y = sy + (wy - sy) * k; clampCam(); draw(); if (k < 1) requestAnimationFrame(step); else lvUI(); }; step(); }
+function lvUI() { const lv = zoomLevel(); for (const b of document.querySelectorAll('#lvBar button')) b.classList.toggle('on', b.dataset.lv === lv); }
+// 땅 단계: 보이는 칸마다 그림을 새로 그려 흐려지지 않게 (숲 나무, 산봉우리, 들판, 물결, 강)
+function drawGround() {
+  const [ax, ay] = s2w(0, 0), [bx, by] = s2w(innerWidth, innerHeight); const g = ctx; const k = Math.min(1, (V.cam.z - 4.5) / 2);
+  g.save(); g.globalAlpha = k;
+  const vis = []; const r0 = Math.max(0, Math.floor((ay - PAD - R * 2) / (R * 1.5))), r1 = Math.min(ROWS - 1, Math.ceil((by - PAD + R * 2) / (R * 1.5))), c0 = Math.max(0, Math.floor((ax - PAD) / HW) - 1), c1 = Math.min(COLS - 1, Math.ceil((bx - PAD) / HW) + 1);
+  for (let rr = r0; rr <= r1; rr++) for (let cc = c0; cc <= c1; cc++) vis.push(rr * COLS + cc);
+  for (const i of vis) { const x = cx(i), y = cy(i); if (!EXP?.[i]) continue;
+    const t = T[i]; let [r, gg, b] = TCOL[t]; const n = (hash(i * 3.7) - .5) * 14 + (vnoise(lonOf(i) * .7, latOf(i) * .7) - .5) * 18;
+    if (t === 1) { const kk = LDIST[i] === 1 ? 1.25 : LDIST[i] === 2 ? 1.1 : 1; r *= kk; gg *= kk; b *= kk; } if (t >= 2 && latOf(i) > 40) { r += 6; gg += 2; b -= 4; }
+    g.fillStyle = `rgb(${r + n | 0},${gg + n | 0},${b + n * .6 | 0})`; hexPath(g, x, y, R + .35); g.fill();
+    const H = j => hash(i * 13.1 + j * 7.7);
+    if (t <= 1) { g.strokeStyle = 'rgba(190,225,240,.35)'; g.lineWidth = .25; for (let j = 0; j < 5; j++) { const px = x + (H(j) - .5) * R * 1.4, py = y + (H(j + 9) - .5) * R * 1.3; g.beginPath(); g.moveTo(px - 1.4, py); g.quadraticCurveTo(px - .5, py - .7, px + .4, py); g.quadraticCurveTo(px + 1.2, py + .6, px + 2, py); g.stroke(); } continue; }
+    if (t === 2 || t === 5) { // 들판: 밭이랑·풀
+      if (t === 2 && H(1) > .45) { g.save(); hexPath(g, x, y, R * .9); g.clip(); g.translate(x, y); g.rotate(H(2) * 3); g.strokeStyle = 'rgba(110,120,60,.45)'; g.lineWidth = .35; for (let q = -R; q < R; q += 1.6) { g.beginPath(); g.moveTo(-R, q); g.lineTo(R, q); g.stroke(); } g.restore(); }
+      g.strokeStyle = t === 5 ? 'rgba(120,120,60,.8)' : 'rgba(70,110,50,.8)'; g.lineWidth = .3; for (let j = 0; j < 14; j++) { const px = x + (H(j) - .5) * R * 1.5, py = y + (H(j + 20) - .5) * R * 1.4; g.beginPath(); g.moveTo(px - .4, py); g.lineTo(px - .6, py - 1); g.moveTo(px, py); g.lineTo(px, py - 1.3); g.moveTo(px + .4, py); g.lineTo(px + .6, py - 1); g.stroke(); }
+      if (t === 2 && H(3) > .8) { const px = x + (H(4) - .5) * R, py = y + (H(5) - .5) * R * .8; g.fillStyle = '#d8c8a0'; g.fillRect(px - 1.2, py - 1, 2.4, 1.6); g.fillStyle = '#5a4630'; g.beginPath(); g.moveTo(px - 1.6, py - 1); g.lineTo(px, py - 2.3); g.lineTo(px + 1.6, py - 1); g.fill(); }
+    }
+    if (t === 3) { for (let j = 0; j < 11; j++) { const px = x + (H(j) - .5) * R * 1.45, py = y + (H(j + 30) - .5) * R * 1.35, s2 = 1.4 + H(j + 5) * 1.2;
+      g.fillStyle = '#4a3420'; g.fillRect(px - .18, py - .2, .36, 1); g.fillStyle = '#2f5a30'; g.beginPath(); g.moveTo(px - s2, py); g.lineTo(px, py - s2 * 1.6); g.lineTo(px + s2, py); g.fill(); g.fillStyle = '#3f7a3c'; g.beginPath(); g.moveTo(px - s2 * .75, py - s2 * .6); g.lineTo(px, py - s2 * 2.1); g.lineTo(px + s2 * .75, py - s2 * .6); g.fill(); } }
+    if (t === 4 || t === 6) { const cnt = t === 4 ? 3 : 2; for (let j = 0; j < cnt; j++) { const px = x + (H(j) - .5) * R * .9, py = y + (H(j + 40) - .2) * R * .6, s2 = (t === 4 ? 5 : 3.2) + H(j + 3) * 2.5;
+      g.fillStyle = '#6b5a40'; g.beginPath(); g.moveTo(px - s2, py + 2); g.lineTo(px, py - s2); g.lineTo(px + s2, py + 2); g.fill(); g.fillStyle = '#8f7a58'; g.beginPath(); g.moveTo(px, py - s2); g.lineTo(px + s2, py + 2); g.lineTo(px + s2 * .2, py + 2); g.fill();
+      if (t === 4) { g.fillStyle = '#eee8dc'; g.beginPath(); g.moveTo(px - s2 * .28, py - s2 * .6); g.lineTo(px, py - s2); g.lineTo(px + s2 * .3, py - s2 * .58); g.lineTo(px + s2 * .08, py - s2 * .68); g.closePath(); g.fill(); } } }
+  }
+  // 강을 또렷하게
+  g.strokeStyle = '#4b8fbd'; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 1.6;
+  for (const pts of RIVERS) { g.beginPath(); pts.forEach(([lo, la], q) => q ? g.lineTo(lx(lo), ly(la)) : g.moveTo(lx(lo), ly(la))); g.stroke(); }
+  g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = .3; for (const i of vis) { hexPath(g, cx(i), cy(i), R); g.stroke(); }
+  g.restore();
+}
+/* ───── 참모가 말하는 곳으로: 지도가 부드럽게 가서 크게, 깜빡이며 이름 ───── */
+function focusHex(i, label) {
+  if (i == null || i < 0) return; V.focus = { hex: i, t: performance.now(), label: label || '' };
+  const from = { x: V.cam.x, y: V.cam.y, z: V.cam.z }; const zT = Math.min(14, Math.max(V.cam.z, innerWidth >= 1100 ? 4.6 : 3.2));
+  const save = { x: V.cam.x, y: V.cam.y, z: V.cam.z }; V.cam.z = zT; centerOn(i); const to = { x: V.cam.x, y: V.cam.y, z: zT }; Object.assign(V.cam, save);
+  const t0 = performance.now(), dur = 650; cancelAnimationFrame(V.focusRAF);
+  const step = () => { const k = Math.min(1, (performance.now() - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    V.cam.x = from.x + (to.x - from.x) * e; V.cam.y = from.y + (to.y - from.y) * e; V.cam.z = from.z + (to.z - from.z) * e; clampCam(); draw(); if (k < 1) V.focusRAF = requestAnimationFrame(step); };
+  step();
+}
+/* ───── 옛 지도풍 작은 지도: 지명·산·강·나라 경계 + 전군 위치(레이더) ───── */
+const MINI = { dirty: true, base: null, box: null, open: null };
+function miniEl() {
+  let w = $('miniBox'); if (w) return w;
+  w = document.createElement('div'); w.id = 'miniBox';
+  w.innerHTML = '<div class="mh"><b>옛 지도</b><span class="ms">● 우리 ● 적 ◎ 말하는 곳</span><button id="miniX" title="접기/펴기">–</button></div><canvas id="mini"></canvas>';
+  document.body.appendChild(w);
+  $('miniX').onclick = e => { e.stopPropagation(); MINI.open = !miniOpen(); try { localStorage.setItem('donghae_mini', MINI.open ? '1' : '0'); } catch (x) {} miniDraw(true); };
+  $('mini').addEventListener('pointerdown', e => { e.stopPropagation(); if (!MINI.box) return; const r = e.target.getBoundingClientRect(), B = MINI.box; const wx = B.x0 + (e.clientX - r.left) / r.width * (B.x1 - B.x0), wy = B.y0 + (e.clientY - r.top) / r.height * (B.y1 - B.y0);
+    V.cam.x = wx; V.cam.y = wy; clampCam(); draw(); });
+  return w;
+}
+function miniOpen() { if (MINI.open != null) return MINI.open; let v = null; try { v = localStorage.getItem('donghae_mini'); } catch (e) {} return v ? v === '1' : innerWidth >= 1100; }
+function miniBase(cw, ch) {
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d');
+  // 보이는(밝혀진) 땅의 범위
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < N; i++) if (EXP?.[i]) { x0 = Math.min(x0, cx(i)); x1 = Math.max(x1, cx(i)); y0 = Math.min(y0, cy(i)); y1 = Math.max(y1, cy(i)); }
+  if (x0 > x1) { x0 = 0; y0 = 0; x1 = WW; y1 = WH; }
+  const pad = R * 3; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const ar = cw / ch; if ((x1 - x0) / (y1 - y0) > ar) { const m = ((x1 - x0) / ar - (y1 - y0)) / 2; y0 -= m; y1 += m; } else { const m = ((y1 - y0) * ar - (x1 - x0)) / 2; x0 -= m; x1 += m; }
+  MINI.box = { x0, y0, x1, y1 }; const k = cw / (x1 - x0), X = x => (x - x0) * k, Y = y => (y - y0) * k;
+  // 한지 바탕
+  g.fillStyle = '#e8d6a8'; g.fillRect(0, 0, cw, ch);
+  for (let n = 0; n < cw * ch / 40; n++) { g.fillStyle = `rgba(${120 + Math.random() * 60 | 0},${90 + Math.random() * 40 | 0},50,${Math.random() * .08})`; g.fillRect(Math.random() * cw, Math.random() * ch, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+  // 바다 물결 무늬
+  g.strokeStyle = 'rgba(70,90,110,.18)'; g.lineWidth = 1; for (let yy = 8; yy < ch; yy += 11) for (let xx = (yy / 11 % 2) * 9; xx < cw; xx += 18) { g.beginPath(); g.arc(xx, yy, 4, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+  const rr = R * k * 1.05;
+  const land = i => T[i] >= 2 && (!EXP || EXP[i]);
+  // 해안선(먹선) → 땅
+  g.fillStyle = '#5a4026'; for (let i = 0; i < N; i++) if (land(i)) { g.beginPath(); g.arc(X(cx(i)), Y(cy(i)), rr + 1.4, 0, 7); g.fill(); }
+  g.fillStyle = '#efdfb6'; for (let i = 0; i < N; i++) if (land(i)) { g.beginPath(); g.arc(X(cx(i)), Y(cy(i)), rr, 0, 7); g.fill(); }
+  // 나라 물빛
+  for (let i = 0; i < N; i++) { const o = S?.tOwn?.[i]; if (!o || !land(i)) continue; g.fillStyle = F(o).c; g.globalAlpha = .2; g.beginPath(); g.arc(X(cx(i)), Y(cy(i)), rr, 0, 7); g.fill(); } g.globalAlpha = 1;
+  // 나라 경계: 붉은 점선
+  g.strokeStyle = 'rgba(150,40,30,.7)'; g.lineWidth = 1.3; g.setLineDash([3, 2]); g.beginPath();
+  for (let i = 0; i < N; i++) { if (!land(i)) continue; const o = S?.tOwn?.[i]; for (const j of NBS[i]) if (j > i && land(j) && S?.tOwn?.[j] !== o) { const mx = (X(cx(i)) + X(cx(j))) / 2, my = (Y(cy(i)) + Y(cy(j))) / 2, dx = Y(cy(j)) - Y(cy(i)), dy = X(cx(i)) - X(cx(j)), L = Math.hypot(dx, dy) || 1, h = rr * .55; g.moveTo(mx - dx / L * h, my - dy / L * h); g.lineTo(mx + dx / L * h, my + dy / L * h); } }
+  g.stroke(); g.setLineDash([]);
+  // 산(먹 ∧)과 강(푸른 선)
+  g.strokeStyle = '#6b4c2c'; g.lineWidth = 1.2; for (let i = 0; i < N; i++) if (land(i) && T[i] === 4 && (i * 7) % 3 !== 0) { const x = X(cx(i)), y = Y(cy(i)), m = rr * .8; g.beginPath(); g.moveTo(x - m, y + m * .5); g.lineTo(x, y - m * .6); g.lineTo(x + m, y + m * .5); g.stroke(); }
+  g.strokeStyle = 'rgba(50,100,160,.75)'; g.lineWidth = 1.6; g.beginPath(); for (let i = 0; i < N; i++) if (RIV[i] && land(i)) for (const j of NBS[i]) if (j > i && RIV[j] && land(j)) { g.moveTo(X(cx(i)), Y(cy(i))); g.lineTo(X(cx(j)), Y(cy(j))); } g.stroke();
+  // 성 이름(붓글씨풍)
+  g.textAlign = 'center';
+  for (const ct of (S?.cities || [])) { const i = CITY_HEX[ct.id]; if (EXP && !EXP[i]) continue; const x = X(cx(i)), y = Y(cy(i)); const cap = ct.owner && capital(ct.owner) === ct;
+    g.fillStyle = '#7a1f14'; g.fillRect(x - 2.5, y - 2.5, 5, 5); g.font = `${cap ? 800 : 700} ${cap ? 13 : 11}px 'Nanum Myeongjo',serif`; g.lineWidth = 3; g.strokeStyle = 'rgba(239,223,182,.9)'; g.strokeText(ct.name, x, y - 5); g.fillStyle = '#2b1a0c'; g.fillText(ct.name, x, y - 5); }
+  // 바깥 테두리
+  g.strokeStyle = '#5a4026'; g.lineWidth = 4; g.strokeRect(2, 2, cw - 4, ch - 4); g.strokeStyle = '#a07c4a'; g.lineWidth = 1; g.strokeRect(7, 7, cw - 14, ch - 14);
+  return c;
+}
+function miniDraw(force) {
+  if (!S || !TER) return; const w = miniEl(); const open = miniOpen(); w.classList.toggle('closed', !open); if (!open) return;
+  const now = performance.now(); if (!force && now - (MINI.last || 0) < 120 && !(V.focus && now - V.focus.t < 4500)) return; MINI.last = now;
+  const cvm = $('mini'), d = Math.min(2, devicePixelRatio || 1), cw = Math.round(cvm.clientWidth * d), ch = Math.round(cvm.clientHeight * d); if (!cw || !ch) return;
+  if (cvm.width !== cw || cvm.height !== ch) { cvm.width = cw; cvm.height = ch; MINI.dirty = true; }
+  if (MINI.dirty || !MINI.base) { MINI.base = miniBase(cw, ch); MINI.dirty = false; }
+  const g = cvm.getContext('2d'), B = MINI.box, k = cw / (B.x1 - B.x0), X = x => (x - B.x0) * k, Y = y => (y - B.y0) * k;
+  g.drawImage(MINI.base, 0, 0);
+  // 지금 큰 지도가 보는 곳
+  const [ax, ay] = s2w(0, 0), [bx, by] = s2w(innerWidth, innerHeight); g.strokeStyle = 'rgba(40,30,20,.8)'; g.lineWidth = 1.5 * d; g.setLineDash([4 * d, 3 * d]); g.strokeRect(X(ax), Y(ay), X(bx) - X(ax), Y(by) - Y(ay)); g.setLineDash([]);
+  // 전군 위치(레이더 점): 크기 = 병력
+  for (const a of S.armies) { if (!(V.vis?.[a.q]) && a.f !== S.player) continue; const x = X(cx(a.q)), y = Y(cy(a.q)), r = (2.5 + Math.sqrt(a.troops) / 45) * d; const war = a.f !== S.player && atWar(a.f, S.player);
+    g.fillStyle = F(a.f).c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.lineWidth = 1.5 * d; g.strokeStyle = a.f === S.player ? '#fff' : war ? '#c0261a' : '#333'; g.stroke();
+    if (war && a.path?.length) { const e = a.path[a.path.length - 1]; g.strokeStyle = 'rgba(192,38,26,.8)'; g.lineWidth = 1.2 * d; g.beginPath(); g.moveTo(x, y); g.lineTo(X(cx(e)), Y(cy(e))); g.stroke(); } }
+  if (V.focus && now - V.focus.t < 6000) { const x = X(cx(V.focus.hex)), y = Y(cy(V.focus.hex)), ph = (now - V.focus.t) / 1000; g.strokeStyle = '#c0261a'; g.lineWidth = 2.5 * d; g.beginPath(); g.arc(x, y, (8 + 4 * Math.sin(ph * 7)) * d, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, 2 * d, 0, 7); g.fillStyle = '#c0261a'; g.fill(); }
+}
+window.__hd = { focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
 }

@@ -3849,4 +3849,23 @@ window.HD_CMD = {
   next: () => { endTurn(); return '다음 달로 넘깁니다.'; },
 };
 window.__hd = { recruitAsk, staffCard, setCtx, ctxSay, staffFight, explainScreen, addFarm, farmCount, buildRoad, ruinFarm, navalMod, narrowAt, NBS, hdist, utOf, utA, utMod, rangedFire, devAsk, deploySiege, formation, utChange, unitHelp, techOf, UT, tactics, tacOf, brOf, tacReady, tacOrder, iganAsk, iganDo, iganChance, skillFlash, ibuScene, battle, sideOf, ransomAsk, envoyAsk, envoyMonth, offVal, kNum, parseOffer, kingsCard, KINGS, capture, recruitAsk, recruitMonth, offLoy, recruitChance, staffCard, showEvents, prisonMonth, releasePris, prisLoy, doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
+/* 첫 장면 군가 깔기 (소리 스레드, 총사령관 「군가를 살짝 띄워서 분위기를」): 말할 땐 -18dB, 말 사이 -8dB, 첫 달 지도가 뜨면 4초에 걸쳐 사라짐. Suno 무료판이라 시험판용 — vo/gunga_bed.mp3 하나만 바꿔 끼우면 됨 */
+const BED = { on: false, done: false, g: null, src: null };
+function bedStart() {
+  if (BED.on || BED.done || !V.sfx) return; if (S && !$('title').classList.contains('on') && !$('modal').classList.contains('on')) { BED.done = true; return; }
+  BED.on = true; const ac = stAC(); try { ac.resume(); } catch (e) {}
+  fetch('vo/gunga_bed.mp3?v=1').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => {
+    if (BED.done) return; const g = ac.createGain(); g.gain.value = 0; g.connect(ac.destination); const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(g); s.start();
+    BED.g = g; BED.src = s; g.gain.linearRampToValueAtTime(.4, ac.currentTime + 1.5);
+  }).catch(() => { BED.on = false; BED.done = true; });
+}
+function bedEnd(sec = 4) { BED.done = true; if (!BED.g) return; const ac = stAC(), g = BED.g, s = BED.src; g.gain.cancelScheduledValues(ac.currentTime); g.gain.setValueAtTime(g.gain.value, ac.currentTime); g.gain.linearRampToValueAtTime(0, ac.currentTime + sec); setTimeout(() => { try { s.stop(); } catch (e) {} }, sec * 1000 + 100); BED.g = null; }
+['pointerdown', 'keydown'].forEach(t => addEventListener(t, bedStart, { capture: true }));
+setInterval(() => {
+  if (!BED.g) return; if (!V.sfx) { bedEnd(.5); return; }
+  if (S && !$('title').classList.contains('on') && !$('modal').classList.contains('on') && !EV.length) { bedEnd(4); return; }
+  const ac = stAC(), want = STAFF.speaking ? .13 : .4, cur = BED.g.gain.value;
+  if (Math.abs(cur - want) > .02) { BED.g.gain.cancelScheduledValues(ac.currentTime); BED.g.gain.setValueAtTime(cur, ac.currentTime); BED.g.gain.linearRampToValueAtTime(want, ac.currentTime + (want < cur ? .15 : .6)); }
+}, 200);
+window.__bed = BED;
 }

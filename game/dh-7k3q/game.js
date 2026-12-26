@@ -1390,11 +1390,12 @@ async function endTurn() {
   if (!V.fast) {
     // 한 판 짧게: 큰 싸움(성을 얻거나 잃음, 가장 큰 싸움)만 장면으로 보고, 나머지는 한 장으로 묶음
     const allRep = (() => { try { return localStorage.getItem('donghae_allrep') === '1'; } catch (e) { return false; } })();
-    if (allRep || reports.length <= 2) { for (const r of reports) await showBattle(r); }
+    const keyN = S.turn < 3 ? 1 : 2; // 첫 석 달은 큰 싸움 하나만 장면으로 (1228p)
+    if (allRep || reports.length <= keyN) { for (const r of reports) await showBattle(r); }
     else {
       const size = r => r.a0 + r.d0;
-      const key = reports.filter(r => r.captured).slice(0, 2);
-      if (key.length < 2) { const rest = reports.filter(r => !key.includes(r)).sort((x, y) => size(y) - size(x)); key.push(...rest.slice(0, 2 - key.length)); }
+      const key = reports.filter(r => r.captured).slice(0, keyN);
+      if (key.length < keyN) { const rest = reports.filter(r => !key.includes(r)).sort((x, y) => size(y) - size(x)); key.push(...rest.slice(0, keyN - key.length)); }
       for (const r of reports) if (key.includes(r)) await showBattle(r);
       const others = reports.filter(r => !key.includes(r));
       if (others.length && !V.fast) await battleDigest(others);
@@ -1929,7 +1930,7 @@ async function showBattle(r) {
 }
 async function showEvents() {
   while (EV.length) {
-    const e = EV.shift(); V.curEv = e; STAFF.opPick = null; V.mHex = e.focus ?? (e.cityId ? CITY_HEX[e.cityId] : null);
+    let e = EV.shift(); e = bundleNews(e); V.curEv = e; STAFF.opPick = null; V.mHex = e.focus ?? (e.cityId ? CITY_HEX[e.cityId] : null);
     if (e.focus != null && (!V.focus || performance.now() - V.focus.t > 1500)) { try { focusHex(e.focus, ''); } catch (x) {} }
     const ask = e.say && e.choices.some(c => c.kw);
     V.modalSay = e.say || null; V.modalAsk = ask;
@@ -2556,7 +2557,7 @@ window.GFX_AGRI = (id, v) => { const c = S.cities.find(c => c.id === id); c.agri
 
 /* 「옛 지도」 되돌리기: 지도 층 막대 끝 단추 · 기기에 기억(donghae_oldmap) */
 function setOldMap(on) {
-  GFX.old = !!on; try { localStorage.setItem('donghae_oldmap', on ? '1' : '0'); } catch (e) {}
+  GFX.old = !!on; document.body && document.body.classList.toggle('ui2', !GFX.old); try { localStorage.setItem('donghae_oldmap', on ? '1' : '0'); } catch (e) {}
   GFX.ground = null; GFX.ver++; renderTerrain(); V.dirtyT = true; V.dirtyF = true; req();
   const b = document.getElementById('oldMapBtn'); if (b) { b.textContent = GFX.old ? '🗺 옛 지도' : '🗺 새 지도'; b.classList.toggle('on', !GFX.old); }
 }
@@ -2942,6 +2943,40 @@ window.GFX_REVEAL = () => { if (!EXP) return; EXP.fill(1); if (V.vis) V.vis.fill
 /* 행군: 한 달 진행 때 부대가 길을 따라 움직이는 동안 군사는 발맞춰 들썩이고, 배는 물결 따라 흔들림 */
 function marchBob(a, k, u, ship) { if (GFX.old || !(V.anim < 1 && a.anim && a.anim.length > 1)) return 0; const t = performance.now();
   return ship ? Math.sin(t / 260 + k * .9) * u * .12 : -Math.abs(Math.sin(t / 110 + (k % 2) * 1.57)) * u * .22; }
+
+/* 5차: 창·단추·글꼴 한 벌 — 윗줄 단추(.tb)와 같은 옻칠 바탕 + 금테. 자리·크기·번호·이름은 그대로, 모양만. 옛 지도면 원래 모양 */
+(function uiSkin() {
+  const L = 'linear-gradient(180deg,#232b3f,#121725)', LH = 'linear-gradient(180deg,#2b3550,#161c2c)';
+  const box = p => `${p} .box{background:radial-gradient(120% 60% at 50% 0%,rgba(255,213,106,.07),transparent 60%),linear-gradient(180deg,#17202f,#0e1420);border:1.5px solid #b8913f;box-shadow:inset 0 0 0 1px rgba(255,213,106,.14),inset 0 0 0 4px rgba(10,14,22,.9),inset 0 0 0 5px rgba(184,145,63,.28),0 12px 44px #000c}
+${p} .box h2{color:#ffe3a0;letter-spacing:.03em;padding-bottom:6px;margin-bottom:10px;border-bottom:1px solid transparent;border-image:linear-gradient(90deg,#b8913f,rgba(184,145,63,.35) 60%,transparent) 1;text-shadow:0 1px 2px #000}
+${p} .box .act{background:${L};border:1.5px solid #8f7234;color:#f3e6c4;box-shadow:inset 0 0 0 1px rgba(255,213,106,.10),0 2px 6px rgba(0,0,0,.4);transition:border-color .12s,box-shadow .12s,transform .12s}
+${p} .box .act:hover{border-color:#ffd56a;box-shadow:inset 0 0 0 1px rgba(255,213,106,.25),0 0 10px rgba(255,213,106,.3);transform:translateY(-1px)}
+${p} .box .act.main{background:linear-gradient(180deg,#ffe08a,#d9a83a);color:#1a1200;border-color:#ffe08a;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 3px 10px rgba(217,168,58,.35)}
+${p} .box .act.warn{background:linear-gradient(180deg,#6a2a24,#3f1814);border-color:#b8913f}
+${p} .box .pk{background:linear-gradient(180deg,rgba(35,43,63,.9),rgba(18,23,37,.9));border:1px solid #3a4560;transition:border-color .12s}
+${p} .box .pk:hover{border-color:#b8913f}
+${p} .box .pk.sel{border-color:#ffd56a;background:linear-gradient(180deg,#3a3420,#221e12)}
+${p} .box .chip{background:#121725;border-color:#8f7234;color:#f3e6c4}`;
+  const css = `
+body.ui2 .act{font-family:'Gowun Dodum',sans-serif}
+body.ui2 #panel{background:linear-gradient(180deg,#17202f,#0e1420);border-top:2px solid #b8913f;box-shadow:0 -1px 0 rgba(255,213,106,.18) inset,0 -8px 30px #000a}
+body.ui2 #panel .act{background:${L};border:1.5px solid #8f7234;color:#f3e6c4}
+body.ui2 #panel .act.main{background:linear-gradient(180deg,#ffe08a,#d9a83a);color:#1a1200;border-color:#ffe08a}
+body.ui2 #panel .stats div,body.ui2 #panel .off{background:#121725;border:1px solid #2f3850}
+body.ui2 #staffBar button{background:${L};border:1.5px solid #b8913f;color:#f3e6c4;box-shadow:inset 0 0 0 1px rgba(255,213,106,.12),0 3px 10px rgba(0,0,0,.5)}
+body.ui2 #staffBar button:hover{border-color:#ffd56a;background:${LH}}
+body.ui2 #endt{background:linear-gradient(180deg,#ffe08a,#d9a83a);border:1.5px solid #fff0b8;box-shadow:0 0 0 1px rgba(0,0,0,.45),0 4px 18px rgba(0,0,0,.55),0 0 14px rgba(255,213,106,.25)}
+body.ui2 #hintBar button{background:${L};border:1.5px solid #b8913f;color:#f3e6c4}
+${box('body.ui2:not(.lay-holo)')}
+@media (max-width:1099px){${box('body.ui2')}}
+#nyCard .nyIn{word-break:keep-all;overflow-wrap:break-word}#nyCard h2,#nyCard p{text-wrap:balance}
+#nyCard .nySun{position:relative;box-shadow:none}
+#nyCard .nyIn::before{content:'';position:absolute;left:50%;top:24px;width:300px;height:300px;margin:-90px 0 0 -150px;border-radius:50%;background:radial-gradient(circle closest-side,rgba(255,190,90,.55),rgba(255,160,70,.22) 55%,rgba(255,150,60,0));pointer-events:none}
+`;
+  const st = document.createElement('style'); st.id = 'uiSkin'; st.textContent = css; document.head.appendChild(st);
+  const apply = () => document.body && document.body.classList.toggle('ui2', !GFX.old);
+  apply(); /* 바꿀 땐 setOldMap 이 같이 바꿈 */
+})();
 
 /* ───────── 시작 ───────── */
 renderTerrain();
@@ -5015,4 +5050,17 @@ window.HD_UNDO = function () {
   document.body.appendChild(d);
   $('nyGo').onclick = () => { try { localStorage.setItem('donghae_ny2027', '1'); } catch (e) {} d.classList.add('off'); setTimeout(() => d.remove(), 600); };
 })();
+
+/* ===== 첫 석 달 알림 묶기 (1228p): 고를 것 없는 알림 창은 「이번 달 소식」 한 장으로. 고르는 창·이야기 장면·내정 회의는 그대로 ===== */
+const NEWS_OK = /^(참모 보고 — (접근|전황|적의 움직임|보급선|다음 수|함락|당의 증원)|등용 결과|이번 달 다른 싸움|포로 항복|협상 타결)/;
+const isNews = e => e && NEWS_OK.test(e.title || '') && (e.choices || []).length <= 1 && !(e.choices || [])[0]?.f && !e.kings && !e.voFile && !e.fx;
+function bundleNews(e) {
+  if (!S || S.turn >= 3 || !isNews(e)) return e;
+  const more = EV.filter(isNews); if (!more.length) return e;
+  for (const x of more) EV.splice(EV.indexOf(x), 1);
+  const all = [e, ...more];
+  const html = all.map(x => `<h3 style="margin:10px 0 4px;font-size:1.05em;color:#ffd56a">${esc(x.title.replace(/^참모 보고 — /, ''))}</h3>${x.html}`).join('');
+  const says = all.map(x => x.say ? sayShort(String(x.say)) : '').filter(Boolean);
+  return { title: '이번 달 소식', html, choices: [{ t: '알겠다', kw: 'ok' }], say: says.length ? says.slice(0, 3).join(' ') + (says.length > 3 ? ` 그 밖에 ${says.length - 3}가지가 더 있습니다.` : '') : null, focus: all.find(x => x.focus != null)?.focus, call: all.some(x => x.call) ? 1 : 0 };
+}
 }

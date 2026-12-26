@@ -1160,19 +1160,53 @@ function after() { showPanel(); refresh(); autosave(); }
 let modalRes = null;
 // 넓은 화면: 창을 끌어 옮기고 자리를 기억
 const wide = () => innerWidth >= 1100;
-function boxPlace() { const b = $('mbox'); let p = null; try { p = JSON.parse(localStorage.getItem('donghae_boxpos') || 'null'); } catch (e) {}
+function boxPlace() { const b = $('mbox'); let p = null; if (LAY.mode !== 'holo') { b.style.position = ''; b.style.left = ''; b.style.top = ''; return; } try { p = JSON.parse(localStorage.getItem('donghae_boxpos') || 'null'); } catch (e) {}
   if (wide() && p) { b.style.position = 'fixed'; b.style.left = Math.max(0, Math.min(innerWidth - 120, p.x)) + 'px'; b.style.top = Math.max(0, Math.min(innerHeight - 80, p.y)) + 'px'; } else { b.style.position = ''; b.style.left = ''; b.style.top = ''; } }
 (() => { const b = $('mbox'); let d = null;
-  b.addEventListener('pointerdown', e => { if (!wide() || !(e.target.closest('.grip') || e.target.closest('h2'))) return; const r = b.getBoundingClientRect(); d = { dx: e.clientX - r.left, dy: e.clientY - r.top }; b.setPointerCapture(e.pointerId); e.preventDefault(); });
+  b.addEventListener('pointerdown', e => { if (!wide() || LAY.mode !== 'holo' || e.target.closest('.laybtn') || !(e.target.closest('.grip') || e.target.closest('h2'))) return; const r = b.getBoundingClientRect(); d = { dx: e.clientX - r.left, dy: e.clientY - r.top }; b.setPointerCapture(e.pointerId); e.preventDefault(); });
   b.addEventListener('pointermove', e => { if (!d) return; const x = Math.max(0, Math.min(innerWidth - 120, e.clientX - d.dx)), y = Math.max(0, Math.min(innerHeight - 80, e.clientY - d.dy)); b.style.position = 'fixed'; b.style.left = x + 'px'; b.style.top = y + 'px'; });
   b.addEventListener('pointerup', () => { if (!d) return; d = null; try { localStorage.setItem('donghae_boxpos', JSON.stringify({ x: parseFloat(b.style.left), y: parseFloat(b.style.top) })); } catch (e) {} });
   b.addEventListener('dblclick', e => { if (!(e.target.closest('.grip') || e.target.closest('h2'))) return; try { localStorage.removeItem('donghae_boxpos'); } catch (x) {} boxPlace(); });
   addEventListener('resize', boxPlace);
 })();
-try { if (localStorage.getItem('donghae_solid') === '1') document.body.classList.add('solidbox'); } catch (e) {}
-document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('.holo')) return; e.stopPropagation(); const on = document.body.classList.toggle('solidbox'); try { localStorage.setItem('donghae_solid', on ? '1' : '0'); } catch (x) {} }, true);
+// 화면 배치 (넓은 화면): holo=지도 위 홀로그램(기본) · side=오른쪽에 고정 · center=가운데 창 · win=두 번째 창(듀얼 모니터)
+const LAY = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('donghae_layout') || '{}'); } catch (e) {} return Object.assign({ mode: 'holo', w: 500, a: .55 }, o); })();
+function layApply() {
+  const B = document.body; ['holo', 'side', 'center', 'win'].forEach(k => B.classList.toggle('lay-' + k, LAY.mode === k));
+  B.style.setProperty('--boxW', LAY.w + 'px'); B.style.setProperty('--holoA', LAY.a); B.style.setProperty('--holoA2', Math.min(.97, +LAY.a + .1));
+  try { localStorage.setItem('donghae_layout', JSON.stringify(LAY)); } catch (e) {}
+}
+layApply();
+function layoutMenu() {
+  let P = $('layPanel'); if (!P) { P = document.createElement('div'); P.id = 'layPanel'; document.body.appendChild(P); }
+  const B = (k, t, d) => `<button class="pk ${LAY.mode === k ? 'sel' : ''}" data-l="${k}"><b>${t}</b><span>${d}</span></button>`;
+  P.innerHTML = `<h2>화면 배치</h2><p class="sc">넓은 화면(PC)에서 명령창을 어디에 둘지 고르십시오. 바로 바뀝니다.</p><div class="pick">
+  ${B('holo', '지도 위 홀로그램', '반투명, 끌어서 옮김')}${B('side', '오른쪽에 고정', '불투명 칸')}${B('center', '가운데 창', '예전 방식')}${B('win', '두 번째 창', '듀얼 모니터')}</div>
+  <p class="sc" style="margin-top:10px">창 너비 <input id="layW" type="range" min="360" max="820" step="10" value="${LAY.w}"></p>
+  <p class="sc">홀로그램 진하기 <input id="layA" type="range" min="0.2" max="0.9" step="0.05" value="${LAY.a}"></p>
+  <div class="row"><button class="act" data-l="home">창 제자리로</button><button class="act main" data-l="x">닫기</button></div>`;
+  P.classList.add('on');
+  P.onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; const m = b.dataset.l;
+    if (m === 'x') { P.classList.remove('on'); return; }
+    if (m === 'home') { try { localStorage.removeItem('donghae_boxpos'); } catch (x) {} boxPlace(); toast('창을 제자리로 옮겼습니다'); return; }
+    if (m === 'win') { openCmdWin(); } else { LAY.mode = m; layApply(); boxPlace(); }
+    P.querySelectorAll('.pick .pk').forEach(x => x.classList.toggle('sel', x.dataset.l === LAY.mode)); };
+  $('layW').oninput = e => { LAY.w = +e.target.value; layApply(); };
+  $('layA').oninput = e => { LAY.a = +e.target.value; layApply(); };
+}
+document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('.laybtn')) return; e.stopPropagation(); e.preventDefault(); layoutMenu(); }, true);
+// 두 번째 창: 명령창 글과 단추만 비춰 보이고, 누르면 이 창의 단추가 눌림. 마이크·참모 목소리는 이 창에서만.
+let CMDW = null, cmdCh = null, cmdSeen = 0;
+function cmdSend() { if (!cmdCh) return; const on = $('modal').classList.contains('on'); const box = $('mbox').cloneNode(true); box.querySelector('.grip')?.remove(); let i = 0; box.querySelectorAll('button,[data-m]').forEach(x => x.setAttribute('data-ix', i++)); cmdCh.postMessage({ t: 'box', on, html: on ? box.innerHTML : '' }); }
+function openCmdWin() {
+  try { if (!cmdCh) { cmdCh = new BroadcastChannel('donghae_cmd'); cmdCh.onmessage = ev => { const d = ev.data || {}; if (d.t === 'hi' || d.t === 'ping') { cmdSeen = Date.now(); if (d.t === 'hi') cmdSend(); } if (d.t === 'click') { const el = $('mbox').querySelectorAll('button,[data-m]')[d.ix]; el && el.click(); } if (d.t === 'bye') { cmdSeen = 0; layWinOff(); } }; new MutationObserver(() => cmdSend()).observe($('mbox'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); new MutationObserver(() => cmdSend()).observe($('modal'), { attributes: true }); setInterval(() => { if (LAY.mode === 'win' && cmdSeen && Date.now() - cmdSeen > 6000) layWinOff(); }, 2000); } } catch (e) { toast('이 브라우저는 두 번째 창을 못 씁니다'); return; }
+  CMDW = window.open('cmd.html', 'donghae_cmd', 'width=560,height=760');
+  if (!CMDW) { toast('새 창이 막혔습니다. 주소창 오른쪽 팝업 허용을 눌러 주십시오'); return; }
+  cmdSeen = Date.now(); LAY.mode = 'win'; layApply(); toast('두 번째 창을 다른 모니터로 끌어다 놓으십시오'); setTimeout(cmdSend, 600);
+}
+function layWinOff() { if (LAY.mode !== 'win') return; LAY.mode = 'holo'; layApply(); $('layPanel')?.querySelectorAll('.pick .pk').forEach(x => x.classList.toggle('sel', x.dataset.l === 'holo')); toast('두 번째 창이 닫혀 이 화면에 띄웁니다'); }
 function modal(html, onClick) {
-  $('mbox').innerHTML = '<div class="grip">⠿ 끌어서 옮기기 · 두 번 누르면 제자리 · <u class="holo" style="cursor:pointer">홀로그램 켜기/끄기</u></div>' + html; $('modal').classList.add('on'); modalN++; boxPlace();
+  $('mbox').innerHTML = '<div class="grip">⠿ 끌어서 옮기기 · 두 번 누르면 제자리 · <u class="laybtn" style="cursor:pointer">⚙ 화면 배치</u></div>' + html; $('modal').classList.add('on'); modalN++; boxPlace();
   if (typeof voiceModal === 'function') { setTimeout(voiceModal, 30 + (V.callDelay || 0)); V.callDelay = 0; }
   return new Promise(res => { modalRes = v => { $('modal').classList.remove('on'); res(v); }; $('mbox').onclick = e => { const b = e.target.closest('[data-m]'); if (b) onClick ? onClick(b, modalRes) : modalRes(b.dataset.m); }; });
 }
@@ -1295,6 +1329,7 @@ $('bMenu').onclick = () => {
   <button class="pk" data-m="news"><b>소식 보기</b><span>${S.news.length}</span></button>
   <button class="pk" data-m="fast"><b>전투 보고</b><span>${V.fast ? '끔' : '켬'}</span></button>
   <button class="pk" data-m="allrep"><b>작은 싸움</b><span>${(() => { try { return localStorage.getItem('donghae_allrep') === '1'; } catch (e) { return false; } })() ? '따로 보기' : '한 장으로 묶기'}</span></button>
+  <button class="pk" data-m="layout"><b>화면 배치</b><span>${({ holo: '홀로그램', side: '오른쪽 고정', center: '가운데', win: '두 번째 창' })[LAY.mode]}</span></button>
   <button class="pk" data-m="sound"><b>소리</b><span>${V.sound ? '켬' : '끔'}</span></button>
   <button class="pk" data-m="help"><b>도움말</b><span></span></button>
   <button class="pk" data-m="title"><b>처음 화면으로</b><span>자동 저장됨</span></button></div><div class="row"><button class="act" data-m="x">닫기</button></div>`).then(m => {
@@ -1304,6 +1339,7 @@ $('bMenu').onclick = () => {
     if (m === 'allrep') { let on = false; try { on = localStorage.getItem('donghae_allrep') === '1'; localStorage.setItem('donghae_allrep', on ? '0' : '1'); } catch (e) {} toast(on ? '작은 싸움은 한 장으로 묶습니다' : '싸움마다 따로 보여 드립니다'); }
     if (m === 'sound') { V.sound = !V.sound; toast(V.sound ? '소리 켬' : '소리 끔'); }
     if (m === 'help') help();
+    if (m === 'layout') layoutMenu();
     if (m === 'title') { autosave(); toTitle(); }
   });
 };

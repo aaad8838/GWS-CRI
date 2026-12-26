@@ -146,7 +146,117 @@
       g.strokeStyle = c2; g.lineWidth = 3; g.beginPath(); g.moveTo(x0 + k * .2, y0 - k * 1.0); g.lineTo(x0 + k * 1.0, y0 - k * 1.9); g.stroke(); g.fillStyle = side; g.fillRect(x0 - k * .25, y0 - k * .95, k * .5, k * .08);
       g.globalAlpha = 1; },
   };
+
+  /* ── 큰 연출: 무쌍·일기당천을 한 싸움에서 처음 쓸 때 (약 5초) ──
+     멈춤(단추 흐려짐·위아래 검은 띠) → 숨 고르기 → 장수 얼굴 원 크게 + 뒤로 빛 벽 「쾅1」
+     → 이름 한 자씩 0.25초 → 섬광·가장 큰 소리 → 머묾(빛 알갱이) → 지도로 돌아와 적 자리에 「쾅2」·흔들림·잃은 수 → 단추 돌아옴 */
+  const BIG = {
+    '무쌍':     { hush: 380, hero: 700, char0: 1450, gap: 250, back: 3500, impact: 3820, result: 4150, end: 5100 },
+    '일기당천': { hush: 380, hero: 700, char0: 1450, gap: 250, back: 3900, impact: 4220, result: 4550, end: 5500 },
+  };
+  const BIGPAL = { '무쌍': ['#3aa0ff', '#d8f0ff', '#0a2a66', '#ffd56a'], '일기당천': ['#ffd56a', '#fffbe0', '#5a3a00', '#ff9a3a'] };
+  const used = new Set(); let skipFn = null;
+  if (!document.getElementById('tacfxCss')) { const st = document.createElement('style'); st.id = 'tacfxCss';
+    st.textContent = 'body.tacfx-cine #top,body.tacfx-cine #staffBar,body.tacfx-cine #endt,body.tacfx-cine #miniBox,body.tacfx-cine #genBox,body.tacfx-cine #layBar,body.tacfx-cine #zoomBar,body.tacfx-cine #hint,body.tacfx-cine #modal,body.tacfx-cine #panel,body.tacfx-cine #bar,body.tacfx-cine #info{opacity:0!important;transition:opacity .3s}';
+    document.head.appendChild(st); }
+  // 장수 얼굴 원: 나라 색 원 + 금테 + 투구 쓴 장수 상반신(직접 그림), 아래 이름 첫 글자. opt.face(그림 주소)가 있으면 그 그림을 씀
+  function heroDisc(g, x, y, r, col, who, img) {
+    g.save(); g.translate(x, y);
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(4, 8, r * 1.04, 0, 7); g.fill();
+    const bg = g.createRadialGradient(0, -r * .3, r * .1, 0, 0, r); bg.addColorStop(0, tone(col, .35)); bg.addColorStop(1, tone(col, -.45)); g.fillStyle = bg; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+    g.save(); g.beginPath(); g.arc(0, 0, r * .94, 0, 7); g.clip();
+    if (img && img.complete && img.naturalWidth) g.drawImage(img, -r, -r, r * 2, r * 2);
+    else { const k = r / 100; // 상반신
+      g.fillStyle = '#2a2730'; g.beginPath(); g.moveTo(-95 * k, 100 * k); g.quadraticCurveTo(-80 * k, 30 * k, -38 * k, 18 * k); g.lineTo(38 * k, 18 * k); g.quadraticCurveTo(80 * k, 30 * k, 95 * k, 100 * k); g.fill();
+      g.strokeStyle = 'rgba(255,220,150,.35)'; g.lineWidth = 2 * k; for (let yy = 34; yy < 100; yy += 10) { g.beginPath(); g.moveTo(-70 * k, yy * k); g.quadraticCurveTo(0, (yy + 6) * k, 70 * k, yy * k); g.stroke(); }
+      g.fillStyle = col; g.fillRect(-60 * k, 62 * k, 120 * k, 9 * k);
+      g.fillStyle = '#d9b086'; g.beginPath(); g.ellipse(0, -18 * k, 30 * k, 37 * k, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(120,70,40,.35)'; g.beginPath(); g.ellipse(10 * k, -12 * k, 18 * k, 30 * k, 0, 0, 7); g.fill();
+      g.strokeStyle = '#1e1a16'; g.lineWidth = 4.5 * k; g.lineCap = 'round'; g.beginPath(); g.moveTo(-22 * k, -26 * k); g.lineTo(-6 * k, -20 * k); g.moveTo(22 * k, -26 * k); g.lineTo(6 * k, -20 * k); g.stroke(); // 성난 눈썹
+      g.fillStyle = '#1e1a16'; g.beginPath(); g.ellipse(-13 * k, -14 * k, 4 * k, 2.6 * k, 0, 0, 7); g.ellipse(13 * k, -14 * k, 4 * k, 2.6 * k, 0, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(0, 10 * k, 10 * k, 7 * k, 0, 0, 7); g.fill(); // 외치는 입
+      g.fillStyle = '#2b2520'; g.beginPath(); g.moveTo(-20 * k, 2 * k); g.quadraticCurveTo(0, -4 * k, 20 * k, 2 * k); g.quadraticCurveTo(0, 0, -20 * k, 2 * k); g.fill();
+      const hg = g.createLinearGradient(0, -80 * k, 0, -20 * k); hg.addColorStop(0, '#6a7080'); hg.addColorStop(1, '#2c3038'); g.fillStyle = hg; // 투구
+      g.beginPath(); g.moveTo(-36 * k, -28 * k); g.quadraticCurveTo(-36 * k, -78 * k, 0, -84 * k); g.quadraticCurveTo(36 * k, -78 * k, 36 * k, -28 * k); g.lineTo(44 * k, -18 * k); g.lineTo(-44 * k, -18 * k); g.closePath(); g.fill();
+      g.fillStyle = col; g.beginPath(); g.moveTo(-4 * k, -84 * k); g.quadraticCurveTo(-14 * k, -118 * k, 10 * k, -128 * k); g.quadraticCurveTo(2 * k, -104 * k, 6 * k, -84 * k); g.fill(); // 투구 술
+      g.strokeStyle = '#e8eef6'; g.lineWidth = 6 * k; g.beginPath(); g.moveTo(40 * k, 70 * k); g.lineTo(96 * k, -88 * k); g.stroke(); g.strokeStyle = '#8a6a30'; g.lineWidth = 9 * k; g.beginPath(); g.moveTo(36 * k, 82 * k); g.lineTo(44 * k, 58 * k); g.stroke(); }
+    g.restore();
+    g.lineWidth = r * .07; g.strokeStyle = '#ffd56a'; g.beginPath(); g.arc(0, 0, r * .97, 0, 7); g.stroke(); g.lineWidth = r * .015; g.strokeStyle = '#7a520e'; g.beginPath(); g.arc(0, 0, r * .9, 0, 7); g.stroke();
+    g.fillStyle = col; g.strokeStyle = '#ffd56a'; g.lineWidth = r * .03; g.beginPath(); g.arc(0, r * .92, r * .2, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.font = `800 ${Math.round(r * .24)}px 'Nanum Myeongjo',serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((who || '?')[0], 0, r * .93);
+    g.restore();
+  }
+  function tone(c, k) { let n = parseInt((c || '#888').replace('#', '').replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3'), 16); if (isNaN(n)) n = 0x888888; const f = v => Math.max(0, Math.min(255, Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k)))); return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`; }
+  function playBig(sk, opt = {}) {
+    return new Promise(res => {
+      const name = sk.name, Bs = BIG[name], [c1, c2, c3, c4] = BIGPAL[name], side = sk.color || c1, chars = [...name];
+      const B = { ...Bs }; chars.forEach((_, i) => B['char' + i] = Bs.char0 + i * Bs.gap); B.name = B['char' + (chars.length - 1)] + 120;
+      const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:86;pointer-events:none';
+      const d = Math.min(1.5, devicePixelRatio || 1), W = innerWidth, H = innerHeight; cv.width = W * d; cv.height = H * d; document.body.appendChild(cv);
+      const g = cv.getContext('2d'); g.scale(d, d); const cx = W / 2, cy = H / 2, S = Math.min(W, H), small = W < 600;
+      const tx = opt.target ? opt.target[0] : cx, ty = opt.target ? opt.target[1] : cy + S * .08; // 맞을 적 자리(화면 좌표)
+      const shakeEl = opt.shakeEl || document.getElementById('map');
+      let img = null; if (opt.face) { img = new Image(); img.src = opt.face; }
+      document.body.classList.add('tacfx-cine');
+      rnd = 11 + (sk.who || '').length * 97; const parts = []; for (let i = 0; i < (small ? 50 : 110); i++) parts.push({ x: R(), y: R(), v: .3 + R(), s: .5 + R() * 1.5, a: R() * 7 });
+      const fired = {}; const beat = (k, t) => { if (!fired[k] && t >= B[k]) { fired[k] = 1; try { HDTacFX.onBeat && HDTacFX.onBeat(k, name, B[k], true); } catch (e) {} } };
+      const T0 = performance.now(); let done = false;
+      const finish = () => { if (done) return; done = true; skipFn = null; removeEventListener('pointerdown', onSkip, true); removeEventListener('keydown', onSkip, true); document.body.classList.remove('tacfx-cine'); if (shakeEl) shakeEl.style.transform = ''; cv.remove(); try { HDTacFX.onBeat && HDTacFX.onBeat('end', name, B.end, true); } catch (e) {} res(); };
+      const onSkip = e => { if (performance.now() - T0 > 250) { e.stopPropagation?.(); e.preventDefault?.(); finish(); } };
+      skipFn = finish; addEventListener('pointerdown', onSkip, true); addEventListener('keydown', onSkip, true);
+      const frame = now => {
+        if (done) return; const t = now - T0; for (const k of Object.keys(B)) if (k !== 'gap' && k !== 'end') beat(k, t);
+        g.clearRect(0, 0, W, H);
+        const inCine = t < B.back, outA = 1 - seg(t, B.end - 350, B.end);
+        // 멈춤: 어둡게 + 위아래 검은 띠
+        const dk = inCine ? Math.min(.78, seg(t, 0, B.hush) * .78) : .78 * (1 - seg(t, B.back, B.back + 300)) + .25 * seg(t, B.back, B.back + 300) * outA;
+        g.fillStyle = `rgba(4,6,10,${dk})`; g.fillRect(0, 0, W, H);
+        const lb = (inCine ? ease(seg(t, 0, B.hush)) : 1 - ease(seg(t, B.back, B.back + 350))) * H * .1; g.fillStyle = '#000'; g.fillRect(0, 0, W, lb); g.fillRect(0, H - lb, W, lb);
+        if (inCine && t >= B.hero) {
+          const hp = seg(t, B.hero, B.hero + 260), lv = 1 - seg(t, B.back - 350, B.back);
+          // 뒤로 빛 벽: 무쌍 = 푸른 검기 부채, 일기당천 = 금빛 햇살
+          g.save(); g.globalAlpha = lv; g.translate(cx, cy - S * .04);
+          const n = small ? 18 : 30; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + t / (name === '무쌍' ? 900 : 2600), len = S * (.5 + .4 * ((i * 37) % 7) / 7) * ease(hp); g.strokeStyle = i % 2 ? c1 : c2; g.globalAlpha = lv * (i % 2 ? .45 : .25); g.lineWidth = name === '무쌍' ? S * .012 : S * .02; g.beginPath(); g.moveTo(Math.cos(a) * S * .1, Math.sin(a) * S * .1); g.lineTo(Math.cos(a) * len, Math.sin(a) * len); g.stroke(); }
+          g.globalAlpha = lv * .6; const rg = g.createRadialGradient(0, 0, S * .05, 0, 0, S * .55); rg.addColorStop(0, c2); rg.addColorStop(.35, c1); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.beginPath(); g.arc(0, 0, S * .55 * ease(hp), 0, 7); g.fill();
+          if (name === '무쌍') for (let k = 0; k < 2; k++) { const p = seg(t, B.hero + 80 + k * 140, B.hero + 420 + k * 140); if (p <= 0) continue; g.globalAlpha = lv * (1 - p * .5); g.strokeStyle = c2; g.lineWidth = S * .018; g.lineCap = 'round'; g.beginPath(); g.ellipse(0, S * .05, S * .48, S * .14, k ? .35 : -.35, Math.PI * .9, Math.PI * .9 + Math.PI * 1.2 * ease(p)); g.stroke(); }
+          g.restore();
+          // 빛 알갱이
+          g.save(); for (const q of parts) { const yy = ((q.y - (t / 4000) * q.v) % 1 + 1) % 1; g.globalAlpha = lv * .8; g.fillStyle = q.s > 1.3 ? c2 : c4; g.fillRect(q.x * W, yy * H, q.s * 2, q.s * 2); } g.restore();
+          // 장수 얼굴 원: 크게 쾅
+          const r = S * (small ? .26 : .22), sc = hp < 1 ? 1.7 - .7 * ease(hp) : 1 + .015 * Math.sin(t / 120); g.save(); g.globalAlpha = lv * Math.min(1, hp * 3); g.translate(cx, cy - S * .1); g.scale(sc, sc); heroDisc(g, 0, 0, r, side, sk.who, img); g.restore();
+          g.save(); g.globalAlpha = lv * ease(hp); g.textAlign = 'center'; g.font = `700 ${Math.round(S * .035)}px 'Nanum Myeongjo',serif`; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 4; g.strokeText(sk.who || '', cx, cy - S * .1 - r * 1.2); g.fillText(sk.who || '', cx, cy - S * .1 - r * 1.2); g.restore();
+          // 이름 한 자씩
+          const fz = Math.min(S * (chars.length > 2 ? .15 : .2), small ? 90 : 160, (W * .9) / chars.length), y = Math.min(H - H * .1 - fz * .55, cy - S * .1 + r * 1.2 + fz * .5), w = fz * .82, x0 = cx - (chars.length - 1) * w / 2;
+          chars.forEach((ch, i) => { const p = seg(t, B['char' + i], B['char' + i] + 180); if (p <= 0) return; g.save(); g.globalAlpha = lv; g.translate(x0 + i * w, y); g.scale(1.6 - .6 * ease(p), 1.6 - .6 * ease(p)); g.font = `${fz}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.lineWidth = fz * .09; g.strokeStyle = c3; g.strokeText(ch, 0, 0); g.shadowColor = c1; g.shadowBlur = small ? 12 : 26; g.fillStyle = name === '무쌍' ? '#eaf6ff' : '#ffe9a0'; g.fillText(ch, 0, 0); g.restore(); });
+          // 섬광 (한 번, 약하게)
+          const fl = t >= B.name ? Math.max(0, 1 - (t - B.name) / 220) : 0; if (fl > 0) { g.fillStyle = `rgba(255,255,255,${.18 * fl})`; g.fillRect(0, 0, W, H); }
+        }
+        // 지도로 돌아와 적 자리에 두 번째 쾅
+        if (t >= B.impact) { const ip = seg(t, B.impact, B.impact + 700); g.save(); g.globalAlpha = (1 - ip) * outA;
+          const rr = S * (.06 + .32 * ease(ip)); g.strokeStyle = c2; g.lineWidth = S * .02 * (1 - ip) + 2; g.beginPath(); g.ellipse(tx, ty, rr * 1.4, rr * .5, 0, 0, 7); g.stroke();
+          const rg = g.createRadialGradient(tx, ty, 0, tx, ty, rr); rg.addColorStop(0, c2); rg.addColorStop(.4, c1); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.beginPath(); g.ellipse(tx, ty, rr * 1.4, rr * .7, 0, 0, 7); g.fill();
+          for (const q of parts.slice(0, 40)) { const a = q.a, dd = S * .08 + S * .35 * ease(ip) * q.v; g.fillStyle = q.s > 1.2 ? c2 : c4; g.fillRect(tx + Math.cos(a) * dd * 1.4, ty + Math.sin(a) * dd * .5, 3, 3); }
+          g.restore(); }
+        if (t >= B.back && t < B.impact) { const p = seg(t, B.back + 100, B.impact); g.save(); g.globalAlpha = .8; g.strokeStyle = c2; g.lineWidth = 3; g.lineCap = 'round'; const sx = cx, sy = cy - S * .1; g.beginPath(); g.moveTo(sx + (tx - sx) * Math.max(0, p - .25), sy + (ty - sy) * Math.max(0, p - .25)); g.lineTo(sx + (tx - sx) * p, sy + (ty - sy) * p); g.stroke(); g.restore(); }
+        // 잃은 수 + 결과 한 줄
+        const rs = ease(seg(t, B.result, B.result + 260)); if (rs > 0) { g.save(); g.globalAlpha = rs * outA; g.textAlign = 'center'; const fz = small ? 34 : 54, y = Math.min(H * .8, ty + S * .2) - 10 * rs;
+          if (sk.dmg) { g.font = `900 ${fz}px 'Nanum Myeongjo',serif`; g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(`적 −${fmt(sk.dmg)}`, tx, y); g.fillStyle = '#ff8a8a'; g.fillText(`적 −${fmt(sk.dmg)}`, tx, y); }
+          const line = sk.line || `${sk.who}의 ${name}! ${sk.dmg ? `적 ${fmt(sk.dmg)}명을 쓰러뜨렸습니다` : sk.note || ''}`; g.font = `700 ${small ? 16 : 22}px 'Gowun Dodum',sans-serif`; g.lineWidth = 4; g.strokeText(line, cx, H - (small ? 120 : 130)); g.fillStyle = '#ffe9b0'; g.fillText(line, cx, H - (small ? 120 : 130));
+          g.restore(); }
+        if (shakeEl && !reduce()) { const sh = t >= B.impact ? Math.max(0, 1 - (t - B.impact) / 320) : t >= B.hero ? Math.max(0, 1 - (t - B.hero) / 200) * .6 : 0; const amp = 8 * sh; shakeEl.style.transform = amp > .2 ? `translate(${(R() - .5) * 2 * amp}px,${(R() - .5) * 2 * amp}px)` : ''; }
+        if (t < B.end) requestAnimationFrame(frame); else finish();
+      };
+      requestAnimationFrame(frame);
+    });
+  }
+  // 고르기: 무쌍·일기당천을 이 싸움(opt.battle)에서 처음 쓰면 큰 연출, 아니면 2초 효과. 빠른 진행은 늘 짧게
+  function auto(sk, opt = {}) {
+    const key = (opt.battle || 'once') + '|' + sk.f + '|' + sk.name;
+    if (BIG[sk.name] && !opt.fast && !used.has(key)) { used.add(key); return playBig(sk, opt); }
+    return play(sk, opt);
+  }
   let chain = Promise.resolve();
-  const HDTacFX = { play, BEATS, PAL, FAST, onBeat: null, queue(sk, opt) { chain = chain.then(() => play(sk, opt)); return chain; } };
+  const HDTacFX = { play, playBig, BEATS, BIG, PAL, FAST, onBeat: null, queue(sk, opt) { chain = chain.then(() => auto(sk, opt)); return chain; }, skip() { if (skipFn) skipFn(); }, resetBattle() { used.clear(); } };
   window.HDTacFX = HDTacFX;
 })();

@@ -573,7 +573,7 @@ function utChange(a, k) {
   if (!c) return '병종은 우리 성 안에 있을 때만 바꿀 수 있습니다.';
   if ((k === '충차' || k === '발석') && !(techOf(S.player)[k] <= S.turn)) return `${UT[k].n}는 먼저 개발해야 합니다.`;
   if (k === '개마' && a.f !== 'goguryeo') return '개마무사는 고구려 군만 꾸릴 수 있습니다(게임 설정).';
-  a.ut = k; refresh(); return `명 받았습니다. ${a.label || '이 부대'}를 ${UT[k].n}으로 꾸렸습니다.`;
+  a.ut = k; refresh(); return `명 받았습니다. ${a.label || '이 부대'}를 ${ro(UT[k].n)} 꾸렸습니다.`;
 }
 function unitHelp() {
   evq('병종 안내', `<ul class="log">${Object.values(UT).map(u => `<li><b>${esc(u.n)}</b>${u.rec ? ` <span class="sc">— 기록: ${esc(u.rec)}</span>` : ''}</li>`).join('')}</ul><b>규칙</b><ul class="log">${UT_RULE.map(([r, w]) => `<li>${esc(r)} <span class="sc">[${esc(w)}]</span></li>`).join('')}</ul><p class="sc">말: 「궁병 뒤로」「충차 앞으로」「충차 개발해」「충차 내보내」, 부대를 고르고 「궁병으로 바꿔」.</p>`);
@@ -1163,7 +1163,7 @@ function hagDone(H, r, x) {
     if (!canPay(r, x)) return hagEnd(H, false, `${resTxt(r, x)}이 모자라 흥정을 접었습니다.`);
     payRes(S.player, H.f, r, x); if (r === 'tech') (S.ev.techGiven = S.ev.techGiven || {})[H.f] = 1;
     o.st = 'serve'; o.f = S.player; o.prev = null; o.jail = null; o.pm = 0; o.army = null; o.done = true; o.city = capital(S.player).id;
-    return hagEnd(H, true, `${resTxt(r, x)}을 치르고 ${o.name} 장군을 되찾았습니다. ${capital(S.player).name}으로 돌아옵니다.`);
+    return hagEnd(H, true, `${resTxt(r, x)}을 치르고 ${o.name} 장군을 되찾았습니다. ${ro(capital(S.player).name)} 돌아옵니다.`);
   }
   if (r !== 'tech') payRes(H.f, S.player, r, x);
   releasePris(o);
@@ -1246,7 +1246,7 @@ function storyJoin(x, how) {
   const fc = F(S.player).c, era = x.legend || x.fict ? '상상' : '기록';
   const note = x.fict ? '기록에 없는, 게임이 지어낸 인물입니다(상상). 그 고을에 이런 이가 있었으리라 그려 본 것입니다.' : x.legend ? '역사 속 실제 인물입니다. 다만 시대를 건너 백제에 합류하는 이 만남은 게임의 상상입니다.' : `역사 기록이 있는 인물입니다. ${how ? how + '하는' : '이 합류'} 장면은 게임 속 이야기입니다.`;
   const say = JOIN_SAY[x.sk] || '장군과 함께 이 나라를 키우겠습니다.';
-  evq(`인물 합류 — ${x.name}`, `<div style="display:flex;gap:14px;align-items:center"><div style="flex:none;width:84px;height:84px;border-radius:50%;background:${fc};border:3px solid #ffd56a;display:flex;align-items:center;justify-content:center;font:800 40px 'Nanum Myeongjo',serif;color:#fff;text-shadow:0 2px 4px #0008">${esc(x.name[0])}</div><div><b style="font-size:22px">${esc(x.name)}</b><div class="sc">통솔 ${x.lead} · 무력 ${x.war} · 지력 ${x.int} · 정치 ${x.pol} · ${esc(x.sk)}</div><span class="chip" style="border-color:${era === '기록' ? '#7fd17f' : '#e0b020'}">${era === '기록' ? '기록 있는 인물' : '시대를 건넌 만남(상상)'}</span></div></div><div class="quote">「${esc(say)}」</div><p class="sc">${note}</p>`);
+  evq(`인물 합류 — ${x.name}`, `<div style="display:flex;gap:14px;align-items:center"><div class="oface" data-name="${esc(x.name)}" data-face="${x.f}" data-col="${fc}" style="flex:none;width:84px;height:84px;border-radius:50%;background:${fc};border:3px solid #ffd56a;display:flex;align-items:center;justify-content:center;font:800 40px 'Nanum Myeongjo',serif;color:#fff;text-shadow:0 2px 4px #0008">${esc(x.name[0])}</div><div><b style="font-size:22px">${esc(x.name)}</b><div class="sc">통솔 ${x.lead} · 무력 ${x.war} · 지력 ${x.int} · 정치 ${x.pol} · ${esc(x.sk)}</div><span class="chip" style="border-color:${era === '기록' ? '#7fd17f' : '#e0b020'}">${era === '기록' ? '기록 있는 인물' : '시대를 건넌 만남(상상)'}</span></div></div><div class="quote">「${esc(say)}」</div><p class="sc">${note}</p>`);
   EV[EV.length - 1].say = `${x.name} 장군이 합류했습니다. ${say}`; EV[EV.length - 1].fx = 'small';
   if (x.legend && S.sid === 's660') evq('선열의 혼', `<p><b>${esc(x.name)}</b> — 천 년의 시간을 건너 선열의 혼이 백제의 깃발 아래 섰습니다.</p><p class="sc">「후손들이 스스로 뜻을 세우는 모습을 보고 싶었노라.」</p>`);
 }
@@ -1496,7 +1496,7 @@ function renderOverlay() {
     g.globalAlpha = 1; g.lineWidth = 2.6; path(); g.stroke();
     g.globalAlpha = me ? .85 : .45; g.strokeStyle = '#fff'; g.lineWidth = .9; path(); g.stroke(); g.globalAlpha = 1;
   }
-  OVL = c; V.dirtyT = false; MINI.dirty = true; renderDev(); renderDev();
+  OVL = c; V.dirtyT = false; MINI.dirty = true; renderDev();
 }
 function renderFog_old() {
   const [c, g] = mkCanvas();
@@ -1657,7 +1657,7 @@ function drawArmy(x, y, s, a, sel, u, L, fit) {
   const x0 = -L.w / 2 + L.dx / 2, y0 = -(L.rows - 1) * L.dy / 2;
   for (let r = 0, k = 0; r < L.rows; r++) { const inRow = Math.min(L.cols, L.cnt - r * L.cols); const off = (L.cols - inRow) * L.dx / 2 + (r % 2 ? L.dx * .25 : 0);
     for (let c2 = 0; c2 < inRow; c2++, k++) { const sx = x0 + off + c2 * L.dx, sy = y0 + r * L.dy + u * .4;
-      if (L.kind === 'ship') drawShip(sx, sy, u, col); else (GFX.old ? (GFX.old ? drawSoldier(sx, sy, u, col, L.cav && (r === L.rows - 1 || k % 3 === 0)) : drawUnit(unitKind(a, L, r, k, c2, inRow), sx, sy, u, col)) : drawUnit(unitKind(a, L, r, k, c2, inRow), sx, sy, u, col)); } }
+      if (L.kind === 'ship') drawShip(sx, sy + marchBob(a, k, u, 1), u, col); else (GFX.old ? (GFX.old ? (GFX.old ? drawSoldier(sx, sy, u, col, L.cav && (r === L.rows - 1 || k % 3 === 0)) : drawUnit(unitKind(a, L, r, k, c2, inRow), sx, sy + marchBob(a, k, u, 0), u, col)) : drawUnit(unitKind(a, L, r, k, c2, inRow), sx, sy, u, col)) : drawUnit(unitKind(a, L, r, k, c2, inRow), sx, sy, u, col)); } }
   // 장수 깃발(나라 색, 장수 첫 글자)
   const fk = fit ? .62 : 1, px = L.w / 2 + u * .2, top = y0 - u * 3.2 * (fit ? .8 : 1), fw = u * 1.7 * fk, fh = u * 2.3 * fk;
   ctx.strokeStyle = '#2a2016'; ctx.lineWidth = Math.max(1.5, u * .14); ctx.beginPath(); ctx.moveTo(px, y0 + u * .5); ctx.lineTo(px, top - u * .3); ctx.stroke();
@@ -1992,7 +1992,7 @@ $('bOff').onclick = () => {
   if (V.busy) return;
   const list = S.offs.filter(o => o.f === S.player && o.st === 'serve').sort((a, b) => (b.lead + b.war + b.int + b.pol) - (a.lead + a.war + a.int + a.pol));
   const where = o => o.army != null ? '출진 중' : cityById(o.city)?.name || '';
-  modal(`<h2>장수 ${list.length}명</h2><p class="sc">통솔/무력/지력/정치 · 특기</p><div class="pick">${list.map(o => `<button class="pk" data-m="${o.city || ''}"><b>${esc(o.name)}${F(S.player).ruler === o.id ? ' 👑' : ''}${o.cameo || o.mine ? ' ★' : ''}</b><span>${esc(where(o))}</span><small>${o.lead}/${o.war}/${o.int}/${o.pol} · ${esc(o.sk)} — ${esc(SKILLS[o.sk] || '')}${o.done ? ' · 이번 달 명령 끝' : ''}</small></button>`).join('')}</div><div class="row"><button class="act" data-m="x">닫기</button></div>`).then(m => { if (m && m !== 'x') { V.sel = { city: m, hex: CITY_HEX[m] }; centerOn(CITY_HEX[m]); showPanel(); } });
+  modal(`<h2>장수 ${list.length}명</h2><p class="sc">통솔/무력/지력/정치 · 특기</p><div class="pick">${list.map(o => `<button class="pk" data-m="${o.city || ''}"><i class="oface sm" data-name="${esc(o.name)}" data-face="${o.f}"></i><b>${esc(o.name)}${F(S.player).ruler === o.id ? ' 👑' : ''}${o.cameo || o.mine ? ' ★' : ''}</b><span>${esc(where(o))}</span><small>${o.lead}/${o.war}/${o.int}/${o.pol} · ${esc(o.sk)} — ${esc(SKILLS[o.sk] || '')}${o.done ? ' · 이번 달 명령 끝' : ''}</small></button>`).join('')}</div><div class="row"><button class="act" data-m="x">닫기</button></div>`).then(m => { if (m && m !== 'x') { V.sel = { city: m, hex: CITY_HEX[m] }; centerOn(CITY_HEX[m]); showPanel(); } });
 };
 $('bMenu').onclick = () => {
   if (V.busy) return;
@@ -2006,13 +2006,11 @@ $('bMenu').onclick = () => {
   <button class="pk" data-m="bt"><b>말 주고받기</b><span>${btOn() ? '번갈아(예비)' : '동시 대화'}</span></button>
   <button class="pk" data-m="pace"><b>읽기 빠르기</b><span>${PACE.v === 'fast' ? '빠른 진행 (한 문장)' : '정상 진행 (끝까지)'}</span></button>
   <button class="pk" data-m="oldmap"><b>지도 그림</b><span>${GFX.old ? '옛 지도' : '새 지도'}</span></button>
-  <button class="pk" data-m="oldmap"><b>지도 그림</b><span>${GFX.old ? '옛 지도' : '새 지도'}</span></button>
   <button class="pk" data-m="sound"><b>소리</b><span>${V.sound ? '켬' : '끔'}</span></button>
   <button class="pk" data-m="help"><b>도움말</b><span></span></button>
   <button class="pk" data-m="title"><b>처음 화면으로</b><span>자동 저장됨</span></button></div><div class="row"><button class="act" data-m="x">닫기</button></div>`).then(m => {
     if (m === 'save') { autosave(); toast('저장했습니다'); }
     if (m === 'news') modal(`<h2>소식</h2><ul class="log">${S.news.slice(0, 40).map(x => `<li>${esc(x)}</li>`).join('')}</ul><div class="row"><button class="act" data-m="x">닫기</button></div>`);
-    if (m === 'oldmap') { setOldMap(!GFX.old); toast(GFX.old ? '옛 지도로 바꿉니다' : '새 지도로 바꿉니다'); }
     if (m === 'oldmap') { setOldMap(!GFX.old); toast(GFX.old ? '옛 지도로 바꿉니다' : '새 지도로 바꿉니다'); }
     if (m === 'fast') { V.fast = !V.fast; toast(V.fast ? '전투 보고를 끕니다' : '전투 보고를 켭니다'); }
     if (m === 'cAll') { setTimeout(() => staffCouncil(false, true), 300); }
@@ -2514,6 +2512,7 @@ function drawCastle(x, y, s, c, vis) {
   const k = s * (cap ? 1.25 : 1);
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.globalAlpha = vis ? 1 : .75; ctx.lineJoin = 'round';
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(2, 9.5, 17, 4.5, 0, 0, 7); ctx.fill();
+  castleBack(c.id, col);
   // 성 안 마당과 뒤쪽 성벽
   ctx.fillStyle = '#b3a684'; ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(-11, -7); ctx.lineTo(11, -7); ctx.lineTo(15, 0); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#9d9070'; ctx.fillRect(-11, -9, 22, 2.4); for (let q = -11; q < 11; q += 2.4) ctx.fillRect(q, -10.2, 1.4, 1.3);
@@ -2535,6 +2534,7 @@ function drawCastle(x, y, s, c, vis) {
   // 깃발
   ctx.strokeStyle = '#2a2016'; ctx.lineWidth = .7; ctx.beginPath(); ctx.moveTo(0, -13.6); ctx.lineTo(0, -21); ctx.stroke();
   ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, -21); ctx.quadraticCurveTo(3, -20.4, 6, -20.8); ctx.lineTo(6, -17.4); ctx.quadraticCurveTo(3, -17, 0, -17.6); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = .4; ctx.stroke();
+  castleFront(c.id, col);
   // 성벽 상태: 금 감(350 아래) → 무너짐(200 아래)
   if (c.def < 350) { ctx.strokeStyle = '#2a1f14'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(-8, 4); ctx.lineTo(-10, 8); ctx.moveTo(9, -1); ctx.lineTo(7, 3); ctx.lineTo(10, 6); ctx.stroke(); }
   if (c.def < 200) { ctx.fillStyle = '#5a4a36'; ctx.beginPath(); ctx.moveTo(6, -3); ctx.lineTo(15, -3); ctx.lineTo(15, 3); ctx.lineTo(11, 1); ctx.lineTo(8, 2); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#8a7a60'; for (const [rx, ry] of [[15, 7], [17, 8.5], [13, 9.5]]) { ctx.beginPath(); ctx.arc(rx, ry, 1.3, 0, 7); ctx.fill(); } }
@@ -2813,7 +2813,7 @@ function drawShip(x, y, u, col) {
   if (innerWidth >= 700) { m.style.top = ''; return; } const b = t.getBoundingClientRect(), r = document.getElementById('res');
   const bottom = Math.max(r ? r.getBoundingClientRect().bottom : 0, 0); const want = Math.round(bottom + 6) + 'px'; if (m.style.top !== want) m.style.top = want; };
   addEventListener('resize', fix); setInterval(fix, 1200); setTimeout(fix, 300);
-  const st = document.createElement('style'); st.textContent = '@media (max-width:699px){body:has(#modal.on) #miniBox{visibility:hidden}}'; document.head.appendChild(st); })();
+  const st = document.createElement('style'); st.textContent = '@media (max-width:699px){body:has(#modal.on) #miniBox{visibility:hidden}#verTag{top:auto!important;bottom:1px;opacity:.4!important}}@media (max-width:430px){#res{font-size:12px!important;line-height:1.2!important;gap:0 10px!important}}'; document.head.appendChild(st); })();
 
 /* ───── 왕 얼굴(상상도) — 「천하의 왕들」·외교 창의 동그라미(.kface)에 끼움 ─────
    기록에 나오는 옷차림의 큰 갈래만 따라 직접 그린 그림: 백제 검은 비단관에 금꽃 꾸미개·자주 도포, 신라(김춘추, 649년 당 옷 받아들임) 복두·붉은 단령,
@@ -2827,8 +2827,9 @@ const KFACE = {
   tibet: { robe: '#8a5a2a', trim: '#c94a2a', hat: 'fur', beard: 'mous', age: 1 },
   emishi: { robe: '#5a4a38', trim: '#c9b080', hat: 'band', beard: 'full', age: 1 },
 };
-function kingSVG(f, col) {
-  const p = KFACE[f] || { robe: '#4a5a6a', trim: '#ddd', hat: 'band', beard: 'short', age: 0 }, sk = '#e8c49a', sd = '#c99a70';
+function kingSVG(f, col) { return faceSVG(KFACE[f] || { robe: '#4a5a6a', trim: '#ddd', hat: 'band', beard: 'short', age: 0 }, col, 'k' + f); }
+function faceSVG(p, col, uid) {
+  const sk = p.young ? '#efd0a8' : '#e8c49a', sd = '#c99a70', pl = p.plume || col;
   const hat = {
     bj: `<path d="M30 40 Q30 18 50 16 Q70 18 70 40 Z" fill="#141414"/><path d="M33 38 Q50 32 67 38" stroke="#3a3a3a" stroke-width="2" fill="none"/>
          <path d="M38 22 q-4-10 2-16 q2 8 4 6 q2-8 6-10 q0 9 3 9 q2-6 6-5 q-3 8-1 16z" fill="#e0b84a" stroke="#8a6a1a" stroke-width=".8"/>
@@ -2841,6 +2842,10 @@ function kingSVG(f, col) {
     wa: `<path d="M33 38 Q33 10 50 8 Q67 10 67 38 Z" fill="#161616"/><path d="M50 8 L50 -2" stroke="#161616" stroke-width="6"/><rect x="33" y="34" width="34" height="5" fill="#2a2a2a"/>`,
     fur: `<path d="M28 40 Q28 14 50 12 Q72 14 72 40 Z" fill="#7a5a3a"/><path d="M26 40 Q50 30 74 40 L74 45 Q50 36 26 45 Z" fill="#d8c8a8"/>`,
     band: `<path d="M32 36 Q32 16 50 14 Q68 16 68 36 Z" fill="#2a2018"/><rect x="31" y="31" width="38" height="5" fill="${p.trim}"/>`,
+    helm: `<path d="M29 44 Q27 14 50 11 Q73 14 71 44 L66 44 Q66 24 50 22 Q34 24 34 44 Z" fill="#3a3a40"/><path d="M28 34 Q50 26 72 34 L73 39 Q50 31 27 39 Z" fill="#5a5a64"/>
+         <path d="M50 11 L50 4" stroke="#8a7a40" stroke-width="2.5"/><path d="M50 5 Q${p.tassel ? '40 -2 38 10' : '58 -6 66 4 Q58 2 52 9'}" fill="${pl}" stroke="${pl}" stroke-width="2"/>
+         <path d="M30 44 L26 62 L34 60 Z M70 44 L74 62 L66 60 Z" fill="#4a4a52"/><path d="M44 20 L50 13 L56 20" stroke="#c9a640" stroke-width="1.6" fill="none"/>`,
+    monk: `<path d="M34 38 Q34 22 50 21 Q66 22 66 38" fill="#e0bc92"/>`,
   }[p.hat];
   const beard = {
     short: `<path d="M40 66 Q50 76 60 66 Q57 72 50 73 Q43 72 40 66Z" fill="#2a2018"/><path d="M42 61 Q50 58 58 61 Q50 63 42 61Z" fill="#2a2018"/>`,
@@ -2852,9 +2857,10 @@ function kingSVG(f, col) {
   }[p.beard];
   const brow = p.fierce ? `<path d="M38 45 L46 48 M62 45 L54 48" stroke="#1a1410" stroke-width="2.4" stroke-linecap="round"/>` : `<path d="M39 46 Q42 44 46 46 M54 46 Q58 44 61 46" stroke="#1a1410" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
   return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true" style="display:block;border-radius:50%">
-  <defs><radialGradient id="kbg${f}" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="${col}" stop-opacity=".95"/><stop offset="1" stop-color="#0b1620"/></radialGradient></defs>
-  <rect width="100" height="100" fill="url(#kbg${f})"/>
-  <path d="M14 100 Q18 74 38 70 L62 70 Q82 74 86 100 Z" fill="${p.robe}"/>
+  <defs><radialGradient id="kbg${uid}" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="${col}" stop-opacity=".95"/><stop offset="1" stop-color="#0b1620"/></radialGradient>
+  <pattern id="lam${uid}" width="6" height="5" patternUnits="userSpaceOnUse"><rect width="6" height="5" fill="#2a2a30"/><rect x=".5" y=".5" width="5" height="3.6" rx="1" fill="#8a8a94"/></pattern></defs>
+  <rect width="100" height="100" fill="url(#kbg${uid})"/>
+  <path d="M14 100 Q18 74 38 70 L62 70 Q82 74 86 100 Z" fill="${p.robe}"/>${p.armor ? `<path d="M14 100 Q18 74 38 70 L62 70 Q82 74 86 100 Z" fill="url(#lam${uid})" opacity=".55"/><path d="M18 84 Q26 72 38 71 L36 82 Z M82 84 Q74 72 62 71 L64 82 Z" fill="${pl}" opacity=".85"/>` : ''}
   <path d="M38 70 L50 88 L62 70" fill="none" stroke="${p.trim}" stroke-width="3"/><path d="M38 70 Q50 80 62 70" fill="#f0e8d8" opacity=".9"/>
   <rect x="44" y="58" width="12" height="14" fill="${sd}"/>
   <ellipse cx="50" cy="50" rx="15" ry="18" fill="${sk}"/>
@@ -2871,6 +2877,71 @@ function kingSVG(f, col) {
   const go = () => { const mb = document.getElementById('mbox') || document.body; new MutationObserver(() => fill(document)).observe(document.body, { childList: true, subtree: true }); fill(document); };
   setTimeout(go, 0); })();
 window.GFX_KINGS = () => Object.keys(KFACE).map(f => `<div style="display:inline-block;width:96px;height:96px;margin:6px;border-radius:50%;border:3px solid #ffd56a;overflow:hidden">${kingSVG(f, (() => { try { return F(f).c; } catch (e) { return '#555'; } })())}</div>`).join('');
+
+/* ───── 장수 얼굴(상상도): 이름난 장수는 따로, 나머지는 나라·능력으로 (무력 높으면 투구·갑옷) ───── */
+const OFACE = {
+  계백: { robe: '#22406a', trim: '#c9a640', hat: 'helm', armor: 1, beard: 'short', fierce: 1, age: 1, plume: '#2f7bff' },
+  흑치상지: { robe: '#22406a', trim: '#c9a640', hat: 'helm', armor: 1, beard: 'mous', fierce: 1, age: 1, plume: '#2f7bff' },
+  성충: { robe: '#5a3a6a', trim: '#e8d6a0', hat: 'band', beard: 'long', age: 1 },
+  흥수: { robe: '#5a3a6a', trim: '#e8d6a0', hat: 'band', beard: 'long', age: 1 },
+  도침: { robe: '#6a6a6a', trim: '#a89a80', hat: 'monk', beard: 'none', age: 1 },
+  귀실복신: { robe: '#22406a', trim: '#c9a640', hat: 'helm', armor: 1, beard: 'full', age: 1, plume: '#2f7bff' },
+  김유신: { robe: '#6a5a20', trim: '#e0c060', hat: 'helm', armor: 1, beard: 'long', age: 1, plume: '#e0b020' },
+  관창: { robe: '#7a2a2a', trim: '#e0c060', hat: 'helm', armor: 1, beard: 'none', young: 1, plume: '#e0b020' },
+  반굴: { robe: '#7a2a2a', trim: '#e0c060', hat: 'helm', armor: 1, beard: 'none', young: 1, plume: '#e0b020' },
+  연개소문: KFACE.goguryeo, 보장왕: { robe: '#7a2a5a', trim: '#e0c060', hat: 'feather', beard: 'thin', age: 1 },
+  양만춘: { robe: '#7a2a2a', trim: '#2a2a2a', hat: 'helm', armor: 1, beard: 'full', age: 1, plume: '#c8372d' },
+  대조영: { robe: '#7a2a2a', trim: '#2a2a2a', hat: 'helm', armor: 1, beard: 'mous', fierce: 1, plume: '#c8372d' },
+  소정방: { robe: '#7a5a20', trim: '#c9a640', hat: 'helm', armor: 1, beard: 'long', age: 1, tassel: 1, plume: '#c0302a' },
+  의자왕: KFACE.baekje, 김춘추: KFACE.silla, 고종: KFACE.tang, 나카노오에: KFACE.wa,
+};
+function offFace(name, f) {
+  const key = String(name || '').split(' ')[0]; if (OFACE[key]) return OFACE[key];
+  let o = null; try { o = S && S.offs.find(x => x.name === name); } catch (e) {}
+  f = f || o?.f; const k = KFACE[f] || { robe: '#4a5a6a', trim: '#ddd', hat: 'band' }, h = hash(key.length * 7.3 + key.charCodeAt(0) * .013 + (key.charCodeAt(1) || 0) * .007);
+  const war = o ? o.war : 60, beard = ['short', 'mous', 'long', 'thin', 'full', 'none'][Math.floor(h * 6)];
+  if (war >= 78) return { robe: tone(k.robe, -.25), trim: k.trim, hat: 'helm', armor: 1, beard, fierce: h > .6, age: h > .4, plume: (() => { try { return F(f).c; } catch (e) { return '#888'; } })() };
+  return { robe: k.robe, trim: k.trim, hat: f === 'silla' || f === 'tang' ? 'bokdu' : f === 'goguryeo' ? 'feather' : f === 'wa' ? 'wa' : 'band', beard, age: h > .35 };
+}
+(() => { const fill = () => { if (GFX.old) return; for (const el of document.querySelectorAll('.oface:not([data-drawn])')) { const nm = el.dataset.name, f = el.dataset.face;
+    const col = el.dataset.col || (() => { try { return F(f).c; } catch (e) { return '#4a5a6a'; } })();
+    el.dataset.drawn = '1'; el.title = '상상도'; el.style.overflow = 'hidden'; el.style.padding = '0'; el.style.background = 'none'; el.textContent = '';
+    el.innerHTML = faceSVG(offFace(nm, f), col, 'o' + (GFX.fid = (GFX.fid || 0) + 1)); } };
+  setTimeout(() => { new MutationObserver(fill).observe(document.body, { childList: true, subtree: true }); fill(); }, 0);
+  const st = document.createElement('style'); st.textContent = '.pk:has(> .oface.sm){position:relative;padding-left:64px!important;min-height:58px}.oface.sm{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;overflow:hidden;border:2px solid #ffd56a;display:block}'; document.head.appendChild(st); })();
+window.GFX_FACES = names => names.map(n => `<div style="display:inline-block;text-align:center;margin:6px;color:#eee;font:13px sans-serif"><div class="oface" data-name="${n}" style="width:96px;height:96px;border-radius:50%;border:3px solid #ffd56a"></div>${n}</div>`).join('');
+
+/* ───── 도읍마다 다른 생김새 ─────
+   사비(웅진 자리): 정림사 터 다섯 층 돌탑(지금도 남아 있음) · 서라벌: 황룡사 아홉 층 나무탑(645년 세움, 1238년 불탐)
+   평양: 겹성(바깥 성벽 한 겹 더, 장안성) · 장안: 긴 성벽과 큰 문(주작문 자리, 문 셋). 모양은 큰 갈래만 따른 그림. */
+function pagodaStone(x, y, sc) { const c = ctx; c.save(); c.translate(x, y); c.scale(sc, sc);
+  c.fillStyle = '#9a9488'; c.fillRect(-3.2, -1.2, 6.4, 1.2);
+  for (let k = 0; k < 5; k++) { const w = 3 - k * .42, yb = -1.2 - k * 2.6; c.fillStyle = '#d6d0c2'; c.fillRect(-w * .55, yb - 1.7, w * 1.1, 1.7); c.fillStyle = '#a8a294'; c.beginPath(); c.moveTo(-w - .5, yb - 1.7); c.quadraticCurveTo(0, yb - 2.3, w + .5, yb - 1.7); c.lineTo(w * .7, yb - 2.5); c.lineTo(-w * .7, yb - 2.5); c.closePath(); c.fill(); }
+  c.strokeStyle = '#6a6458'; c.lineWidth = .4; c.beginPath(); c.moveTo(0, -14.5); c.lineTo(0, -17); c.stroke(); c.restore(); }
+function pagodaWood(x, y, sc, col) { const c = ctx; c.save(); c.translate(x, y); c.scale(sc, sc);
+  c.fillStyle = '#9a9070'; c.fillRect(-4.2, -1.2, 8.4, 1.2);
+  for (let k = 0; k < 9; k++) { const w = 3.6 - k * .26, yb = -1.2 - k * 2.4; c.fillStyle = '#8a2a1e'; c.fillRect(-w * .6, yb - 1.5, w * 1.2, 1.5); c.fillStyle = '#e8dcc0'; c.fillRect(-w * .25, yb - 1.2, w * .5, .8);
+    c.fillStyle = '#3c3f46'; c.beginPath(); c.moveTo(-w - .8, yb - 1.4); c.quadraticCurveTo(-w * .4, yb - 1.7, -w * .5, yb - 2.4); c.lineTo(w * .5, yb - 2.4); c.quadraticCurveTo(w * .4, yb - 1.7, w + .8, yb - 1.4); c.quadraticCurveTo(0, yb - 2, -w - .8, yb - 1.4); c.fill(); }
+  c.strokeStyle = '#c9a640'; c.lineWidth = .5; c.beginPath(); c.moveTo(0, -23); c.lineTo(0, -27); c.stroke(); for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(0, -23.6 - k * 1.1, .45, 0, 7); c.stroke(); } c.restore(); }
+function castleBack(id, col) {
+  const c = ctx;
+  if (id === 'pyeongyang' || id === 'changan') { // 바깥 성벽 한 겹
+    const w = id === 'changan' ? 30 : 25; c.fillStyle = '#a89a7a'; c.beginPath(); c.moveTo(-w, 1); c.lineTo(-w + 4, -12); c.lineTo(w - 4, -12); c.lineTo(w, 1); c.lineTo(w - 3, 2); c.lineTo(w - 6, -10); c.lineTo(-w + 6, -10); c.lineTo(-w + 3, 2); c.closePath(); c.fill();
+    c.fillStyle = '#8e8266'; for (let q = -w + 5; q < w - 5; q += 2.6) c.fillRect(q, -13.4, 1.5, 1.4);
+    for (const tx of [-w + 3, w - 3]) { c.fillStyle = '#b8ab8c'; c.fillRect(tx - 2.2, -6, 4.4, 7); c.fillStyle = col; c.beginPath(); c.moveTo(tx - 3.4, -6); c.lineTo(tx, -9); c.lineTo(tx + 3.4, -6); c.fill(); }
+  }
+  if (id === 'seorabeol') pagodaWood(-14, -3, .62, col);
+}
+function castleFront(id, col) {
+  if (id === 'ungjin') pagodaStone(19, 5, 1);
+  if (id === 'changan') { const c = ctx; // 문 셋 큰 문루
+    c.fillStyle = '#2a2016'; for (const gx of [-9, 9]) { c.beginPath(); c.moveTo(gx - 2, 9); c.lineTo(gx - 2, 5.5); c.quadraticCurveTo(gx, 3.6, gx + 2, 5.5); c.lineTo(gx + 2, 9); c.fill(); } }
+}
+window.GFX_REVEAL = () => { if (!EXP) return; EXP.fill(1); if (V.vis) V.vis.fill(1); V.dirtyF = true; req(); }; // 시험용: 안개 걷기
+
+/* 행군: 한 달 진행 때 부대가 길을 따라 움직이는 동안 군사는 발맞춰 들썩이고, 배는 물결 따라 흔들림 */
+function marchBob(a, k, u, ship) { if (GFX.old || !(V.anim < 1 && a.anim && a.anim.length > 1)) return 0; const t = performance.now();
+  return ship ? Math.sin(t / 260 + k * .9) * u * .12 : -Math.abs(Math.sin(t / 110 + (k % 2) * 1.57)) * u * .22; }
 
 /* ───────── 시작 ───────── */
 renderTerrain();
@@ -3278,7 +3349,7 @@ function doTransfer(from, to, h) {
   const path = findPath(CITY_HEX[from.id], CITY_HEX[to.id]);
   if (!path) {
     const alt = fCities(S.player).filter(c => c !== from && c !== to && c.troops - 1500 >= 500 && findPath(CITY_HEX[c.id], CITY_HEX[to.id])).sort((x, y) => hdist(CITY_HEX[x.id], CITY_HEX[to.id]) - hdist(CITY_HEX[y.id], CITY_HEX[to.id]))[0];
-    return `${from.name}에서 ${to.name}까지는 배도 못 가는 먼 바다라 길이 없습니다.${alt ? ` 대신 ${alt.name}에서 보내면 ${hdist(CITY_HEX[alt.id], CITY_HEX[to.id])}칸입니다. 「${alt.name}에서 ${to.name}으로 보내」 하고 말씀하십시오.` : ''}`;
+    return `${from.name}에서 ${to.name}까지는 배도 못 가는 먼 바다라 길이 없습니다.${alt ? ` 대신 ${alt.name}에서 보내면 ${hdist(CITY_HEX[alt.id], CITY_HEX[to.id])}칸입니다. 「${alt.name}에서 ${ro(to.name)} 보내」 하고 말씀하십시오.` : ''}`;
   }
   if (spare < 500) {
     const alt = fCities(S.player).filter(c => c !== from && c !== to && c.troops - 1500 >= 500 && findPath(CITY_HEX[c.id], CITY_HEX[to.id])).sort((x, y) => hdist(CITY_HEX[x.id], CITY_HEX[to.id]) - hdist(CITY_HEX[y.id], CITY_HEX[to.id]))[0];
@@ -3552,7 +3623,9 @@ function staffAdvise() {
   else if (foes.length) sit += ` 싸우는 적의 부대는 모두 ${fmt(foeN)}인데, 지금 우리 성 가까이 온 적은 없습니다.`;
   else sit += ' 지금 싸우는 적의 부대는 보이지 않습니다.';
   if (th) lines.push({ t: `${eul(cname(th.city))} 지킬 부대를 짜 드릴까요?`, say: `${eul(cname(th.city))} 지킬 부대를 짜 드릴까요?`, hex: th.army.q, mark: `${F(th.army.f).n}군 ${fmt(th.army.troops)}`, f: () => staffPlan({ kind: 'def', army: th.army, city: th.city }) });
-  if (cut) lines.push({ t: `${cut.label || '우리 부대'} 보급선이 끊겼습니다. 가까운 우리 성으로 물릴까요?`, say: `${cut.label || '우리 부대'}의 보급선이 끊겼으니 가까운 우리 성으로 물리십시오.`, hex: cut.q, mark: '보급 끊김', f: () => { const c = mine.slice().sort((x, y) => hdist(cut.q, CITY_HEX[x.id]) - hdist(cut.q, CITY_HEX[y.id]))[0]; if (c) { setDest(cut, CITY_HEX[c.id]); staffSay(`명 받았습니다. ${cname(c)}으로 물립니다.`); draw(); } } });
+  if (cut) lines.push({ t: `${cut.label || '우리 부대'} 보급선이 끊겼습니다. 가까운 우리 성으로 물릴까요?`, say: `${cut.label || '우리 부대'}의 보급선이 끊겼으니 가까운 우리 성으로 물리십시오.`, hex: cut.q, mark: '보급 끊김', f: () => { const c = mine.slice().sort((x, y) => hdist(cut.q, CITY_HEX[x.id]) - hdist(cut.q, CITY_HEX[y.id]))[0]; if (c) { setDest(cut, CITY_HEX[c.id]); staffSay(`명 받았습니다. ${ro(cname(c))} 물립니다.`); draw(); } } });
+  { const loose = myA.filter(a => (a.dest == null || a.dest === a.q) && !(cityAt(a.q)?.owner === me) && !(th && hdist(a.q, CITY_HEX[th.city.id]) <= 2)); // 쉬는 부대가 들판에 흩어져 있으면 (밤 시험 1228o: 판이 길어지면 여기저기 서 있음)
+    if (loose.length >= 2) lines.push({ t: `들판에 쉬는 우리 부대 ${loose.length}개를 가까운 성으로 들일까요?`, say: `들판에 쉬는 우리 부대가 ${loose.length}개 있습니다. 가까운 우리 성으로 들이시지요.`, hex: loose[0].q, mark: '쉬는 부대', f: () => { let n = 0; for (const a of loose) { const c = mine.slice().sort((x, y) => hdist(a.q, CITY_HEX[x.id]) - hdist(a.q, CITY_HEX[y.id]))[0]; if (c) { setDest(a, CITY_HEX[c.id]); n++; } } staffSay(`명 받았습니다. ${n}개 부대를 성으로 들입니다.`); draw(); } }); }
   if (w) lines.push({ t: `가장 약한 적성 ${cname(w.city)}(수비 ${fmt(w.city.troops)}), 그곳을 칠 부대를 짜 드릴까요?`, say: `가장 약한 적성은 ${cname(w.city)}, 수비 ${fmt(w.city.troops)}입니다. 칠 부대를 짜 드릴까요?`, hex: CITY_HEX[w.city.id], mark: `${w.city.name} 수비 ${fmt(w.city.troops)}`, f: () => staffPlan({ kind: 'atk', city: w.city, def: w.def }) });
   lines.push({ t: '다음 달로 넘기기', say: '할 일이 없으시면 다음 달로 넘기시면 됩니다.', f: () => endTurn() });
   const top = lines.slice(0, 3); const first = top[0];
@@ -3717,7 +3790,7 @@ function staffHear(text, alts) {
   if (city && (ar || selA) && !(ar && !selA && city.owner === S.player && !/로|으로|가라|보내|진군|공격|쳐/.test(t))) {
     const a = ar || selA; V.sel = { army: a.id, hex: a.q }; V.lastArmy = a.id; setDest(a, CITY_HEX[city.id]);
     const war = city.owner && city.owner !== S.player && atWar(S.player, city.owner);
-    staffSay(`명 받았습니다. ${a.label || '우리 부대'}${war ? `, ${cname(city)}을 치러 갑니다` : `, ${cname(city)}으로 갑니다`}. 충성.`); return;
+    staffSay(`명 받았습니다. ${a.label || '우리 부대'}${war ? `, ${cname(city)}을 치러 갑니다` : `, ${ro(cname(city))} 갑니다`}. 충성.`); return;
   }
   if (ar) { V.sel = { army: ar.id, hex: ar.q }; V.lastArmy = ar.id; focusHex(ar.q, ar.label || ''); showPanel(); staffSay(`${ar.label || '우리 부대'}입니다. 병력 ${fmt(ar.troops)}, 사기 ${ar.morale}. 어디로 보낼까요? 성 이름을 말씀하십시오.` + optsSay(voiceOpts($('panel'), '[data-a]'))); return; }
   if (city) { V.sel = { city: city.id, hex: CITY_HEX[city.id] }; focusHex(CITY_HEX[city.id], city.name); showPanel(); const mine = city.owner === S.player; staffSay(`${cname(city)}입니다. ${mine || V.vis?.[CITY_HEX[city.id]] ? `병력 ${fmt(city.troops)}.` : '멀어서 자세히 보이지 않습니다.'}` + optsSay(voiceOpts($('panel'), '[data-a]'))); return; }
@@ -4866,7 +4939,7 @@ function foodAlarm() {
   const goCouncil = () => { STAFF.council = { q: fCities(S.player).map(c => c.id), done: [] }; councilNext(); showEvents(); };
   const starve = o.food <= 0 ? `군량이 바닥났습니다. 이대로면 달마다 부대가 8%씩 줄고 사기가 떨어집니다.` : `군량 ${fmt(o.food)}, 달마다 ${fmt(-o.net)}씩 줄어 ${koCnt(o.months)} 달 뒤 바닥납니다.`;
   const opts = {
-    buy: { t: `쌀 사들이기 (금 ${fmt(Math.floor(fa.gold * .6 / 10) * 10)})`, why: `금으로 쌀을 사들이는 것이 가장 빠릅니다`, f: () => { const b = buyRice(); STAFF.ack = b ? `명 받았습니다. 금 ${fmt(b.g)}으로 쌀 ${fmt(b.r)}을 샀습니다.` : '금이 모자랍니다.'; goCouncil(); } },
+    buy: { t: `쌀 사들이기 (금 ${fmt(Math.floor(fa.gold * .6 / 10) * 10)})`, why: `금으로 쌀을 사들이는 것이 가장 빠릅니다`, f: () => { const b = buyRice(); STAFF.ack = b ? `명 받았습니다. 금 ${ro(fmt(b.g))} 쌀 ${fmt(b.r)}을 샀습니다.` : '금이 모자랍니다.'; goCouncil(); } },
     back: { t: `먼 부대 물리기 (${far.length}부대)`, why: `우리 땅 밖 부대 ${far.length}개가 달마다 군량 ${fmt(o.far)}을 먹으니 가까운 우리 성으로 물리는 것이 좋겠습니다`, f: () => { const n = pullBack(far); STAFF.ack = `명 받았습니다. ${koCnt(n)} 부대를 가까운 우리 성으로 물립니다.`; goCouncil(); } },
     agri: { t: '성마다 개간', why: '성마다 개간부터 하는 것이 좋겠습니다', f: () => { const done = []; for (const c of fCities(S.player)) { const w = idleIn(c).sort((p, q) => q.int - p.int)[0]; if (w && fa.gold >= 60) { doAct(c, 'agri', w); done.push(c.name); } } STAFF.ack = done.length ? `명 받았습니다. ${done.join(', ')} 개간합니다.` : '개간할 장수가 없습니다.'; goCouncil(); } },
   };

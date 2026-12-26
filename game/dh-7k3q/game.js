@@ -820,7 +820,19 @@ async function endTurn() {
   runQueue();
   if (typeof staffTurn === 'function') staffTurn();
   if (typeof growthCheck === 'function') growthCheck();
-  if (!V.fast) for (const r of reports) await showBattle(r);
+  if (!V.fast) {
+    // 한 판 짧게: 큰 싸움(성을 얻거나 잃음, 가장 큰 싸움)만 장면으로 보고, 나머지는 한 장으로 묶음
+    const allRep = (() => { try { return localStorage.getItem('donghae_allrep') === '1'; } catch (e) { return false; } })();
+    if (allRep || reports.length <= 2) { for (const r of reports) await showBattle(r); }
+    else {
+      const size = r => r.a0 + r.d0;
+      const key = reports.filter(r => r.captured).slice(0, 2);
+      if (key.length < 2) { const rest = reports.filter(r => !key.includes(r)).sort((x, y) => size(y) - size(x)); key.push(...rest.slice(0, 2 - key.length)); }
+      for (const r of reports) if (key.includes(r)) await showBattle(r);
+      const others = reports.filter(r => !key.includes(r));
+      if (others.length && !V.fast) await battleDigest(others);
+    }
+  }
   reports.length = 0;
   await showEvents();
   if (S.over === 'lose') { evq('나라를 잃었습니다', '<p>마지막 성이 떨어졌습니다. 다시 일어서십시오.</p>', [{ t: '처음으로', f: () => toTitle() }]); await showEvents(); }
@@ -1179,6 +1191,13 @@ function pickCity(o) {
   const list = fCities(S.player).filter(c => c.id !== o.city);
   modal(`<h2>${eul(esc(o.name))} 어디로 보낼까요?</h2><div class="pick">${list.map(c => `<button class="pk" data-m="${c.id}"><b>${esc(c.name)}</b><span>병력 ${fmt(c.troops)}</span></button>`).join('')}</div><div class="row"><button class="act" data-m="x">취소</button></div>`).then(m => { if (!m || m === 'x') return; o.city = m; o.done = true; toast(`${o.name} → ${cityById(m).name}`); after(); });
 }
+async function battleDigest(list) {
+  const line = r => { const me = r.af === S.player, win = me ? r.aWin || r.captured : !r.aWin && !r.captured; const who = (me ? r.an : r.dn)[0] || '수비군', foe = F(me ? r.df : r.af)?.n || '적';
+    return `<li><b style="color:${win ? '#ffd56a' : '#e66'}">${win ? '승' : '패'}</b> ${esc(who)} ${me ? '→' : '←'} ${esc(foe)}${r.where ? ' · ' + esc(r.where) : ''} <span class="sc">(우리 ${(me ? r.a0 : r.d0).toLocaleString()} → ${(me ? r.a1 : r.d1).toLocaleString()})</span></li>`; };
+  const w = list.filter(r => r.af === S.player ? r.aWin || r.captured : !r.aWin && !r.captured).length;
+  const m = await modal(`<h2>이번 달 다른 싸움 ${list.length}번 — ${w}승 ${list.length - w}패</h2><ul class="log">${list.map(line).join('')}</ul><div class="row"><button class="act main" data-m="ok">계속</button><button class="act" data-m="all">다음부터 싸움마다 따로 보기</button></div>`);
+  if (m === 'all') { try { localStorage.setItem('donghae_allrep', '1'); } catch (e) {} toast('다음 달부터 싸움마다 따로 보여 드립니다'); }
+}
 async function showBattle(r) {
   const af = F(r.af), df = r.df ? F(r.df) : { n: '수비군', c: '#888' };
   const youA = r.af === S.player, win = youA ? r.aWin || r.captured : !r.aWin && !r.captured;
@@ -1262,12 +1281,14 @@ $('bMenu').onclick = () => {
   <button class="pk" data-m="save"><b>저장하기</b><span>이 기기</span></button>
   <button class="pk" data-m="news"><b>소식 보기</b><span>${S.news.length}</span></button>
   <button class="pk" data-m="fast"><b>전투 보고</b><span>${V.fast ? '끔' : '켬'}</span></button>
+  <button class="pk" data-m="allrep"><b>작은 싸움</b><span>${(() => { try { return localStorage.getItem('donghae_allrep') === '1'; } catch (e) { return false; } })() ? '따로 보기' : '한 장으로 묶기'}</span></button>
   <button class="pk" data-m="sound"><b>소리</b><span>${V.sound ? '켬' : '끔'}</span></button>
   <button class="pk" data-m="help"><b>도움말</b><span></span></button>
   <button class="pk" data-m="title"><b>처음 화면으로</b><span>자동 저장됨</span></button></div><div class="row"><button class="act" data-m="x">닫기</button></div>`).then(m => {
     if (m === 'save') { autosave(); toast('저장했습니다'); }
     if (m === 'news') modal(`<h2>소식</h2><ul class="log">${S.news.slice(0, 40).map(x => `<li>${esc(x)}</li>`).join('')}</ul><div class="row"><button class="act" data-m="x">닫기</button></div>`);
     if (m === 'fast') { V.fast = !V.fast; toast(V.fast ? '전투 보고를 끕니다' : '전투 보고를 켭니다'); }
+    if (m === 'allrep') { let on = false; try { on = localStorage.getItem('donghae_allrep') === '1'; localStorage.setItem('donghae_allrep', on ? '0' : '1'); } catch (e) {} toast(on ? '작은 싸움은 한 장으로 묶습니다' : '싸움마다 따로 보여 드립니다'); }
     if (m === 'sound') { V.sound = !V.sound; toast(V.sound ? '소리 켬' : '소리 끔'); }
     if (m === 'help') help();
     if (m === 'title') { autosave(); toTitle(); }

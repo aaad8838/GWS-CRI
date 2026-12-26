@@ -816,6 +816,7 @@ async function endTurn() {
   await showEvents();
   if (S.over === 'lose') { evq('나라를 잃었습니다', '<p>마지막 성이 떨어졌습니다. 다시 일어서십시오.</p>', [{ t: '처음으로', f: () => toTitle() }]); await showEvents(); }
   V.busy = false; $('endt').disabled = false;
+  if (typeof councilAuto === 'function') councilAuto();
   autosave(); refresh();
 }
 function animate(ms) {
@@ -1112,6 +1113,7 @@ function after() { showPanel(); refresh(); autosave(); }
 let modalRes = null;
 function modal(html, onClick) {
   $('mbox').innerHTML = html; $('modal').classList.add('on');
+  if (typeof voiceModal === 'function') setTimeout(voiceModal, 30);
   return new Promise(res => { modalRes = v => { $('modal').classList.remove('on'); res(v); }; $('mbox').onclick = e => { const b = e.target.closest('[data-m]'); if (b) onClick ? onClick(b, modalRes) : modalRes(b.dataset.m); }; });
 }
 function pickOff(c, key, max, cb) {
@@ -1153,7 +1155,7 @@ async function showBattle(r) {
   <div class="res" style="color:${win ? '#ffd56a' : '#e66'}">${win ? '승리!' : '패배…'}</div>
   <ul class="log">${[...r.log, ...r.extra].map(x => `<li>${esc(x)}</li>`).join('')}</ul>
   <div class="row"><button class="act main" data-m="ok">계속</button><button class="act" data-m="fast">전투 보고 그만 보기</button></div>`;
-  const p = modal(h);
+  const p = modal(h); if (typeof battleSfx === 'function') battleSfx(r);
   setTimeout(() => { const ba = $('ba'), bd = $('bd'); if (ba) ba.style.width = pct(r.a1, r.a0) + '%'; if (bd) bd.style.width = pct(r.d1, r.d0) + '%'; }, 60);
   const m = await p; if (m === 'fast') { V.fast = true; toast('전투 보고를 끕니다 (메뉴에서 다시 켬)'); }
 }
@@ -1161,7 +1163,7 @@ async function showEvents() {
   while (EV.length) {
     const e = EV.shift();
     const ask = e.say && e.choices.some(c => c.kw);
-    if (e.say && typeof staffSay === 'function') staffSay(e.say).then(() => { if (ask) autoListen(); });
+    V.modalSay = e.say || null; V.modalAsk = ask;
     if (e.fx && typeof celebrate === 'function') celebrate(e.fx === 'big');
     const m = await modal(`<h2>${esc(e.title)}</h2>${e.html}<div class="row">${e.choices.map((c, k) => `<button class="act ${k === 0 ? 'main' : ''}" data-m="${k}"${c.kw ? ` data-kw="${c.kw}"` : ''}>${esc(c.t)}</button>`).join('')}</div>${e.say && e.choices.some(c => c.kw) ? '<button class="micIn act">🎙 말로 답하기</button>' : ''}`);
     micUI();
@@ -1343,7 +1345,7 @@ function opening() {
   } else {
     evq('189년, 동탁 입경', `<p>동탁이 낙양에 들어와 황제를 쥐고 흔듭니다. 중원이 흔들리는 지금, ${iga(esc(F(S.player).n))} 일어섭니다. 한반도를 하나로 묶고, 바다와 대륙으로 나아가십시오.</p><p class="sc">곳곳의 성에 시대를 건너온 영웅들이 재야로 숨어 있습니다. 「인재 탐색」으로 찾으십시오.</p>`);
   }
-  showEvents().then(() => { refresh(); autosave(); });
+  showEvents().then(() => { refresh(); autosave(); if (typeof councilAuto === 'function') councilAuto(); });
 }
 
 /* ───────── 버튼 ───────── */
@@ -1382,9 +1384,11 @@ V.voice = true;
 function staffSay(text) {
   if (!V.voice) return Promise.resolve();
   const plain = String(text).replace(/<[^>]+>/g, '');
+  const id = STAFF.sayId = (STAFF.sayId || 0) + 1;
+  try { speechSynthesis.cancel(); } catch (e) {}
   STAFF.speaking = true; if (STAFF.listening) { try { STAFF.rec?.abort(); } catch (e) {} STAFF.listening = false; } micUI();
   const p = STAFF.tts ? STAFF.tts.speak(plain, { language: 'ko', rate: 1.05 }).catch(() => fallbackSay(plain)) : fallbackSay(plain);
-  return p.then(() => { STAFF.speaking = false; micUI(); if (STAFF.keep) setTimeout(() => micListen(), 250); });
+  return p.then(() => { if (id !== STAFF.sayId) return; STAFF.speaking = false; micUI(); if (STAFF.keep) setTimeout(() => micListen(), 250); });
 }
 function fallbackSay(t) {
   return new Promise(res => {
@@ -1416,10 +1420,10 @@ function micClick() {
   if (STAFF.listening || STAFF.keep) { micStop(); toast('마이크를 껐습니다'); return; }
   STAFF.keep = true; micUI();
   try { speechSynthesis.cancel(); STAFF.tts?.stop(); } catch (e) {}
-  if (STAFF.dict) { STAFF.dict.start().catch(e => micWhy(e?.code === 'not_granted' ? '마이크가 허락되지 않았습니다. 단추로 명령하십시오' : '말 듣기를 시작하지 못했습니다')); return; }
+  if (STAFF.dict) { setTimeout(voiceKick, 300); STAFF.dict.start().catch(e => micWhy(e?.code === 'not_granted' ? '마이크가 허락되지 않았습니다. 단추로 명령하십시오' : '말 듣기를 시작하지 못했습니다')); return; }
   if (!hasWebSpeech()) { micWhy('이 화면에서는 말 듣기가 안 됩니다. 크롬에서 여시거나 단추로 명령하십시오'); return; }
-  if (STAFF.granted || !navigator.mediaDevices?.getUserMedia) { micListen(); return; }
-  navigator.mediaDevices.getUserMedia({ audio: true }).then(s => { s.getTracks().forEach(t => t.stop()); STAFF.granted = true; micListen(); }).catch(e => {
+  if (STAFF.granted || !navigator.mediaDevices?.getUserMedia) { micListen(); setTimeout(voiceKick, 200); return; }
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(s => { s.getTracks().forEach(t => t.stop()); STAFF.granted = true; micListen(); setTimeout(voiceKick, 200); }).catch(e => {
     const n = e && e.name;
     micWhy(n === 'NotAllowedError' ? '마이크가 막혀 있습니다. 주소창 왼쪽 표시 → 권한 → 마이크 허용을 눌러 주십시오'
       : n === 'NotReadableError' ? '다른 앱(통화·녹음 등)이 마이크를 쓰고 있습니다. 통화를 끊고 다시 누르십시오'
@@ -1454,27 +1458,52 @@ const KW = {
   ok: /그렇게|좋아|좋다|실시|출동|승인|허가|그래|오케이|가자|알았|알겠|그대로|끝까지/,
   rep: /보고|상황|현황/,
   next: /다음달|진행|넘겨|한달/,
+  auto: /알아서|맡길게|맡긴다|맡기겠|네가해|너가해|니가해/,
+  council: /회의|할일|뭐할까|무엇을할|뭘할까|건의해/,
 };
-const KW_ORDER = ['reinf', 'cav', 'more', 'no', 'ask', 'atk', 'ok'];
+const KW_ORDER = ['auto', 'next', 'reinf', 'cav', 'more', 'no', 'ask', 'atk', 'ok'];
 function staffHear(text, alts) {
   const list = (alts && alts.length ? alts : [text]).map(x => String(x || '').replace(/\s+/g, '')).filter(Boolean); if (!list.length) return;
-  const t = list.join('|');
+  const t = list.join('|'), heard = String((alts && alts[0]) || text || '').trim();
   if ($('modal').classList.contains('on')) {
     const btns = [...$('mbox').querySelectorAll('[data-m]')];
     for (const k of KW_ORDER) { if (!KW[k].test(t)) continue; const b = btns.find(x => x.dataset.kw === k); if (b) { b.click(); return; } }
-    if (KW.ok.test(t) || /계속|확인|다음/.test(t)) { const b = $('mbox').querySelector('.main[data-m]') || btns[0]; if (b) { b.click(); return; } }
-    toast('알아듣지 못했습니다. 단추에 적힌 말로 다시 말씀하십시오'); return;
+    const opts = voiceOpts($('mbox'), '[data-m]'), hit = pickByVoice(t, opts);
+    if (hit && hit !== 'amb') { hit.b.click(); return; }
+    if (KW.next.test(t) && (/^참모/.test($('mbox').querySelector('h2')?.textContent || '') || $('mbox').querySelector('.bt'))) { EV.length = 0; STAFF.council = null; modalRes && modalRes('x'); setTimeout(() => endTurn(), 500); return; }
+    if (hit !== 'amb' && (KW.ok.test(t) || /계속|확인|다음/.test(t))) { const b = $('mbox').querySelector('.main[data-m]') || btns[0]; if (b) { b.click(); return; } }
+    askAgain(heard, opts, hit === 'amb'); return;
   }
-  if (!S || $('title').classList.contains('on')) { toast('먼저 이야기를 고르십시오'); return; }
-  if (KW.next.test(t)) { endTurn(); return; }
+  if ($('title').classList.contains('on')) {
+    const opts = titleOpts(), hit = pickByVoice(t, opts);
+    if (hit && hit !== 'amb') { hit.b.click(); return; }
+    askAgain(heard, opts, hit === 'amb'); return;
+  }
+  if (!S) return;
+  if (V.busy) { toast('달이 넘어가는 중입니다. 잠시 뒤 말씀하십시오'); return; }
+  if (KW.next.test(t)) { staffSay('명 받았습니다. 다음 달로 넘어갑니다.'); endTurn(); return; }
+  if (KW.council.test(t) || KW.auto.test(t)) { staffCouncil(KW.auto.test(t)); return; }
+  // 부대 이름(장수)으로 부대 고르기
+  const ar = fArmies(S.player).find(a => a.offs.some(id => t.includes(offById(id)?.name)) || (a.label && t.includes(a.label.replace(/\s+/g, ''))));
+  // 성 이름: 부대를 고른 상태면 그리로 보내고, 아니면 그 성을 연다
+  const city = S.cities.filter(c => V.vis?.[CITY_HEX[c.id]] || c.owner === S.player || true).sort((x, y) => y.name.length - x.name.length).find(c => t.includes(c.name.replace(/\s+/g, '')));
+  const selA = V.sel?.army && S.armies.find(a => a.id === V.sel.army && a.f === S.player);
+  if (city && (ar || selA) && !(ar && !selA && city.owner === S.player && !/로|으로|가라|보내|진군|공격|쳐/.test(t))) {
+    const a = ar || selA; V.sel = { army: a.id, hex: a.q }; V.lastArmy = a.id; setDest(a, CITY_HEX[city.id]);
+    const war = city.owner && city.owner !== S.player && atWar(S.player, city.owner);
+    staffSay(`명 받았습니다. ${a.label || '우리 부대'}${war ? `, ${cname(city)}을 치러 갑니다` : `, ${cname(city)}으로 갑니다`}. 충성.`); return;
+  }
+  if (ar) { V.sel = { army: ar.id, hex: ar.q }; V.lastArmy = ar.id; centerOn(ar.q); showPanel(); staffSay(`${ar.label || '우리 부대'}입니다. 병력 ${fmt(ar.troops)}, 사기 ${ar.morale}. 어디로 보낼까요? 성 이름을 말씀하십시오.` + optsSay(voiceOpts($('panel'), '[data-a]'))); return; }
+  if (city) { V.sel = { city: city.id, hex: CITY_HEX[city.id] }; centerOn(CITY_HEX[city.id]); showPanel(); const mine = city.owner === S.player; staffSay(`${cname(city)}입니다. ${mine || V.vis?.[CITY_HEX[city.id]] ? `병력 ${fmt(city.troops)}.` : '멀어서 자세히 보이지 않습니다.'}` + optsSay(voiceOpts($('panel'), '[data-a]'))); return; }
+  if ($('panel').classList.contains('on')) { const opts = voiceOpts($('panel'), '[data-a]'), hit = pickByVoice(t, opts); if (hit && hit !== 'amb') { hit.b.click(); return; } }
   if (KW.atk.test(t)) { staffOpen('atk'); return; }
   if (KW.ask.test(t) || KW.rep.test(t)) { staffOpen('rep'); return; }
-  toast('참모가 알아듣지 못했습니다: 「보고」「몇 명 보낼까」「공격」「다음 달」처럼 말씀하십시오');
+  askAgain(heard, [], false, '「회의」라고 하시면 이번 달 할 일을 하나씩 여쭙니다. 성 이름, 장수 이름, 「보고」, 「공격」, 「다음 달」로도 말씀하실 수 있습니다.');
 }
 document.addEventListener('click', e => { if (e.target.closest('.micIn')) { e.stopPropagation(); micClick(); } }, true);
 
 /* ───── 계산 ───── */
-const myQ = f => (S.sid === 's660' ? ({ baekje: 1.6, goguryeo: 1.2 }[f] || 1) : 1);
+const myQ = f => (S.sid === 's660' ? ({ baekje: 2.4, goguryeo: 1.25 }[f] || 1) : 1);
 const r100 = n => Math.max(0, Math.round(n / 100) * 100);
 const idleOffs = c => S.offs.filter(o => o.st === 'serve' && o.f === S.player && o.city === c.id && o.army == null);
 function findThreat() {
@@ -1547,6 +1576,7 @@ function staffOpen(kind) {
   showEvents();
 }
 function staffCard(title, html, say, choices, fx) {
+  if (STAFF.ack && say) { say = STAFF.ack + ' ' + say; STAFF.ack = null; }
   evq('참모 보고 — ' + title, `<div class="quote" style="border-color:#7fb0ff">${html}</div>`, choices);
   EV[EV.length - 1].say = say; EV[EV.length - 1].fx = fx;
 }
@@ -1701,5 +1731,147 @@ function celebrate(big) {
 $('mic').onclick = micClick;
 $('staffBtn').onclick = () => staffOpen('rep');
 
-window.__hd = { get S() { return S; }, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffHear, staffOpen };
+/* ───── 참모 2단계: 처음부터 끝까지 말로 ───── */
+function btnLabel(b) {
+  if (b.dataset.s) { const h = b.closest('.card')?.querySelector('h3')?.textContent || ''; return (h.replace(/\(시험판\)\s*/, '') + (b.dataset.f ? ' ' + b.textContent : '')).trim(); }
+  const x = b.querySelector('b'); return (x ? x.textContent : b.textContent).replace(/[🎙●⚔🔥★👑]/g, '').replace(/\s+/g, ' ').trim();
+}
+function voiceOpts(root, sel) { return [...root.querySelectorAll(sel)].filter(b => !b.disabled && b.offsetParent !== null && !b.classList.contains('micIn')).map(b => ({ b, label: btnLabel(b) })).filter(x => x.label); }
+function titleOpts() { return voiceOpts($('title'), '[data-s], #bLoad, #bMy'); }
+function optsSay(opts) {
+  if (!opts.length) return '';
+  if (opts.length === 1) return ` 「${opts[0].label}」라고 말씀하십시오.`;
+  return ' 고르실 것은 ' + opts.slice(0, 7).map((o, i) => `${i + 1}번 ${o.label}`).join(', ') + (opts.length > 7 ? `, 그 밖에 ${opts.length - 7}가지` : '') + '입니다.';
+}
+const NUMW = [/1번|첫번|첫째|첫번째|일번|하나/, /2번|두번째|둘째|이번째|둘/, /3번|세번째|셋째|삼번|셋/, /4번|네번째|넷째|사번|넷/, /5번|다섯/, /6번|여섯/, /7번|일곱/];
+const norm = s => String(s).replace(/\s+/g, '').toLowerCase();
+function pickByVoice(t, opts) {
+  if (!opts.length) return null; const tl = t.toLowerCase();
+  const L = [[/에이안|a안|에이/, 'a'], [/비안|b안|삐안/, 'b'], [/씨안|시안|c안/, 'c']];
+  for (const [re, ch] of L) if (re.test(tl)) { const o = opts.find(x => norm(x.label).startsWith(ch + '안')); if (o) return o; }
+  let best = null, bs = 0, tie = false;
+  for (const o of opts) {
+    const toks = o.label.split(/[\s·,()「」—\-\/:!?…]+/).map(x => x.replace(/(으로|에서|을|를|이|가|은|는)$/, '')).filter(x => x.length >= 2 && !/^\d+$/.test(x));
+    let s = 0; for (const k of toks) if (tl.includes(norm(k))) s += k.length;
+    if (norm(o.label).length >= 2 && tl.includes(norm(o.label))) s += 5;
+    if (s > bs) { bs = s; best = o; tie = false; } else if (s && s === bs) tie = true;
+  }
+  if (best && !tie) return best;
+  for (let i = 0; i < NUMW.length && i < opts.length; i++) if (NUMW[i].test(t) && !/이번달/.test(t)) return opts[i];
+  return tie ? 'amb' : null;
+}
+function askAgain(heard, opts, amb, extra) {
+  const m = `「${heard}」${amb ? '은 여러 가지에 걸립니다' : '로 들었습니다. 알아듣지 못했습니다'}. ${extra || '다시 말씀해 주십시오.'}` + optsSay(opts);
+  toast(`「${heard}」 — 다시 말씀해 주십시오`); staffSay(m);
+}
+function modalSummary() {
+  const m = $('mbox'); const h = m.querySelector('h2')?.textContent || '', res = m.querySelector('.res')?.textContent || '';
+  const p = [...m.querySelectorAll('p')].map(x => x.textContent).find(x => x.length > 8) || '';
+  let s = h.replace(/[?!.。]+$/, ''); if (res) { const sides = [...m.querySelectorAll('.side')].map(x => x.querySelector('b')?.textContent + ' ' + (x.querySelectorAll('.sc')[1]?.textContent || '').replace('→', '명에서') + '명'); s += `. ${res.replace(/[!…]/g, '')}. ${sides.join(', ')}`; }
+  else if (p) s += '. ' + (p.length > 110 ? p.slice(0, 110) + '…' : p);
+  return s;
+}
+function voiceModal() {
+  const say = V.modalSay, ask = V.modalAsk; V.modalSay = null; V.modalAsk = false;
+  if (!V.voice || !$('modal').classList.contains('on')) return;
+  if (STAFF.keep) { const txt = (say || modalSummary()) + optsSay(voiceOpts($('mbox'), '[data-m]')); if ($('mbox').querySelector('.bt') && V.sfx) setTimeout(() => { if ($('modal').classList.contains('on')) staffSay(txt); }, 2300); else staffSay(txt); }
+  else if (say) staffSay(say).then(() => { if (ask) autoListen(); });
+}
+// 마이크를 켜면 참모가 먼저 말을 건다
+function voiceKick() {
+  if ($('title').classList.contains('on')) { staffSay('장군님, 참모입니다. 어느 이야기로 시작하시겠습니까?' + optsSay(titleOpts())); return; }
+  if ($('modal').classList.contains('on')) { V.modalSay = null; voiceModal(); return; }
+  if (S && !V.busy && !S.over) staffCouncil();
+}
+/* 내정 회의: 성마다 하나씩 건의 → 답 → 복명 → 실행 */
+const ACTN = { recruit: '징병', agri: '개간', comm: '상업', wall: '성벽 보수' };
+const ACTK = { recruit: 'lead', agri: 'pol', comm: 'pol', wall: 'pol' };
+function idleIn(c) { return S.offs.filter(o => o.st === 'serve' && o.f === S.player && o.city === c.id && o.army == null && !o.done); }
+function recFor(c) {
+  const idle = idleIn(c); if (!idle.length) return null;
+  const fa = F(S.player), th = findThreat();
+  let a, why;
+  if (th && th.city.id === c.id && c.def < 700 && fa.gold >= 60) { a = 'wall'; why = `${F(th.army.f).n}군이 이 성으로 오고 있어 성벽부터 높여야 합니다`; }
+  else if (c.troops < 15000 && fa.food >= 4000 && fa.gold >= 120) { a = 'recruit'; why = `병력이 ${fmt(c.troops)}뿐이라 군사를 더 모아야 합니다`; }
+  else if (fa.gold < 60) return null;
+  else if (c.agri <= c.comm) { a = 'agri'; why = `농업(${c.agri})이 상업보다 낮아 군량을 늘려야 합니다`; }
+  else { a = 'comm'; why = `상업(${c.comm})을 키우면 금이 늘어납니다`; }
+  const o = idle.slice().sort((x, y) => y[ACTK[a]] - x[ACTK[a]])[0];
+  return { a, o, why };
+}
+function doAct(c, a, o) { const m = a === 'recruit' ? doRecruit(c, o) : a === 'wall' ? doWall(c, o) : doDevelop(c, o, a); toast(m); refresh(); autosave(); return m; }
+function staffCouncil(auto) {
+  if (!S || S.over || V.busy || STAFF.council) return;
+  STAFF.council = { q: fCities(S.player).map(c => c.id), auto: !!auto, done: [] };
+  if (auto) STAFF.ack = '명 받았습니다. 건의대로 처리하겠습니다.';
+  councilNext(); showEvents();
+}
+function councilNext() {
+  const C = STAFF.council; if (!C) return;
+  while (C.q.length) {
+    const c = cityById(C.q.shift()); if (!c || c.owner !== S.player) continue;
+    const r = recFor(c); if (!r) continue;
+    if (C.auto) { const m = doAct(c, r.a, r.o); C.done.push(`${c.name} ${ACTN[r.a]}`); continue; }
+    centerOn(CITY_HEX[c.id]);
+    const fa = F(S.player);
+    const alts = ['recruit', 'agri', 'comm', 'wall'].filter(x => x !== r.a);
+    staffCard('내정 — ' + c.name, `장군님, <b>${esc(cname(c))}</b>입니다. 병력 ${fmt(c.troops)}, 농업 ${c.agri}, 상업 ${c.comm}, 성벽 ${c.def}. 나라 금 ${fmt(fa.gold)}, 군량 ${fmt(fa.food)}.<br>${esc(r.why)}. <b>${esc(r.o.name)}</b>에게 <b>${eul(ACTN[r.a])}</b> 맡기기를 건의합니다.`,
+      `장군님, ${cname(c)}입니다. ${r.why}. ${r.o.name}에게 ${eul(ACTN[r.a])} 맡기기를 건의합니다. 그렇게 할까요?`, [
+      { t: `그렇게 해 (${ACTN[r.a]})`, kw: 'ok', f: () => { const m = doAct(c, r.a, r.o); STAFF.ack = '명 받았습니다. ' + m.split('(')[0] + '.'; councilNext(); } },
+      ...alts.map(x => ({ t: eul(ACTN[x]) + ' 해라', f: () => { const o = idleIn(c).sort((p, q) => q[ACTK[x]] - p[ACTK[x]])[0]; if (o) { const m = doAct(c, x, o); STAFF.ack = '명 받았습니다. ' + m.split('(')[0] + '.'; } councilNext(); } })),
+      { t: '알아서 해', kw: 'auto', f: () => { doAct(c, r.a, r.o); C.auto = true; STAFF.ack = '명 받았습니다. 나머지도 건의대로 처리하겠습니다.'; councilNext(); } },
+      { t: '이 성은 건너뛰어', f: () => councilNext() },
+      { t: '그만', kw: 'no', f: () => { STAFF.council = null; STAFF.ack = null; } },
+    ]);
+    return;
+  }
+  const done = C.done; STAFF.council = null;
+  const th = findThreat(), w = weakestTarget();
+  const head = done.length ? `${eul(done.join(', '))} 마쳤습니다. ` : '이번 달 성마다 할 일을 마쳤습니다. ';
+  const tail = th ? `다만 ${F(th.army.f).n}군 ${fmt(th.army.troops)}이 ${cname(th.city)} 쪽으로 오고 있습니다. ` : w ? `가장 약한 적성은 ${cname(w.city)}(수비 ${fmt(w.city.troops)})입니다. ` : '';
+  staffCard('이번 달 마무리', `장군님, ${esc(head)}${esc(tail)}다음 달로 넘길까요?`, `장군님, ${head}${tail}다음 달로 넘길까요?`, [
+    { t: '다음 달로 넘겨라', kw: 'next', f: () => { STAFF.ack = null; setTimeout(() => endTurn(), 450); } },
+    ...(th ? [{ t: '막을 대책을 말해라', kw: 'ask', f: () => { staffReport(true); } }] : []),
+    ...(w ? [{ t: '그곳을 칠 계획을 세워라', kw: 'atk', f: () => { staffAttack(); } }] : []),
+    { t: '잠깐, 내가 보겠다', kw: 'no', f: () => { staffSay('알겠습니다. 성 이름이나 장수 이름을 말씀하시면 그곳을 열겠습니다. 「회의」라고 하시면 다시 여쭙겠습니다.'); } },
+  ]);
+}
+function councilAuto() { if (STAFF.keep && S && !S.over && !V.busy && !$('title').classList.contains('on')) setTimeout(() => { if (!$('modal').classList.contains('on') && !V.busy) staffCouncil(); }, 700); }
+
+/* ───── 전투 소리 (직접 합성: 검 부딪침·함성·북·말발굽·불) ───── */
+V.sfx = (() => { try { return localStorage.getItem('donghae_sfx') !== '0'; } catch (e) { return true; } })();
+function sfxGain() { AC = AC || new AudioContext(); if (AC.state === 'suspended') AC.resume(); const g = AC.createGain(); g.gain.value = (STAFF.keep ? .25 : 1) * .9; g.connect(AC.destination); return g; }
+function noiseBuf(sec) { const n = Math.floor(AC.sampleRate * sec), b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; }
+function clang(out, t, pitch) { // 「칭」: 쇠와 쇠가 부딪치는 높은 울림
+  for (const [f, a, dec] of [[pitch, .22, .35], [pitch * 2.76, .12, .22], [pitch * 5.4, .07, .12], [pitch * 1.51, .1, .28]]) {
+    const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f * (1 + (Math.random() - .5) * .02);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + .003); g.gain.exponentialRampToValueAtTime(.0008, t + dec); o.connect(g).connect(out); o.start(t); o.stop(t + dec + .05);
+  }
+  const s = AC.createBufferSource(), bp = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf(.06); bp.type = 'bandpass'; bp.frequency.value = 5200; bp.Q.value = 2;
+  g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + .05); s.connect(bp).connect(g).connect(out); s.start(t);
+}
+function roar(out, t, dur) { // 함성
+  const s = AC.createBufferSource(), lp = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf(dur); lp.type = 'bandpass'; lp.frequency.value = 700; lp.Q.value = .7;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.25, t + .4); g.gain.linearRampToValueAtTime(.18, t + dur * .7); g.gain.linearRampToValueAtTime(0, t + dur); s.connect(lp).connect(g).connect(out); s.start(t);
+  for (const f of [140, 178, 212, 251]) { const o = AC.createOscillator(), og = AC.createGain(), lf = AC.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.12, t + dur * .6); lf.type = 'lowpass'; lf.frequency.value = 900; og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(.035, t + .5); og.gain.linearRampToValueAtTime(0, t + dur); o.connect(lf).connect(og).connect(out); o.start(t); o.stop(t + dur + .1); }
+}
+function hoof(out, t) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(60, t + .07); g.gain.setValueAtTime(.3, t); g.gain.exponentialRampToValueAtTime(.001, t + .09); o.connect(g).connect(out); o.start(t); o.stop(t + .1); }
+function fireSnd(out, t, dur) { for (let i = 0; i < dur * 22; i++) { const s = AC.createBufferSource(), hp = AC.createBiquadFilter(), g = AC.createGain(), tt = t + Math.random() * dur; s.buffer = noiseBuf(.02); hp.type = 'highpass'; hp.frequency.value = 1800 + Math.random() * 2500; g.gain.value = .08 + Math.random() * .15; s.connect(hp).connect(g).connect(out); s.start(tt); }
+  const s = AC.createBufferSource(), lp = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf(dur); lp.type = 'lowpass'; lp.frequency.value = 400; g.gain.setValueAtTime(.12, t); g.gain.linearRampToValueAtTime(0, t + dur); s.connect(lp).connect(g).connect(out); s.start(t); }
+function battleSfx(r) {
+  if (!V.sfx) return;
+  try {
+    const out = sfxGain(), t = AC.currentTime + .05;
+    drum();
+    roar(out, t + .1, 2.4);
+    const cav = [...(r.an || []), ...(r.dn || [])].some(n => { const o = S.offs.find(x => x.name === n); return o && o.sk === '기마'; });
+    if (cav) for (let i = 0; i < 14; i++) hoof(out, t + .05 + i * .13 + (i % 2) * .04);
+    let k = t + .5; for (let i = 0; i < 9; i++) { clang(out, k, 1900 + Math.random() * 900); k += .12 + Math.random() * .22; }
+    if ((r.log || []).some(x => x.includes('화계'))) fireSnd(out, t + 1.2, 1.8);
+  } catch (e) {}
+}
+function sfxUI() { const b = $('sfxBtn'); if (b) { b.textContent = V.sfx ? '🔊' : '🔇'; b.title = V.sfx ? '전투 소리 끄기' : '전투 소리 켜기'; } }
+(() => { const bar = $('staffBar'); if (bar && !$('sfxBtn')) { const b = document.createElement('button'); b.id = 'sfxBtn'; bar.insertBefore(b, $('micTxt')); b.onclick = () => { V.sfx = !V.sfx; try { localStorage.setItem('donghae_sfx', V.sfx ? '1' : '0'); } catch (e) {} sfxUI(); toast(V.sfx ? '전투 소리를 켭니다' : '전투 소리를 끕니다'); }; } sfxUI(); })();
+
+window.__hd = { get S() { return S; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen };
 }

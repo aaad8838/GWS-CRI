@@ -1041,7 +1041,7 @@ cv.addEventListener('pointermove', e => {
   if (ptrs.size === 2 && pinch) { const [p, q] = [...ptrs.values()]; const d = Math.hypot(p[0] - q[0], p[1] - q[1]); zoomAt((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, pinch.z * d / pinch.d); return; }
   if (ptrs.size === 1) { const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; if (tapStart && Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 9) tapStart.moved = true; if (!tapStart || tapStart.moved) { V.cam.x -= dx / V.cam.z; V.cam.y -= dy / V.cam.z; clampCam(); req(); } }
 });
-const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (tapStart && !tapStart.moved && e.type === 'pointerup' && performance.now() - tapStart.t < 600) onTap(e.clientX, e.clientY); if (!ptrs.size) tapStart = null; };
+const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (tapStart && !tapStart.moved && e.type === 'pointerup' && performance.now() - tapStart.t < 600 && !$('modal').classList.contains('on')) onTap(e.clientX, e.clientY); if (!ptrs.size) tapStart = null; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, V.cam.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); }, { passive: false });
 function zoomAt(sx, sy, z) { z = Math.max(.35, Math.min(4, z)); const [wx, wy] = s2w(sx, sy); V.cam.z = z; const [nx, ny] = s2w(sx, sy); V.cam.x += wx - nx; V.cam.y += wy - ny; clampCam(); req(); }
@@ -1158,8 +1158,21 @@ function after() { showPanel(); refresh(); autosave(); }
 
 /* ───────── 모달 ───────── */
 let modalRes = null;
+// 넓은 화면: 창을 끌어 옮기고 자리를 기억
+const wide = () => innerWidth >= 1100;
+function boxPlace() { const b = $('mbox'); let p = null; try { p = JSON.parse(localStorage.getItem('donghae_boxpos') || 'null'); } catch (e) {}
+  if (wide() && p) { b.style.position = 'fixed'; b.style.left = Math.max(0, Math.min(innerWidth - 120, p.x)) + 'px'; b.style.top = Math.max(0, Math.min(innerHeight - 80, p.y)) + 'px'; } else { b.style.position = ''; b.style.left = ''; b.style.top = ''; } }
+(() => { const b = $('mbox'); let d = null;
+  b.addEventListener('pointerdown', e => { if (!wide() || !(e.target.closest('.grip') || e.target.closest('h2'))) return; const r = b.getBoundingClientRect(); d = { dx: e.clientX - r.left, dy: e.clientY - r.top }; b.setPointerCapture(e.pointerId); e.preventDefault(); });
+  b.addEventListener('pointermove', e => { if (!d) return; const x = Math.max(0, Math.min(innerWidth - 120, e.clientX - d.dx)), y = Math.max(0, Math.min(innerHeight - 80, e.clientY - d.dy)); b.style.position = 'fixed'; b.style.left = x + 'px'; b.style.top = y + 'px'; });
+  b.addEventListener('pointerup', () => { if (!d) return; d = null; try { localStorage.setItem('donghae_boxpos', JSON.stringify({ x: parseFloat(b.style.left), y: parseFloat(b.style.top) })); } catch (e) {} });
+  b.addEventListener('dblclick', e => { if (!(e.target.closest('.grip') || e.target.closest('h2'))) return; try { localStorage.removeItem('donghae_boxpos'); } catch (x) {} boxPlace(); });
+  addEventListener('resize', boxPlace);
+})();
+try { if (localStorage.getItem('donghae_solid') === '1') document.body.classList.add('solidbox'); } catch (e) {}
+document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('.holo')) return; e.stopPropagation(); const on = document.body.classList.toggle('solidbox'); try { localStorage.setItem('donghae_solid', on ? '1' : '0'); } catch (x) {} }, true);
 function modal(html, onClick) {
-  $('mbox').innerHTML = html; $('modal').classList.add('on');
+  $('mbox').innerHTML = '<div class="grip">⠿ 끌어서 옮기기 · 두 번 누르면 제자리 · <u class="holo" style="cursor:pointer">홀로그램 켜기/끄기</u></div>' + html; $('modal').classList.add('on'); modalN++; boxPlace();
   if (typeof voiceModal === 'function') { setTimeout(voiceModal, 30 + (V.callDelay || 0)); V.callDelay = 0; }
   return new Promise(res => { modalRes = v => { $('modal').classList.remove('on'); res(v); }; $('mbox').onclick = e => { const b = e.target.closest('[data-m]'); if (b) onClick ? onClick(b, modalRes) : modalRes(b.dataset.m); }; });
 }
@@ -1446,7 +1459,7 @@ V.voice = true;
   try { if (window.claude?.use) STAFF.tts = await window.claude.use('tts'); } catch (e) {}
   try { if (window.claude?.use) STAFF.dict = await window.claude.use('dictation'); } catch (e) {}
   if (STAFF.dict) {
-    STAFF.dict.onFinal(({ text }) => { listenShow(text, true); staffHear(text); });
+    STAFF.dict.onFinal(({ text }) => { listenShow(text, true); heardFinal(text); });
     STAFF.dict.onPartial(({ text }) => listenShow(text, false));
     STAFF.dict.onState(({ state }) => { STAFF.listening = state === 'listening'; micUI(); });
   }
@@ -1458,20 +1471,56 @@ function staffSay(text) {
   const plain = String(text).replace(/<[^>]+>/g, '');
   const id = STAFF.sayId = (STAFF.sayId || 0) + 1;
   try { speechSynthesis.cancel(); } catch (e) {}
-  STAFF.speaking = true; if (STAFF.listening) { try { STAFF.rec?.abort(); } catch (e) {} STAFF.listening = false; } micUI();
+  STAFF.speaking = true; STAFF.said = plain; STAFF.saidAt = Date.now();
+  // 마이크를 켜 두셨으면 참모가 말하는 중에도 계속 듣는다 (말 끊고 명령 가능)
+  if (STAFF.listening && !STAFF.keep) { try { STAFF.rec?.abort(); } catch (e) {} STAFF.listening = false; }
+  micUI();
   const p = STAFF.tts ? STAFF.tts.speak(plain, { language: 'ko', rate: 1.05 }).catch(() => fallbackSay(plain)) : fallbackSay(plain);
-  return p.then(() => { if (id !== STAFF.sayId) return; STAFF.speaking = false; micUI(); if (STAFF.keep) setTimeout(() => micListen(), 250); });
+  return p.then(() => { if (id !== STAFF.sayId) return; STAFF.speaking = false; STAFF.saidAt = Date.now(); micUI(); if (STAFF.keep && !STAFF.listening) setTimeout(() => micListen(), 150); });
 }
+// 가장 자연스러운 한국어 목소리 고르기 (설정에서 고른 것이 있으면 그것)
+function bestVoice() {
+  let vs = []; try { vs = speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang)); } catch (e) {} if (!vs.length) return null;
+  const pick = localStorage.getItem('donghae_voice'); if (pick) { const v = vs.find(x => x.name === pick); if (v) return v; }
+  const rank = v => /Natural|Online/i.test(v.name) ? 0 : /^Google/i.test(v.name) ? 1 : /SunHi|InJoon|Heami|Yuna/i.test(v.name) ? 2 : 3;
+  return vs.slice().sort((a, b) => rank(a) - rank(b))[0];
+}
+try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; } catch (e) {}
 function fallbackSay(t) {
   return new Promise(res => {
     try {
-      const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 1.05;
+      const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 1.05; const v = bestVoice(); if (v) u.voice = v;
       const done = () => { clearTimeout(to); res(); }; const to = setTimeout(res, 2500 + t.length * 160);
       u.onend = done; u.onerror = done; speechSynthesis.cancel(); speechSynthesis.speak(u);
     } catch (e) { res(); }
   });
 }
 
+function hush() { STAFF.sayId = (STAFF.sayId || 0) + 1; try { speechSynthesis.cancel(); } catch (e) {} try { STAFF.tts?.stop(); } catch (e) {} STAFF.speaking = false; micUI(); }
+const ACK = '예, 알겠습니다. 충성!';
+const QUIPS = ['신라군 오늘 밤 잠 못 자겠습니다.', '역시 총사령관님, 결단이 번개 같으십니다.', '김유신 장군이 지금 재채기하고 있을 겁니다.', '결사대 사기가 하늘을 찌릅니다.', '이 참모, 메모해 두었습니다.', '군량 담당이 벌써 웃고 있습니다.'];
+function ackLine() { return Math.random() < .3 ? ACK + ' ' + QUIPS[Math.floor(Math.random() * QUIPS.length)] : ACK; }
+const nrm = x => String(x || '').replace(/[\s.,!?·…「」'"()~-]/g, '');
+// 참모 자신의 목소리가 스피커로 다시 들어온 것인가 (긴 말이 참모가 방금 한 말 속에 그대로 있으면 메아리로 봄)
+function isEcho(heard) {
+  const h = nrm(heard); if (!h) return true;
+  if ((nrm(ACK).includes(h) || QUIPS.some(q => nrm(q).includes(h))) && h.length >= 2 && Date.now() - (STAFF.saidAt || 0) < 5000) return true;
+  if (!STAFF.speaking && Date.now() - (STAFF.saidAt || 0) > 1500) return false;
+  if (localStorage.getItem('donghae_headset') === '1') return false;
+  const said = nrm(STAFF.said); if (h.length >= 6 && said.includes(h)) return true;
+  if (h.length >= 8) { let hit = 0, n = 0; for (let i = 0; i < h.length - 1; i++) { n++; if (said.includes(h.slice(i, i + 2))) hit++; } if (hit / n > .7) return true; }
+  return false;
+}
+// 들은 말 하나(끝난 말) → 참모 말을 끊고 명령 실행, 실행되면 「예, 알겠습니다. 충성!」
+let modalN = 0;
+function heardFinal(text, alts) {
+  if (isEcho(text)) return;
+  const wasTalking = STAFF.speaking, n0 = modalN, open0 = $('modal').classList.contains('on');
+  if (wasTalking) hush();
+  staffHear(text, alts);
+  const acted = open0 && (modalN !== n0 || !$('modal').classList.contains('on'));
+  if (acted && !STAFF.ack) { const a = STAFF.ack = ackLine(); setTimeout(() => { if (STAFF.ack === a) { STAFF.ack = null; staffSay(a); } }, 700); }
+}
 /* ───── 듣기 ───── */
 function hasWebSpeech() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
 function micUI() {
@@ -1503,12 +1552,12 @@ function micClick() {
   });
 }
 function micListen(auto) {
-  if (!hasWebSpeech() || STAFF.listening || STAFF.speaking) return;
+  if (!hasWebSpeech() || STAFF.listening || (STAFF.speaking && !STAFF.keep)) return;
   try {
     const R = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); STAFF.rec = R;
     R.lang = 'ko-KR'; R.interimResults = true; R.maxAlternatives = 3; R.continuous = !!STAFF.keep; let got = false;
-    R.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; listenShow(r[0].transcript, r.isFinal); if (r.isFinal) { got = true; const alts = [...r].map(x => x.transcript); staffHear(alts[0], alts); } } };
-    R.onend = () => { STAFF.listening = false; if (STAFF.rec === R) STAFF.rec = null; micUI(); if (STAFF.keep && !STAFF.speaking) { setTimeout(() => micListen(), 300); return; } if (!got && auto && $('modal').classList.contains('on')) { const h = $('micTxt'); if (h) h.textContent = '말씀이 들리지 않았습니다. 마이크를 눌러 주십시오'; } };
+    R.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; listenShow(r[0].transcript, r.isFinal); if (r.isFinal) { got = true; const alts = [...r].map(x => x.transcript); heardFinal(alts[0], alts); } } };
+    R.onend = () => { STAFF.listening = false; if (STAFF.rec === R) STAFF.rec = null; micUI(); if (STAFF.keep) { setTimeout(() => micListen(), 200); return; } if (!got && auto && $('modal').classList.contains('on')) { const h = $('micTxt'); if (h) h.textContent = '말씀이 들리지 않았습니다. 마이크를 눌러 주십시오'; } };
     R.onerror = e => {
       const m = { 'not-allowed': '마이크가 막혀 있습니다. 주소창 왼쪽 표시 → 권한 → 마이크 허용', 'audio-capture': '다른 앱(통화 등)이 마이크를 쓰고 있습니다', 'no-speech': '말씀이 들리지 않았습니다. 다시 누르십시오', 'network': '음성 인식 서버에 닿지 않습니다. 인터넷을 확인하십시오', 'service-not-allowed': '이 브라우저는 음성 인식을 막았습니다. 크롬에서 여십시오' }[e.error];
       if (e.error === 'aborted' || (STAFF.keep && e.error === 'no-speech')) return;
@@ -1524,13 +1573,13 @@ const KW = {
   reinf: /증원|투입|들여보내|지원군/,
   cav: /기병|말탄|기마/,
   more: /더보내|더많이|병력.*더|늘려|더붙여/,
-  no: /그만|취소|하지마|아니|됐다|놔둬|무시|버텨|버티|물러|후퇴|돌아와/,
+  no: /그만|취소|하지마|아니|됐다|놔둬|무시|버텨|버티|물러|후퇴|돌아와|싫어|안해|안할래|노노|빼자|말자/,
   ask: /몇명|몇이나|얼마나|어떻게|대책|막아|방어|보내면|좋겠/,
   atk: /공격|칠까|쳐라|어디를|목표/,
-  ok: /그렇게|좋아|좋다|실시|출동|승인|허가|그래|오케이|가자|알았|알겠|그대로|끝까지/,
+  ok: /그렇게|좋아|좋다|좋지|실시|출동|승인|허가|그래|오케이|ok|okay|가자|알았|알겠|그대로|끝까지|^응|^어$|^네|^예|콜|고고|하자|해봐|해라|진행시켜|맞아|그거|당연|물론|ㅇㅋ|접수/i,
   rep: /보고|상황|현황/,
-  next: /다음달|진행|넘겨|한달/,
-  auto: /알아서|맡길게|맡긴다|맡기겠|네가해|너가해|니가해/,
+  next: /다음달|진행|넘겨|한달|넘어가|스킵|패스|됐고|빨리|계속|다음/,
+  auto: /알아서|맡길게|맡긴다|맡기겠|네가해|너가해|니가해|대충|적당히|센스있게|잘해봐|니맘대로|네맘대로/,
   council: /회의|할일|뭐할까|무엇을할|뭘할까|건의해/,
 };
 const KW_ORDER = ['auto', 'next', 'reinf', 'cav', 'more', 'no', 'ask', 'atk', 'ok'];
@@ -1817,7 +1866,7 @@ function voiceOpts(root, sel) { return [...root.querySelectorAll(sel)].filter(b 
 function titleOpts() { return voiceOpts($('title'), '[data-s], #bLoad, #bMy'); }
 function optsSay(opts) {
   if (!opts.length) return '';
-  if (opts.length === 1) return ` 「${opts[0].label}」라고 말씀하십시오.`;
+  if (opts.length === 1) { const L = opts[0].label, c = L.charCodeAt(L.length - 1); const jong = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28; return ` 「${L}」${jong ? '이라고' : '라고'} 말씀하십시오.`; }
   return ' 고르실 것은 ' + opts.slice(0, 7).map((o, i) => `${i + 1}번 ${o.label}`).join(', ') + (opts.length > 7 ? `, 그 밖에 ${opts.length - 7}가지` : '') + '입니다.';
 }
 const NUMW = [/1번|첫번|첫째|첫번째|일번|하나/, /2번|두번째|둘째|이번째|둘/, /3번|세번째|셋째|삼번|셋/, /4번|네번째|넷째|사번|넷/, /5번|다섯/, /6번|여섯/, /7번|일곱/];
@@ -1837,7 +1886,25 @@ function pickByVoice(t, opts) {
   for (let i = 0; i < NUMW.length && i < opts.length; i++) if (NUMW[i].test(t) && !/이번달/.test(t)) return opts[i];
   return tie ? 'amb' : null;
 }
+// Claude 판에서는 알아듣지 못한 말을 Claude에게 뜻으로 물어본다 (보는 분의 Claude 사용량, 추가 비용 없음). 홈페이지판은 없음
+let SAMPLE; (async () => { try { SAMPLE = window.claude?.use ? await window.claude.use('sample') : null; } catch (e) { SAMPLE = null; } })();
+async function askClaude(heard, opts) {
+  if (!SAMPLE || !opts.length || STAFF.asking) return false;
+  STAFF.asking = true; toast('참모가 뜻을 헤아리는 중…');
+  try {
+    const q = `게임 「동해천하」에서 총사령관이 음성으로 한 말을 아래 선택지 중 하나로 고른다. 말: "${heard.slice(0, 80)}"\n선택지:\n${opts.map((o, i) => `${i}: ${o.label}`).join('\n')}\n뜻이 분명히 하나에 맞으면 그 번호, 아니면 -1. JSON만: {"pick":번호}`;
+    const r = await SAMPLE.json(q, { modelTier: 'default' });
+    const i = r && Number.isInteger(r.pick) ? r.pick : -1;
+    if (i >= 0 && i < opts.length && $('modal').classList.contains('on')) { const n0 = modalN; opts[i].b.click(); if (modalN !== n0 || !$('modal').classList.contains('on')) { const a = STAFF.ack = ackLine(); setTimeout(() => { if (STAFF.ack === a) { STAFF.ack = null; staffSay(a); } }, 700); } return true; }
+  } catch (e) { if (e && e.code === 'not_granted') SAMPLE = null; }
+  finally { STAFF.asking = false; }
+  return false;
+}
 function askAgain(heard, opts, amb, extra) {
+  if (SAMPLE && opts && opts.length && !extra) { askClaude(heard, opts).then(ok => { if (!ok) askAgain2(heard, opts, amb, extra); }); return; }
+  askAgain2(heard, opts, amb, extra);
+}
+function askAgain2(heard, opts, amb, extra) {
   const m = `「${heard}」${amb ? '은 여러 가지에 걸립니다' : '로 들었습니다. 알아듣지 못했습니다'}. ${extra || '다시 말씀해 주십시오.'}` + optsSay(opts);
   toast(`「${heard}」 — 다시 말씀해 주십시오`); staffSay(m);
 }
@@ -1849,7 +1916,8 @@ function modalSummary() {
   return s;
 }
 function voiceModal() {
-  const say = V.modalSay, ask = V.modalAsk; V.modalSay = null; V.modalAsk = false;
+  let say = V.modalSay, ask = V.modalAsk; V.modalSay = null; V.modalAsk = false;
+  if (STAFF.ack && V.voice && $('modal').classList.contains('on')) { say = STAFF.ack + ' ' + (say || modalSummary()); STAFF.ack = null; }
   if (!V.voice || !$('modal').classList.contains('on')) return;
   if (STAFF.keep) { const txt = (say || modalSummary()) + optsSay(voiceOpts($('mbox'), '[data-m]')); if ($('mbox').querySelector('.bt')) setTimeout(() => { if ($('modal').classList.contains('on')) staffSay(txt); }, 2800); else staffSay(txt); }
   else if (say) staffSay(say).then(() => { if (ask) autoListen(); });
@@ -2034,5 +2102,5 @@ function battleScene(r, win) {
   requestAnimationFrame(step);
 }
 
-window.__hd = { get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen };
+window.__hd = { heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen };
 }

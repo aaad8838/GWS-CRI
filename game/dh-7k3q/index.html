@@ -57,6 +57,8 @@ h1,h2,h3,.my{font-family:'Nanum Myeongjo',serif}
 #cheer{position:fixed;left:0;right:0;top:34%;z-index:31;text-align:center;font:900 42px 'Nanum Myeongjo',serif;color:#ffd56a;text-shadow:0 0 18px #2f7bff,0 3px 0 #000;opacity:0;pointer-events:none}
 #cheer.go{animation:ch 2.4s ease-out}
 @keyframes ch{0%{opacity:0;transform:scale(.4)}15%{opacity:1;transform:scale(1.15)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
+#title{padding-bottom:96px}
 #hint{position:fixed;left:12px;bottom:84px;z-index:7;max-width:calc(100% - 170px);font-size:13px;color:var(--dim);background:#0b1620cc;border-radius:10px;padding:6px 10px;pointer-events:none}
 #toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:30;background:#000c;color:#fff;padding:8px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
 #toast.on{opacity:1}
@@ -142,8 +144,8 @@ h1,h2,h3,.my{font-family:'Nanum Myeongjo',serif}
 </div></div>
 
 <audio id="shofar" src="shofar.mp3" preload="auto"></audio>
-<script src="data.js?v=1226g"></script>
+<script src="data.js?v=1226h"></script>
 <script src="view.js"></script>
-<script src="game.js?v=1226g"></script>
+<script src="game.js?v=1226h"></script>
 </body>
 </html>

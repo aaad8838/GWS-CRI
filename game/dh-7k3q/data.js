@@ -97,7 +97,7 @@ SCEN.s660 = {
   sub: '660년 7월 황산벌. 싸울아비 계백 오천 결사대 — 「만약 다섯 번째 싸움도 이겼다면?」',
   player: 'baekje', fixedPlayer: true,
   factions: [
-    { id: 'baekje', n: '백제', c: '#2f7bff', ruler: '의자왕', title: '대왕', cities: ['ungjin', 'wansan', 'yeosu', 'tamna'], gold: 1500, food: 18000,
+    { id: 'baekje', n: '백제', c: '#2f7bff', ruler: '의자왕', title: '대왕', cities: ['ungjin', 'wansan', 'yeosu', 'tamna'], gold: 2500, food: 40000,
       offs: ['의자왕,78,70,78,75,인덕', '계백,95,94,80,70,결사@army', '흑치상지,90,88,75,55,기마@wansan', '성충,55,40,92,90,신산', '흥수,50,35,90,85,내정', '부여융,70,65,65,60,등용', '사택지적,55,50,70,80,내정@wansan', '귀실복신,88,82,85,70,매복@wansan', '도침,72,70,80,65,인덕@yeosu', '지수신,82,85,55,50,수성@yeosu', '사타상여,78,80,60,50,돌격@wansan'] },
     { id: 'silla', n: '신라', c: '#e0b020', ruler: '김춘추', title: '무열왕', cities: ['seorabeol', 'geumgwan', 'gangneung', 'hanseong'], gold: 1500, food: 20000,
       offs: ['김춘추,75,60,92,95,등용', '김유신,96,92,88,75,신산@army', '김흠순,82,80,65,60,돌격@army', '관창,60,82,45,30,돌격@army', '김품일,80,78,62,60,돌격', '반굴,62,80,45,30,돌격', '김인문,72,68,85,82,등용', '김법민,85,75,82,85,인덕', '죽지,80,78,70,65,수성@hanseong', '김천존,75,72,65,60,궁술@gangneung', '김양도,70,70,72,70,수성@geumgwan'] },
@@ -112,10 +112,10 @@ SCEN.s660 = {
     { id: 'emishi', n: '에미시', c: '#7a6a58', ruler: '아테루이', title: '족장', cities: ['sendai', 'tsugaru'], gold: 600, food: 8000,
       offs: ['아테루이,85,88,60,55,매복', '모레,78,85,50,45,돌격@tsugaru'] },
   ],
-  troops: { ungjin: 14000, wansan: 7000, yeosu: 4000, tamna: 2000, seorabeol: 14000, geumgwan: 6000, gangneung: 5000, hanseong: 9000, pyeongyang: 24000, yangpyeong: 16000, gungnae: 12000, okjeo: 9000, seoanpyeong: 10000, hyeondo: 11000, buyeo: 9000, changan: 30000, luoyang: 22000, ji: 18000, beihai: 9000 },
+  troops: { ungjin: 30000, wansan: 16000, yeosu: 10000, tamna: 5000, seorabeol: 14000, geumgwan: 6000, gangneung: 5000, hanseong: 9000, pyeongyang: 24000, yangpyeong: 16000, gungnae: 12000, okjeo: 9000, seoanpyeong: 10000, hyeondo: 11000, buyeo: 9000, changan: 30000, luoyang: 22000, ji: 18000, beihai: 9000 },
   armies: [
     { f: 'baekje', offs: ['계백'], troops: 5000, at: [127.45, 36.2], morale: 100, label: '싸울아비 결사대' },
-    { f: 'silla', offs: ['김유신', '김흠순', '관창'], troops: 26000, at: [128.1, 36.3], to: 'ungjin', morale: 85 },
+    { f: 'silla', offs: ['김유신', '김흠순', '관창'], troops: 50000, at: [128.1, 36.3], to: 'ungjin', morale: 85 },
     { f: 'tang', offs: ['소정방', '유백영'], troops: 16000, at: [125.7, 36.0], to: 'ungjin', morale: 75 },
   ],
   rel: [['baekje', 'goguryeo', 'ally'], ['baekje', 'wa', 'ally'], ['goguryeo', 'wa', 'peace'], ['silla', 'tang', 'ally'], ['tang', 'tibet', 'peace'], ['wa', 'emishi', 'war']],

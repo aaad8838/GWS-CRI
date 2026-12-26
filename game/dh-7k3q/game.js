@@ -308,7 +308,7 @@ function terrMod(sd, enemy, q, defending) {
   if (sk.has('일기')) m *= 1.15;
   // 군사의 질: 660 백제는 상시 동원 체계의 정예, 당군은 배 위·갯벌에서 약하다
   if (S.sid === 's660') {
-    const Q = { baekje: 1.6, goguryeo: 1.2 }[sd.f] || 1;
+    const Q = { baekje: 2.4, goguryeo: 1.25 }[sd.f] || 1;
     if (Q > 1) { m *= Q; if (sd.f === 'baekje') { tags.push('백제 정예'); } }
     if (sd.f === 'tang' && coastal) { m *= .75; tags.push('상륙 중 혼란'); }
   }
@@ -317,7 +317,7 @@ function terrMod(sd, enemy, q, defending) {
   if (sd.isCity) { const c = sd.city; m *= (1.3 + c.def / 700) * (.6 + .4 * terrRatio(c)); }
   else if (defending && (t === 4 || t === 3)) m *= 1.12;
   if (sd.army?.buff && sd.army.buff.until >= S.turn) { m *= sd.army.buff.m; red *= sd.army.buff.m; }
-  if (S.sid === 's660' && sd.f === 'baekje') red *= 1.4; // 훈련된 정예는 덜 죽는다
+  if (S.sid === 's660' && sd.f === 'baekje') red *= 2.0; // 훈련된 정예는 덜 죽는다
   return { m, tags, red };
 }
 function offFactor(sd) {
@@ -380,6 +380,7 @@ function applySide(sd) {
 }
 const reports = [];
 function fight(a, target) { // a 부대가 target(부대 또는 성)을 침
+  a.peak = Math.max(a.peak || 0, a.troops); if (target.army !== undefined || target.offs) target.peak = Math.max(target.peak || 0, target.troops || 0);
   const A = sideOf({ army: a });
   const D = target.troops !== undefined && target.k !== undefined ? sideOf({ isCity: true, city: target }) : sideOf({ army: target });
   if (D.isCity) D.city.def = Math.max(100, D.city.def - 60);
@@ -396,6 +397,7 @@ function fight(a, target) { // a 부대가 target(부대 또는 성)을 침
   // 이야기 사건 훅
   storyBattle(rep);
   if (typeof staffFight === 'function') staffFight(rep, a);
+  if (window.__hdLog) window.__hdLog.push({ af: rep.af, df: rep.df, an: rep.an.join(','), dn: rep.dn.join(','), a0: rep.a0, d0: rep.d0, a1: rep.a1, d1: rep.d1, aWin: rep.aWin, turn: S.turn });
   if (rep.af === S.player || rep.df === S.player) reports.push(rep);
   else if (rep.where && (met(S.player, rep.af) || met(S.player, rep.df))) news(`${F(rep.af).n} → ${rep.where}: ${rep.captured ? '함락' : '공방'}`);
   if (V.sound && (rep.af === S.player || rep.df === S.player)) drum();
@@ -512,6 +514,10 @@ function economy() {
       if (a.cut) { a.troops = Math.round(a.troops * (winter ? .95 : .97)); a.morale = Math.max(10, a.morale - 8); if (f === S.player && !was) news(`${a.label || '우리 부대'}의 보급선이 끊겼습니다.`); }
       else if (winter && S.tOwn[a.q] !== f) a.morale = Math.max(10, a.morale - 2);
     }
+    if (S.sid === 's660' && f === 'baekje' && fa.food > 0) { // 백제 상시 동원: 성마다 달마다 병사가 모이고, 보급이 닿는 부대는 다친 병사가 돌아온다
+      for (const c of fCities(f)) c.troops = Math.min(60000, c.troops + 600);
+      for (const a of fArmies(f)) if (!a.cut) a.troops = Math.max(a.troops, Math.min(a.peak || a.troops, Math.round(a.troops * 1.06 + 150)));
+    }
     if (fa.food < 0) { fa.food = 0; for (const a of fArmies(f)) { a.troops = Math.round(a.troops * .92); a.morale = Math.max(10, a.morale - 10); } for (const c of fCities(f)) c.troops = Math.round(c.troops * .97); if (f === S.player) news('군량이 바닥났습니다. 굶주린 병사들이 달아나고 사기가 무너집니다.'); }
   }
   for (const c of S.cities) if (!c.owner) c.troops = Math.min(5000, c.troops + 60);
@@ -602,7 +608,7 @@ function doDevelop(c, o, k) {
 function doRecruit(c, o) {
   const fa = F(c.owner); if (fa.gold < 120) return '금이 모자랍니다';
   if (fa.food < 1500) return '군량이 모자랍니다 (징병에 1,500 필요)';
-  fa.gold -= 120; fa.food -= 1500; const v = Math.round((450 + o.lead * 9) * (o.sk === '징병' ? 1.6 : 1) / 10) * 10; c.troops = Math.min(60000, c.troops + v); c.agri = Math.max(10, c.agri - 3); o.done = true;
+  fa.gold -= 120; fa.food -= 1500; const v = Math.round((450 + o.lead * 9) * (o.sk === '징병' ? 1.6 : 1) * (S.sid === 's660' && c.owner === 'baekje' ? 2 : 1) / 10) * 10; c.troops = Math.min(60000, c.troops + v); c.agri = Math.max(10, c.agri - 3); o.done = true;
   return `${o.name}: 병사 ${v.toLocaleString()}명 모집 (군량 −1,500, 농민 징발로 농업 −3)`;
 }
 function doWall(c, o) {
@@ -633,11 +639,27 @@ function doHire(c, o, x) {
 const EV = []; // 보여 줄 사건 [{t,h,choices}]
 const evq = (title, html, choices) => EV.push({ title, html, choices: choices || [{ t: '알겠다' }] });
 function storyBattle(rep) {
-  if (S.sid !== 's660' || S.ev.hwangShown) return;
+  if (S.sid !== 's660') return;
   const bkWon = (rep.af === 'baekje' && rep.df === 'silla' && rep.aWin) || (rep.af === 'silla' && rep.df === 'baekje' && !rep.aWin && !rep.captured);
   if (!bkWon) return;
+  S.ev.hw = (S.ev.hw || 0) + 1;
+  if (S.ev.hw === 3 && !S.ev.tangReinf) { S.ev.tangReinf = 1; tangReinforce(); }
+  if (S.ev.hwangShown) return;
   S.ev.hwangShown = 1; warDrum(); (S.ev.queue = S.ev.queue || []).push('ally:tamna');
   evq('황산벌 — 역사가 흔들린다', `<p>푸른 악마, 싸울아비 결사대가 신라군을 꺾었습니다. 그러나 김유신의 대군은 아직 물러나지 않았습니다. 끝까지 버티면 역사가 바뀝니다.</p><div class="hist">${HISTORY.hwangsan}</div>`);
+}
+// 당의 증원: 세 번 꺾인 신라를 구하러 당군이 황산벌로 온다. 역사에서 계백이 쓰러진 다섯 번째 싸움이 다가온다
+function tangReinforce() {
+  const kb = S.armies.find(a => a.f === 'baekje' && a.offs.some(id => offById(id)?.name === '계백')) || S.armies.find(a => a.f === 'baekje');
+  const offs = S.offs.filter(o => o.f === 'tang' && o.st === 'serve' && o.army == null && ['설인귀', '계필하력'].includes(o.name));
+  const q = hexAt(126.95, 36.15);
+  const a = { id: S.nid++, f: 'tang', offs: offs.map(o => o.id), troops: 40000, morale: 95, q, path: [], dest: kb ? kb.q : CITY_HEX.ungjin, label: '당 증원군', anim: [] };
+  offs.forEach(o => { o.army = a.id; o.city = null; });
+  a.path = findPath(a.q, a.dest) || []; S.armies.push(a);
+  const sl = S.armies.find(x => x.f === 'silla' && x.offs.some(id => offById(id)?.name === '김유신'));
+  if (sl) { sl.troops += 8000; sl.morale = Math.max(sl.morale, 70); }
+  warDrum();
+  evq('당의 증원 — 다섯 번째 싸움이 온다', `<p>세 번 꺾인 신라군을 구하러 <b>당군 4만</b>이 기벌포에서 황산벌로 달려옵니다. ${sl ? '김유신도 흩어진 군사를 다시 모았습니다. ' : ''}역사에서 계백이 쓰러진 것은 바로 이 다음, 다섯 번째 싸움이었습니다.</p><p class="sc">결사대를 지키려면 성의 병력으로 증원하거나, 좋은 땅에서 맞서십시오. 참모에게 「어떻게 할까」 물으셔도 됩니다.</p>`);
 }
 function storyCapture(c, old) {
   if (S.sid === 's660') {

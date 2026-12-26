@@ -8,10 +8,16 @@ const eul = w => w + (bat(w) ? '을' : '를'), iga = w => w + (bat(w) ? '이' : 
 const fmt = n => (n >= 10000 ? Math.round(n / 100) * 100 : Math.round(n)).toLocaleString(); // 글은 22,500처럼 (녹화: 「2.25만」 이상하다)
 const fmtS = n => n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1) + '만' : Math.round(n).toLocaleString(); // 지도 이름표처럼 좁은 곳만
 // 소리로 읽을 때 숫자를 우리말로: 22,500 → 이만 이천오백, 99% → 구십구 퍼센트
-function koNum(n) { n = Math.round(n); if (n === 0) return '영'; const D = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'], U = ['', '십', '백', '천'];
+function koNum(n) { n = Math.round(n); if (n === 0) return '영'; if (n === 10000) return '일만'; const D = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'], U = ['', '십', '백', '천'];
   const four = x => { let o = ''; for (let i = 3; i >= 0; i--) { const d = Math.floor(x / 10 ** i) % 10; if (d) o += (d === 1 && i > 0 ? '' : D[d]) + U[i]; } return o; };
   let o = '', big = ['', '만', '억', '조'], k = 0; while (n > 0) { const c = n % 10000; if (c) o = (c === 1 && k === 1 ? '' : four(c)) + big[k] + (o ? ' ' + o : ''); n = Math.floor(n / 10000); k++; } return o; }
-function koSpeak(t) { return String(t)
+function koNat(n, cnt) { // 세는 말 앞 작은 수는 우리말: 네 번, 다섯 달, 스무 살
+  const one = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'], ten = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔'];
+  if (n < 1 || n > 99) return koNum(n); const t = Math.floor(n / 10), o = n % 10; return (t === 2 && !o ? '스무' : ten[t]) + one[o]; }
+function koSpeak(t) { return String(t).replace(/백가제해/g, '백까, 제해')
+  .replace(/(\d+)월/g, (m, a) => (+a === 6 ? '유' : +a === 10 ? '시' : koNum(+a)) + '월')
+  .replace(/(\d+)\s*(달|칸|부대|곳|살|척|무리|사람|가지|차례|개(?!월)|채|마리)/g, (m, a, c) => koNat(+a) + ' ' + c)
+  .replace(/(\d+)\s*번(?=\s*(싸|이기|이겼|졌|패하|째|만에|더|꺾|넘|물리|막|쳐|나|안에))/g, (m, a) => koNat(+a) + ' 번')
   .replace(/(\d+(?:\.\d+)?)\s*만/g, (m, a) => koNum(parseFloat(a) * 10000))
   .replace(/(\d+)\.(\d+)/g, (m, a, b) => koNum(+a) + ' 점 ' + [...b].map(d => koNum(+d)).join(''))
   .replace(/\d{1,3}(?:,\d{3})+|\d+/g, m => koNum(+m.replace(/,/g, '')))

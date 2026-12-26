@@ -3650,7 +3650,7 @@ function staffAdvise() {
     staffSay(`지금 창은 이렇습니다. ${what} ${rec ? `제 생각엔 「${rec.label}」가 좋겠습니다. 그렇게 하시려면 「그래」라고 하십시오.` : ''}${o.length > 1 ? ' 다른 것은 번호나 이름으로 말씀하십시오.' : ''}`); return; }
   const me = S.player, mine = fCities(me), myA = fArmies(me);
   const tot = mine.reduce((a, c) => a + c.troops, 0) + myA.reduce((a, x) => a + x.troops, 0);
-  const th = findThreat(), cut = myA.find(a => a.cut), idle = myA.filter(a => a.dest == null || a.dest === a.q), w = weakestTarget();
+  const th = findThreat(), cut = myA.find(a => a.cut), idle = myA.filter(a => a.dest == null || a.dest === a.q); let w = weakestTarget();
   const foes = S.armies.filter(a => a.f !== me && atWar(a.f, me)); const foeN = foes.reduce((a, x) => a + x.troops, 0);
   const lines = []; // [상황, 할 일, 실행]
   let sit = `우리는 성 ${mine.length}곳, 병력 ${fmt(tot)}입니다.`;
@@ -3663,8 +3663,18 @@ function staffAdvise() {
     if (loose.length >= 2) lines.push({ t: `들판에 쉬는 우리 부대 ${loose.length}개를 가까운 성으로 들일까요?`, say: `들판에 쉬는 우리 부대가 ${loose.length}개 있습니다. 가까운 우리 성으로 들이시지요.`, hex: loose[0].q, mark: '쉬는 부대', f: () => { let n = 0; for (const a of loose) { const c = mine.slice().sort((x, y) => hdist(a.q, CITY_HEX[x.id]) - hdist(a.q, CITY_HEX[y.id]))[0]; if (c) { setDest(a, CITY_HEX[c.id]); n++; } } staffSay(`명 받았습니다. ${n}개 부대를 성으로 들입니다.`); draw(); } }); }
   let advW = false;
   if (w && (!th || th.d > 2)) { // 이길 만한 성이 있으면 진격을 먼저 권한다 (1228q, 총사령관 「땅을 넓혀 가는 과정이 가장 재밌다」)
-    const pl = makePlan(CITY_HEX[w.city.id], w.def), pc = pl ? chance(pl.all, w.def) : 0;
-    if (pc >= 65) advW = true, lines.unshift({ t: `${cname(w.city)}(수비 ${fmt(w.city.troops)})는 승산 ${pc}%입니다. 진격할까요?`, say: `${cname(w.city)}는 승산 ${pc}%입니다. 진격하시지요.`, hex: CITY_HEX[w.city.id], mark: `${w.city.name} 승산 ${pc}%`, f: () => { S.advT = S.advT || {}; S.advT[w.city.id] = S.turn; S.advN = (S.advN || 0) + 1; staffPlan({ kind: 'atk', city: w.city, def: w.def }); } });
+    // 함락 승산이 가장 높은 성을 고르되, 10%p 안쪽이면 신라 성을 앞세운다 (1228r: 한반도 통일이 먼저)
+    const mine = fCities(S.player); let best = null;
+    for (const c of S.cities) {
+      if (!c.owner || c.owner === S.player || !atWar(c.owner, S.player)) continue;
+      let d = 99; for (const m of mine) d = Math.min(d, hdist(CITY_HEX[m.id], CITY_HEX[c.id])); if (d > 12) continue;
+      const def = c.troops * (1.3 + c.def / 700) * myQ(c.owner), pl = makePlan(CITY_HEX[c.id], def); if (!pl) continue;
+      const pc = siegeChance(pl, c, pl.all), sc = pc + (c.owner === 'silla' ? 10 : 0);
+      if (!best || sc > best.sc) best = { city: c, def, pc, sc };
+    }
+    if (best) w = { city: best.city, def: best.def };
+    const pc = best ? best.pc : 0;
+    if (pc >= 50) advW = true, lines.unshift({ t: `${eun(cname(w.city))} 수비 ${fmt(w.city.troops)}, 함락 승산 ${pc}%입니다. 진격할까요?`, say: `${eun(cname(w.city))} 함락 승산 ${pc}%입니다. 진격하시지요.`, hex: CITY_HEX[w.city.id], mark: `${w.city.name} 함락 승산 ${pc}%`, f: () => { S.advT = S.advT || {}; if (S.advT[w.city.id] == null) S.advN = (S.advN || 0) + 1; S.advT[w.city.id] = S.turn; staffPlan({ kind: 'atk', city: w.city, def: w.def }); } });
   }
   if (w && !advW) lines.push({ t: `가장 약한 적성 ${cname(w.city)}(수비 ${fmt(w.city.troops)}), 그곳을 칠 부대를 짜 드릴까요?`, say: `가장 약한 적성은 ${cname(w.city)}, 수비 ${fmt(w.city.troops)}입니다. 칠 부대를 짜 드릴까요?`, hex: CITY_HEX[w.city.id], mark: `${w.city.name} 수비 ${fmt(w.city.troops)}`, f: () => staffPlan({ kind: 'atk', city: w.city, def: w.def }) });
   lines.push({ t: '다음 달로 넘기기', say: '할 일이 없으시면 다음 달로 넘기시면 됩니다.', f: () => endTurn() });
@@ -3948,6 +3958,17 @@ function makePlan(targetHex, enemyPower, opt = {}) {
   const all = parts.reduce((s, p) => s + p.troops, 0);
   return { parts, need: r100(need), sent, all, targetHex, enemyPower };
 }
+// 성 공격의 「함락 승산」: 6달 안에 성을 얻을 확률. 머리 없이 다섯 판 1,836번 돌려 본 결과에 맞춘 식 (1228r, 한 판씩 빼고 맞춰 본 평균 오차 21%p).
+// 성은 여러 달 거듭 치면 성벽이 깎여 떨어지므로 병력 비보다 거리·바다 건넘·성벽이 크게 갈린다.
+function siegeChance(p, city, troops) {
+  const def = Math.max(1, city.troops * (1.3 + city.def / 700) * myQ(city.owner));
+  const lead = p.parts.find(x => x.role !== '증원 대기군') || p.parts[0];
+  const sq = lead.field ? lead.army.q : CITY_HEX[lead.city.id], tq = CITY_HEX[city.id];
+  const d = Math.min(...p.parts.map(x => x.d ?? hdist(sq, tq)));
+  const sea = (findPath(sq, tq) || []).some(i => T[i] < 2) ? 1 : 0;
+  const z = 5.24 + .87 * Math.log(Math.max(1, troops) / def) - 1.79 * d / 10 - 1.51 * sea - 4.43 * city.def / 1000 - .76 * Math.min(4, S.turn / 12);
+  return Math.max(3, Math.min(97, Math.round(100 / (1 + Math.exp(-z)))));
+}
 function chance(our, their) { // 대략의 승산 (0~99%)
   const r = our / Math.max(1, their); return Math.max(3, Math.min(99, Math.round(100 / (1 + Math.exp(-3.2 * (r - 1))))));
 }
@@ -4006,7 +4027,8 @@ function staffPlan(t, opt = {}) {
   }
   if (!p) { staffCard('병력 부족', `장군님, 지금 보낼 수 있는 장수와 병력이 없습니다. ${t.kind === 'def' ? '성벽을 높이고 버티시기를 건의합니다.' : '징병부터 하시기를 건의합니다.'}`, '장군님, 지금 보낼 병력이 없습니다.'); return; }
   const tName = t.kind === 'def' ? `${F(t.army.f).n}군` : cname(t.city), tEul = eul(tName);
-  const pc = chance(p.sent * myQ(S.player), ep), pcAll = chance(p.all * myQ(S.player), ep);
+  const pc = t.kind === 'atk' ? siegeChance(p, t.city, p.sent) : chance(p.sent * myQ(S.player), ep), pcAll = t.kind === 'atk' ? siegeChance(p, t.city, p.all) : chance(p.all * myQ(S.player), ep);
+  const sl = t.kind === 'atk' ? '함락 승산' : '승산';
   const short = p.all < p.need ? ` 다만 필요 병력 ${p.need.toLocaleString()}명에 못 미칩니다.` : '';
   const adv = pc < 50 && t.kind === 'def' ? ' 승산이 낮으니 성에서 버티는 편이 나을 수 있습니다.' : '';
   // 보급: 과녁에서 가장 가까운 우리 성
@@ -4025,11 +4047,11 @@ function staffPlan(t, opt = {}) {
   else if (gogOk) choices.push({ t: '연개소문에게 연통도 보내', f: () => staffPlan(t, { ...opt, noGog: false }) });
   choices.push({ t: '그만두자', kw: 'no' });
   const delta = opt.prev != null ? p.sent - opt.prev : null;
-  const sayTop = delta == null ? `${tName}에 ${fmt(p.need)}명 필요, 출진 ${fmt(p.sent)}명으로 승산 ${pc}%입니다.`
-    : delta > 0 ? `${opt.why === 'cav' ? '기병' : '병력'} ${fmt(delta)} 더해 출진 ${fmt(p.sent)}명, 승산 ${pc}%입니다.`
-    : `더 보낼 ${opt.why === 'cav' ? '기병' : '병력'}이 없습니다(성마다 1,500은 남김), 출진 ${fmt(p.sent)}명, 승산 ${pc}%입니다.`;
+  const sayTop = delta == null ? `${tName}에 ${fmt(p.need)}명 필요, 출진 ${fmt(p.sent)}명으로 ${sl} ${pc}%입니다.`
+    : delta > 0 ? `${opt.why === 'cav' ? '기병' : '병력'} ${fmt(delta)} 더해 출진 ${fmt(p.sent)}명, ${sl} ${pc}%입니다.`
+    : `더 보낼 ${opt.why === 'cav' ? '기병' : '병력'}이 없습니다(성마다 1,500은 남김), 출진 ${fmt(p.sent)}명, ${sl} ${pc}%입니다.`;
   staffCard('작전 회의', (delta != null ? `<p><b>${esc(sayTop)}</b></p>` : '') + html, sayTop, choices);
-  EV[EV.length - 1].opine = () => pcAll < 50 ? { pick: 2, why: `지금 짠 병력으로는 증원 대기군까지 넣어도 승산이 약 ${pcAll}%밖에 안 됩니다`, risk: '병력을 더 빼면 그만큼 성이 비게 됩니다' }
+  EV[EV.length - 1].opine = () => pcAll < 50 ? { pick: 2, why: `지금 짠 병력으로는 증원 대기군까지 넣어도 ${sl}이 약 ${pcAll}%밖에 안 됩니다`, risk: '병력을 더 빼면 그만큼 성이 비게 됩니다' }
     : { pick: 0, why: `먼저 나가는 병력으로 승산 약 ${pc}%, 증원 대기군까지 넣으면 약 ${pcAll}%입니다`, risk: pc < 50 ? '먼저 나간 부대만으로는 밀릴 수 있으니 증원군을 제때 보내셔야 합니다' : '나간 병력만큼 성 수비가 얇아집니다' }
 }
 function staffGo(t, p) {
@@ -4163,9 +4185,9 @@ function staffFight(rep, a) {
     const p0 = chance(ours * myQ(S.player), their), p1 = chance((ours + st.reserve.troops) * myQ(S.player), their);
     // 판단을 먼저 말하고 「오케이」만 받는다 (총사령관 「승률이 높으면 계속 치겠습니다, 그러면 나는 오케이」, 1227r)
     const back = () => { for (const x of S.armies.filter(x => st.armies.includes(x.id))) { const nc = nearestCity(S.player, x.q); if (nc) { x.dest = CITY_HEX[nc.id]; x.path = findPath(x.q, x.dest) || []; } } st.armies = []; };
-    if (p1 - p0 >= 15 && p0 < 85) { lines.push(`지금 승산 ${p0}%, 증원하면 ${p1}%입니다. 증원군을 넣겠습니다.`); choices = [{ t: '증원군 투입', kw: 'ok', f: staffReinforce }, { t: '지금 병력으로 간다', kw: 'no' }]; }
-    else if (p0 >= 45) { lines.push(`승산 ${p0}%, 계속 치겠습니다!`); choices = [{ t: '계속 쳐라', kw: 'ok' }, { t: '증원군도 넣어라', kw: 'reinf', f: staffReinforce }]; }
-    else { lines.push(`승산 ${p0}%, 증원해도 ${p1}%입니다. 물러나겠습니다.`); choices = [{ t: '물러나라', kw: 'ok', f: back }, { t: '그래도 친다', kw: 'no' }]; }
+    if (p1 - p0 >= 15 && p0 < 85) { lines.push(`다음 싸움 승산 ${p0}%, 증원하면 ${p1}%입니다. 증원군을 넣겠습니다.`); choices = [{ t: '증원군 투입', kw: 'ok', f: staffReinforce }, { t: '지금 병력으로 간다', kw: 'no' }]; }
+    else if (p0 >= 45) { lines.push(`다음 싸움 승산 ${p0}%, 계속 치겠습니다!`); choices = [{ t: '계속 쳐라', kw: 'ok' }, { t: '증원군도 넣어라', kw: 'reinf', f: staffReinforce }]; }
+    else { lines.push(`다음 싸움 승산 ${p0}%, 증원해도 ${p1}%입니다. 물러나겠습니다.`); choices = [{ t: '물러나라', kw: 'ok', f: back }, { t: '그래도 친다', kw: 'no' }]; }
   }
   // 싸움터 소식은 현장 지휘관이 이미 말함 → 참모는 되풀이하지 않고 할 일 한마디만 (1227r)
   STAFF.lines.push({ fx: rep.aWin ? 'small' : null, title: '전황', html: lines.map(esc).join('<br>'), say: choices ? lines[lines.length - 1] : '', quiet: !choices, choices });
@@ -4672,7 +4694,7 @@ window.HD_CMD = {
   /** 한 달 진행 */
   next: () => { endTurn(); return '다음 달로 넘깁니다.'; },
 };
-window.__hd = { showBattle, recruitAsk, staffCard, setCtx, ctxSay, staffFight, explainScreen, addFarm, farmCount, buildRoad, ruinFarm, navalMod, narrowAt, NBS, hdist, utOf, utA, utMod, rangedFire, devAsk, deploySiege, formation, utChange, unitHelp, techOf, UT, tactics, tacOf, brOf, tacReady, tacOrder, iganAsk, iganDo, iganChance, skillFlash, ibuScene, battle, sideOf, ransomAsk, envoyAsk, envoyMonth, offVal, kNum, parseOffer, kingsCard, KINGS, capture, recruitAsk, recruitMonth, offLoy, recruitChance, staffCard, showEvents, prisonMonth, releasePris, prisLoy, doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
+window.__hd = { reports, EVQ: () => EV, MC: { T, atWar, cityById, fCities, myQ, CITY_HEX, hdist }, showBattle, recruitAsk, staffCard, setCtx, ctxSay, staffFight, explainScreen, addFarm, farmCount, buildRoad, ruinFarm, navalMod, narrowAt, NBS, hdist, utOf, utA, utMod, rangedFire, devAsk, deploySiege, formation, utChange, unitHelp, techOf, UT, tactics, tacOf, brOf, tacReady, tacOrder, iganAsk, iganDo, iganChance, skillFlash, ibuScene, battle, sideOf, ransomAsk, envoyAsk, envoyMonth, offVal, kNum, parseOffer, kingsCard, KINGS, capture, recruitAsk, recruitMonth, offLoy, recruitChance, staffCard, showEvents, prisonMonth, releasePris, prisLoy, doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
 /* 첫 장면 군가 깔기 (소리 스레드, 총사령관 「군가를 살짝 띄워서 분위기를」): 말할 땐 -18dB, 말 사이 -8dB, 첫 달 지도가 뜨면 4초에 걸쳐 사라짐. Suno 무료판이라 시험판용 — vo/gunga_bed.mp3 하나만 바꿔 끼우면 됨 */
 const BED = { on: false, done: false, g: null, src: null };
 function bedStart() {

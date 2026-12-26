@@ -529,7 +529,7 @@ function economy() {
     o.done = false; o.hurt = 0;
     if (o.st === 'pris') { o.pm = (o.pm || 0) + 1; }
   }
-  prisonMonth(); recruitMonth();
+  prisonMonth(); recruitMonth(); envoyMonth();
   for (const [k, r] of Object.entries(S.rel)) if (r.s === 'peace' && r.t) { r.t--; if (r.t <= 0) { r.s = 'war'; const [a, b] = k.split('|'); if (a === S.player || b === S.player) news(`${gwa(F(a === S.player ? b : a).n)}의 휴전이 끝났습니다.`); } }
 }
 
@@ -543,8 +543,9 @@ function aiTurn(f) {
     const idle = S.offs.filter(o => o.st === 'serve' && o.f === f && o.city === c.id && o.army == null && !o.done);
     // 포로
     for (const p of S.offs.filter(o => o.st === 'pris' && o.f === f && o.city === c.id)) {
-      if (Math.random() < .3 + (ruler(f)?.sk === '인덕' ? .15 : 0) && p.id !== F(p.prev)?.ruler) { p.st = 'serve'; p.prev = null; }
-      else if (p.pm > 3) { p.st = 'free'; p.f = null; p.fd = []; }
+      const ours = p.prev === S.player; // 우리 장수는 오래 버팀 → 되찾을 시간 (1227j)
+      if (Math.random() < (ours ? .06 : .3) + (ruler(f)?.sk === '인덕' ? .15 : 0) * (ours ? .3 : 1) && p.id !== F(p.prev)?.ruler) { p.st = 'serve'; p.prev = null; if (ours) news(`갇혀 있던 ${p.name} 장군이 끝내 ${F(f).n}에 몸을 맡겼습니다.`); }
+      else if (p.pm > (ours ? 10 : 3)) { if (ours) releasePris(p); else { p.st = 'free'; p.f = null; p.fd = []; } }
     }
     if (!idle.length) continue;
     idle.sort((a, b) => b.pol - a.pol);
@@ -767,6 +768,172 @@ function recruitMonth() {
     } else lines.push(`${eun(t.name)} ${ag.name}의 설득을 물리쳤습니다. 등용에 실패했습니다.`);
   }
   if (lines.length) { evq('등용 결과', `<ul class="log">${lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`); EV[EV.length - 1].say = '장군님, 등용 결과를 아룁니다. ' + lines.join(' '); }
+}
+/* ───── 왕들의 한마디 + 포로 외교 (1227j) ─────
+   대사는 모두 게임이 지어낸 「상상 대사」. 뼈 있지만 코믹하게, 다른 나라를 얕보는 말은 넣지 않음.
+   얼굴 자리: .kface[data-face=나라] — 나중에 그림만 끼우면 됨 */
+const KINGS = { s660: {
+  baekje: { who: '의자왕', v: 'M3', hi: '장군, 짐이 믿을 사람은 그대뿐이오.', ok: '좋소. 백제는 한 번 한 약속을 물리지 않소.', no: '그 값으로는 짐의 체면이 서지 않소.', pay: '그대 장수는 잘 먹이고 있소. 밥값은 받아야겠소.', ask: '짐의 장수를 돌려주시오. 값은 넉넉히 치르리다.' },
+  silla: { who: '김춘추 (태종무열왕)', v: 'M2', hi: '삼한을 하나로 묶을 사람은 나요. 비키시오.', ok: '좋소. 이번엔 셈이 딱 맞는구려.', no: '셈이 안 맞소. 신라는 밑지는 장사는 안 하오.', pay: '포로도 밥은 먹소. 셈은 셈대로 합시다.', ask: '우리 장수를 돌려주시오. 신라는 셈이 정확하오.' },
+  goguryeo: { who: '연개소문 (대막리지)', v: 'M4', hi: '당나라 놈들이라면 내가 먼저 베겠소!', ok: '시원하게 됐소! 술은 내가 사리다.', no: '흥정은 장사치나 하는 것이오. 다시 오시오.', pay: '사내답게 값을 부르시오. 너무 깎지는 마시오!', ask: '우리 장수를 풀어 주시오. 그 값은 당군 목으로 갚으리다.' },
+  tang: { who: '당 고종', v: 'M5', hi: '작은 나라가 감히 대국의 배를 막느냐?', ok: '대국은 통이 크다. 가져가라.', no: '짐의 장수가 그리 싸 보이느냐?', pay: '대국의 옥에서 지낸 값이다. 넉넉히 내라.', ask: '짐의 장수를 돌려보내라. 대국은 값을 넉넉히 치른다.' },
+  wa: { who: '나카노오에 황자', v: 'M1', hi: '백제가 부르면 배는 뜹니다. 바람만 허락한다면요.', ok: '좋습니다. 이번 바람은 순풍이군요.', no: '그 값이면 노 젓는 사람 밥값도 안 나옵니다.', pay: '데려가시려면 섭섭지 않게 주십시오. 뱃삯도 있으니.', ask: '우리 사람을 돌려보내 주십시오. 바다 건너 정은 잊지 않습니다.' },
+  tibet: { who: '가르 동첸', v: 'M2', hi: '높은 고원에서 보면 그대들 싸움이 한눈에 보이오. 차나 한잔 드시오.', ok: '좋소. 고원의 차처럼 깔끔하게 끝냅시다.', no: '고원은 바람이 세오. 그 값은 날아가 버리오.', pay: '고원의 옥은 춥소. 따뜻한 값을 치르시오.', ask: '우리 사람을 돌려주시오. 고원의 길은 멀어도 은혜는 기억하오.' },
+  emishi: { who: '아테루이', v: 'M4', hi: '숲에 들어오면 길을 잃을 것이오. 길은 우리만 아니까.', ok: '좋소. 숲의 약속은 나무처럼 오래 가오.', no: '숲에서는 그런 값 안 쳐주오.', pay: '숲에서 잘 지냈소. 그 값은 받아야겠소.', ask: '우리 사람을 돌려주시오. 숲이 그를 기다리오.' },
+} };
+const KING_NOTE = '660년 기록: 백제 의자왕, 신라 태종무열왕(김춘추), 고구려는 보장왕 아래 대막리지 연개소문이 실권, 당 고종, 왜는 사이메이 천황 아래 나카노오에 황자가 실권. 대사는 모두 게임이 지어낸 「상상 대사」입니다.';
+const kingOf = f => KINGS[S?.sid]?.[f] || null;
+function kingFace(f, txt) {
+  const k = kingOf(f), fa = F(f); if (!k || !fa || !txt) return '';
+  return `<div class="kq" style="display:flex;gap:10px;align-items:center;margin:4px 0 8px"><div class="kface" data-face="${f}" style="flex:none;width:56px;height:56px;border-radius:50%;background:${fa.c};border:3px solid #ffd56a;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#fff">${esc(k.who[0])}</div><div><b>${esc(k.who)}</b> <span class="sc" style="font-size:.72em;opacity:.7">상상 대사</span><br>「${esc(txt)}」</div></div>`;
+}
+const kingLine = (f, key) => { const k = kingOf(f); return k && k[key] ? { t: k[key], v: k.v } : null; };
+function kingsCard() { // 새 판: 왕들이 한마디씩 (넘기기 가능)
+  const ks = KINGS[S.sid]; if (!ks) return;
+  const fs = ['baekje', 'silla', 'goguryeo', 'tang', 'wa'].filter(f => ks[f] && F(f));
+  evq('천하의 왕들', `${fs.map(f => kingFace(f, ks[f].hi)).join('')}<p class="sc">${esc(KING_NOTE)}</p>`, [{ t: '좋다, 시작하자', kw: 'ok' }, { t: '넘기기' }]);
+  const e = EV[EV.length - 1]; e.kings = fs.map(f => ({ t: ks[f].hi, v: ks[f].v })); e.say = '천하의 왕들이 한마디씩 했습니다.';
+}
+
+/* 포로 값: 능력이 높을수록, 왕이면 세 배 */
+function offVal(o) { const b = (o.lead + o.war + o.int + o.pol) / 4; const r = o.prev && F(o.prev)?.ruler === o.id ? 3 : 1; return Math.max(300, Math.round(b * b / 6 * r / 100) * 100); }
+const RICE = 8; // 쌀 8 = 금 1
+const RES = { gold: '금', food: '쌀', tech: '농사 기술', trea: '보물' };
+const TREA_V = 1000;
+function myTrea() { const me = F(S.player); if (me.trea == null) me.trea = 2; return me.trea; }
+function resVal(r, x) { return r === 'gold' ? x : r === 'food' ? x / RICE : r === 'trea' ? TREA_V * x : r === 'tech' ? x : 0; }
+const resTxt = (r, x) => r === 'gold' ? `금 ${fmt(x)}` : r === 'food' ? `쌀 ${fmt(x)}` : r === 'trea' ? `보물 ${x}점` : '농사 기술';
+function canPay(r, x) { const me = F(S.player); return r === 'gold' ? me.gold >= x : r === 'food' ? me.food >= x : r === 'trea' ? myTrea() >= x : r === 'tech'; }
+function payRes(from, to, r, x) {
+  const a = F(from), b = F(to);
+  if (r === 'gold') { a.gold -= x; b.gold += x; } else if (r === 'food') { a.food -= x; b.food += x; }
+  else if (r === 'trea') { a.trea = (a.trea ?? 2) - x; b.trea = (b.trea ?? 2) + x; }
+  else if (r === 'tech') { for (const c of fCities(to)) c.agri += 40; }
+}
+function kNum(t) {
+  t = String(t).replace(/[,\s]/g, ''); if (/^\d+$/.test(t)) return +t;
+  const D = { 일: 1, 이: 2, 삼: 3, 사: 4, 오: 5, 육: 6, 륙: 6, 칠: 7, 팔: 8, 구: 9 }, U = { 십: 10, 백: 100, 천: 1000 };
+  let tot = 0, sec = 0, cur = 0;
+  for (const ch of t) { if (/\d/.test(ch)) cur = cur * 10 + +ch; else if (D[ch]) cur = D[ch]; else if (U[ch]) { sec += (cur || 1) * U[ch]; cur = 0; } else if (ch === '만') { tot += ((sec + cur) || 1) * 10000; sec = 0; cur = 0; } }
+  return tot + sec + cur;
+}
+function parseOffer(h) { // 「쌀 오천」「금 팔백」「천 냥」「보물 하나」「기술」
+  const N = '[0-9일이삼사오육륙칠팔구십백천만]+';
+  let m = h.match(new RegExp(`(금|돈|황금|쌀|군량|식량|양식)(?:을|를|으로|로)?(${N})`)) || null;
+  const cut = s => s.replace(/(?<=[십백천만])이$/, '');
+  if (m) return { r: /쌀|군량|식량|양식/.test(m[1]) ? 'food' : 'gold', x: kNum(cut(m[2])) };
+  m = h.match(new RegExp(`(${N})(냥|석|섬)`)); if (m) return { r: m[2] === '냥' ? 'gold' : 'food', x: kNum(m[1]) };
+  if (/보물/.test(h)) { const k = h.match(/보물(?:을|를)?(하나|한개|한점|둘|두개|두점|1|2)/); return { r: 'trea', x: k && /둘|두|2/.test(k[1]) ? 2 : 1 }; }
+  if (/(기술|농사법|농법)/.test(h)) return { r: 'tech', x: 1 };
+  return null;
+}
+
+/* 흥정: mode 'buy' = 우리 장수를 되찾음(우리가 냄), 'sell' = 적 사신이 제 장수를 풀어 달라(그쪽이 냄). 두세 번 오가면 끝 */
+function hagCard(H, lead) {
+  const o = offById(H.o), f = H.f, fa = F(f), k = kingOf(f);
+  const theirP = S.offs.filter(x => x.st === 'pris' && x.f === S.player && x.prev === f);
+  const ourP = S.offs.filter(x => x.st === 'pris' && x.f === f && x.prev === S.player);
+  const choices = []; let html, say;
+  const last = H.round >= 3;
+  if (H.mode === 'buy') {
+    html = `${kingFace(f, lead || (H.round === 1 ? k?.pay : k?.no) || '')}<b>${esc(o.name)}</b> 장군이 ${esc(fa.n)}의 옥에 갇혀 있습니다. ${esc(eun(fa.n))} 몸값으로 <b>금 ${fmt(H.ask)}</b>(쌀이면 ${fmt(H.ask * RICE)})을 달라 합니다.${last ? ' <b>마지막 값</b>이라 합니다.' : ''}<span class="sc"> 우리 금 ${fmt(F(S.player).gold)} · 쌀 ${fmt(F(S.player).food)} · 보물 ${myTrea()}점. 말로 「쌀 오천 줄게」「금 오백」「○○하고 바꾸자」</span>`;
+    say = `${o.name} 장군의 몸값으로 금 ${fmt(H.ask)}을 달라 합니다.${last ? ' 마지막 값이라 합니다.' : ''}`;
+    choices.push({ t: `금 ${fmt(H.ask)} 주고 데려와`, kw: 'ok', f: () => hagTry(H, 'gold', H.ask) });
+    if (F(S.player).food >= H.ask * RICE) choices.push({ t: `쌀로 치러 (${fmt(H.ask * RICE)})`, f: () => hagTry(H, 'food', H.ask * RICE) });
+    if (!last) choices.push({ t: `깎아 보자 (금 ${fmt(r100(H.ask * .7))})`, f: () => hagTry(H, 'gold', r100(H.ask * .7)) });
+    if (myTrea()) choices.push({ t: '보물 한 점 주자', f: () => hagTry(H, 'trea', 1) });
+    if (!S.ev.techGiven?.[f]) choices.push({ t: '농사 기술을 넘겨주자', f: () => hagTry(H, 'tech', 1) });
+    if (theirP.length) choices.push({ t: `${theirP[0].name}하고 바꾸자`, f: () => hagSwap(H, theirP[0]) });
+  } else {
+    html = `${kingFace(f, lead || k?.ask || '')}${esc(fa.n)} 사신이 왔습니다. 우리 옥의 <b>${esc(o.name)}</b>(마음 ${prisLoy(o)})을 풀어 주면 <b>${resTxt(H.r, H.give)}</b>을 내겠다 합니다.${last ? ' <b>마지막 제안</b>이라 합니다.' : ''}<span class="sc"> 말로 「쌀 오천 받고 풀어 줘」「금 천」「○○하고 바꾸자」</span>`;
+    say = `${fa.n} 사신이 왔습니다. ${o.name}을 풀어 주면 ${resTxt(H.r, H.give)}을 내겠다 합니다.${last ? ' 마지막 제안이라 합니다.' : ''}`;
+    choices.push({ t: `받고 풀어 줘라`, kw: 'ok', f: () => hagTry(H, H.r, H.give) });
+    if (!last) choices.push({ t: `더 달라 (${resTxt(H.r, r100(H.give * 1.4))})`, f: () => hagTry(H, H.r, r100(H.give * 1.4)) });
+    if (ourP.length) choices.push({ t: `${ourP[0].name}하고 바꾸자`, f: () => hagSwap(H, ourP[0]) });
+  }
+  choices.push({ t: H.mode === 'buy' ? '그만두자' : '돌려보내라 (계속 가둠)', kw: 'no', f: () => { if (H.mode === 'sell') staffSay('사신을 돌려보냈습니다. 포로는 그대로 가둡니다.'); } });
+  staffCard(H.mode === 'buy' ? '포로 되찾기' : '사신 — 포로 협상', html, say, choices);
+  const e = EV[EV.length - 1]; e.haggle = H; const kl = lead ? { t: lead, v: k?.v } : kingLine(f, H.mode === 'buy' ? (H.round === 1 ? 'pay' : 'no') : 'ask'); if (kl && k) e.kings = [kl];
+}
+function hagEnd(H, ok, txt) {
+  const k = kingOf(H.f);
+  evq(ok ? '협상 타결' : '협상 결렬', `${kingFace(H.f, ok ? k?.ok : k?.no)}<p>${esc(txt)}</p>`);
+  const e = EV[EV.length - 1]; e.say = txt; const kl = kingLine(H.f, ok ? 'ok' : 'no'); if (kl) e.kings = [kl];
+  news(txt); refresh();
+}
+function hagDone(H, r, x) {
+  const o = offById(H.o);
+  if (H.mode === 'buy') {
+    if (!canPay(r, x)) return hagEnd(H, false, `${resTxt(r, x)}이 모자라 흥정을 접었습니다.`);
+    payRes(S.player, H.f, r, x); if (r === 'tech') (S.ev.techGiven = S.ev.techGiven || {})[H.f] = 1;
+    o.st = 'serve'; o.f = S.player; o.prev = null; o.jail = null; o.pm = 0; o.army = null; o.done = true; o.city = capital(S.player).id;
+    return hagEnd(H, true, `${resTxt(r, x)}을 치르고 ${o.name} 장군을 되찾았습니다. ${capital(S.player).name}으로 돌아옵니다.`);
+  }
+  if (r !== 'tech') payRes(H.f, S.player, r, x);
+  releasePris(o);
+  hagEnd(H, true, `${resTxt(r, x)}을 받고 ${eul(o.name)} 풀어 주었습니다.`);
+}
+function hagTry(H, r, x) { // 우리 제안 → 받거나, 되받아치거나, 깨짐
+  const v = resVal(r === 'tech' ? 'tech' : r, r === 'tech' ? r100(offVal(offById(H.o)) * 1.1) : x);
+  H.round++;
+  if (H.mode === 'buy') {
+    if (r !== 'tech' && !canPay(r, x)) { staffSay(`${resTxt(r, x)}이 모자랍니다.`); H.round--; hagCard(H, null); return; }
+    const p = v >= H.ask ? 1 : v >= H.min ? .25 + .7 * (v - H.min) / Math.max(1, H.ask - H.min) : 0;
+    if (Math.random() < p) return hagDone(H, r, x);
+    if (H.round > 3) return hagEnd(H, false, `${iga(F(H.f).n)} 끝내 응하지 않았습니다. ${offById(H.o).name} 장군은 아직 옥에 있습니다.`);
+    H.ask = r100(Math.max(H.min, (H.ask + Math.max(v, H.min * .8)) / 2 + 100)); return hagCard(H, H.round >= 3 ? '이게 마지막 값이오. 더는 못 깎소.' : null);
+  }
+  const want = r === H.r ? x : null, vWant = resVal(r, x), vGive = resVal(H.r, H.give);
+  const p = vWant <= vGive ? 1 : vWant <= H.max ? 1 - .7 * (vWant - vGive) / Math.max(1, H.max - vGive) : 0;
+  if (Math.random() < p) { if (r !== H.r) { H.r = r; } return hagDone(H, r, want ?? x); }
+  if (H.round > 3) return hagEnd(H, false, `${F(H.f).n} 사신이 돌아갔습니다. ${eun(offById(H.o).name)} 그대로 우리 옥에 있습니다.`);
+  H.r = r; H.give = r100(Math.min(H.max, (vGive + Math.min(vWant, H.max)) / 2) * (r === 'food' ? RICE : 1)); return hagCard(H, H.round >= 3 ? '이것이 마지막 제안이오.' : null);
+}
+function hagSwap(H, other) { // 맞교환: 값이 비슷하면 받아들임
+  const mine = H.mode === 'buy' ? offById(H.o) : other, theirs = H.mode === 'buy' ? other : offById(H.o);
+  const ratio = offVal(theirs) / offVal(mine); H.round++;
+  if (ratio >= .75 || Math.random() < ratio - .3) {
+    mine.st = 'serve'; mine.f = S.player; mine.prev = null; mine.jail = null; mine.pm = 0; mine.army = null; mine.done = true; mine.city = capital(S.player).id;
+    releasePris(theirs);
+    return hagEnd(H, true, `${mine.name} 장군과 ${eul(theirs.name)} 맞바꾸었습니다. ${mine.name} 장군이 돌아옵니다.`);
+  }
+  if (H.round > 3) return hagEnd(H, false, '맞교환을 거절했습니다. 흥정이 깨졌습니다.');
+  return hagCard(H, `${theirs.name} 하나로는 ${mine.name}의 값이 안 되오. 웃돈을 얹으시오.`);
+}
+function ransomAsk(o) { // 우리 장수를 되찾기 (외교 창·참모 건의·말)
+  const v = offVal(o), H = { mode: 'buy', o: o.id, f: o.f, ask: r100(v * 1.25), min: r100(v * .7), round: 1 };
+  hagCard(H, null); showEventsSoon();
+}
+function envoyAsk(x) { // 적 사신이 제 장수를 풀어 달라
+  const v = offVal(x), food = Math.random() < .4, H = { mode: 'sell', o: x.id, f: x.prev, r: food ? 'food' : 'gold', give: r100(v * .7 * (food ? RICE : 1)), max: v * 1.3, round: 1 };
+  hagCard(H, null);
+}
+function showEventsSoon() { setTimeout(() => { if (!$('modal').classList.contains('on') && EV.length) showEvents(); }, 30); }
+function envoyMonth() { // 다음 달 첫머리: 적 사신 / 우리 장수 갇힘 건의 (한 달에 하나)
+  S.ev.envT = S.ev.envT || {};
+  const held = S.offs.filter(x => x.st === 'pris' && x.f === S.player && x.prev && F(x.prev)?.alive && fCities(x.prev).length);
+  for (const x of held.sort((a, b) => offVal(b) - offVal(a))) {
+    const f = x.prev, isR = F(f).ruler === x.id;
+    if (S.turn - (S.ev.envT[f] ?? -99) < 4) continue;
+    if (Math.random() < (isR ? .8 : .3)) { S.ev.envT[f] = S.turn; envoyAsk(x); return; }
+  }
+  const lost = S.offs.filter(x => x.st === 'pris' && x.prev === S.player && x.f && x.f !== S.player);
+  for (const o of lost) { if (S.turn - (o.rsT ?? -99) < 4) continue; o.rsT = S.turn;
+    staffCard('우리 장수가 갇혔습니다', `<b>${esc(o.name)}</b> 장군이 ${esc(F(o.f).n)}의 옥에 갇혀 있습니다(${o.pm || 0}달째). 몸값을 치르거나 맞바꾸어 데려올 수 있습니다. 오래 두면 저쪽으로 넘어갈 수 있습니다.`, `${o.name} 장군이 ${F(o.f).n}의 옥에 갇혀 있습니다. 데려오는 협상을 하시겠습니까?`, [{ t: '협상하자', kw: 'ok', f: () => { const v = offVal(o); hagCard({ mode: 'buy', o: o.id, f: o.f, ask: r100(v * 1.25), min: r100(v * .7), round: 1 }, null); } }, { t: '나중에', kw: 'no' }]);
+    return; }
+}
+function haggleVoice(h) { // 흥정 창이 떠 있을 때 말: 「쌀 오천 받고 풀어 줘」「금 오백 줄게」「계백하고 바꾸자」
+  const e = V.curEv, H = e?.haggle; if (!H) return false;
+  let act = null;
+  if (/(바꾸|교환|맞바꿔|맞교환)/.test(h)) {
+    const pool = H.mode === 'buy' ? S.offs.filter(x => x.st === 'pris' && x.f === S.player && x.prev === H.f) : S.offs.filter(x => x.st === 'pris' && x.f === H.f && x.prev === S.player);
+    const o = pool.find(x => h.includes(x.name.replace(/\s/g, ''))) || pool[0];
+    if (!o) { staffSay(H.mode === 'buy' ? `우리 옥에 ${F(H.f).n} 장수가 없어 맞바꿀 수 없습니다.` : `${F(H.f).n}에 갇힌 우리 장수가 없습니다.`); return true; }
+    act = () => hagSwap(H, o);
+  } else { const of = parseOffer(h); if (of && (of.x > 0)) act = () => hagTry(H, of.r, of.x); }
+  if (!act) return false;
+  const bs = [...$('mbox').querySelectorAll('[data-m]')]; const b = bs[bs.length - 1]; const idx = +b.dataset.m;
+  e.choices[idx] = Object.assign({}, e.choices[idx], { f: act }); b.click(); return true;
 }
 function prisonMonth() {
   const gave = [];
@@ -1472,6 +1639,7 @@ $('bDip').onclick = () => {
     if (r === 'ally') btn = `<button class="act warn" data-m="war:${f}">동맹 파기</button>`;
     if (S.sid === 's660' && f === 'goguryeo') btn = `<button class="act main" data-m="gask">원군 요청</button>` + (r === 'blood' ? '' : `<span class="sc"> 혈맹 임무: 신라·당의 성 하나 차지</span>`);
     if (S.sid === 's660' && f === 'wa') btn = `<button class="act main" data-m="wask">원군 요청 (두 번에 한 번꼴로 응함)</button>`;
+    { const ours = S.offs.filter(o => o.st === 'pris' && o.f === f && o.prev === S.player); if (ours.length) btn += `<button class="act" data-m="ransom:${f}">포로 되찾기 (${ours.length}명)</button>`; }
     return `<div class="pk" style="grid-template-columns:1fr"><div><b style="color:${fa.c}">■</b> <b>${esc(fa.n)}</b> · ${esc(fa.title)} ${esc(ruler(f)?.name || '')} <span class="chip">${REL_NAME[r]}${S.rel[relKey(S.player, f)]?.t ? ' ' + S.rel[relKey(S.player, f)].t + '달' : ''}</span></div><small>성 ${fCities(f).length} · 병력 약 ${fmt(strength(f))}</small><div class="acts" style="margin-top:4px">${btn}</div></div>`;
   };
   const extra = S.sid === 's660' ? `<p class="sc">고구려 의리 ${S.ev.giri} · 왜의 신의 ${S.ev.wsin}/5${S.ev.waOath ? ' · 칠지도 맹세: 다음 요청은 반드시 응함' : ''}${S.ev.greq ? ` · 진행 중인 고구려 요청: ${esc(cityById(S.ev.greq.city).name)} (${S.ev.greq.by - S.turn}달 남음)` : ''}</p>` : '';
@@ -1482,11 +1650,13 @@ $('bDip').onclick = () => {
       me.gold -= cost;
       const ratio = strength(S.player) / Math.max(1, strength(f));
       const p = (k === 'truce' ? .35 : .2) + Math.min(.4, ratio * .15) + (k === 'ally' ? .1 : 0);
-      if (Math.random() < p) { setRel(S.player, f, k === 'truce' ? 'peace' : 'ally', k === 'truce' ? 12 : 0); evq('외교 성공', `<p>${iga(esc(F(f).n))} ${k === 'truce' ? '1년 휴전' : '동맹'}을 받아들였습니다.</p>`); }
-      else evq('외교 실패', `<p>${iga(esc(F(f).n))} 거절했습니다. (금은 돌아오지 않습니다)</p>`);
+      if (Math.random() < p) { setRel(S.player, f, k === 'truce' ? 'peace' : 'ally', k === 'truce' ? 12 : 0); evq('외교 성공', `${kingFace(f, kingOf(f)?.ok)}<p>${iga(esc(F(f).n))} ${k === 'truce' ? '1년 휴전' : '동맹'}을 받아들였습니다.</p>`); }
+      else evq('외교 실패', `${kingFace(f, kingOf(f)?.no)}<p>${iga(esc(F(f).n))} 거절했습니다. (금은 돌아오지 않습니다)</p>`);
+      { const kl = kingLine(f, EV[EV.length - 1].title === '외교 성공' ? 'ok' : 'no'); if (kl) EV[EV.length - 1].kings = [kl]; }
     }
     if (k === 'war') { setRel(S.player, f, 'war'); evq('선전포고', `<p>${gwa(esc(F(f).n))} 전쟁을 시작합니다.</p>`); }
     if (k === 'gask' || k === 'wask') return pickTargetDlg(k === 'gask' ? 'goguryeo' : 'wa');
+    if (k === 'ransom') { const ours = S.offs.filter(o => o.st === 'pris' && o.f === f && o.prev === S.player).sort((a, b) => offVal(b) - offVal(a)); if (ours[0]) return ransomAsk(ours[0]); }
     showEvents();
   });
 };
@@ -1636,6 +1806,7 @@ function opening() {
   if (S.sid === 's660') {
     const kb = S.armies.find(a => a.f === 'baekje'); if (kb) { centerOn(kb.q); }
     evq('동해천하 — 첫 번째 이야기, 백가제해', `<p>백 집이 바다를 건너 세운 나라, 백제. 바다는 백제에게 담이 아니라 길이었습니다.</p><div class="hist">${HISTORY.bgjh}</div><p class="sc">처음에는 바다 건너 우방이 보이지 않습니다. 큰일을 이룰 때마다 백제를 찾아오는 이들이 있을 것입니다.</p>`);
+    kingsCard();
     evq('출정 전야, 사비성 계백의 집', `<p>급보가 들어온 밤. 계백은 갑옷 끈을 동이고 가족 앞에 섰습니다.</p><div class="quote">아내: 「나라가 부르니 가십시오. 집과 아이들은 제가 지키겠습니다. 다만 반드시 돌아오십시오.」<br>계백: 「돌아오리다. 이 땅의 아이들이 웃으며 자랄 수 있도록.」</div><p>아이들은 아버지의 검집을 잠시 붙들었다가 놓았습니다. 가족은 모든 것을 받아들이고 문 앞에서 그를 배웅했습니다. 백제의 군사는 늘 부름에 응할 채비가 되어 있었고, 계백은 그 길로 황산벌로 달려갔습니다.</p><div class="hist">${HISTORY.family}</div>`);
     evq('660년 7월, 황산벌', `<p>당나라 소정방의 수군 13만이 서해를 건너 기벌포로 다가오고, 김유신이 이끄는 신라군 5만이 탄현을 넘어 황산벌로 몰려옵니다. 사비성의 운명은 <b>싸울아비 계백 오천 결사대</b>에게 달렸습니다.</p><p class="sc">지도 위 「계」 깃발이 계백의 결사대입니다. 「싸울아비」는 이 게임이 결사대를 부르는 이름입니다(옛 사서에서 확인되는 낱말은 아닙니다).</p><div class="quote" style="border-color:#2f7bff;background:linear-gradient(90deg,rgba(47,123,255,.22),rgba(47,123,255,.05))"><b style="color:#7fb0ff">푸른 악마가 온다.</b> 푸른 깃발이 황산벌을 덮고, 푸른 갑옷의 싸울아비들이 큰북을 울린다. 둥, 둥, 둥둥둥. 「백제! 백제!」 함성이 땅을 흔든다.</div><div class="quote">「옛날 월왕 구천은 오천 군사로 오나라 칠십만 대군을 깨뜨렸다. 오늘 저마다 힘써 싸워 나라의 은혜에 보답하자.」 — 결사대 앞의 계백 (『삼국사기』 계백 열전의 뜻을 옮김)</div>`, [{ t: '다음' }]);
     evq('그대라면 어찌하겠는가?', `<p>계백 장군이 대왕께 작전을 여쭙니다. 정답은 없습니다. 스스로 판단하십시오.</p>
@@ -1712,7 +1883,7 @@ V.voice = true;
 // 말하고, 말이 끝나면 풀리는 약속을 돌려준다
 function staffSay(text, opt) {
   if (!V.voice) return Promise.resolve();
-  STAFF.voiceKind = opt?.field ? fieldVoice() : 'F1'; // 현장 장수 보고는 다른 목소리 (겹치지 않음: 새 말이 앞 말을 끊음)
+  STAFF.voiceKind = opt?.voice || (opt?.field ? fieldVoice() : 'F1'); // 현장 장수 보고는 다른 목소리 (겹치지 않음: 새 말이 앞 말을 끊음)
   const plain = String(text).replace(/<[^>]+>/g, '');
   const id = STAFF.sayId = (STAFF.sayId || 0) + 1;
   try { speechSynthesis.cancel(); } catch (e) {}
@@ -1869,6 +2040,8 @@ function heardFinal(text, alts) {
   const h = fixHeard(nrm(text));
   // 「클로드 기억해」「체크해」「이거 고쳐」「나중에」 = 명령이 아니라 메모 (1227i)
   if (/(클로드|클라우드|크로드|글로드).*(기억|체크|고쳐|메모|적어)|기억해(놔|둬|라|놔라)?$|체크해(봐|봐라)?$|나중에(고쳐|봐|체크|해)|이거고쳐|이영상기억/.test(h)) { saveMemo(text); staffSay('예, 적어 두었습니다.'); return; }
+  if (open0 && V.curEv?.haggle && haggleVoice(h)) return;
+  if (/(되찾|구해와|구해오|구출|몸값|빼내|빼와)/.test(h)) { const o = S.offs.find(x => x.st === 'pris' && x.prev === S.player && x.f !== S.player && h.includes(x.name.replace(/\s/g, ''))) || S.offs.find(x => x.st === 'pris' && x.prev === S.player && x.f !== S.player); if (o) { ransomAsk(o); return; } }
   if (/^(창보여줘|창보여|창어디|창어디갔어|명령창|창돌려놔|창제자리)/.test(h)) { boxHome(); if (!$('modal').classList.contains('on')) staffOpen('rep'); staffSay('예, 창을 제자리에 띄웠습니다.'); return; }
   if (open0) { const m = h.match(/^(?:참모)?([abcABC1-4일이삼사에이비씨])(?:안|번)?(?:은|는)?(?:어때|어떠|어떨|은어때|괜찮)/); if (m) { const k = 'aA1일에이'.includes(m[1]) ? 0 : 'bB2이비'.includes(m[1]) ? 1 : 'cC3삼씨'.includes(m[1]) ? 2 : 3; staffOpine(k); return; }
     if (/^(?:참모)?(왜|이유|까닭|왜그래|왜요|무슨이유)/.test(h) && V.curEv?.opine) { const op = V.curEv.opine(); if (op) { staffSay(op.alt?.[op.pick] || op.why + '.'); return; } }
@@ -2814,6 +2987,11 @@ function voiceModal() {
   let say = V.modalSay, ask = V.modalAsk; V.modalSay = null; V.modalAsk = false;
   if (STAFF.ack && V.voice && $('modal').classList.contains('on')) { say = STAFF.ack + ' ' + (say || modalSummary()); STAFF.ack = null; }
   if (!V.voice || !$('modal').classList.contains('on')) return;
+  if (V.curEv?.kings?.length && !V.curEv.kingsSaid) { // 왕의 한마디를 왕 목소리로 먼저 (창을 닫으면 멈춤)
+    const ev = V.curEv; ev.kingsSaid = 1; const ks = [...ev.kings];
+    const go = () => { if (V.curEv !== ev || !$('modal').classList.contains('on')) return; const k = ks.shift(); if (!k) { V.modalSay = say; V.modalAsk = ask; voiceModal(); return; } staffSay(k.t, { voice: k.v || 'M1' }).then(() => setTimeout(go, 250)); };
+    go(); return;
+  }
   V.modalRest = null;
   if (STAFF.keep) { const full = say || modalSummary(); let first = shortSay(full);
     if (!V.curEv?.call && full.length > 110) { first = firstSent(full, 90); const rest = full.slice(full.indexOf(first.replace(/…$/, '')) + first.replace(/…$/, '').length).trim(); if (rest.length > 10) { V.modalRest = rest; first += ' (더 들으시려면 「이어서」)'; } }
@@ -3174,6 +3352,7 @@ window.HD_CMD = {
   /** 장수 등용 임무(확인 창) */
   recruit: name => { const t = S.offs.find(o => o.name === name); if (!t) return '그런 장수가 없습니다.'; recruitAsk(t); return '등용 임무를 여쭙니다.'; },
   /** 우리 옥의 포로 풀어 주기 */
+  ransom: name => { const o = S.offs.find(x => x.st === 'pris' && x.prev === S.player && x.f !== S.player && (!name || x.name === name)); if (!o) return '갇힌 우리 장수가 없습니다.'; ransomAsk(o); return `${o.name} 장군 되찾기 협상을 엽니다.`; },
   release: name => { const t = S.offs.find(o => o.name === name && o.st === 'pris' && o.f === S.player); if (!t) return '그런 포로가 없습니다.'; releasePris(t); refresh(); return `${eul(t.name)} 풀어 주었습니다.`; },
   /** 연개소문에게 원군 청하기 */
   askGoguryeo: cityName => { const c = S.cities.find(x => x.name === cityName); if (!c) return '그런 성이 없습니다.'; goguryeoAsk(c); showEvents(); return '고구려에 연통을 넣었습니다.'; },
@@ -3182,5 +3361,5 @@ window.HD_CMD = {
   /** 한 달 진행 */
   next: () => { endTurn(); return '다음 달로 넘깁니다.'; },
 };
-window.__hd = { recruitAsk, recruitMonth, offLoy, recruitChance, staffCard, showEvents, prisonMonth, releasePris, prisLoy, doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
+window.__hd = { ransomAsk, envoyAsk, envoyMonth, offVal, kNum, parseOffer, kingsCard, KINGS, capture, recruitAsk, recruitMonth, offLoy, recruitChance, staffCard, showEvents, prisonMonth, releasePris, prisLoy, doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
 }

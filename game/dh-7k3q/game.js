@@ -1590,7 +1590,13 @@ function micUI() {
   for (const m of document.querySelectorAll('.micIn')) { m.classList.toggle('on', on); m.textContent = on ? '● 듣는 중… 말씀하십시오' : '🎙 말로 답하기'; }
 }
 function listenShow(t, fin) { const e = $('listenTxt'); if (e) e.textContent = fin ? `「${t}」` : t; const h = $('micTxt'); if (h) h.textContent = fin ? `「${t}」` : t; }
-function micWhy(msg) { micHold(false); STAFF.listening = false; STAFF.keep = false; micUI(); const h = $('micTxt'); if (h) h.textContent = msg; toast(msg); }
+function micWhy(msg) { micHold(false); STAFF.listening = false; STAFF.keep = false; micUI(); const h = $('micTxt'); if (h) h.textContent = msg;
+  if (STAFF.auto) { STAFF.auto = false; toast('마이크 없이 단추로 하십니다 (🎙 마이크를 누르면 말로)'); return; } toast(msg); }
+// 시작하자마자 말하기(기본): 첫 화면 단추를 누르는 그 순간 마이크·참모 목소리를 함께 켠다. 직접 끈 분은 기억해 다시 켜지 않음
+function micAutoOK() { try { return localStorage.getItem('donghae_micauto') !== '0'; } catch (e) { return true; } }
+document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('#title button') || e.target.closest('#bMy')) return; if (micAutoOK() && !STAFF.keep && !STAFF.listening && (hasWebSpeech() || STAFF.dict)) { V.voice = true; micClick(true); } }, true);
+// 이미 마이크가 허락된 브라우저면 첫 화면부터 듣는다 (「시작」이라고 말해도 들어감)
+setTimeout(async () => { try { if (!micAutoOK() || STAFF.keep || !hasWebSpeech() || !$('title').classList.contains('on')) return; const st = await navigator.permissions?.query({ name: 'microphone' }); if (st && st.state === 'granted') { STAFF.granted = true; V.voice = true; micClick(true); } } catch (e) {} }, 900);
 // 블루투스 헤드셋 모드: 윈도우는 블루투스 마이크가 켜져 있으면 헤드셋을 「통화 모드」로 바꿔 게임 소리(스테레오)가 안 나온다.
 // 그래서 이 모드에서는 참모가 말할 때 마이크를 잠깐 내려놓고, 말이 끝나면 다시 듣는다 (말 끊고 명령은 쉼).
 function btPref() { try { return localStorage.getItem('donghae_bt2') === '1' ? '1' : '0'; } catch (e) { return '0'; } }
@@ -1605,9 +1611,10 @@ function micHold(on) { if (on && btOn()) return; // 마이크를 켜 둔 동안 
 }
 function micStop() { micHold(false); clearTimeout(STAFF.reT); STAFF.keep = false; try { STAFF.rec?.abort(); } catch (e) {} try { STAFF.dict?.stop().catch(() => {}); } catch (e) {} STAFF.listening = false; micUI(); }
 // 누른 그 순간: 마이크 허락부터 받고(눌림 없이 오는 요청은 브라우저가 막는다), 그다음 듣기
-function micClick() {
-  if (STAFF.listening || STAFF.keep) { micStop(); toast('마이크를 껐습니다'); return; }
-  STAFF.keep = true; btDetect().then(() => micHold(true)); micUI();
+function micClick(auto) {
+  if (STAFF.listening || STAFF.keep) { if (auto) return; micStop(); try { localStorage.setItem('donghae_micauto', '0'); } catch (e) {} toast('마이크를 껐습니다 (다음부터 저절로 켜지 않습니다)'); return; }
+  if (!auto) try { localStorage.setItem('donghae_micauto', '1'); } catch (e) {}
+  STAFF.auto = !!auto; STAFF.keep = true; btDetect().then(() => micHold(true)); micUI();
   try { speechSynthesis.cancel(); STAFF.tts?.stop(); } catch (e) {}
   if (STAFF.dict) { setTimeout(voiceKick, 300); STAFF.dict.start().catch(e => micWhy(e?.code === 'not_granted' ? '마이크가 허락되지 않았습니다. 단추로 명령하십시오' : '말 듣기를 시작하지 못했습니다')); return; }
   if (!hasWebSpeech()) { micWhy('이 화면에서는 말 듣기가 안 됩니다. 크롬에서 여시거나 단추로 명령하십시오'); return; }
@@ -1928,7 +1935,7 @@ function celebrate(big) {
   requestAnimationFrame(step);
 }
 
-$('mic').onclick = micClick;
+$('mic').onclick = () => micClick();
 $('staffBtn').onclick = () => staffOpen('rep');
 
 /* ───── 참모 2단계: 처음부터 끝까지 말로 ───── */

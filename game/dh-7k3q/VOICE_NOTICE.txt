@@ -1,0 +1,5 @@
+참모 목소리 / Staff voice
+- Model: Supertonic 3 by Supertone Inc. (https://huggingface.co/Supertone/supertonic-3), licensed under OpenRAIL-M.
+  The model files are downloaded by the player's browser directly from Hugging Face and run locally; the use-based restrictions of OpenRAIL-M (Attachment A) apply.
+- Pre-recorded short lines in vo/ were generated with the same model (voice style F1).
+- Runtime: onnxruntime-web 1.31.1 (MIT License, Microsoft), see ort/LICENSE.txt.

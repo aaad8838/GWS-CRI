@@ -44,6 +44,7 @@ h1,h2,h3,.my{font-family:'Nanum Myeongjo',serif}
 #endt{position:fixed;right:12px;bottom:14px;z-index:7;height:56px;padding:0 20px;border-radius:28px;border:0;background:var(--gold);color:#1b1408;font:800 17px 'Nanum Myeongjo',serif;box-shadow:0 4px 18px #0008}
 #endt:disabled{opacity:.6}
 .mrow{display:flex;align-items:center;gap:10px;margin:8px 0}.mrow span{width:44px;flex:none;color:#cbb98a}.mrow input[type=range]{flex:1}.mrow b{width:32px;text-align:right}.mrow input,.mrow select{background:#0d1a2a;color:#eee;border:1px solid #445;border-radius:8px;padding:8px;font-size:15px;min-width:0}
+#stBadge{position:fixed;left:12px;bottom:80px;z-index:41;padding:5px 12px;border-radius:14px;background:#0f2346cc;border:1px solid #7fb0ff88;color:#cfe0ff;font:13px 'Gowun Dodum',sans-serif;display:none;pointer-events:none}#stBadge.on{display:block}
 #staffBar{position:fixed;left:12px;bottom:14px;z-index:40;display:flex;gap:8px;align-items:center}
 #staffBar button{height:56px;min-width:56px;padding:0 16px;border-radius:28px;border:1px solid #7fb0ff;background:#0f2346;color:#dce9ff;font:700 15px 'Gowun Dodum',sans-serif;box-shadow:0 3px 12px #0008}
 #mic.on,.micIn.on{background:#d62828!important;border-color:#ffd0c8!important;color:#fff!important;animation:mp 1s infinite}
@@ -176,7 +177,7 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 <audio id="shofar" src="shofar.mp3" preload="auto"></audio>
 <script src="data.js?v=1226v"></script>
 <script src="view.js"></script>
-<script src="game.js?v=1226v"></script>
-<div id="verTag" style="position:fixed;left:50%;transform:translateX(-50%);top:2px;z-index:50;font:11px sans-serif;color:#8aa;opacity:.6;pointer-events:none">판 1226v</div>
+<script>window.HD_VER='1226w'</script><script src="game.js?v=1226w"></script>
+<div id="verTag" style="position:fixed;left:50%;transform:translateX(-50%);top:2px;z-index:50;font:11px sans-serif;color:#8aa;opacity:.6;pointer-events:none">판 1226w</div>
 </body>
 </html>

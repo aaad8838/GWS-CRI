@@ -144,6 +144,9 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 #legend{position:fixed;right:10px;top:96px;z-index:5;display:flex;flex-direction:column;gap:6px}
 #legend button{width:44px;height:44px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-size:20px}
 @media (prefers-reduced-motion:reduce){#panel,.bar i,#toast{transition:none}}
+#hintBar{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:60;display:none;gap:8px;align-items:center;background:rgba(10,16,30,.92);border:1px solid #c9a44c;border-radius:14px;padding:8px 12px;color:#f3e6c4;font-size:15px;box-shadow:0 6px 24px #0008}
+#hintBar.on{display:flex}#hintBar button{background:#2a3b5f;color:#fff;border:1px solid #7fb0ff;border-radius:10px;padding:8px 12px;font-size:15px;cursor:pointer;white-space:nowrap}
+.ctab{width:100%;border-collapse:collapse;margin:8px 0}.ctab td{padding:5px 6px;border-bottom:1px solid #ffffff22}.ctab td:first-child,.ctab .cact,.ctab td:last-child{white-space:nowrap}.ctab .cact{color:#ffd56a;font-weight:700;font-size:1.1em}
 </style>
 </head>
 <body>
@@ -183,7 +186,7 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 <audio id="shofar" src="shofar.mp3" preload="auto"></audio>
 <script src="data.js?v=1226v"></script>
 <script src="view.js"></script>
-<script>window.HD_VER='1226y'</script><script src="game.js?v=1226y"></script>
-<div id="verTag" style="position:fixed;left:50%;transform:translateX(-50%);top:2px;z-index:50;font:11px sans-serif;color:#8aa;opacity:.6;pointer-events:none">판 1226y</div>
+<script>window.HD_VER='1226z'</script><script src="game.js?v=1226z"></script>
+<div id="verTag" style="position:fixed;left:50%;transform:translateX(-50%);top:2px;z-index:50;font:11px sans-serif;color:#8aa;opacity:.6;pointer-events:none">판 1226z</div>
 </body>
 </html>

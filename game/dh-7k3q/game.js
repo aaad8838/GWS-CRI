@@ -2107,7 +2107,7 @@ function begin(fresh) {
 function opening() {
   if (S.sid === 's660') {
     const kb = S.armies.find(a => a.f === 'baekje'); if (kb) { centerOn(kb.q); }
-    evq('동해천하 — 첫 번째 이야기, 백가제해', `<p>백 집이 바다를 건너 세운 나라, 백제. 바다는 백제에게 담이 아니라 길이었습니다.</p><div class="hist">${HISTORY.bgjh}</div><p class="sc">처음에는 바다 건너 우방이 보이지 않습니다. 큰일을 이룰 때마다 백제를 찾아오는 이들이 있을 것입니다.</p>`); EV[EV.length - 1].voFile = 'narr_open'; // 이야기꾼 목소리 (소리 스레드, M5·M4 섞음)
+    evq('동해천하 — 첫 번째 이야기, 백가제해', `<p>백 개의 명문 가문이 바다를 건너 세운 나라, 백제. 바다는 백제에게 담이 아니라 길이었습니다.</p><div class="hist">${HISTORY.bgjh}</div><p class="sc">처음에는 바다 건너 우방이 보이지 않습니다. 큰일을 이룰 때마다 백제를 찾아오는 이들이 있을 것입니다.</p>`); EV[EV.length - 1].voFile = 'narr_open2'; // 이야기꾼 목소리 (소리 스레드, M5·M4 섞음)
     kingsCard();
     evq('출정 전야, 사비성 계백의 집', `<p>급보가 들어온 밤. 계백은 갑옷 끈을 동이고 가족 앞에 섰습니다.</p><div class="quote">아내: 「나라가 부르니 가십시오. 집과 아이들은 제가 지키겠습니다. 다만 반드시 돌아오십시오.」<br>계백: 「돌아오리다. 이 땅의 아이들이 웃으며 자랄 수 있도록.」</div><p>아이들은 아버지의 검집을 잠시 붙들었다가 놓았습니다. 가족은 모든 것을 받아들이고 문 앞에서 그를 배웅했습니다. 백제의 군사는 늘 부름에 응할 채비가 되어 있었고, 계백은 그 길로 황산벌로 달려갔습니다.</p><div class="hist">${HISTORY.family}</div>`);
     evq('660년 7월, 황산벌', `<p>당나라 소정방의 수군 13만이 서해를 건너 기벌포로 다가오고, 김유신이 이끄는 신라군 5만이 탄현을 넘어 황산벌로 몰려옵니다. 사비성의 운명은 <b>싸울아비 계백 오천 결사대</b>에게 달렸습니다.</p><p class="sc">지도 위 「계」 깃발이 계백의 결사대입니다. 「싸울아비」는 이 게임이 결사대를 부르는 이름입니다(옛 사서에서 확인되는 낱말은 아닙니다).</p><div class="quote" style="border-color:#2f7bff;background:linear-gradient(90deg,rgba(47,123,255,.22),rgba(47,123,255,.05))"><b style="color:#7fb0ff">푸른 악마가 온다.</b> 푸른 깃발이 황산벌을 덮고, 푸른 갑옷의 싸울아비들이 큰북을 울린다. 둥, 둥, 둥둥둥. 「백제! 백제!」 함성이 땅을 흔든다.</div><div class="quote">「옛날 월왕 구천은 오천 군사로 오나라 칠십만 대군을 깨뜨렸다. 오늘 저마다 힘써 싸워 나라의 은혜에 보답하자.」 — 결사대 앞의 계백 (『삼국사기』 계백 열전의 뜻을 옮김)</div>`, [{ t: '다음' }]);
@@ -2206,7 +2206,7 @@ function staffSay(text, opt) {
 }
 // 녹음 목소리: 정해진 대사는 파일로 내보낸다 → 「🔊 소리」에서 고른 스피커로 나감 (브라우저 음성은 나갈 곳을 못 고름)
 // 파일은 vo/키.mp3, 대사는 vo/vo.json. 나중에 같은 이름으로 Kore 녹음만 갈아 끼우면 됨
-let VO = null; fetch('vo/vo.json?v=2').then(r => r.ok ? r.json() : null).then(j => { if (j) VO = Object.entries(j).sort((a, b) => b[1].length - a[1].length); }).catch(() => {});
+let VO = null; fetch('vo/vo.json?v=3').then(r => r.ok ? r.json() : null).then(j => { if (j) VO = Object.entries(j).sort((a, b) => b[1].length - a[1].length); }).catch(() => {});
 function voPlay(key, id) { return stPlayUrl('vo/' + key + '.mp3?v=st1', id).then(ok => ok, () => false); }
 // ── 참모 목소리 (Supertonic 3 여성 F1: 컴퓨터 안에서 바로 만듦 → 효과음과 같은 스피커 길로 나감) ──
 // 모델 Supertone/supertonic-3 (OpenRAIL-M), Hugging Face 공개 파일에서 한 번 받아 브라우저에 보관. 핸드폰·받는 동안은 예전 길(브라우저 음성)
@@ -2254,7 +2254,7 @@ async function voSplit(plain, id) { // 앞에서부터 녹음이 있는 대사�
   return rest;
 }
 function sayNow(plain, id) {
-  if (VO && VO.some(([k, t]) => (STAFF.voiceKind === 'F1' || /^king_/.test(k)) && plain.trim().startsWith(t))) return voSplit(plain, id).then(rest => { if (id !== STAFF.sayId) return; if (rest) return sayNow2(rest, id); STAFF.speaking = false; STAFF.saidAt = Date.now(); micUI(); if (STAFF.keep && !STAFF.listening) setTimeout(() => micListen(), 150); });
+  if (VO && VO.some(([k, t]) => (STAFF.voiceKind === 'F1' || /^(king_|narr_)/.test(k)) && plain.trim().startsWith(t))) return voSplit(plain, id).then(rest => { if (id !== STAFF.sayId) return; if (rest) return sayNow2(rest, id); STAFF.speaking = false; STAFF.saidAt = Date.now(); micUI(); if (STAFF.keep && !STAFF.listening) setTimeout(() => micListen(), 150); });
   return sayNow2(plain, id);
 }
 function sayNow2(plain, id) {
@@ -2310,8 +2310,10 @@ const QUIPS = ['신라군 오늘 밤 잠 못 자겠습니다.', '역시 총사�
 function ackLine() { return ''; } // 총사령관: 복명 뒤 「예, 알겠습니다」·농담 덧붙이지 말 것 (1227n). 실행한 쪽이 제 말로 복명함
 const nrm = x => String(x || '').replace(/[\s.,!?·…「」'"()~-]/g, '');
 // 참모 자신의 목소리가 스피커로 다시 들어온 것인가 (긴 말이 참모가 방금 한 말 속에 그대로 있으면 메아리로 봄)
+const CUTIN = /^(오케이|오케|오키|ok|okay|고|고고|노|아니|그만|멈춰|스톱|조용|잠깐|됐어|거부|[1-9일이삼사]번|더줘|더)(요|야|해)?$/i;
 function isEcho(heard) {
   const h = nrm(heard); if (!h) return true;
+  if ((STAFF.speaking || Date.now() - (STAFF.saidAt || 0) < 1500) && !CUTIN.test(h)) { const said = nrm(STAFF.said); if (h.length >= 2 && h.length < 6 && said.includes(h)) return true; if (h.length >= 6) { let hit = 0, n = 0; for (let i = 0; i < h.length - 1; i++) { n++; if (said.includes(h.slice(i, i + 2))) hit++; } if (hit / n > .5) return true; } } // 녹화7: 참모 말을 제 귀로 받아쓰지 않게
   if ((nrm(ACK).includes(h) || QUIPS.some(q => nrm(q).includes(h))) && h.length >= 2 && Date.now() - (STAFF.saidAt || 0) < 5000) return true;
   if (h.length >= 5 && Date.now() - (STAFF.saidAt || 0) < 9000 && $('modal').classList.contains('on')) { // 창에 적힌 참모 글(단추 빼고)과 같으면 메아리
     const cl = $('mbox').cloneNode(true); cl.querySelectorAll('.sc, button, table').forEach(x => x.remove()); const q = nrm(cl.textContent); if (q.includes(h)) return true; }
@@ -2345,7 +2347,7 @@ function saveMemo(text) {
   toast('📝 적어 두었습니다');
 }
 function heardFinal(text, alts) {
-  if (isEcho(text)) { const r = residual(text); if (!r || r === text || isEcho(r)) return; text = r; }
+  if (isEcho(text)) { const r = residual(text); if (!r || r === text || isEcho(r)) return; if (!CUTIN.test(nrm(r)) && r.split(/\s+/).length * 2 <= String(text).split(/\s+/).length + 1) return; text = r; } // 녹화7: 참모 말이 반 넘게 섞였으면 끊는 말(오케이·노·그만…)만 살림
   const wasTalking = STAFF.speaking, n0 = modalN, open0 = $('modal').classList.contains('on');
   if (wasTalking) hush('말로 명령');
   const h = fixHeard(nrm(text)); STAFF.lastAct = Date.now();
@@ -2358,7 +2360,7 @@ function heardFinal(text, alts) {
   // 「클로드 기억해」「체크해」「이거 고쳐」「나중에」 = 명령이 아니라 메모 (1227i)
   if (/(바꾸자|바꿔야|해야지|먹어야지|먹게해|해야되|해야돼|하면되잖아|이상하잖아|말이안되|싸가지)/.test(h) && h.length >= 8 || /^(클로드|클라우드|크로드|글로드)(야|아|씨)|(클로드|클라우드|크로드|글로드).*(기억|체크|고쳐|메모|적어|봐봐)|기억해(놔|둬|라|놔라)?$|체크해(봐|봐라)?$|나중에(고쳐|봐|체크|해)|이거고쳐|이영상기억/.test(h)) { saveMemo(text); staffSay('예, 적어 두었습니다.'); return; }
   if (open0 && /^(이렇게|요렇게|그렇게)(해|하자|가자|해라)?$/.test(h)) { const b = $('mbox').querySelector('[data-kw="ok"]') || $('mbox').querySelector('.main[data-m]') || $('mbox').querySelector('[data-m]'); if (b) { b.click(); return; } } // 녹화5: 내정 창 「이렇게」 = 그대로
-  if (!open0 && /^(진행|계속)(해|하자|해라|시켜|가자)?$/.test(h)) { if (V.busy) staffSay('예, 진행 중입니다.'); else { staffSay('예, 다음 달로 넘어갑니다.'); endTurn(); } return; } // 녹화5 「진행해」
+  if (!open0 && S && !$('title').classList.contains('on') && /^(진행|계속)(해|하자|해라|시켜|가자)?$/.test(h)) { if (V.busy) staffSay('예, 진행 중입니다.'); else { staffSay('예, 다음 달로 넘어갑니다.'); endTurn(); } return; } // 녹화5 「진행해」
   if (/^(음+|어+|아+|됐다|됐어|이렇게|요렇게|저렇게|이거는|그거는|아이겼다|이겼다|좋았어|오+|와+|헐|아답답하네.*|답답하네.*|씨+|에이)$/.test(h)) return; // 맞장구·혼잣말은 명령 아님 (녹화 3)
   if (!open0 && STAFF.hintP && Date.now() - STAFF.hintP.t < 12000 && /^(네|예|응|그래|맞아|오케이|그거)(요|야)?$/.test(h)) { const q = STAFF.hintP.p; STAFF.hintP = null; $('hintBar')?.classList.remove('on'); heardFinal(q); return; } // 「혹시 이 말씀이십니까?」 뒤 「네」 = 첫째
   if (S && !open0 && /(가장|제일)(약한|적은|만만)|병력이제일적은|약한성|약한데/.test(h) && /(어디|어느|뭐|알려)/.test(h)) { const w = weakestTarget(); if (w) { focusHex(CITY_HEX[w.city.id], w.city.name); STAFF.atkAsk = { id: w.city.id, t: Date.now() }; staffSay(`${w.city.name}입니다. 수비 ${fmt(w.city.troops)}, ${w.d}칸. 칠까요?`); } else staffSay('닿을 만한 적성이 없습니다.'); return; }
@@ -3458,7 +3460,7 @@ function autoShut(box, n = 0) {
 }
 // 마이크를 켜면 참모가 먼저 말을 건다
 function voiceKick() {
-  if ($('title').classList.contains('on')) { staffSay('장군님, 참모입니다. 어느 이야기로 시작하시겠습니까?' + optsSay(titleOpts())); return; }
+  if ($('title').classList.contains('on')) { staffSay('첫째, 계백 이야기. 둘째, 충무공 출정. 셋째, 삼한 출정. 어느 이야기로 하시겠습니까?', { voice: 'M5' }); return; } // 녹화7: 짧게, 이야기꾼 목소리(녹음 파일 narr_title 있으면 그것)
   if ($('modal').classList.contains('on')) { V.modalSay = null; voiceModal(); return; }
   if (S && !V.busy && !S.over) staffCouncil();
 }

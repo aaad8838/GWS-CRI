@@ -383,7 +383,7 @@ function fight(a, target) { // a 부대가 target(부대 또는 성)을 침
   a.peak = Math.max(a.peak || 0, a.troops); if (target.army !== undefined || target.offs) target.peak = Math.max(target.peak || 0, target.troops || 0);
   const A = sideOf({ army: a });
   const D = target.troops !== undefined && target.k !== undefined ? sideOf({ isCity: true, city: target }) : sideOf({ army: target });
-  if (D.isCity) D.city.def = Math.max(100, D.city.def - 60);
+  if (D.isCity) D.city.def = Math.max(0, D.city.def - 60); // 성벽 내구: 0이 되면 병력이 남아도 점령
   const r = battle(A, D);
   applySide(A); applySide(D);
   const rep = { af: A.f, df: D.f, an: A.offs.map(o => o.name), dn: D.offs.map(o => o.name), a0: r.a0, d0: r.d0, a1: A.troops, d1: D.troops, log: r.log, aWin: r.aWin, where: D.isCity ? cname(D.city) : null, captured: false, extra: [] };
@@ -391,7 +391,7 @@ function fight(a, target) { // a 부대가 target(부대 또는 성)을 침
   if (A.f === S.player || D.f === S.player || V.vis?.[a.q]) (V.siege = V.siege || []).push({ hex: D.isCity ? CITY_HEX[D.city.id] : a.q, hex2: D.isCity ? null : D.army?.q, city: D.isCity, af: A.f, df: D.f, turn: S.turn, t: performance.now(), rep });
   bondUp(A.offs, rep); bondUp(D.offs, rep);
   // 결과 처리
-  if (D.isCity && D.troops <= 0) { captureCity(D.city, a, rep); }
+  if (D.isCity && (D.troops <= 0 || D.city.def <= 0) && A.troops >= 250) { if (D.city.def <= 0 && D.troops > 0) rep.extra.push('성벽이 무너져 성이 떨어졌습니다.'); captureCity(D.city, a, rep); }
   if (!D.isCity && D.troops < 250) destroyArmy(D.army, A.f, rep);
   if (A.troops < 250) destroyArmy(a, D.f, rep);
   else if (!r.aWin && A.troops < r.a0 * .35) { a.path = []; a.dest = null; rep.extra.push(`${F(a.f).n}군이 물러났습니다.`); }
@@ -434,10 +434,10 @@ function captureCity(c, a, rep) {
   const old = c.owner, caught = [];
   for (const o of S.offs.filter(o => o.st === 'serve' && o.f === old && o.city === c.id && o.army == null)) {
     const esc2 = old && fCities(old).filter(x => x !== c);
-    if (esc2 && esc2.length && Math.random() < .55) { const n = nearestCity(old, CITY_HEX[c.id]); o.city = (n === c ? esc2[0] : n).id; rep.extra.push(`${eun(o.name)} 달아났습니다.`); }
+    if (esc2 && esc2.length && Math.random() < (a.f === S.player ? .3 : .55)) { const n = nearestCity(old, CITY_HEX[c.id]); o.city = (n === c ? esc2[0] : n).id; rep.extra.push(`${eun(o.name)} 달아났습니다.`); }
     else { capture(o, a.f, CITY_HEX[c.id], rep); caught.push(o); }
   }
-  c.owner = a.f; c.troops = a.troops; c.def = Math.max(250, c.def);
+  c.owner = a.f; c.troops = a.troops; c.def = Math.max(a.f === S.player ? 150 : 250, c.def); c.capT = S.turn;
   if (a.f === S.player) talentOnCapture(c, old, caught, rep);
   for (const oid of a.offs) { const o = offById(oid); o.army = null; o.city = c.id; }
   S.armies = S.armies.filter(x => x !== a);
@@ -527,6 +527,7 @@ function economy() {
     o.done = false; o.hurt = 0;
     if (o.st === 'pris') { o.pm = (o.pm || 0) + 1; }
   }
+  prisonMonth();
   for (const [k, r] of Object.entries(S.rel)) if (r.s === 'peace' && r.t) { r.t--; if (r.t <= 0) { r.s = 'war'; const [a, b] = k.split('|'); if (a === S.player || b === S.player) news(`${gwa(F(a === S.player ? b : a).n)}의 휴전이 끝났습니다.`); } }
 }
 
@@ -694,12 +695,45 @@ function fictOff(c, old) {
   o.fict = true; S.offs.push(o); return o;
 }
 function talentOnCapture(c, old, caught, rep) {
-  const ruler0 = old && S.fac[old]?.ruler;
-  let x = caught.filter(o => o.id !== ruler0).sort((p, q) => (q.lead + q.war) - (p.lead + p.war))[0], how = '항복';
-  if (x) { x.st = 'serve'; x.f = S.player; x.city = c.id; x.done = true; x.prev = null; x.army = null; rep.extra.push(`${iga(x.name)} 항복해 우리 장수가 되었습니다.`); news(`${iga(x.name)} ${F(S.player).n}에 항복했습니다.`); }
-  if (!x) { x = S.offs.find(o => o.st === 'free' && o.city === c.id); how = '합류'; if (x) { join(x, c); rep.extra.push(`재야의 ${iga(x.name)} 찾아와 합류했습니다.`); } }
-  if (!x) { x = fictOff(c, old); how = '합류'; x.done = true; rep.extra.push(`${c.name}의 ${iga(x.name)} 찾아와 장수가 되기를 청했습니다(상상 인물).`); news(`${iga(x.name)} ${F(S.player).n}에 합류했습니다.`); }
-  storyJoin(x, how);
+  const ruler0 = old && S.fac[old]?.ruler, kin = x => x.id === ruler0;
+  const pool = caught.filter(o => !kin(o)).sort((p, q) => (q.lead + q.war) - (p.lead + p.war));
+  const joined = [], refused = caught.filter(kin);
+  for (const x of pool) { // 등용을 권함: 이름난 장수일수록 잘 굽히지 않음
+    const p = .5 - ((x.lead + x.war) > 165 ? .15 : 0) + (ruler(S.player)?.sk === '인덕' ? .1 : 0);
+    (Math.random() < p ? joined : refused).push(x);
+  }
+  if (!joined.length && pool.length) { const x = pool[0]; refused.splice(refused.indexOf(x), 1); joined.push(x); } // 성마다 적어도 한 명
+  for (const x of joined) { x.st = 'serve'; x.f = S.player; x.city = c.id; x.done = true; x.prev = null; x.army = null; x.how = '항복'; }
+  if (!joined.length) {
+    let x = S.offs.find(o => o.st === 'free' && o.city === c.id);
+    if (x) { join(x, c); x.how = '재야에서 합류'; } else { x = fictOff(c, old); x.done = true; x.how = '찾아와 합류'; }
+    joined.push(x);
+  }
+  for (const x of refused) { x.firm = x.firm ?? (kin(x) || Math.random() < .12 ? 1 : 0); x.jail = c.id; x.pm = 0; x.city = c.id; } // 거부 = 기본은 가둠
+  rep.extra.push(`${joined.map(x => x.name).join('·')} 우리 편이 되었습니다.${refused.length ? ` ${refused.map(x => x.name).join('·')} 등용을 거부했습니다.` : ''}`);
+  news(`${c.name}에서 ${joined.map(x => x.name).join('·')} ${F(S.player).n}에 들어왔습니다.`);
+  const tag = x => x.fict ? '상상 인물' : x.legend ? '실존 인물 · 시대를 건넌 만남(상상)' : '기록 있는 인물';
+  const li = x => `<li><b>${esc(x.name)}</b> <span class="sc">${esc(x.how || '항복')} · 통솔 ${x.lead} 무력 ${x.war} 지력 ${x.int} 정치 ${x.pol} · ${esc(x.sk)} · ${tag(x)}</span></li>`;
+  const html = `<b>${esc(c.name)}의 장수 처분</b><br>우리 편이 됨:<ul class="log">${joined.map(li).join('')}</ul>${refused.length ? `등용 거부:<ul class="log">${refused.map(li).join('')}</ul>적국 장수이니 <b>가두시기를 건의합니다.</b> 갇히면 달마다 마음이 약해져 스스로 항복하기도 합니다. 풀어 주면 제 나라로 돌아가 다시 적이 됩니다.` : ''}<span class="sc">실존 인물은 기록에 따라 소개하고, 이 만남 장면은 게임 속 이야기입니다.</span>`;
+  const say = `${c.name}에서 ${joined.map(x => x.name).join(', ')} 우리 편이 되었습니다.${refused.length ? ` ${refused.map(x => x.name).join(', ')} 등용을 거부했습니다. 가두시기를 건의합니다.` : ''}`;
+  const choices = refused.length ? [{ t: '가둬라', kw: 'ok' }, { t: '모두 풀어 줘라', f: () => { for (const x of refused) releasePris(x); staffSay(`풀어 주었습니다. ${refused.length}명이 제 나라로 돌아갑니다.`); refresh(); } }] : [{ t: '알겠다', kw: 'ok' }];
+  STAFF.dispo = { fx: 'small', title: '장수 처분', html, say, choices };
+}
+function releasePris(x) {
+  const home = x.prev && F(x.prev)?.alive && fCities(x.prev).length ? nearestCity(x.prev, CITY_HEX[x.city] ?? 0) : null;
+  if (home) { x.st = 'serve'; x.f = x.prev; x.city = home.id; } else { x.st = 'free'; x.f = null; x.fd = []; }
+  x.prev = null; x.jail = null; x.pm = 0; x.army = null;
+}
+/* 갇힌 포로: 달마다 마음이 약해짐 (총사령관 하명 1227f) */
+const prisLoy = x => Math.max(0, 100 - (x.pm || 0) * (x.firm ? 4 : 14));
+function prisonMonth() {
+  const gave = [];
+  for (const x of S.offs.filter(o => o.st === 'pris' && o.f === S.player)) {
+    const ruler0 = x.prev && F(x.prev)?.ruler === x.id;
+    const p = ruler0 ? 0 : (x.firm ? .02 : Math.min(.45, .05 + (100 - prisLoy(x)) / 220));
+    if (Math.random() < p) { x.st = 'serve'; x.prev = null; x.jail = null; x.done = true; const c = cityById(x.city); if (!c || c.owner !== S.player) x.city = capital(S.player).id; gave.push(x); }
+  }
+  if (gave.length) { news(`포로 ${gave.map(x => x.name).join('·')} 스스로 항복해 왔습니다.`); evq('포로 항복', `<p>옥에 갇혀 있던 <b>${gave.map(x => esc(x.name)).join(' · ')}</b> 마음을 바꾸어 우리 편이 되겠다고 청했습니다.</p>`); EV[EV.length - 1].say = `장군님, 포로 ${gave.map(x => x.name).join(', ')} 스스로 항복해 왔습니다.`; }
 }
 
 function storyJoin(x, how) {
@@ -1071,6 +1105,9 @@ function drawCastle(x, y, s, c, vis) {
   ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-11, -5); ctx.quadraticCurveTo(-6, -7, -5, -12); ctx.lineTo(5, -12); ctx.quadraticCurveTo(6, -7, 11, -5); ctx.quadraticCurveTo(0, -8, -11, -5); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#e8dcc0'; ctx.fillRect(-4, -11, 8, 5); ctx.strokeRect(-4, -11, 8, 5);
   ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-8, -11); ctx.quadraticCurveTo(0, -18, 8, -11); ctx.quadraticCurveTo(0, -14, -8, -11); ctx.fill(); ctx.stroke();
+  // 성벽 상태: 금 감(350 아래) → 무너짐(200 아래)
+  if (c.def < 350) { ctx.strokeStyle = '#2a1f14'; ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-6, 4); ctx.lineTo(-8, 8); ctx.moveTo(7, -1); ctx.lineTo(5, 3); ctx.lineTo(8, 6); ctx.stroke(); }
+  if (c.def < 200) { ctx.fillStyle = '#5a4a36'; ctx.beginPath(); ctx.moveTo(4, -4); ctx.lineTo(12, -4); ctx.lineTo(12, 3); ctx.lineTo(9, 1); ctx.lineTo(6, 2); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#8a7a60'; for (const [rx, ry] of [[13, 7], [15, 8.5], [11, 9]]) { ctx.beginPath(); ctx.arc(rx, ry, 1.3, 0, 7); ctx.fill(); } }
   if (cap) { ctx.fillStyle = '#ffd56a'; ctx.beginPath(); for (let k2 = 0; k2 < 10; k2++) { const r = k2 % 2 ? 2 : 4.6, a = -Math.PI / 2 + k2 * Math.PI / 5; ctx.lineTo(r * Math.cos(a), -21 + r * Math.sin(a)); } ctx.fill(); }
   ctx.globalAlpha = 1; ctx.restore();
   const sky = zoomLevel() === 'sky';
@@ -1173,7 +1210,7 @@ function showPanel() {
     const free = S.offs.filter(o => o.st === 'free' && o.city === c.id && (o.fd || []).includes(S.player));
     const own = c.owner ? F(c.owner) : null;
     h = `<h3>${esc(c.name)} <span class="chip" style="border-color:${own ? own.c : '#777'}">${own ? esc(own.n) : '주인 없음'}</span>${own && c.owner !== S.player ? `<span class="chip">${REL_NAME[rel(S.player, c.owner)]}</span>` : ''}</h3>`;
-    if (mine || vis) h += `<div class="stats"><div>병력<b>${c.troops.toLocaleString()}</b></div><div>농업<b>${c.agri}</b></div><div>상업<b>${c.comm}</b></div><div>성벽<b>${c.def}</b></div><div>영토<b>${Math.round(terrRatio(c) * 100)}%</b></div></div>`;
+    if (mine || vis) h += `<div class="stats"><div>병력<b>${c.troops.toLocaleString()}</b></div><div>농업<b>${c.agri}</b></div><div>상업<b>${c.comm}</b></div><div>성벽<b style="${c.def < 200 ? 'color:#ff7a6a' : c.def < 350 ? 'color:#ffd56a' : ''}">${c.def}${c.def < 200 ? ' 무너짐' : c.def < 350 ? ' 금 감' : ''}</b></div><div>영토<b>${Math.round(terrRatio(c) * 100)}%</b></div></div>`;
     else h += `<p class="sc">멀어서 자세한 사정을 알 수 없습니다. 부대를 가까이 보내 정찰하십시오.</p>`;
     const offH = offs.length && (mine || vis) ? `<div class="offs">${offs.map(offChip).join('')}</div>` : '';
     if (!mine) h += offH;
@@ -1188,7 +1225,7 @@ function showPanel() {
         <button class="act" data-a="search" ${idle ? '' : 'disabled'}>인재 탐색</button>
         <button class="act" data-a="move" ${idle && fCities(S.player).length > 1 ? '' : 'disabled'}>장수 이동</button></div>`;
       h += offH; // 핸드폰에서 할 일 단추가 먼저 보이게 장수 목록은 아래로
-      if (pris.length) h += `<p style="margin:10px 0 4px">포로</p><div class="acts">${pris.map(o => `<button class="act" data-a="hire" data-o="${o.id}">${esc(o.name)} 등용</button><button class="act warn" data-a="free" data-o="${o.id}">석방</button>`).join('')}</div>`;
+      if (pris.length) h += `<p style="margin:10px 0 4px">포로</p><div class="acts">${pris.map(o => `<button class="act" data-a="hire" data-o="${o.id}">${esc(o.name)} 등용 <span class="sc">${o.prev ? esc(F(o.prev)?.n || '') + ' · ' : ''}마음 ${prisLoy(o)}${o.firm ? ' · 굳셈' : ''}</span></button><button class="act warn" data-a="free" data-o="${o.id}">석방</button>`).join('')}</div>`;
       if (free.length) h += `<p style="margin:10px 0 4px">찾은 인재 (${esc(SCEN[S.sid].freeNote)})</p><div class="acts">${free.map(o => `<button class="act" data-a="hire" data-o="${o.id}">${esc(o.name)} 등용</button>`).join('')}</div>`;
     } else {
       const sa = S.armies.find(a => a.f === S.player && a.id === V.lastArmy);
@@ -1230,7 +1267,7 @@ $('panel').addEventListener('click', e => {
   if (a === 'sortie') { if (!idleIn(c).length) sortieDlg(c, []); else pickOff(c, 'lead', 3, offs => sortieDlg(c, offs)); }
   if (a === 'move') pickOff(c, 'lead', 1, ([o]) => pickCity(o));
   if (a === 'hire') { const x = offById(+b.dataset.o); pickOff(c, 'pol', 1, ([o]) => { toast(doHire(c, o, x)); showEvents(); after(); }); }
-  if (a === 'free') { const x = offById(+b.dataset.o); x.st = 'free'; x.f = null; x.fd = [S.player]; x.prev = null; toast(`${eul(x.name)} 풀어 주었습니다`); after(); }
+  if (a === 'free') { const x = offById(+b.dataset.o); releasePris(x); toast(`${eul(x.name)} 풀어 주었습니다. 제 나라로 돌아갑니다`); after(); }
 });
 function after() { showPanel(); refresh(); autosave(); }
 
@@ -1988,7 +2025,8 @@ function drawSieges(hexR, sc) {
     if (m.city) {
       // 둘러싼 군영: 작은 천막 고리 + 금빛 원
       ctx.strokeStyle = `rgba(255,213,106,${.55 + .25 * Math.sin(ph * 3)})`; ctx.lineWidth = 2.2 * DPR; ctx.setLineDash([6 * DPR, 4 * DPR]); ctx.beginPath(); ctx.arc(x, y, r0 * 1.15, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-      const nT = 10; ctx.globalAlpha = .85; for (let k = 0; k < nT; k++) { const an = k / nT * Math.PI * 2 + .2; if (Math.sin(an) > .45) continue; /* 아래쪽(성 이름 자리)은 비움 */ const tx = x + Math.cos(an) * r0 * 1.15, ty = y + Math.sin(an) * r0 * .95 + 4 * DPR, w = Math.max(6 * DPR, hexR * .2);
+      const kin = cap ? Math.max(0, 1 - Math.max(0, live - 1200) / 2600) : 1; /* 함락: 둘러싼 군사가 성안으로 들어감 */
+      const nT = 10; ctx.globalAlpha = .85 * Math.min(1, kin * 2); for (let k = 0; k < nT && kin > .05; k++) { const an = k / nT * Math.PI * 2 + .2; if (Math.sin(an) > .45) continue; /* 아래쪽(성 이름 자리)은 비움 */ const tx = x + Math.cos(an) * r0 * 1.15 * kin, ty = y + Math.sin(an) * r0 * .95 * kin + 4 * DPR, w = Math.max(6 * DPR, hexR * .2);
         ctx.fillStyle = fc; ctx.beginPath(); ctx.moveTo(tx - w, ty + w * .6); ctx.lineTo(tx, ty - w * .8); ctx.lineTo(tx + w, ty + w * .6); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1 * DPR; ctx.stroke(); } ctx.globalAlpha = 1;
     } else { // 들판 싸움: 흙먼지 + 엇갈린 검
       const w = Math.max(8 * DPR, Math.min(hexR * .22, 26 * DPR)); ctx.save(); ctx.translate(x, y - Math.min(hexR * 1.95, 150 * DPR)); /* 깃발 위, 두 부대 사이 */ ctx.strokeStyle = '#e8e8f0'; ctx.lineWidth = Math.max(2, w * .14); ctx.lineCap = 'round';
@@ -2236,7 +2274,7 @@ const KW = {
   no: /그만|취소|하지마|아니|됐다|놔둬|무시|버텨|버티|물러|후퇴|돌아와|싫어|안해|안할래|노노|빼자|말자/,
   ask: /몇명|몇이나|얼마나|어떻게|대책|막아|방어|보내면|좋겠/,
   atk: /공격|칠까|쳐라|어디를|목표/,
-  ok: /그렇게|좋아|좋다|좋지|실시|출동|승인|허가|그래|오케이|ok|okay|가자|알았|알겠|그대로|끝까지|^응|^어$|^네|^예|콜|고고|하자|해봐|해라|진행시켜|맞아|그거|당연|물론|ㅇㅋ|접수/i,
+  ok: /그렇게|좋아|좋다|좋지|실시|출동|승인|허가|그래|오케이|ok|okay|가자|알았|알겠|그대로|끝까지|^응|^어$|^네|^예|콜|고고|하자|해봐|해라|진행시켜|맞아|그거|당연|물론|ㅇㅋ|접수|가둬|가두어|옥에/i,
   rep: /보고|상황|현황/,
   next: /다음달|진행|넘겨|한달|넘어가|스킵|패스|됐고|빨리|계속|다음/,
   auto: /알아서|맡길게|맡긴다|맡기겠|네가해|너가해|니가해|대충|적당히|센스있게|잘해봐|니맘대로|네맘대로/,
@@ -2511,6 +2549,7 @@ function staffFight(rep, a) {
     const big = mineStaff || !!st?.tCity && rep.cityId === st.tCity;
     STAFF.lines.push({ fx: 'big', title: '함락', html: `<b>장군님, ${esc(eul(rep.where))} 함락시켰습니다!</b> 장군님의 전략이 먹혔습니다. 축하드립니다. 충성!`, say: `장군님, ${eul(rep.where)} 함락시켰습니다. 장군님의 전략이 먹혔습니다. 축하드립니다. 충성!` });
     if (big && st) { st.tCity = null; if (st.reserve) st.reserve = null; }
+    if (STAFF.dispo) { STAFF.lines.push(STAFF.dispo); STAFF.dispo = null; }
     const cc = rep.cityId && cityById(rep.cityId); if (cc && cc.owner === S.player) nextMoveAsk(null, cc, rep.df);
     return;
   }
@@ -2989,5 +3028,5 @@ function miniDraw(force) {
     if (war && a.path?.length) { const e = a.path[a.path.length - 1]; g.strokeStyle = 'rgba(192,38,26,.8)'; g.lineWidth = 1.2 * d; g.beginPath(); g.moveTo(x, y); g.lineTo(X(cx(e)), Y(cy(e))); g.stroke(); } }
   if (V.focus && now - V.focus.t < 6000) { const x = X(cx(V.focus.hex)), y = Y(cy(V.focus.hex)), ph = (now - V.focus.t) / 1000; g.strokeStyle = '#c0261a'; g.lineWidth = 2.5 * d; g.beginPath(); g.arc(x, y, (8 + 4 * Math.sin(ph * 7)) * d, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, 2 * d, 0, 7); g.fillStyle = '#c0261a'; g.fill(); }
 }
-window.__hd = { doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
+window.__hd = { staffCard, showEvents, prisonMonth, releasePris, prisLoy, doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
 }

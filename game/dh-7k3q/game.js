@@ -722,7 +722,7 @@ function checkRuler(f) {
   const cand = fOffs(f).sort((a, b) => (b.lead + b.int + b.pol) - (a.lead + a.int + a.pol))[0];
   if (cand) { F(f).ruler = cand.id; news(`${F(f).n}의 새 주인은 ${cand.name}입니다.`); }
 }
-function captureCity(c, a, rep) {
+function captureCity(c, a, rep) { if (a && a.f === S.player && S.advT && S.advT[c.id] != null) { S.advWin = (S.advWin || 0) + 1; delete S.advT[c.id]; }
   const old = c.owner, caught = [];
   for (const o of S.offs.filter(o => o.st === 'serve' && o.f === old && o.city === c.id && o.army == null)) {
     const esc2 = old && fCities(old).filter(x => x !== c);
@@ -3661,7 +3661,12 @@ function staffAdvise() {
   if (cut) lines.push({ t: `${cut.label || '우리 부대'} 보급선이 끊겼습니다. 가까운 우리 성으로 물릴까요?`, say: `${cut.label || '우리 부대'}의 보급선이 끊겼으니 가까운 우리 성으로 물리십시오.`, hex: cut.q, mark: '보급 끊김', f: () => { const c = mine.slice().sort((x, y) => hdist(cut.q, CITY_HEX[x.id]) - hdist(cut.q, CITY_HEX[y.id]))[0]; if (c) { setDest(cut, CITY_HEX[c.id]); staffSay(`명 받았습니다. ${ro(cname(c))} 물립니다.`); draw(); } } });
   { const loose = myA.filter(a => (a.dest == null || a.dest === a.q) && !(cityAt(a.q)?.owner === me) && !(th && hdist(a.q, CITY_HEX[th.city.id]) <= 2)); // 쉬는 부대가 들판에 흩어져 있으면 (밤 시험 1228o: 판이 길어지면 여기저기 서 있음)
     if (loose.length >= 2) lines.push({ t: `들판에 쉬는 우리 부대 ${loose.length}개를 가까운 성으로 들일까요?`, say: `들판에 쉬는 우리 부대가 ${loose.length}개 있습니다. 가까운 우리 성으로 들이시지요.`, hex: loose[0].q, mark: '쉬는 부대', f: () => { let n = 0; for (const a of loose) { const c = mine.slice().sort((x, y) => hdist(a.q, CITY_HEX[x.id]) - hdist(a.q, CITY_HEX[y.id]))[0]; if (c) { setDest(a, CITY_HEX[c.id]); n++; } } staffSay(`명 받았습니다. ${n}개 부대를 성으로 들입니다.`); draw(); } }); }
-  if (w) lines.push({ t: `가장 약한 적성 ${cname(w.city)}(수비 ${fmt(w.city.troops)}), 그곳을 칠 부대를 짜 드릴까요?`, say: `가장 약한 적성은 ${cname(w.city)}, 수비 ${fmt(w.city.troops)}입니다. 칠 부대를 짜 드릴까요?`, hex: CITY_HEX[w.city.id], mark: `${w.city.name} 수비 ${fmt(w.city.troops)}`, f: () => staffPlan({ kind: 'atk', city: w.city, def: w.def }) });
+  let advW = false;
+  if (w && (!th || th.d > 2)) { // 이길 만한 성이 있으면 진격을 먼저 권한다 (1228q, 총사령관 「땅을 넓혀 가는 과정이 가장 재밌다」)
+    const pl = makePlan(CITY_HEX[w.city.id], w.def), pc = pl ? chance(pl.all, w.def) : 0;
+    if (pc >= 65) advW = true, lines.unshift({ t: `${cname(w.city)}(수비 ${fmt(w.city.troops)})는 승산 ${pc}%입니다. 진격할까요?`, say: `${cname(w.city)}는 승산 ${pc}%입니다. 진격하시지요.`, hex: CITY_HEX[w.city.id], mark: `${w.city.name} 승산 ${pc}%`, f: () => { S.advT = S.advT || {}; S.advT[w.city.id] = S.turn; S.advN = (S.advN || 0) + 1; staffPlan({ kind: 'atk', city: w.city, def: w.def }); } });
+  }
+  if (w && !advW) lines.push({ t: `가장 약한 적성 ${cname(w.city)}(수비 ${fmt(w.city.troops)}), 그곳을 칠 부대를 짜 드릴까요?`, say: `가장 약한 적성은 ${cname(w.city)}, 수비 ${fmt(w.city.troops)}입니다. 칠 부대를 짜 드릴까요?`, hex: CITY_HEX[w.city.id], mark: `${w.city.name} 수비 ${fmt(w.city.troops)}`, f: () => staffPlan({ kind: 'atk', city: w.city, def: w.def }) });
   lines.push({ t: '다음 달로 넘기기', say: '할 일이 없으시면 다음 달로 넘기시면 됩니다.', f: () => endTurn() });
   const top = lines.slice(0, 3); const first = top[0];
   if (first.hex != null) focusHex(first.hex, first.mark || '');

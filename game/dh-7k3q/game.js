@@ -2334,7 +2334,11 @@ function heardFinal(text, alts) {
   if (isEcho(text)) { const r = residual(text); if (!r || r === text || isEcho(r)) return; text = r; }
   const wasTalking = STAFF.speaking, n0 = modalN, open0 = $('modal').classList.contains('on');
   if (wasTalking) hush('말로 명령');
-  const h = fixHeard(nrm(text));
+  const h = fixHeard(nrm(text)); STAFF.lastAct = Date.now();
+  if (STAFF.nextAsk && Date.now() - STAFF.nextAsk < 40000 && !open0) { // 「다음 달로 넘어갈까요?」의 답
+    if (/^(오케이|오케|오키|ok|콜|고고|예|네|응|그래|좋아|넘어가|넘겨|다음달|가자|그냥다음달|그냥넘어가)(요|이|야|해|하자|예|자)?$/i.test(h)) { STAFF.nextAsk = 0; endTurn(); return; }
+    if (/^(아니|아직|잠깐|기다려|노)/.test(h)) { STAFF.nextAsk = 0; staffSay('예.'); return; }
+    STAFF.nextAsk = 0; }
   // 「클로드 기억해」「체크해」「이거 고쳐」「나중에」 = 명령이 아니라 메모 (1227i)
   if (/^(클로드|클라우드|크로드|글로드)(야|아|씨)|(클로드|클라우드|크로드|글로드).*(기억|체크|고쳐|메모|적어|봐봐)|기억해(놔|둬|라|놔라)?$|체크해(봐|봐라)?$|나중에(고쳐|봐|체크|해)|이거고쳐|이영상기억/.test(h)) { saveMemo(text); staffSay('예, 적어 두었습니다.'); return; }
   if (STAFF.ctx && Date.now() - STAFF.ctx.t < 15 * 60e3 && !cityHits(h, S?.cities || []).length) { const c = STAFF.ctx, a = S.armies.find(x => x.id === c.id);
@@ -2971,6 +2975,27 @@ function findThreat() {
   }
   return best;
 }
+/* 할 일이 끝난 듯 조용하면 참모가 먼저 「다음 달로 넘어갈까요?」 (총사령관 「다음 달 진행도 물어봐라, 가끔 현황 보고도」, 1227o)
+   한 달에 한 번, 마이크 켜져 있고 창·말·명령이 25초 없을 때만. 현황은 급하면 늘, 아니면 세 달에 한 번 */
+function urgentLine() {
+  let d = null; for (const c of fCities(S.player)) { const en = S.armies.filter(a => a.f !== S.player && atWar(a.f, S.player) && hdist(a.q, CITY_HEX[c.id]) <= 2).reduce((t, a) => t + a.troops, 0); if (en > c.troops * .6 && en > (d?.en || 0)) d = { c, en }; }
+  return d ? { c: d.c, t: `${d.c.name}에 적 ${fmt(d.en)}이 붙었습니다. 수비 ${fmt(d.c.troops)}입니다.` } : null;
+}
+function statusLine() {
+  const idle = fCities(S.player).filter(c => c.troops >= 12000).sort((a, b) => b.troops - a.troops)[0];
+  if (idle && Math.random() < .5) return `${idle.name} 병력 ${fmt(idle.troops)}이 놀고 있습니다.`;
+  const w = weakestTarget(); return w ? `칠 만한 곳은 ${w.city.name}, 수비 ${fmt(w.city.troops)}입니다.` : '';
+}
+function nextAskTick() {
+  if (!S || S.over || V.busy || STAFF.speaking || $('modal').classList.contains('on') || $('title').classList.contains('on')) { STAFF.lastAct = Date.now(); return; }
+  if (!STAFF.listening && !STAFF.keep) return;
+  if (V.nmAsk === S.turn || Date.now() - Math.max(STAFF.lastAct || 0, STAFF.saidAt || 0) < 25000) return;
+  V.nmAsk = S.turn; const u = urgentLine(); const st = u ? u.t : (S.turn % 3 === 0 ? statusLine() : '');
+  if (u) focusHex(CITY_HEX[u.c.id], u.c.name);
+  STAFF.nextAsk = Date.now(); staffSay(`${st ? st + ' ' : ''}${u ? '그래도 다음 달로 넘어갈까요?' : '다음 달로 넘어갈까요?'}`);
+}
+setInterval(nextAskTick, 3000);
+['pointerdown', 'keydown', 'wheel'].forEach(k => addEventListener(k, () => { STAFF.lastAct = Date.now(); }, true));
 /* 「이 화면 설명해」「뭐가 뭔지」: 색깔 나라·급한 곳·칠 기회를 두세 문장으로 (1227o) */
 const CNAME = { '#2f7bff': '파랑', '#e0b020': '노랑', '#c8372d': '빨강', '#8a5cc9': '보라', '#6e8b3d': '풀색', '#d96aa0': '분홍', '#7a6a58': '갈색', '#f07a2a': '주황', '#4a4a4a': '검정', '#3d8a5a': '초록', '#e0e0a0': '연노랑', '#b07a2a': '황토' };
 function explainScreen() {

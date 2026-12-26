@@ -5,7 +5,17 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const bat = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 : 0; };
 const eul = w => w + (bat(w) ? '을' : '를'), iga = w => w + (bat(w) ? '이' : '가'), eun = w => w + (bat(w) ? '은' : '는'), gwa = w => w + (bat(w) ? '과' : '와'), ro = w => w + (bat(w) && bat(w) !== 8 ? '으로' : '로');
-const fmt = n => n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1) + '만' : Math.round(n).toLocaleString();
+const fmt = n => (n >= 10000 ? Math.round(n / 100) * 100 : Math.round(n)).toLocaleString(); // 글은 22,500처럼 (녹화: 「2.25만」 이상하다)
+const fmtS = n => n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1) + '만' : Math.round(n).toLocaleString(); // 지도 이름표처럼 좁은 곳만
+// 소리로 읽을 때 숫자를 우리말로: 22,500 → 이만 이천오백, 99% → 구십구 퍼센트
+function koNum(n) { n = Math.round(n); if (n === 0) return '영'; const D = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'], U = ['', '십', '백', '천'];
+  const four = x => { let o = ''; for (let i = 3; i >= 0; i--) { const d = Math.floor(x / 10 ** i) % 10; if (d) o += (d === 1 && i > 0 ? '' : D[d]) + U[i]; } return o; };
+  let o = '', big = ['', '만', '억', '조'], k = 0; while (n > 0) { const c = n % 10000; if (c) o = (c === 1 && k === 1 ? '' : four(c)) + big[k] + (o ? ' ' + o : ''); n = Math.floor(n / 10000); k++; } return o; }
+function koSpeak(t) { return String(t)
+  .replace(/(\d+(?:\.\d+)?)\s*만/g, (m, a) => koNum(parseFloat(a) * 10000))
+  .replace(/(\d+)\.(\d+)/g, (m, a, b) => koNum(+a) + ' 점 ' + [...b].map(d => koNum(+d)).join(''))
+  .replace(/\d{1,3}(?:,\d{3})+|\d+/g, m => koNum(+m.replace(/,/g, '')))
+  .replace(/%/g, ' 퍼센트'); }
 
 /* ───────── 지도 ───────── */
 const COLS = 72, ROWS = 52, LON0 = 100, LON1 = 146, LAT0 = 45, LAT1 = 20;
@@ -1620,7 +1630,7 @@ function drawCastle(x, y, s, c, vis) {
   if ((!sky && (V.cam.z >= 1.8 || cap)) || c.owner === S.player) { // 하늘에서는 우리 성 이름만 (겹침 방지)
     ctx.font = `700 ${Math.min(26 * DPR, 12 * s)}px 'Gowun Dodum',sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3 * s; ctx.strokeStyle = '#0a0f14'; ctx.fillStyle = '#fff';
     ctx.strokeText(c.name, x, y + 24 * s); ctx.fillText(c.name, x, y + 24 * s);
-    if (vis && V.cam.z >= 1.8 && !sky) { ctx.font = `${Math.min(22 * DPR, 10.5 * s)}px 'Gowun Dodum',sans-serif`; ctx.fillStyle = '#ffd56a'; ctx.strokeText(fmt(c.troops), x, y + 36 * s); ctx.fillText(fmt(c.troops), x, y + 36 * s); }
+    if (vis && V.cam.z >= 1.8 && !sky) { ctx.font = `${Math.min(22 * DPR, 10.5 * s)}px 'Gowun Dodum',sans-serif`; ctx.fillStyle = '#ffd56a'; ctx.strokeText(fmtS(c.troops), x, y + 36 * s); ctx.fillText(fmt(c.troops), x, y + 36 * s); }
   }
 }
 function drawArmy(x, y, s, a, sel, u, L, fit) {
@@ -1645,7 +1655,7 @@ function drawArmy(x, y, s, a, sel, u, L, fit) {
   ctx.lineWidth = Math.max(2, u * .25); ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.strokeText(ch, px + fw / 2, top + fh / 2 + u * .05); ctx.fillText(ch, px + fw / 2, top + fh / 2 + u * .05);
   ctx.textBaseline = 'alphabetic';
   // 병력 숫자(작은 보조) + 사기 막대
-  const fs = fit ? Math.max(9 * DPR, Math.min(20 * DPR, fit * .3)) : Math.max(10 * DPR, Math.min(V.cam.z >= 4.5 ? 22 * DPR : 14 * DPR, u * (V.cam.z >= 4.5 ? .55 : 1.15))); ctx.font = `700 ${fs}px 'Gowun Dodum',sans-serif`; const tx = a.stack ? `${a.stack}부대 ${fmt(a.troops)}` : fit ? (fit > 60 * DPR ? `${lead?.name || (a.bujang ? '부장' : F(a.f).n)} ${fmt(a.troops)}` : fmt(a.troops)) : V.cam.z >= 4.5 ? `${a.offs.map(id => offById(id)?.name).filter(Boolean).slice(0, 3).join('·')} ${fmt(a.troops)} · 사기 ${a.morale}` : fmt(a.troops), w = ctx.measureText(tx).width + fs * .8, ty = gh + fs * .2;
+  const fs = fit ? Math.max(9 * DPR, Math.min(20 * DPR, fit * .3)) : Math.max(10 * DPR, Math.min(V.cam.z >= 4.5 ? 22 * DPR : 14 * DPR, u * (V.cam.z >= 4.5 ? .55 : 1.15))); ctx.font = `700 ${fs}px 'Gowun Dodum',sans-serif`; const tx = a.stack ? `${a.stack}부대 ${fmtS(a.troops)}` : fit ? (fit > 60 * DPR ? `${lead?.name || (a.bujang ? '부장' : F(a.f).n)} ${fmtS(a.troops)}` : fmtS(a.troops)) : V.cam.z >= 4.5 ? `${a.offs.map(id => offById(id)?.name).filter(Boolean).slice(0, 3).join('·')} ${fmtS(a.troops)} · 사기 ${a.morale}` : fmtS(a.troops), w = ctx.measureText(tx).width + fs * .8, ty = gh + fs * .2;
   ctx.fillStyle = 'rgba(10,15,20,.8)'; ctx.fillRect(-w / 2, ty, w, fs * 1.25); ctx.fillStyle = mine ? '#ffd56a' : '#fff'; ctx.fillText(tx, 0, ty + fs * .98);
   ctx.fillStyle = a.morale > 60 ? '#6fd36f' : a.morale > 35 ? '#e0b020' : '#e05a4a'; ctx.fillRect(-w / 2, ty + fs * 1.25, w * a.morale / 100, Math.max(2, fs * .15));
   { const us = UT[utA(a)]?.s; if (us) { ctx.font = `700 ${fs * .8}px 'Gowun Dodum',sans-serif`; const uw = ctx.measureText(us).width + fs * .5; ctx.fillStyle = 'rgba(10,15,20,.75)'; ctx.fillRect(-uw / 2, ty - fs * 1.05, uw, fs * .95); ctx.fillStyle = '#9fd0ff'; ctx.fillText(us, 0, ty - fs * .3); ctx.font = `700 ${fs}px 'Gowun Dodum',sans-serif`; } } // 병종 글자
@@ -2258,6 +2268,7 @@ function sayNow(plain, id) {
   return sayNow2(plain, id);
 }
 function sayNow2(plain, id) {
+  plain = koSpeak(plain); // 숫자는 우리말로 읽기
   // 소리 장치가 바뀌어 말이 끊겨도 게임은 넘어가도록: 길이에 맞춘 시한
   if (ST.state === 'ready') { const lim2 = new Promise(r => setTimeout(r, 8000 + plain.length * 220));
     return Promise.race([stSay(plain, id), lim2]).then(() => { if (id !== STAFF.sayId) return; STAFF.speaking = false; STAFF.saidAt = Date.now(); micUI(); if (STAFF.keep && !STAFF.listening) setTimeout(() => micListen(), 150); }); }

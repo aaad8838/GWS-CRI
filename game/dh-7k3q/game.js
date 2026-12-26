@@ -1519,7 +1519,22 @@ function staffSay(text) {
   if (bt && wasOn) return new Promise(r => setTimeout(r, 900)).then(() => id === STAFF.sayId ? sayNow(plain, id) : undefined);
   return sayNow(plain, id);
 }
+// 녹음 목소리: 정해진 대사는 파일로 내보낸다 → 「🔊 소리」에서 고른 스피커로 나감 (브라우저 음성은 나갈 곳을 못 고름)
+// 파일은 vo/키.mp3, 대사는 vo/vo.json. 나중에 같은 이름으로 Kore 녹음만 갈아 끼우면 됨
+let VO = null; fetch('vo/vo.json?v=1').then(r => r.ok ? r.json() : null).then(j => { if (j) VO = Object.entries(j).sort((a, b) => b[1].length - a[1].length); }).catch(() => {});
+function voPlay(key, id) { return new Promise(res => { try { const a = new Audio('vo/' + key + '.mp3'); STAFF.voA = a; const d = (() => { try { return localStorage.getItem('donghae_out_dev') || ''; } catch (e) { return ''; } })();
+  const go = () => a.play().catch(() => res(false)); a.onended = () => res(true); a.onerror = () => res(false); setTimeout(() => res(true), 8000);
+  if (d && a.setSinkId) a.setSinkId(d).then(go, go); else go(); } catch (e) { res(false); } }); }
+async function voSplit(plain, id) { // 앞에서부터 녹음이 있는 대사는 파일로, 남은 말은 돌려줌
+  let rest = plain.trim();
+  while (VO && rest) { const hit = VO.find(([k, t]) => rest.startsWith(t)); if (!hit) break; const ok = await voPlay(hit[0], id); if (id !== STAFF.sayId) return ''; if (!ok) break; rest = rest.slice(hit[1].length).trim(); }
+  return rest;
+}
 function sayNow(plain, id) {
+  if (VO && VO.some(([k, t]) => plain.trim().startsWith(t))) return voSplit(plain, id).then(rest => { if (id !== STAFF.sayId) return; if (rest) return sayNow2(rest, id); STAFF.speaking = false; STAFF.saidAt = Date.now(); micUI(); if (STAFF.keep && !STAFF.listening) setTimeout(() => micListen(), 150); });
+  return sayNow2(plain, id);
+}
+function sayNow2(plain, id) {
   // 소리 장치가 바뀌어 말이 끊겨도 게임은 넘어가도록: 길이에 맞춘 시한
   const lim = new Promise(r => setTimeout(r, 3000 + plain.length * 170));
   const p = Promise.race([STAFF.tts ? STAFF.tts.speak(plain, { language: 'ko', rate: 1.05 }).catch(() => fallbackSay(plain)) : fallbackSay(plain), lim]);
@@ -1555,7 +1570,7 @@ try { navigator.mediaDevices?.addEventListener('devicechange', () => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) for (const c of [AC, V.ac]) try { if (c && c.state !== 'running') c.resume(); } catch (e) {} });
 addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Escape') && STAFF.speaking) { hush(); e.preventDefault(); } }, true);
 document.addEventListener('pointerdown', e => { if (STAFF.speaking && !e.target.closest('#layPanel')) hush(); }, true);
-function hush() { STAFF.sayId = (STAFF.sayId || 0) + 1; try { speechSynthesis.cancel(); } catch (e) {} try { STAFF.tts?.stop(); } catch (e) {} STAFF.speaking = false; micUI(); }
+function hush() { try { STAFF.voA?.pause(); } catch (e) {} STAFF.sayId = (STAFF.sayId || 0) + 1; try { speechSynthesis.cancel(); } catch (e) {} try { STAFF.tts?.stop(); } catch (e) {} STAFF.speaking = false; micUI(); }
 const ACK = '예, 알겠습니다. 충성!';
 const QUIPS = ['신라군 오늘 밤 잠 못 자겠습니다.', '역시 총사령관님, 결단이 번개 같으십니다.', '김유신 장군이 지금 재채기하고 있을 겁니다.', '결사대 사기가 하늘을 찌릅니다.', '이 참모, 메모해 두었습니다.', '군량 담당이 벌써 웃고 있습니다.'];
 function ackLine() { return Math.random() < .3 ? ACK + ' ' + QUIPS[Math.floor(Math.random() * QUIPS.length)] : ACK; }
@@ -2248,7 +2263,7 @@ function battleScene(r, win) {
     <p><b>🎙 마이크</b> <button class="act" data-d="mic">${STAFF.keep ? '● 켜짐 — 끄기' : '켜기'}</button></p>
     <p class="sc">듣는 마이크 <select id="dIn"><option value="">윈도우 기본</option>${ins.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications').map((d, i) => `<option value="${esc(d.deviceId)}"${d.deviceId === curIn ? ' selected' : ''}>${nm(d, i)}</option>`).join('')}</select><br><small>최신 크롬은 고른 마이크로 알아듣습니다. 옛 크롬은 윈도우 기본 마이크로 듣습니다.</small></p>
     <p><b>🔊 스피커</b> <button class="act" data-d="voice">참모 목소리 ${V.voice ? '켬' : '끔'}</button> <button class="act" data-d="sfx">효과음 ${V.sound && V.sfx ? '켬' : '끔'}</button></p>
-    ${canSink && outs.length ? `<p class="sc">효과음(북·칼·함성) 나갈 곳 <select id="dOut"><option value="">윈도우 기본</option>${outs.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications').map((d, i) => `<option value="${esc(d.deviceId)}"${d.deviceId === curOut ? ' selected' : ''}>${nm(d, i)}</option>`).join('')}</select></p>` : ''}
+    ${canSink && outs.length ? `<p class="sc">효과음(북·검·함성) 나갈 곳 <select id="dOut"><option value="">윈도우 기본</option>${outs.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications').map((d, i) => `<option value="${esc(d.deviceId)}"${d.deviceId === curOut ? ' selected' : ''}>${nm(d, i)}</option>`).join('')}</select></p>` : ''}
     <p class="sc">⚠ 참모 목소리는 게임에서 나갈 곳을 고를 수 없고 윈도우 기본 출력으로 나갑니다. 블루투스로 마이크를 켜면 안 들릴 수 있으니, 윈도우 오른쪽 아래 🔊 → 출력에서 「헤드셋(Hands-Free)」이나 PC 스피커를 고르십시오.</p>
     <div class="row"><button class="act" data-d="test">들리십니까? (시험 소리)</button><button class="act main" data-d="x">닫기</button></div>`;
     P.classList.add('on');
@@ -2257,7 +2272,7 @@ function battleScene(r, win) {
       if (d === 'mic') { micClick(); setTimeout(open, 300); }
       if (d === 'voice') { V.voice = !V.voice; if (!V.voice) hush(); open(); }
       if (d === 'sfx') { const on = !(V.sound && V.sfx); V.sound = on; V.sfx = on; try { localStorage.setItem('donghae_sfx', on ? '1' : '0'); } catch (x) {} open(); }
-      if (d === 'test') { try { const c = AC = AC || new AudioContext(); if (c.state !== 'running') c.resume(); const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 660; g.gain.setValueAtTime(.3, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + .55); } catch (x) {} setTimeout(() => { const v = V.voice; V.voice = true; staffSay('참모입니다. 들리십니까?'); V.voice = v; }, 600); toast('「삐」는 효과음, 「들리십니까?」는 참모 목소리입니다'); }
+      if (d === 'test') { try { const c = AC = AC || new AudioContext(); if (c.state !== 'running') c.resume(); const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 660; g.gain.setValueAtTime(.3, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + .55); } catch (x) {} setTimeout(() => { const v = V.voice; V.voice = true; staffSay('참모입니다. 들리십니까?').then(() => setTimeout(() => fallbackSay('이것은 브라우저 목소리입니다.'), 400)); V.voice = v; }, 600); toast('①「삐」 효과음 ②「들리십니까?」 녹음 목소리(고른 스피커) ③「브라우저 목소리」(윈도우 기본 출력)', 7000); }
     };
     const si = $('dIn'); if (si) si.onchange = () => { try { localStorage.setItem('donghae_mic_dev', si.value); } catch (x) {} if (STAFF.keep) { micHold(false); setTimeout(() => micHold(true), 100); try { STAFF.rec?.abort(); } catch (x) {} } toast('마이크를 바꿨습니다'); };
     const so = $('dOut'); if (so) so.onchange = () => { try { localStorage.setItem('donghae_out_dev', so.value); } catch (x) {} AC = AC || new AudioContext(); sinkAll(so.value); toast('효과음 나갈 곳을 바꿨습니다'); };

@@ -1372,6 +1372,7 @@ $('bMenu').onclick = () => {
   <button class="pk" data-m="save"><b>저장하기</b><span>이 기기</span></button>
   <button class="pk" data-m="news"><b>소식 보기</b><span>${S.news.length}</span></button>
   <button class="pk" data-m="fast"><b>전투 보고</b><span>${V.fast ? '끔' : '켬'}</span></button>
+  <button class="pk" data-m="cAll"><b>내정 한꺼번에</b><span>네 성 건의를 한 화면에</span></button>
   <button class="pk" data-m="allrep"><b>작은 싸움</b><span>${(() => { try { return localStorage.getItem('donghae_allrep') === '1'; } catch (e) { return false; } })() ? '따로 보기' : '한 장으로 묶기'}</span></button>
   <button class="pk" data-m="layout"><b>화면 배치</b><span>${({ holo: '홀로그램', side: '오른쪽 고정', center: '가운데', win: '두 번째 창' })[LAY.mode]}</span></button>
   <button class="pk" data-m="bt"><b>말 주고받기</b><span>${btOn() ? '번갈아(예비)' : '동시 대화'}</span></button>
@@ -1381,6 +1382,7 @@ $('bMenu').onclick = () => {
     if (m === 'save') { autosave(); toast('저장했습니다'); }
     if (m === 'news') modal(`<h2>소식</h2><ul class="log">${S.news.slice(0, 40).map(x => `<li>${esc(x)}</li>`).join('')}</ul><div class="row"><button class="act" data-m="x">닫기</button></div>`);
     if (m === 'fast') { V.fast = !V.fast; toast(V.fast ? '전투 보고를 끕니다' : '전투 보고를 켭니다'); }
+    if (m === 'cAll') { setTimeout(() => staffCouncil(false, true), 300); }
     if (m === 'allrep') { let on = false; try { on = localStorage.getItem('donghae_allrep') === '1'; localStorage.setItem('donghae_allrep', on ? '0' : '1'); } catch (e) {} toast(on ? '작은 싸움은 한 장으로 묶습니다' : '싸움마다 따로 보여 드립니다'); }
     if (m === 'sound') { V.sound = !V.sound; toast(V.sound ? '소리 켬' : '소리 끔'); }
     if (m === 'help') help();
@@ -1798,8 +1800,8 @@ function flushDomestic() {
     staffSay(`${[...plan].map(([id, a]) => `${cityById(id).name} ${a === 'auto' ? '맡김' : DSHORT[a]}`).join(', ')}으로 바꿨습니다. 이대로 할까요?`); return;
   }
   const r = runDomestic(plan); refresh(); autosave();
-  if (cc && !cc.all && V.curEv?.cityId && plan.has(V.curEv.cityId) && $('modal').classList.contains('on')) { // 성마다 회의 중: 다음 성으로
-    cc.q = cc.q.filter(id => !plan.has(id)); const b = [...$('mbox').querySelectorAll('[data-m]')].find(x => /건너뛰/.test(x.textContent)); STAFF.ack = null; if (b) b.click(); }
+  if (cc && !cc.all) cc.q = cc.q.filter(id => !plan.has(id)); // 이미 명하신 성은 다시 묻지 않는다
+  if (cc && !cc.all && V.curEv?.cityId && plan.has(V.curEv.cityId) && $('modal').classList.contains('on')) { /* 성마다 회의 중: 다음 성으로 */ const b = [...$('mbox').querySelectorAll('[data-m]')].find(x => /건너뛰/.test(x.textContent)); STAFF.ack = null; if (b) b.click(); }
   const ask = unk.length ? ` ${unk.map(c => c.name).join('·')}${unk.length > 1 ? '는' : (bat(unk[0].name) ? '은' : '는')} 무엇을 할까요? 농사·시장·성벽·징병으로 말씀하십시오.` : '';
   STAFF.pendCities = unk.map(c => c.id);
   staffSay(`${r.ok.length ? r.ok.join(', ') + '. 명 받았습니다. 충성!' : ''}${r.bad.length ? ' ' + r.bad.join('. ') + '.' : ''}${ask}`.trim());
@@ -1846,6 +1848,7 @@ function showHints(heard) {
 function voiceCmd(text, h, open0) {
   if (!S || $('title').classList.contains('on')) return false;
   h = h.replace(/탐나/g, '탐라').replace(/돌상|돌산성/g, '돌산').replace(/사비성/g, '사비').replace(/완산성|완상/g, '완산');
+  if (/(한꺼번에|한화면|한번에|모아서|다같이|전부)(보여|봐|보자|여쭤|올려|띄워)/.test(h) && !dActOf(h)) { if (open0 && STAFF.council) { STAFF.council = null; const b = $('mbox').querySelector('[data-kw="no"]'); if (b) b.click(); } setTimeout(() => staffCouncil(false, true), 300); return true; }
   // 칭찬·투덜거림
   if (/^(참모)?(잘했다|잘했어|잘했네|잘했구나|훌륭하다|훌륭해|최고다|최고야|굿|좋았어|잘한다|잘하네|수고했어|수고했다|고마워|고맙다|멋지다|멋있다)/.test(h) && h.length <= 12) { staffSay(['황공합니다, 장군님! 충성!', '과찬이십니다. 더 힘쓰겠습니다!', '장군님 덕분입니다. 충성!'][Math.floor(Math.random() * 3)]); return true; }
   if (/^(참모)?(바보|멍청|답답|왜이래|왜그래|짜증|못알아들|말귀|한심|에이씨|아이씨|아놔)/.test(h) && h.length <= 14) { staffSay('송구합니다, 장군님. 짧게 다시 말씀해 주시면 바로 하겠습니다.'); return true; }
@@ -2499,9 +2502,11 @@ function recFor(c) {
   return { a, o, why };
 }
 function doAct(c, a, o) { const m = a === 'recruit' ? doRecruit(c, o) : a === 'wall' ? doWall(c, o) : doDevelop(c, o, a); toast(m); refresh(); autosave(); return m; }
-function staffCouncil(auto) {
+function staffCouncil(auto, all) {
   if (!S || S.over || V.busy || STAFF.council) return;
-  if (!councilAll(auto)) { STAFF.council = { q: [], done: [] }; councilNext(); }
+  // 기본은 예전처럼 성마다 하나씩 여쭙는다. 한 화면 모음은 「한꺼번에 보여 줘」·메뉴에서만
+  if (auto || all) { if (!councilAll(auto)) { STAFF.council = { q: [], done: [] }; councilNext(); } }
+  else { STAFF.council = { q: fCities(S.player).map(c => c.id), done: [] }; councilNext(); }
   showEvents();
 }
 function councilNext() {

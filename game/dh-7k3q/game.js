@@ -1704,7 +1704,7 @@ function onTap(sx, sy) {
   if (c && EXP[i]) { V.sel = { city: c.id, hex: i }; showPanel(); req(); return; }
   V.sel = EXP[i] ? { hex: i } : null; showPanel(); req();
 }
-function setDest(a, i) {
+function setDest(a, i) { if (a && a.f === S.player) undoMark(`${a.label || '부대'} 이동`);
   if (T[i] === 0) return toast('너무 먼 바다라 배가 갈 수 없습니다');
   const p = findPath(a.q, i); if (!p) return toast('갈 수 있는 길이 없습니다');
   a.path = p; a.dest = i;
@@ -2374,7 +2374,7 @@ function heardFinal(text, alts) {
   const wasTalking = STAFF.speaking, n0 = modalN, open0 = $('modal').classList.contains('on');
   if (wasTalking) hush('말로 명령');
   if (document.body.classList.contains('tacfx-cine') && window.HDTacFX?.skip && /^(오케이|오케|ok|넘겨|넘어가|스킵|패스|계속|고|고고)/i.test(nrm(text))) { HDTacFX.skip(); return; } // 큰 연출 건너뛰기
-  const h = fixHeard(nrm(text)); STAFF.lastAct = Date.now();
+  const h = fixHeard(nrm(text)); STAFF.lastAct = Date.now(); V.voiceT = Date.now(); V.voiceH = h; V.voiceSnapT = 0;
   if (open0 && V.mHex != null && /^(어디|어디야|어디냐|어디지|어딘데|어디서|여기어디|거기어디|어디에서)(야|요|냐|지)?$/.test(h)) { focusHex(V.mHex, ''); staffSay('예, 여기입니다.'); return; }
   if (STAFF.rptAsk && Date.now() - STAFF.rptAsk < 30000 && !open0) { const yes = /^(오케이|오케|오키|ok|콜|고|고고|예|네|응|그래|좋아|올려|해|해봐|가자)(요|이|야|해|하자|예|라|봐)?$/i.test(h), no = /^(아니|됐어|노|괜찮)/.test(h); STAFF.rptAsk = 0; if (yes) { staffOpen('rep'); return; } if (no) { staffSay('예.'); return; } }
   if (open0 && h.length <= 8) { const head = h.replace(/^\d+번?/, '').replace(/(해라|해|써라|써|쓰라|쓰자|보내라|보내|하자|시켜|해봐|가자|나라|나)$/, ''); if (head.length >= 2 && !/^(오케|다시|자세|그만|아직|계속|진행|확인)/.test(head)) { const bs = [...$('mbox').querySelectorAll('[data-m]')].filter(b => b.offsetParent && b.textContent.replace(/^\s*\d+[.)]?\s*/, '').trim().startsWith(head)); if (bs.length === 1) { bs[0].click(); return; } } } // 녹화6: 「증원」「기병」「돌격」「등용」「물러나」 머리말 한마디
@@ -2382,6 +2382,7 @@ function heardFinal(text, alts) {
     if (/^(오케이|오케|오키|ok|콜|고|고고|예|네|응|그래|좋아|넘어가|넘겨|다음달|가자|진행|그냥다음달|그냥넘어가)(요|이|야|해|하자|예|자)?$/i.test(h)) { STAFF.nextAsk = 0; endTurn(); return; }
     if (/^(아니|아직|잠깐|기다려|노)/.test(h)) { STAFF.nextAsk = 0; staffSay('예.'); return; }
     STAFF.nextAsk = 0; }
+  if (!open0 && /^(아니|아니야|아니요|아니라고|아니지|취소|취소해|그거말고|그게아니고|아니그거말고|잘못알아들었어|되돌려|돌려놔)$/.test(h)) { let ok = false; try { ok = !!(window.MG?.undo && MG.undo()); } catch (e) {} if (!ok) { const r = window.HD_UNDO(); if (r) { staffSay(`예, ${typeof r === 'string' ? r + ' ' : ''}되돌렸습니다. 다시 말씀하십시오.`); return; } if (/^(취소|취소해|되돌려|돌려놔)$/.test(h)) { staffSay('되돌릴 명령이 없습니다.'); return; } } else return; }
   // 「클로드 기억해」「체크해」「이거 고쳐」「나중에」 = 명령이 아니라 메모 (1227i)
   if (/(바꾸자|바꿔야|해야지|먹어야지|먹게해|해야되|해야돼|하면되잖아|이상하잖아|말이안되|싸가지)/.test(h) && h.length >= 8 || /^(클로드|클라우드|크로드|글로드)(야|아|씨)|(클로드|클라우드|크로드|글로드).*(기억|체크|고쳐|메모|적어|봐봐)|기억해(놔|둬|라|놔라)?$|체크해(봐|봐라)?$|나중에(고쳐|봐|체크|해)|이거고쳐|이영상기억/.test(h)) { saveMemo(text); staffSay('예, 적어 두었습니다.'); return; }
   if (open0 && /^(이렇게|요렇게|그렇게)(해|하자|가자|해라)?$/.test(h)) { const b = $('mbox').querySelector('[data-kw="ok"]') || $('mbox').querySelector('.main[data-m]') || $('mbox').querySelector('[data-m]'); if (b) { b.click(); return; } } // 녹화5: 내정 창 「이렇게」 = 그대로
@@ -3514,7 +3515,7 @@ function recFor(c) {
   const o = idle.slice().sort((x, y) => y[ACTK[a]] - x[ACTK[a]])[0];
   return { a, o, why };
 }
-function doAct(c, a, o) { const m = a === 'recruit' ? doRecruit(c, o) : a === 'wall' ? doWall(c, o) : doDevelop(c, o, a); toast(m); refresh(); autosave(); return m; }
+function doAct(c, a, o) { undoMark(`${c.name} ${ACTN[a] || a}`); const m = a === 'recruit' ? doRecruit(c, o) : a === 'wall' ? doWall(c, o) : doDevelop(c, o, a); toast(m); refresh(); autosave(); return m; }
 function staffCouncil(auto, all) {
   if (!S || S.over || V.busy || STAFF.council) return;
   // 기본은 예전처럼 성마다 하나씩 여쭙는다. 한 화면 모음은 「한꺼번에 보여 줘」·메뉴에서만
@@ -4068,7 +4069,7 @@ function koCnt(n) { return n <= 0 ? '이번' : n <= 10 ? ['', '한', '두', '세
 function foodLow() { const o = foodOutlook(S.player); return o.food <= 0 || (o.net < 0 && o.months <= 3); }
 function farArmies() { return fArmies(S.player).filter(a => a.cut || S.tOwn[a.q] !== S.player); }
 function pullBack(list) { const mine = fCities(S.player); let n = 0; for (const a of list) { const c = mine.slice().sort((x, y) => hdist(a.q, CITY_HEX[x.id]) - hdist(a.q, CITY_HEX[y.id]))[0]; if (c) { setDest(a, CITY_HEX[c.id]); n++; } } draw(); return n; }
-function buyRice() { const fa = F(S.player), g = Math.floor(fa.gold * .6 / 10) * 10; if (g < 50) return 0; const r = g * 6; fa.gold -= g; fa.food += r; refresh(); autosave(); return { g, r }; }
+function buyRice() { undoMark('쌀 사들이기'); const fa = F(S.player), g = Math.floor(fa.gold * .6 / 10) * 10; if (g < 50) return 0; const r = g * 6; fa.gold -= g; fa.food += r; refresh(); autosave(); return { g, r }; }
 function foodAlarm() {
   if (!S || S.over || STAFF.foodTurn === S.turn || !foodLow()) return false;
   STAFF.foodTurn = S.turn;
@@ -4125,4 +4126,16 @@ addEventListener('keydown', e => {
 }, true);
 addEventListener('keyup', e => { PAN.on.delete(e.code); });
 addEventListener('blur', () => PAN.on.clear());
+
+/* ===== 「아니」 되돌리기 (1228l, 참모 AI 스레드와 맞춤: MG.undo가 없으면 HD_UNDO) ===== */
+function undoMark(label) { // 말로 내린 명령이 판을 바꾸기 직전에 한 번만 판 전체를 떠 둠
+  if (!S || !V.voiceT || Date.now() - V.voiceT > 4000 || V.voiceSnapT === V.voiceT) return;
+  V.voiceSnapT = V.voiceT; try { STAFF.undo = { t: Date.now(), label, said: V.voiceH, s: JSON.stringify(snap()), cam: Object.assign({}, V.cam) }; } catch (e) {}
+}
+window.HD_UNDO = function () {
+  const u = STAFF.undo; if (!u || Date.now() - u.t > 30000) return false;
+  STAFF.undo = null; try { load(JSON.parse(u.s)); Object.assign(V.cam, u.cam); STAFF.council = null; } catch (e) { return false; }
+  if ($('modal').classList.contains('on')) { const b = $('mbox').querySelector('[data-kw="no"]'); if (b) b.click(); }
+  refresh(); draw(); autosave(); return u.label || true;
+};
 }

@@ -3880,4 +3880,156 @@ setInterval(() => {
   if (Math.abs(cur - want) > .02) { BED.g.gain.cancelScheduledValues(ac.currentTime); BED.g.gain.setValueAtTime(cur, ac.currentTime); BED.g.gain.linearRampToValueAtTime(want, ac.currentTime + (want < cur ? .15 : .6)); }
 }, 200);
 window.__bed = BED;
+/* ===== 말귀 다듬기 (malgwi.js, 0원) — 모의훈련(녹화 1~3 + 훈련 문장)에서 나온 고침 =====
+   game.js 블록 { … } 안, 맨 끝에 넣는다(build.py). 게임 안 이름(heardFinal·S·STAFF·fixHeard…)을 그대로 쓴다.
+   ① 앞에 붙은 불평·참모 목소리 떼기 ② 받아쓰기 틀린 성·장수 이름을 소리 비슷한 이름으로 ③ 맞장구는 조용히
+   ④ 「A에서 B로」 ⑤ 「○○ 병력 얼마」「○○ 어디」 ⑥ 떠 있는 창: 단추 글자·후퇴·버티기·전투 보고 끄기·출발 성 바꾸기 */
+const MG = { on: true, log: [] };
+const MG_FILL = /^(?:못\s*알아\s*먹(?:지|네|어|냐)|아\s*답답하(?:네|다)(?:\s*씨)?|답답하네(?:\s*진짜)?|아니\s*그러니까|그러니까|명\s*받(?:았|겠)습니다|명받았습니다|예\s*알겠습니다|충성|장군님|진짜|아니|어+|아+|음+|저기|자|야|글쎄|뭐냐|그냥|됐고|됐구)[\s,.!?]+/;
+// 뜻 같은 말 → 게임이 아는 말 (총사령관 「증병해도 징병으로」)
+const MG_SYN = [[/증병|증빙|징빙|모병|신병\s*(모아|뽑아|모집)|병사\s*(를\s*)?(좀\s*)?(모아|뽑아|모집)|군사\s*(를\s*)?(좀\s*)?(모아|뽑아|모집)|병력\s*(을\s*)?(모아|뽑아|모집)|사람\s*(을\s*)?(모아|뽑아)/g, '징병'],
+  [/밭\s*갈(아|게|기)?|경작|논밭\s*(일궈|만들어)|땅\s*일궈|농토\s*늘려/g, '개간'], [/장사|교역|무역|장터/g, '시장'], [/성\s*(을\s*)?(고쳐|수리|쌓아|높여)|방벽\s*(고쳐|쌓아)|성곽\s*(고쳐|보수)/g, '성벽 보수'],
+  [/공략|쳐들어가|들이쳐|함락시켜|점령해|먹자|먹어|치러\s*가/g, '공격'], [/물러나지\s*말고|후퇴하지\s*말고|빼지\s*말고/g, '물러나지마']];
+function mgSyn(t) { let s = String(t); for (const [re, to] of MG_SYN) s = s.replace(re, to); return s; }
+function mgStrip(t) { let s = String(t).trim(), p; do { p = s; s = s.replace(MG_FILL, ''); } while (s !== p && s); return s.replace(/\s*(충성)!?$/, '').trim(); }
+// 한글 소리 낱자로 풀기 (초성·중성·종성)
+const MG_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', MG_JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ', MG_JONG = ' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+function mgJamo(s) { let o = ''; for (const ch of s) { const c = ch.charCodeAt(0) - 0xAC00; if (c < 0 || c > 11171) { o += ch; continue; } o += MG_CHO[Math.floor(c / 588)] + MG_JUNG[Math.floor(c % 588 / 28)] + (c % 28 ? MG_JONG[c % 28] : ''); } return o; }
+function mgDist(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 3) return 9; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const q = [i]; for (let j = 1; j <= n; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[n]; }
+// 흔한 낱말은 절대 이름으로 바꾸지 않는다
+const MG_STOP = new Set('계속 계획 시장 농사 성벽 병력 군사 병사 증원 지원 원군 기병 공격 다음 회의 보고 전투 후퇴 장군 부대 상업 개간 징병 출진 진격 우리 거기 여기 저기 지금 그래 좋아 오케이 알아서 맘대로 얼마 어디 누구 가자 하자 보내 보내줘 보내라 옮겨 사람 시간 이번 저번 먼저 나중 처음 마지막 절반 전부 모두 다들 그냥 빨리 천천히 조금 많이 제일 가장 약한 강한 위치 끝까지 버텨 물러나 철수 클로드 참모 화면 메뉴 단추 기억 체크 나중에 장면 이제 그만 정말 진짜 이거 저거 그거 오늘 내일 달에 이번달 다음달 시작 끝 전법 무쌍 돌격 혼란 화공 불화살 이간 등용 포로 외교 사신 연통 고구려 신라 백제 당나라 왜국 군량 금이 돈이 쌀이 말탄 기마 기마병 궁병 창병 검병 성은 성이 성을 사비성 장수 장군들 누구 어떤 그쪽 이쪽 저쪽 상대 적군 아군 원군 증병 모병 공략 함락 점령'.split(' '));
+const MG_PART = /(에서부터|에서|으로|로부터|까지|한테|에게|께|쪽으로|쪽에|쪽|에는|에도|에|은|는|이|가|을|를|의|도|랑|하고|과|와|로)$/;
+// 녹화에서 실제로 틀린 받아쓰기 → 바른 이름 (단어장, 소리 맞추기보다 먼저)
+const MG_ALIAS = [['감나도계관|감나도 계관|계관|감관|금간|굼관', '금관'], ['환산주|환산|한산중|한상주|한산', '한산주'], ['테슬라|아슬라|하습라|하스라|하술라|해슬라', '하슬라'], ['와사비완산|만산|왕산|와산', '완산'], ['담나|답라인|답라|탐나|담라', '탐라'], ['돌상|돌살|도산', '돌산'], ['사피', '사비'], ['네주', '내주'], ['서라발|설라벌|서라버', '서라벌'], ['개백|게백|계벡|개배관|개벽|계획장문|계획 장문|계획정보|계획 정보', '계백']];
+function mgAlias(t) { let s = String(t);
+  for (const [a, b] of MG_ALIAS) s = s.replace(new RegExp(`(^|[\\s,.])(?:${a})(?=[가-힣]{0,5}(?:[\\s,.!?]|$))`, 'g'), (m, p) => p + b);
+  s = s.replace(/(^|\s)계획(?=\s*(장군|부대|한테|에게|군))/g, '$1계백'); return s; }
+let MG_NAMES = null, MG_NAMES_T = 0;
+function mgNames() {
+  if (MG_NAMES && Date.now() - MG_NAMES_T < 5000) return MG_NAMES;
+  const L = [];
+  for (const c of S.cities) { const n = c.name.replace(/\s|\(.*\)/g, ''); L.push({ n, to: c.name, k: 'c', j: mgJamo(n) }); if (/[주성]$/.test(n) && n.length >= 3) L.push({ n: n.slice(0, -1), to: c.name, k: 'c', j: mgJamo(n.slice(0, -1)) }); }
+  for (const o of S.offs) if (o.name && o.name.length >= 2 && o.name.length <= 5 && !/\s/.test(o.name)) L.push({ n: o.name, to: o.name, k: 'o', j: mgJamo(o.name) });
+  MG_NAMES = L; MG_NAMES_T = Date.now(); return L;
+}
+function mgFixNames(text) {
+  if (!S) return text; const L = mgNames(); const toks = String(text).split(/(\s+)/); const ch = [];
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i]; if (!t.trim() || !/[가-힣]{2,}/.test(t)) continue;
+    let stem = t.replace(/[^가-힣]/g, ''), part = ''; const m = stem.match(MG_PART); if (m && stem.length - m[0].length >= 2) { part = m[0]; stem = stem.slice(0, -part.length); }
+    if (stem.length < 2 || MG_STOP.has(stem) || MG_STOP.has(stem + part) || L.some(x => x.n === stem)) continue;
+    const nxt = (toks[i + 2] || '').replace(/[^가-힣]/g, '');
+    const placeCtx = !!part && /^(에서|으로|로|까지|에|쪽으로|쪽|은|는)$/.test(part) || /^(병력|군사|병사|농사|시장|상업|개간|성벽|징병|어디|어딨|위치|공격|쳐|성|군대)/.test(nxt);
+    const offCtx = /^(한테|에게|께)$/.test(part) || /^(장군|부대|한테|에게)/.test(nxt);
+    const sj = mgJamo(stem); let best = null, b2 = 99;
+    for (const x of L) { const d = mgDist(sj, x.j) - (sj[0] === x.j[0] ? .4 : 0); if (!best || d < best.d) { if (best) b2 = best.d; best = { x, d }; } else if (d < b2) b2 = d; }
+    best.d = Math.round(best.d + (sj[0] === best.x.j[0] ? .4 : 0)); b2 = b2 === best.d - .4 ? best.d : b2;
+    if (!best) continue;
+    const ctxOk = best.x.k === 'c' ? placeCtx : offCtx;
+    const lim = sj.length <= 4 ? 1 : (ctxOk ? (sj.length >= 7 ? 3 : 2) : 1);
+    if (best.d > lim || best.d === 0 || Math.abs(b2 - best.d) < .3) continue;
+    toks[i] = t.replace(/[가-힣]+/, best.x.to.replace(/\s/g, '') + part); ch.push(`${stem}→${best.x.to}`);
+  }
+  if (ch.length) MG.log.push('이름 고침 ' + ch.join(', '));
+  return toks.join('');
+}
+const MG_BACK = /^(?:네|예|응|음|흠|어|오|아|에이|그래|그렇지|그럼|좋다|좋아|좋네|됐다|이렇게|요렇게|저렇게|이거는|요거는|저거는|그러니까|잠깐|잠깐만|아이고|아이구|허허|허|참|이겼다|졌네|졌다|답답하네|답답하다|씨|진짜|이게뭐야|뭐야이게|대박|와|우와|헐|아하|그렇구나|그렇군|맞아|맞다|그치|오호|에휴|하|적혀있는데|있는데)+$/;
+function mgCities(h, pool) { const r = []; const taken = new Array(h.length).fill(false);
+  for (const c of pool.slice().sort((a, b) => b.name.length - a.name.length)) { const nm = c.name.replace(/\s|\(.*\)/g, ''); let i = h.indexOf(nm); while (i >= 0) { if (!taken.slice(i, i + nm.length).some(Boolean)) { r.push({ c, i, e: i + nm.length, after: h.slice(i + nm.length, i + nm.length + 4) }); for (let k = i; k < i + nm.length; k++) taken[k] = true; } i = h.indexOf(nm, i + 1); } }
+  return r.sort((a, b) => a.i - b.i); }
+function mgVisBtns() { return [...$('mbox').querySelectorAll('[data-m]')].filter(b => b.offsetParent); }
+function mgClick(b, why) { if (STAFF.speaking) hush('말로 명령'); MG.log.push(`단추 ${b.textContent.trim()} (${why})`); b.click(); return true; }
+function mgModal(h0) { let h = h0;
+  const bs = mgVisBtns(); if (!bs.length) return false;
+  const lab = b => nrm(b.textContent.replace(/\(.*?\)/g, ''));
+  const find = re => bs.find(b => re.test(lab(b)));
+  if (bs.some(b => b.dataset.m === 'reinf' || b.dataset.kw === 'more')) h = h.replace(/징병(?=보내|좀|빨리|$)/, '증원군');
+  if (STAFF.ctx && /(누가|누구|어떤|어느).*(졌|깨졌|부대|장수)|깨졌|어디전투|어디서싸/.test(h) && !/(보내|증원|기병|후퇴|물러)/.test(h)) { _mgHeard('어디야', ['어디야']); return true; }
+  // 부정 먼저: 「물러나지 마」 = 버티기
+  if (/(물러나지마|후퇴하지마|빼지마|물러서지마|후퇴는안)/.test(h)) { const b = find(/끝까지|싸워|버텨|버틴|버티/); if (b) return mgClick(b, '버티기'); }
+  if (/(후퇴|물러나|물러서|철수|빼$|^빼|빼라|빼줘|빼자|돌아와|빠져|도망)/.test(h)) { const b = find(/물러|후퇴|철수/); if (b) return mgClick(b, '후퇴'); }
+  if (/(끝까지|버텨|버티|계속싸|싸워라|싸워$|맞서)/.test(h)) { const b = find(/끝까지|싸워|버텨|버틴|버티/); if (b) return mgClick(b, '버티기'); }
+  if (/(전투|싸움).*(그만|안볼|안봐|끄|꺼|건너|스킵|보지마|안보여|필요없)/.test(h) || /^(전투보고|싸움보고)(끄|꺼|그만)/.test(h)) { const b = bs.find(b => b.dataset.m === 'fast') || find(/전투보고끄|보고끄기/); if (b) return mgClick(b, '전투 보고 끄기'); }
+  // 단추 글자가 말 속에 그대로 있으면 그 단추 (긴 것부터)
+  const inc = bs.map(b => ({ b, l: lab(b) })).filter(x => x.l.length >= 3 && h.includes(x.l)).sort((a, b) => b.l.length - a.l.length)[0];
+  if (inc) return mgClick(inc.b, '단추 글자');
+  // 「증원」「기병」 받아쓰기 흔들림: 단추가 있으면 그것
+  if (/(증원|지원군|지원병력|원군|병력더|군사더|병사더|병력보내|병력좀|병력붙|원병)/.test(h) && !/기병|기마|말탄/.test(h)) { const b = bs.find(b => b.dataset.m === 'reinf' || b.dataset.kw === 'more') || find(/증원|병력을더|병력더/); if (b) return mgClick(b, '증원'); }
+  if (/(기병|기마|말탄|기벼|기병대)/.test(h)) { const b = bs.find(b => b.dataset.m === 'cav' || b.dataset.kw === 'cav') || find(/기병/); if (b) return mgClick(b, '기병'); }
+  // 「그래 넘어가」「오케 다음」 = 권하는 단추 (다음 달로 넘기지 않음)
+  if (/(넘어가|넘어가자|넘겨|다음으로|^다음|^계속|^됐어|^확인|^진행)(자|해|요)?$/.test(h) && !/(달|턴|전투보고)/.test(h) || /^(오케이|오케|오키)(다음|넘어가|진행|가자)?$/.test(h)) { const b = $('mbox').querySelector('[data-kw="ok"]') || bs.find(b => b.classList.contains('main')) || bs[0]; if (b) return mgClick(b, '넘어가기'); }
+  if (/(관둬|관두자|다음에하자|나중에하자|하지말자|안할래|됐다그만|그만해)/.test(h)) { const b = bs.find(b => b.dataset.kw === 'no') || find(/그만|아니|취소|거두/); if (b) return mgClick(b, '그만'); }
+  // 작전 회의: 「완산에서 보내」「금관 병력으로 가」 = 출발 성 바꿔 그 성 병력으로 바로
+  const ttl = $('mbox').querySelector('h2')?.textContent || '';
+  if (/작전/.test(ttl) && /(에서|병력으로|군사로|병력으로가|에서내|에서보내)/.test(h)) {
+    const mine = mgCities(h, S.cities.filter(c => c.owner === S.player)); const mt = nrm($('mbox').textContent);
+    const tgt = S.cities.filter(c => c.owner && c.owner !== S.player && atWar(S.player, c.owner)).map(c => ({ c, i: mt.indexOf(nrm(c.name)) })).filter(x => x.i >= 0).sort((a, b) => a.i - b.i)[0]?.c;
+    const src = mine.filter(x => !/^말고/.test(x.after)).pop()?.c;
+    if (src && tgt) { if (STAFF.speaking) hush('말로 명령'); const r = modalRes; if (r) r('x'); setTimeout(() => staffSay(directAttack(src, tgt)), 120); MG.log.push(`출발 성 바꿈 ${src.name}→${tgt.name}`); return true; }
+  }
+  return false;
+}
+function mgMap(text, h) {
+  const mine = fCities(S.player);
+  // 되물은 뒤 「네」: 맨 앞 후보를 실행
+  const hb = $('hintBar'); if (hb?.classList.contains('on') && /^(네|예|응|그래|맞아|그거|오케이|좋아|어)(요|야|해)?$/.test(h)) { const b = hb.querySelector('button'); if (b) { hb.classList.remove('on'); MG.log.push('되묻기 → ' + b.dataset.p); heardFinal(b.dataset.p); return true; } }
+  if (MG_BACK.test(h) && !STAFF.nextAsk && !STAFF.pendTr && !STAFF.atkAsk && !(window.SAI && SAI.pend)) { MG.log.push('맞장구(조용히)'); return true; }
+  // 방금 보고한 부대(STAFF.ctx)에: 「빼」「끝까지 싸워」 — 「계속 싸워라」가 다음 달 넘기기로 잘못 가지 않게
+  if (STAFF.ctx && Date.now() - STAFF.ctx.t < 15 * 60e3 && S.armies.some(x => x.id === STAFF.ctx.id)) {
+    if (/(물러나지마|후퇴하지마|빼지마)/.test(h) || /(끝까지|버텨|버티|계속싸|싸워라|싸워$|맞서)/.test(h)) { if (S.staff) S.staff.quiet = true; staffSay(`예, ${STAFF.ctx.lead} 부대 끝까지 싸웁니다. 충성!`); MG.log.push('버티기(지도)'); return true; }
+    if (/(누구한테|누구에게|어떤장수|어떤부대|누가졌|어디서졌|졌어$|깨졌어)/.test(h)) return _mgHeard('어디야', ['어디야']), true;
+    if (/^(그쪽|거기|그부대|저기|그곳)/.test(h) && /(원군|증원|병력|군사|기병)/.test(h) && typeof sendReinf === 'function') { const a = S.armies.find(x => x.id === STAFF.ctx.id); staffSay(sendReinf(a, /기병/.test(h), null)); return true; }
+    if (/^(빼|빼라|빼줘|빼자|일단빼|빠져|돌아와|성으로돌아와|가까운성으로빼|도망)/.test(h)) return _mgHeard('후퇴해', ['후퇴해']), true;
+  }
+  const hits = mgCities(h, S.cities);
+  // 「제일 약한 성」「병력 제일 없는 데」: 판 숫자로 바로 답
+  if (/(제일|가장|젤)/.test(h) && /(약|없|적|만만|허술)/.test(h) && !/(공격|쳐|보내)/.test(h)) {
+    const ours = /(우리|아군)/.test(h); let L = ours ? mine : S.cities.filter(c => c.owner && c.owner !== S.player && atWar(S.player, c.owner));
+    if (!ours) { const near = L.map(c => ({ c, d: Math.min(...mine.map(m => hdist(CITY_HEX[m.id], CITY_HEX[c.id]))) })).filter(x => x.d <= 12).map(x => x.c); if (near.length) L = near; }
+    const c = L.sort((a, b) => a.troops - b.troops)[0];
+    if (c) { if (STAFF.speaking) hush('질문'); focusHex(CITY_HEX[c.id], c.name); staffSay(ours ? `우리 성 가운데 ${eun(c.name)} 병력이 가장 적습니다. ${fmt(c.troops)}명입니다.` : `가까운 적 성 가운데 ${eun(c.name)} 가장 약합니다. ${F(c.owner)?.n || ''} 성, 수비 ${fmt(c.troops)}명입니다. 「${c.name} 공격」 하시면 작전 회의를 엽니다.`); return true; } }
+  // 「귀실복신에게 징병 시켜」: 장수 이름 + 내정 = 그 장수가 있는 성에서 그 장수로
+  { const act = /징병/.test(h) ? 'recruit' : /성벽/.test(h) ? 'wall' : /(시장|상업)/.test(h) ? 'comm' : /(개간|농사|농업)/.test(h) ? 'agri' : null;
+    const o = act && S.offs.filter(x => x.st === 'serve' && x.f === S.player && x.name.length >= 2).sort((a, b) => b.name.length - a.name.length).find(x => h.includes(nrm(x.name)));
+    if (o) { const c = cityById(o.city); if (STAFF.speaking) hush('말로 명령');
+      if (!c || o.army != null) { staffSay(`${o.name} 장군은 지금 성에 있지 않고 부대에 나가 있습니다.`); return true; }
+      if (o.done) { staffSay(`${o.name} 장군은 이번 달 이미 일했습니다. 다음 달에 맡기겠습니다.`); return true; }
+      const m = doAct(c, act, o); staffSay(`명 받았습니다. ${c.name}에서 ${o.name} 장군이 ${({ recruit: '징병', wall: '성벽 보수', comm: '시장', agri: '개간' })[act]}합니다. ${m}`); MG.log.push(`장수 내정 ${o.name} ${act}`); return true; } }
+  // 「계백 장군한테 병력 보내줘」: 나가 있는 우리 부대 장수 이름 + 증원
+  if (!hits.length && /(증원|지원|원군|병력|군사|병사|기병|기마|말탄)/.test(h) && /(보내|보태|붙여|줘|해)/.test(h)) {
+    const a = S.armies.filter(x => x.f === S.player).find(x => x.offs.some(id => { const o = offById(id); return o && h.includes(nrm(o.name)); })) || (/(결사대)/.test(h) ? S.armies.find(x => x.f === S.player && /결사대/.test(x.label || '')) : null);
+    if (a && typeof sendReinf === 'function') { if (STAFF.speaking) hush('말로 명령'); MG.log.push('장수 부대 증원'); staffSay(sendReinf(a, /(기병|기마|말탄)/.test(h), null)); return true; } }
+  // 「A에서 B로」 성끼리 병력
+  if (hits.length >= 2 || (hits.length === 1 && /(보내|옮|이동|넘겨|보태|돌려)/.test(h))) {
+    let hh = h.replace(/[가-힣]+(으로|로)가지말고/, ''); const H = mgCities(hh, S.cities);
+    const srcH = H.find(x => /^(에서|서|병력|군사|병사|애들|의병력|에있는|에있는군사|군대)/.test(x.after)) || H.find(x => /^에(?!서)/.test(x.after) && H.some(y => y !== x && /^(으로|로|까지|쪽)/.test(y.after)));
+    const dstH = H.find(x => x !== srcH && /^(으로|로|까지|쪽|에보|에증|에병|에군|에보태|에)/.test(x.after));
+    if (srcH && dstH && srcH.c.owner === S.player && dstH.c.owner === S.player && srcH.c !== dstH.c && /(보내|보낼|옮|이동|넘겨|보태|돌려|증원|가|병력|군사|병사|$)/.test(hh.slice(dstH.e))) {
+      if (STAFF.speaking) hush('말로 명령'); MG.log.push(`성끼리 ${srcH.c.name}→${dstH.c.name}`); staffSay(window.HD_CMD.transfer(srcH.c.name, dstH.c.name)); return true; }
+  }
+  // 「○○에서 △△로」인데 ○○를 못 알아들었으면 엉뚱한 성을 내보내지 말고 묻는다
+  if (/(보내|옮|이동|넘겨|보태|증원|으로$|로$)/.test(h)) { const m = String(text).match(/([가-힣]{2,})에서/); if (m && !mgCities(nrm(m[0]), S.cities).length && hits.some(x => /^(으로|로|까지|쪽)/.test(x.after))) { staffSay(`「${m[1]}」가 어느 성입니까? 우리 성은 ${mine.map(c => c.name).join('·')}입니다.`); MG.log.push('모르는 출발 성 되물음'); return true; } }
+  if (hits.length === 1) { const c = hits[0].c;
+    if (/(병력|군사|병사|군대|사람)/.test(h) && /(얼마|몇|있어|있냐|있니|은$|는$|돼|되나|되냐)/.test(h) && !/(보내|옮|증원|징병|모아|뽑)/.test(h)) {
+      if (STAFF.speaking) hush('질문'); const offs = S.offs.filter(o => o.st === 'serve' && o.f === c.owner && o.city === c.id && o.army == null).map(o => o.name);
+      focusHex(CITY_HEX[c.id], c.name); staffSay(c.owner === S.player ? `${eun(c.name)} 병력 ${fmt(c.troops)}명입니다.${offs.length ? ` 장수는 ${offs.slice(0, 3).join(', ')}.` : ' 장수는 없습니다.'}` : `${eun(c.name)} ${F(c.owner)?.n || '남의'} 성, 병력 약 ${fmt(c.troops)}명입니다.`); return true; }
+    if (/(어디|어딨|위치|있는데|어느쪽)/.test(h) && !/(보내|공격|쳐)/.test(h)) { if (STAFF.speaking) hush('질문'); focusHex(CITY_HEX[c.id], c.name); staffSay(`${eun(c.name)} 여기, 깜빡이는 곳입니다. ${c.owner === S.player ? '우리 성' : (F(c.owner)?.n || '빈') + ' 성'}, 병력 ${fmt(c.troops)}명.`); return true; }
+  }
+  return false;
+}
+const _mgHeard = heardFinal;
+heardFinal = function (text, alts) {
+  if (!MG.on || !S || !text) return _mgHeard(text, alts);
+  const raw = text; let t = mgStrip(text); if (!t) { MG.log.push('불평만(조용히)'); return; }
+  t = t.replace(/(이|니|네|너|지|니가|네가)\s*맘대로\s*(해|하세요|하라|해라)/, '알아서 해');
+  if (/^(클로드|클라우드|크로드|글로드|클로즈)/.test(nrm(t)) || /(기억해|체크해|메모해|적어놔|적어둬|이거고쳐|나중에(고쳐|봐|체크))/.test(nrm(t))) return _mgHeard(raw, alts); // 메모는 게임·견본이 받음
+  const t2 = mgSyn(mgFixNames(mgAlias(typeof fixHeard === 'function' ? fixHeard(t) : t).replace(/(이|니|네|너|지|니가|네가)\s*맘대로\s*(해|하세요|하라|해라)/, '알아서 해')));
+  const h = nrm(typeof fixHeard === 'function' ? fixHeard(nrm(t2)) : t2);
+  if (h !== nrm(raw)) MG.log.push(`「${raw}」→「${t2}」`);
+  if ($('modal').classList.contains('on')) { if (mgModal(h)) return; }
+  else if (!$('title')?.classList.contains('on') && mgMap(t2, h)) return;
+  return _mgHeard(t2, [t2]);
+};
+window.MG = MG;
+
 }

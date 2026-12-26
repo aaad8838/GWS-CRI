@@ -2107,7 +2107,7 @@ function begin(fresh) {
 function opening() {
   if (S.sid === 's660') {
     const kb = S.armies.find(a => a.f === 'baekje'); if (kb) { centerOn(kb.q); }
-    evq('동해천하 — 첫 번째 이야기, 백가제해', `<p>백 집이 바다를 건너 세운 나라, 백제. 바다는 백제에게 담이 아니라 길이었습니다.</p><div class="hist">${HISTORY.bgjh}</div><p class="sc">처음에는 바다 건너 우방이 보이지 않습니다. 큰일을 이룰 때마다 백제를 찾아오는 이들이 있을 것입니다.</p>`);
+    evq('동해천하 — 첫 번째 이야기, 백가제해', `<p>백 집이 바다를 건너 세운 나라, 백제. 바다는 백제에게 담이 아니라 길이었습니다.</p><div class="hist">${HISTORY.bgjh}</div><p class="sc">처음에는 바다 건너 우방이 보이지 않습니다. 큰일을 이룰 때마다 백제를 찾아오는 이들이 있을 것입니다.</p>`); EV[EV.length - 1].voFile = 'narr_open'; // 이야기꾼 목소리 (소리 스레드, M5·M4 섞음)
     kingsCard();
     evq('출정 전야, 사비성 계백의 집', `<p>급보가 들어온 밤. 계백은 갑옷 끈을 동이고 가족 앞에 섰습니다.</p><div class="quote">아내: 「나라가 부르니 가십시오. 집과 아이들은 제가 지키겠습니다. 다만 반드시 돌아오십시오.」<br>계백: 「돌아오리다. 이 땅의 아이들이 웃으며 자랄 수 있도록.」</div><p>아이들은 아버지의 검집을 잠시 붙들었다가 놓았습니다. 가족은 모든 것을 받아들이고 문 앞에서 그를 배웅했습니다. 백제의 군사는 늘 부름에 응할 채비가 되어 있었고, 계백은 그 길로 황산벌로 달려갔습니다.</p><div class="hist">${HISTORY.family}</div>`);
     evq('660년 7월, 황산벌', `<p>당나라 소정방의 수군 13만이 서해를 건너 기벌포로 다가오고, 김유신이 이끄는 신라군 5만이 탄현을 넘어 황산벌로 몰려옵니다. 사비성의 운명은 <b>싸울아비 계백 오천 결사대</b>에게 달렸습니다.</p><p class="sc">지도 위 「계」 깃발이 계백의 결사대입니다. 「싸울아비」는 이 게임이 결사대를 부르는 이름입니다(옛 사서에서 확인되는 낱말은 아닙니다).</p><div class="quote" style="border-color:#2f7bff;background:linear-gradient(90deg,rgba(47,123,255,.22),rgba(47,123,255,.05))"><b style="color:#7fb0ff">푸른 악마가 온다.</b> 푸른 깃발이 황산벌을 덮고, 푸른 갑옷의 싸울아비들이 큰북을 울린다. 둥, 둥, 둥둥둥. 「백제! 백제!」 함성이 땅을 흔든다.</div><div class="quote">「옛날 월왕 구천은 오천 군사로 오나라 칠십만 대군을 깨뜨렸다. 오늘 저마다 힘써 싸워 나라의 은혜에 보답하자.」 — 결사대 앞의 계백 (『삼국사기』 계백 열전의 뜻을 옮김)</div>`, [{ t: '다음' }]);
@@ -2206,7 +2206,7 @@ function staffSay(text, opt) {
 }
 // 녹음 목소리: 정해진 대사는 파일로 내보낸다 → 「🔊 소리」에서 고른 스피커로 나감 (브라우저 음성은 나갈 곳을 못 고름)
 // 파일은 vo/키.mp3, 대사는 vo/vo.json. 나중에 같은 이름으로 Kore 녹음만 갈아 끼우면 됨
-let VO = null; fetch('vo/vo.json?v=1').then(r => r.ok ? r.json() : null).then(j => { if (j) VO = Object.entries(j).sort((a, b) => b[1].length - a[1].length); }).catch(() => {});
+let VO = null; fetch('vo/vo.json?v=2').then(r => r.ok ? r.json() : null).then(j => { if (j) VO = Object.entries(j).sort((a, b) => b[1].length - a[1].length); }).catch(() => {});
 function voPlay(key, id) { return stPlayUrl('vo/' + key + '.mp3?v=st1', id).then(ok => ok, () => false); }
 // ── 참모 목소리 (Supertonic 3 여성 F1: 컴퓨터 안에서 바로 만듦 → 효과음과 같은 스피커 길로 나감) ──
 // 모델 Supertone/supertonic-3 (OpenRAIL-M), Hugging Face 공개 파일에서 한 번 받아 브라우저에 보관. 핸드폰·받는 동안은 예전 길(브라우저 음성)
@@ -2254,7 +2254,7 @@ async function voSplit(plain, id) { // 앞에서부터 녹음이 있는 대사�
   return rest;
 }
 function sayNow(plain, id) {
-  if (STAFF.voiceKind === 'F1' && VO && VO.some(([k, t]) => plain.trim().startsWith(t))) return voSplit(plain, id).then(rest => { if (id !== STAFF.sayId) return; if (rest) return sayNow2(rest, id); STAFF.speaking = false; STAFF.saidAt = Date.now(); micUI(); if (STAFF.keep && !STAFF.listening) setTimeout(() => micListen(), 150); });
+  if (VO && VO.some(([k, t]) => (STAFF.voiceKind === 'F1' || /^king_/.test(k)) && plain.trim().startsWith(t))) return voSplit(plain, id).then(rest => { if (id !== STAFF.sayId) return; if (rest) return sayNow2(rest, id); STAFF.speaking = false; STAFF.saidAt = Date.now(); micUI(); if (STAFF.keep && !STAFF.listening) setTimeout(() => micListen(), 150); });
   return sayNow2(plain, id);
 }
 function sayNow2(plain, id) {
@@ -3433,6 +3433,7 @@ function firstSent(t, max) { t = String(t || '').trim(); const m = t.match(/^.+?
 function sayShort(t) { t = String(t || '').replace(/<[^>]+>/g, '').trim(); const parts = t.match(/(?:[^.!?。]|\.(?=\d))+[.!?。]?/g) || [t]; let out = parts[0].trim(); if (out.length < 14 && parts[1]) out += ' ' + parts[1].trim(); if (out.length > 70) out = firstSent(out, 66); return out.replace(/\s*충성!?$/, '').trim() || out; }
 function shortSay(t) { t = String(t || ''); if (t.length <= 90) return t; const parts = t.match(/(?:[^.!?。]|\.(?=\d))+[.!?。]?/g) || [t]; let out = ''; for (const x of parts) { if ((out + x).length > 90 && out) break; out += x; } return out.trim(); }
 function voiceModal() {
+  if (V.curEv?.voFile && !V.curEv.voPlayed && V.voice) { const ev = V.curEv; ev.voPlayed = 1; try { speechSynthesis.cancel(); } catch (e) {} const id = STAFF.sayId = (STAFF.sayId || 0) + 1; STAFF.speaking = true; const box = $('mbox').firstElementChild; voPlay(ev.voFile, id).then(ok => { if (id !== STAFF.sayId) return; STAFF.speaking = false; if (!ok) { voiceModal(); return; } if (STAFF.keep) autoShut(box); }); return; }
   let say = V.modalSay, ask = V.modalAsk; V.modalSay = null; V.modalAsk = false;
   if (STAFF.ack && V.voice && $('modal').classList.contains('on')) { say = STAFF.ack + ' ' + (say || modalSummary()); STAFF.ack = null; }
   if (!V.voice || !$('modal').classList.contains('on')) return;

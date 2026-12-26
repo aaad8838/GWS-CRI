@@ -388,7 +388,7 @@ function fight(a, target) { // a 부대가 target(부대 또는 성)을 침
   applySide(A); applySide(D);
   const rep = { af: A.f, df: D.f, an: A.offs.map(o => o.name), dn: D.offs.map(o => o.name), a0: r.a0, d0: r.d0, a1: A.troops, d1: D.troops, log: r.log, aWin: r.aWin, where: D.isCity ? cname(D.city) : null, captured: false, extra: [] };
   if (D.isCity) { rep.cityId = D.city.id; }
-  if (A.f === S.player || D.f === S.player || V.vis?.[a.q]) (V.siege = V.siege || []).push({ hex: D.isCity ? CITY_HEX[D.city.id] : a.q, city: D.isCity, af: A.f, df: D.f, turn: S.turn, t: performance.now(), rep });
+  if (A.f === S.player || D.f === S.player || V.vis?.[a.q]) (V.siege = V.siege || []).push({ hex: D.isCity ? CITY_HEX[D.city.id] : a.q, hex2: D.isCity ? null : D.army?.q, city: D.isCity, af: A.f, df: D.f, turn: S.turn, t: performance.now(), rep });
   bondUp(A.offs, rep); bondUp(D.offs, rep);
   // 결과 처리
   if (D.isCity && D.troops <= 0) { captureCity(D.city, a, rep); }
@@ -957,7 +957,7 @@ function draw() {
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(TER, 0, 0, WW, WH); if (V.cam.z >= 4.5) drawGround();
   if (V.lay[1]) { // 하늘: 누구 땅인가(진하게) · 중간: 반투명 · 땅: 색은 옅게, 경계 빛만
-    const lv = V.cam.z < 1.75 ? 'sky' : V.cam.z >= 4.5 ? 'ground' : 'mid';
+    const lv = zoomLevel();
     if (OVLF) { if (lv === 'ground') { ctx.globalAlpha = .3; ctx.drawImage(OVLF, 0, 0, WW, WH); ctx.globalAlpha = 1; } else for (let k = 0; k < (lv === 'sky' ? 3 : 1); k++) ctx.drawImage(OVLF, 0, 0, WW, WH); }
     ctx.drawImage(OVL, 0, 0, WW, WH); }
   // 경로
@@ -978,7 +978,7 @@ function draw() {
   ctx.drawImage(FOG, 0, 0, WW, WH);
   if (V.sel?.hex != null) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; hexPath(ctx, cx(V.sel.hex), cy(V.sel.hex), R); ctx.stroke(); }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const sc = Math.max(.8, Math.min(1.5, Math.sqrt(V.cam.z)), V.cam.z >= 4.5 ? R * V.cam.z / 26 : 0) * DPR;
+  const sc = (zoomLevel() === 'sky' ? Math.min(1, Math.max(.7, Math.sqrt(V.cam.z) * .6)) : Math.max(.8, Math.min(1.5, Math.sqrt(V.cam.z)), V.cam.z >= 4.5 ? R * V.cam.z / 26 : 0)) * DPR;
   // 성
   for (const c of S.cities) {
     const i = CITY_HEX[c.id]; if (!EXP[i] || !V.lay[2]) continue;
@@ -1047,10 +1047,11 @@ function drawCastle(x, y, s, c, vis) {
   ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-8, -11); ctx.quadraticCurveTo(0, -18, 8, -11); ctx.quadraticCurveTo(0, -14, -8, -11); ctx.fill(); ctx.stroke();
   if (cap) { ctx.fillStyle = '#ffd56a'; ctx.beginPath(); for (let k2 = 0; k2 < 10; k2++) { const r = k2 % 2 ? 2 : 4.6, a = -Math.PI / 2 + k2 * Math.PI / 5; ctx.lineTo(r * Math.cos(a), -21 + r * Math.sin(a)); } ctx.fill(); }
   ctx.globalAlpha = 1; ctx.restore();
-  if (V.cam.z >= 1.8 || cap || c.owner === S.player) {
+  const sky = zoomLevel() === 'sky';
+  if ((!sky && (V.cam.z >= 1.8 || cap)) || c.owner === S.player) { // 하늘에서는 우리 성 이름만 (겹침 방지)
     ctx.font = `700 ${Math.min(26 * DPR, 12 * s)}px 'Gowun Dodum',sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3 * s; ctx.strokeStyle = '#0a0f14'; ctx.fillStyle = '#fff';
     ctx.strokeText(c.name, x, y + 24 * s); ctx.fillText(c.name, x, y + 24 * s);
-    if (vis && V.cam.z >= 1.8) { ctx.font = `${Math.min(22 * DPR, 10.5 * s)}px 'Gowun Dodum',sans-serif`; ctx.fillStyle = '#ffd56a'; ctx.strokeText(fmt(c.troops), x, y + 36 * s); ctx.fillText(fmt(c.troops), x, y + 36 * s); }
+    if (vis && V.cam.z >= 1.8 && !sky) { ctx.font = `${Math.min(22 * DPR, 10.5 * s)}px 'Gowun Dodum',sans-serif`; ctx.fillStyle = '#ffd56a'; ctx.strokeText(fmt(c.troops), x, y + 36 * s); ctx.fillText(fmt(c.troops), x, y + 36 * s); }
   }
 }
 function drawArmy(x, y, s, a, sel, u, L) {
@@ -1946,16 +1947,16 @@ function drawSieges(hexR, sc) {
   if (!V.siege?.length) return; V.siege = V.siege.filter(x => x.turn >= S.turn - 1); if (!V.siege.length) return;
   const now = performance.now(); let anim = false; const seenHex = new Set();
   for (const m of V.siege) { if (seenHex.has(m.hex) || !EXP[m.hex]) continue; seenHex.add(m.hex);
-    const [x, y] = w2s(cx(m.hex), cy(m.hex)); if (x < -200 || y < -200 || x > cv.width + 200 || y > cv.height + 200) continue;
+    let [x, y] = w2s(cx(m.hex), cy(m.hex)); if (!m.city && m.hex2 != null) { const [x2, y2] = w2s(cx(m.hex2), cy(m.hex2)); x = (x + x2) / 2; y = (y + y2) / 2; } if (x < -200 || y < -200 || x > cv.width + 200 || y > cv.height + 200) continue;
     if (!m.seen && !$('modal').classList.contains('on')) m.seen = now; const live = m.seen ? now - m.seen : 0;
     const ph = (live < 9000 ? now : (m.seen || now) + 9000) / 1000, r0 = hexR * .95, cap = m.rep?.captured, fc = F(m.af).c;
     if (m.city) {
       // 둘러싼 군영: 작은 천막 고리 + 금빛 원
       ctx.strokeStyle = `rgba(255,213,106,${.55 + .25 * Math.sin(ph * 3)})`; ctx.lineWidth = 2.2 * DPR; ctx.setLineDash([6 * DPR, 4 * DPR]); ctx.beginPath(); ctx.arc(x, y, r0 * 1.15, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-      const nT = 10; for (let k = 0; k < nT; k++) { const an = k / nT * Math.PI * 2 + .2, tx = x + Math.cos(an) * r0 * 1.15, ty = y + Math.sin(an) * r0 * .95 + 4 * DPR, w = Math.max(6 * DPR, hexR * .2);
-        ctx.fillStyle = fc; ctx.beginPath(); ctx.moveTo(tx - w, ty + w * .6); ctx.lineTo(tx, ty - w * .8); ctx.lineTo(tx + w, ty + w * .6); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1 * DPR; ctx.stroke(); }
+      const nT = 10; ctx.globalAlpha = .85; for (let k = 0; k < nT; k++) { const an = k / nT * Math.PI * 2 + .2; if (Math.sin(an) > .45) continue; /* 아래쪽(성 이름 자리)은 비움 */ const tx = x + Math.cos(an) * r0 * 1.15, ty = y + Math.sin(an) * r0 * .95 + 4 * DPR, w = Math.max(6 * DPR, hexR * .2);
+        ctx.fillStyle = fc; ctx.beginPath(); ctx.moveTo(tx - w, ty + w * .6); ctx.lineTo(tx, ty - w * .8); ctx.lineTo(tx + w, ty + w * .6); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1 * DPR; ctx.stroke(); } ctx.globalAlpha = 1;
     } else { // 들판 싸움: 흙먼지 + 엇갈린 검
-      const w = Math.max(10 * DPR, hexR * .35); ctx.save(); ctx.translate(x, y - hexR * .55); ctx.strokeStyle = '#e8e8f0'; ctx.lineWidth = Math.max(2, w * .14); ctx.lineCap = 'round';
+      const w = Math.max(8 * DPR, Math.min(hexR * .22, 26 * DPR)); ctx.save(); ctx.translate(x, y - Math.min(hexR * 1.95, 150 * DPR)); /* 깃발 위, 두 부대 사이 */ ctx.strokeStyle = '#e8e8f0'; ctx.lineWidth = Math.max(2, w * .14); ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(-w, -w); ctx.lineTo(w, w); ctx.moveTo(w, -w); ctx.lineTo(-w, w); ctx.stroke(); ctx.restore(); }
     // 불과 연기 (보이는 동안만 움직임)
     const big = m.city ? (cap ? 1.4 : 1) : .6, n = m.city ? 9 : 5;
@@ -1966,7 +1967,7 @@ function drawSieges(hexR, sc) {
       ctx.beginPath(); ctx.moveTo(fx - fh * .3, fy); ctx.quadraticCurveTo(fx, fy - fh * 1.2, fx + fh * .3, fy); ctx.fill(); }
     // 처음 1.5초: 큰 글자
     const age = m.seen ? live : 1e9; if (age < 1600) { ctx.font = `900 ${Math.round(26 * DPR * Math.min(1.5, Math.max(1, sc / DPR)))}px 'Nanum Myeongjo',serif`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, (1600 - age) / 500);
-      ctx.lineWidth = 5 * DPR; ctx.strokeStyle = '#1a0a05'; const tx = m.city ? (cap ? '함락!' : '공성') : '격돌'; const ty = y - Math.min(hexR * 1.5, 90 * DPR); ctx.strokeText(tx, x, ty); ctx.fillStyle = cap ? '#ffd56a' : '#ff8a5a'; ctx.fillText(tx, x, ty); ctx.globalAlpha = 1; }
+      ctx.lineWidth = 5 * DPR; ctx.strokeStyle = '#1a0a05'; const tx = m.city ? (cap ? '함락!' : '공성') : '격돌'; const ty = m.city ? y - Math.min(hexR * 1.5, 90 * DPR) : y - Math.min(hexR * 1.95, 150 * DPR) - 34 * DPR; ctx.strokeText(tx, x, ty); ctx.fillStyle = cap ? '#ffd56a' : '#ff8a5a'; ctx.fillText(tx, x, ty); ctx.globalAlpha = 1; }
     if (!m.seen || live < 9000) anim = true; }
   if (anim && !V.sieTimer) V.sieTimer = setTimeout(() => { V.sieTimer = 0; req(); }, 80);
 }
@@ -2784,11 +2785,13 @@ function battleScene(r, win) {
 
 /* ───── 보는 높이 세 단계: 하늘(판세) · 중간(평소) · 땅(최대 확대, 한 칸이 화면 크게) ───── */
 const ZL = { sky: 1.2, mid: 3.2, ground: 10 };
-function zoomLevel() { return V.cam.z < 1.75 ? 'sky' : V.cam.z < 4.5 ? 'mid' : 'ground'; }
+function skyMax() { return Math.max(1.75, (V.skyFit || 0) * 1.06); }
+function zoomLevel() { return V.cam.z < skyMax() ? 'sky' : V.cam.z < 4.5 ? 'mid' : 'ground'; }
 function goLevel(lv) { let [wx, wy] = [V.cam.x, V.cam.y]; const z0 = V.cam.z; let z1 = ZL[lv]; const t0 = performance.now();
   if (lv === 'mid') z1 = Math.min(4, Math.max(1.4, Math.min(innerWidth / 420, innerHeight / 400)));
   if (lv === 'sky') { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < N; i++) if (EXP?.[i] && T[i] >= 2) { x0 = Math.min(x0, cx(i)); x1 = Math.max(x1, cx(i)); y0 = Math.min(y0, cy(i)); y1 = Math.max(y1, cy(i)); }
-    if (x1 > x0) { z1 = Math.max(.35, Math.min(1.7, innerWidth * .75 / (x1 - x0 + R * 6), innerHeight * .8 / (y1 - y0 + R * 6))); wx = (x0 + x1) / 2; wy = (y0 + y1) / 2; } }
+    if (x1 > x0) { const midZ = Math.min(4, Math.max(1.4, Math.min(innerWidth / 420, innerHeight / 400))); // 넓은 화면: 우리가 아는 땅이 화면 높이를 거의 채우게
+      z1 = Math.max(.35, Math.min(midZ * .95, innerWidth * .9 / (x1 - x0 + R * 2), innerHeight * .96 / (y1 - y0 + R * 2))); V.skyFit = z1; wx = (x0 + x1) / 2; wy = (y0 + y1) / 2; } }
   const sx = V.cam.x, sy = V.cam.y;
   const step = () => { const k = Math.min(1, (performance.now() - t0) / 450); V.cam.z = z0 * Math.pow(z1 / z0, k); V.cam.x = sx + (wx - sx) * k; V.cam.y = sy + (wy - sy) * k; clampCam(); draw(); if (k < 1) requestAnimationFrame(step); else lvUI(); }; step(); }
 function lvUI() { const lv = zoomLevel(); for (const b of document.querySelectorAll('#lvBar button')) b.classList.toggle('on', b.dataset.lv === lv); }

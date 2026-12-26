@@ -2359,7 +2359,7 @@ function fixHeard(h) {
   return h.replace(/개배관|개벽장군|개벽|계벡|게백|개백|하백(?=한테|에게|장군)/g, '계백').replace(/흑지상지|흑지장|흑치상치/g, '흑치상지').replace(/서라발|서라버|설라벌|서답을/g, '서라벌')
     .replace(/폭주|수주(?=[를을가이에로의]|$|공격|어디)/g, '소주').replace(/탐나/g, '탐라').replace(/(?<=[의에])(장소|상수)(?=가|없)/g, '장수').replace(/떠보네|터보네|더보내네/g, '더보내').replace(/경력(?=을|더|을더)/g, '병력')
     .replace(/환산주|한산중|환산(?!주)|한산(?!주)/g, '한산주').replace(/와사비완산|만산|완산해서/g, m => m === '완산해서' ? '완산에서' : '완산').replace(/아슬라|하습라|테슬라|하술라|하쓸라/g, '하슬라').replace(/감나도계관|계관|감관|김관|금광(?=을|으로|에|공격|쳐)/g, '금관').replace(/담나|답라인|답라|담라/g, '탐라').replace(/돌상|돌산성/g, '돌산').replace(/계획장문|계획정보|개백/g, '계백') // 녹화 3 이름 단어장 (1227r)
-    .replace(/증원근본|증원군본|중원군|증원국|중원국|정원군|정원국|전원군/g, '증원군').replace(/중원(?=보내|해|병|부대|대기)/g, '증원').replace(/기병더번|기병더번에/g, '기병더'); // 녹화 02:10 (1227o)
+    .replace(/증병|중병|진병|징평|징벙/g, '징병').replace(/증원근본|증원군본|중원군|증원국|중원국|정원군|정원국|전원군/g, '증원군').replace(/중원(?=보내|해|병|부대|대기)/g, '증원').replace(/기병더번|기병더번에/g, '기병더'); // 녹화 02:10 (1227o)
 }
 function saveMemo(text) {
   const m = { t: new Date().toISOString(), turn: S?.turn, ym: S ? `${S.year}.${S.month}` : '', text: String(text), modal: $('modal').classList.contains('on') ? ($('mbox').querySelector('h2')?.textContent || '') : '', sel: V.sel ? JSON.stringify(V.sel) : '' };
@@ -2381,6 +2381,13 @@ function heardFinal(text, alts) {
   if (/(바꾸자|바꿔야|해야지|먹어야지|먹게해|해야되|해야돼|하면되잖아|이상하잖아|말이안되|싸가지)/.test(h) && h.length >= 8 || /^(클로드|클라우드|크로드|글로드)(야|아|씨)|(클로드|클라우드|크로드|글로드).*(기억|체크|고쳐|메모|적어|봐봐)|기억해(놔|둬|라|놔라)?$|체크해(봐|봐라)?$|나중에(고쳐|봐|체크|해)|이거고쳐|이영상기억/.test(h)) { saveMemo(text); staffSay('예, 적어 두었습니다.'); return; }
   if (open0 && /^(이렇게|요렇게|그렇게)(해|하자|가자|해라)?$/.test(h)) { const b = $('mbox').querySelector('[data-kw="ok"]') || $('mbox').querySelector('.main[data-m]') || $('mbox').querySelector('[data-m]'); if (b) { b.click(); return; } } // 녹화5: 내정 창 「이렇게」 = 그대로
   if (!open0 && S && !$('title').classList.contains('on') && /^(진행|계속)(해|하자|해라|시켜|가자)?$/.test(h)) { if (V.busy) staffSay('예, 진행 중입니다.'); else { staffSay('예, 다음 달로 넘어갑니다.'); endTurn(); } return; } // 녹화5 「진행해」
+  if (S && !$('title').classList.contains('on') && !/(증원|보내|공격|등용|되찾|풀어|데려|바꿔|가둬|처형|출진|어디|몇)/.test(h)) { // 「귀실복신에게 징병 시켜」 = 그 장수가 그 일을 (녹화: 「귀실복신에게」)
+    const os = S.offs.filter(o => o.st === 'serve' && o.f === S.player && o.city && h.includes(o.name.replace(/\s+/g, ''))).sort((a, b) => b.name.length - a.name.length); const o = os[0];
+    if (o) { const nm = o.name.replace(/\s+/g, ''), rest = h.replace(nm, '').replace(/^(장군)?(에게|한테|께|은|는|이|가|더러|보고)?/, ''), act = dActOf(rest);
+      if (act && open0) { heardFinal(rest); return; }
+      if (act) { const c = cityById(o.city); if (o.done) { staffSay(`장군님, ${eun(o.name)} 이번 달 이미 일을 했습니다.`); return; } const m = doAct(c, act, o); staffSay(/모자랍/.test(m) ? m : `${c.name} ${o.name}, ${DSHORT[act]}. ${m}`); return; }
+      if (!open0 && !rest) { const c = cityById(o.city); if (o.done) { staffSay(`장군님, ${eun(o.name)} 이번 달 이미 일을 했습니다.`); return; } const best = o.lead >= Math.max(o.int, o.pol) && c.troops < 15000 ? 'recruit' : o.pol >= o.int ? 'comm' : 'agri'; STAFF.offAsk = { o, act: best, t: Date.now() }; staffSay(`장군님, ${o.name}에게 ${eul(DSHORT[best])} 맡기겠습니다.`); return; } } }
+  if (STAFF.offAsk && Date.now() - STAFF.offAsk.t < 30000 && !open0) { const q = STAFF.offAsk; if (/^(오케이|오케|ok|고|고고|예|네|응|그래|좋아|해|그렇게해|실시)(요|라|해)?$/i.test(h)) { STAFF.offAsk = null; const c = cityById(q.o.city); if (c && !q.o.done) staffSay(`${c.name} ${q.o.name}, ${DSHORT[q.act]}. ${doAct(c, q.act, q.o)}`); return; } const a2 = dActOf(h); if (a2) { STAFF.offAsk = null; const c = cityById(q.o.city); if (c && !q.o.done) staffSay(`${c.name} ${q.o.name}, ${DSHORT[a2]}. ${doAct(c, a2, q.o)}`); return; } STAFF.offAsk = null; }
   if (/^(음+|어+|아+|됐다|됐어|이렇게|요렇게|저렇게|이거는|그거는|아이겼다|이겼다|좋았어|오+|와+|헐|아답답하네.*|답답하네.*|씨+|에이)$/.test(h)) return; // 맞장구·혼잣말은 명령 아님 (녹화 3)
   if (!open0 && STAFF.hintP && Date.now() - STAFF.hintP.t < 12000 && /^(네|예|응|그래|맞아|오케이|그거)(요|야)?$/.test(h)) { const q = STAFF.hintP.p; STAFF.hintP = null; $('hintBar')?.classList.remove('on'); heardFinal(q); return; } // 「혹시 이 말씀이십니까?」 뒤 「네」 = 첫째
   if (S && !open0 && /(가장|제일)(약한|적은|만만)|병력이제일적은|약한성|약한데/.test(h) && /(어디|어느|뭐|알려)/.test(h)) { const w = weakestTarget(); if (w) { focusHex(CITY_HEX[w.city.id], w.city.name); STAFF.atkAsk = { id: w.city.id, t: Date.now() }; staffSay(`${w.city.name}입니다. 수비 ${fmt(w.city.troops)}, ${w.d}칸. 칠까요?`); } else staffSay('닿을 만한 적성이 없습니다.'); return; }

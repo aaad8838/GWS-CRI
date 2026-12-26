@@ -1442,7 +1442,7 @@ function resize() { DPR = Math.min(2, devicePixelRatio || 1); cv.width = innerWi
 function hexPath(c, x, y, r) { c.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 30); const px = x + r * Math.cos(a), py = y + r * Math.sin(a); k ? c.lineTo(px, py) : c.moveTo(px, py); } c.closePath(); }
 function mkCanvas() { const c = document.createElement('canvas'); c.width = Math.ceil(WW * KS); c.height = Math.ceil(WH * KS); const g = c.getContext('2d'); g.scale(KS, KS); return [c, g]; }
 const TCOL = [[14, 38, 56], [24, 66, 92], [150, 166, 104], [86, 122, 76], [132, 116, 88], [184, 172, 120], [150, 136, 104]];
-function renderTerrain() {
+function renderTerrain_old() {
   const [c, g] = mkCanvas();
   const grd = g.createLinearGradient(0, 0, 0, WH); grd.addColorStop(0, '#0c2333'); grd.addColorStop(1, '#0f2c40'); g.fillStyle = grd; g.fillRect(0, 0, WW, WH);
   for (let i = 0; i < N; i++) {
@@ -1496,9 +1496,9 @@ function renderOverlay() {
     g.globalAlpha = 1; g.lineWidth = 2.6; path(); g.stroke();
     g.globalAlpha = me ? .85 : .45; g.strokeStyle = '#fff'; g.lineWidth = .9; path(); g.stroke(); g.globalAlpha = 1;
   }
-  OVL = c; V.dirtyT = false; MINI.dirty = true;
+  OVL = c; V.dirtyT = false; MINI.dirty = true; renderDev();
 }
-function renderFog() {
+function renderFog_old() {
   const [c, g] = mkCanvas();
   for (let i = 0; i < N; i++) {
     if (!EXP[i]) { g.fillStyle = `rgb(${8 + hash(i) * 6 | 0},${12 + hash(i) * 6 | 0},${18 + hash(i) * 8 | 0})`; hexPath(g, cx(i), cy(i), R + .8); g.fill(); }
@@ -1521,10 +1521,10 @@ function draw() {
   if (!S || !TER) return;
   if (V.dirtyT) renderOverlay(); if (V.dirtyF) renderFog();
   const z = V.cam.z * DPR;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#070b10'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = GFX.old ? '#070b10' : 'rgb(40,50,64)'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(z, 0, 0, z, cv.width / 2 - V.cam.x * z, cv.height / 2 - V.cam.y * z);
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(TER, 0, 0, WW, WH); if (V.cam.z >= 4.5) drawGround();
+  drawTerrainLayer(); if (V.cam.z >= 4.5) drawGround();
   if (V.lay[1]) { // 하늘: 누구 땅인가(진하게) · 중간: 반투명 · 땅: 색은 옅게, 경계 빛만
     const lv = zoomLevel();
     if (OVLF) { if (lv === 'ground') { ctx.globalAlpha = .3; ctx.drawImage(OVLF, 0, 0, WW, WH); ctx.globalAlpha = 1; } else for (let k = 0; k < (lv === 'sky' ? 3 : 1); k++) ctx.drawImage(OVLF, 0, 0, WW, WH); }
@@ -1558,7 +1558,7 @@ function draw() {
     drawCastle(x, y, sc, c, V.vis[i]);
   }
   // 부대: 군사 무리 그림. 성·다른 부대와 겹치면 옆으로 비켜 세우고 가는 줄로 제자리를 이음
-  const hexR = R * V.cam.z * DPR, u = Math.max(7 * DPR, Math.min(64 * DPR, hexR / 2.7));
+  const hexR = R * V.cam.z * DPR, u = GFX.old ? Math.max(7 * DPR, Math.min(64 * DPR, hexR / 2.7)) : Math.max(6 * DPR, Math.min(48 * DPR, hexR / 3.4));
   const items = []; const castles = S.cities.filter(c => V.lay[2] && EXP[CITY_HEX[c.id]]).map(c => { const [x, y] = w2s(cx(CITY_HEX[c.id]), cy(CITY_HEX[c.id])); return { x, y: y + 6 * sc, r: 24 * sc }; });
   const shown = S.armies.filter(a => V.lay[3] && (V.vis[a.q] || a.anim?.some(i => V.vis[i])));
   // 한 칸 안의 작은 칸 7개(가운데 1 + 둘레 6): 부대 하나가 작은 칸 하나에 선다 (총사령관 1227o). 규칙·이동·저장은 큰 칸 그대로, 그림 자리만 나눔
@@ -1594,7 +1594,7 @@ function draw() {
   miniDraw();
 }
 // 병력이 많을수록 군사가 많이 그려짐 (5천 ≈ 6명, 5만 ≈ 19명, 13만 ≈ 30명)
-function armyLayout(a, u, small) {
+function armyLayout_old(a, u, small) {
   const n = small ? Math.max(3, Math.min(12, Math.round(Math.sqrt(a.troops) / 16))) : Math.max(4, Math.min(40, Math.round(Math.sqrt(a.troops) / 12)));
   const sea = T[a.q] < 2, lead = offById(a.offs[0]);
   const cav = !sea && lead && ['기마', '신속', '돌격'].includes(lead.sk);
@@ -1619,7 +1619,7 @@ function drawShip(x, y, u, col) {
   ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x + u * .08, y - u * 2.2); ctx.quadraticCurveTo(x + u * .95, y - u * 1.5, x + u * .1, y - u * .7); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = Math.max(1, u * .06); ctx.beginPath(); ctx.moveTo(x - u * 1.3, y + u * .12); ctx.quadraticCurveTo(x, y + u * .3, x + u * 1.3, y + u * .12); ctx.stroke();
 }
-function drawCastle(x, y, s, c, vis) {
+function drawCastle_old(x, y, s, c, vis) {
   const col = c.owner ? F(c.owner).c : '#9a9a9a';
   const cap = c.owner && capital(c.owner) === c;
   const k = s * (cap ? 1.25 : 1);
@@ -1657,7 +1657,7 @@ function drawArmy(x, y, s, a, sel, u, L, fit) {
   const x0 = -L.w / 2 + L.dx / 2, y0 = -(L.rows - 1) * L.dy / 2;
   for (let r = 0, k = 0; r < L.rows; r++) { const inRow = Math.min(L.cols, L.cnt - r * L.cols); const off = (L.cols - inRow) * L.dx / 2 + (r % 2 ? L.dx * .25 : 0);
     for (let c2 = 0; c2 < inRow; c2++, k++) { const sx = x0 + off + c2 * L.dx, sy = y0 + r * L.dy + u * .4;
-      if (L.kind === 'ship') drawShip(sx, sy, u, col); else drawSoldier(sx, sy, u, col, L.cav && (r === L.rows - 1 || k % 3 === 0)); } }
+      if (L.kind === 'ship') drawShip(sx, sy, u, col); else (GFX.old ? drawSoldier(sx, sy, u, col, L.cav && (r === L.rows - 1 || k % 3 === 0)) : drawUnit(unitKind(a, L, r, k, c2, inRow), sx, sy, u, col)); } }
   // 장수 깃발(나라 색, 장수 첫 글자)
   const fk = fit ? .62 : 1, px = L.w / 2 + u * .2, top = y0 - u * 3.2 * (fit ? .8 : 1), fw = u * 1.7 * fk, fh = u * 2.3 * fk;
   ctx.strokeStyle = '#2a2016'; ctx.lineWidth = Math.max(1.5, u * .14); ctx.beginPath(); ctx.moveTo(px, y0 + u * .5); ctx.lineTo(px, top - u * .3); ctx.stroke();
@@ -2005,11 +2005,13 @@ $('bMenu').onclick = () => {
   <button class="pk" data-m="layout"><b>화면 배치</b><span>${({ holo: '홀로그램', side: '오른쪽 고정', center: '가운데', win: '두 번째 창' })[LAY.mode]}</span></button>
   <button class="pk" data-m="bt"><b>말 주고받기</b><span>${btOn() ? '번갈아(예비)' : '동시 대화'}</span></button>
   <button class="pk" data-m="pace"><b>읽기 빠르기</b><span>${PACE.v === 'fast' ? '빠른 진행 (한 문장)' : '정상 진행 (끝까지)'}</span></button>
+  <button class="pk" data-m="oldmap"><b>지도 그림</b><span>${GFX.old ? '옛 지도' : '새 지도'}</span></button>
   <button class="pk" data-m="sound"><b>소리</b><span>${V.sound ? '켬' : '끔'}</span></button>
   <button class="pk" data-m="help"><b>도움말</b><span></span></button>
   <button class="pk" data-m="title"><b>처음 화면으로</b><span>자동 저장됨</span></button></div><div class="row"><button class="act" data-m="x">닫기</button></div>`).then(m => {
     if (m === 'save') { autosave(); toast('저장했습니다'); }
     if (m === 'news') modal(`<h2>소식</h2><ul class="log">${S.news.slice(0, 40).map(x => `<li>${esc(x)}</li>`).join('')}</ul><div class="row"><button class="act" data-m="x">닫기</button></div>`);
+    if (m === 'oldmap') { setOldMap(!GFX.old); toast(GFX.old ? '옛 지도로 바꿉니다' : '새 지도로 바꿉니다'); }
     if (m === 'fast') { V.fast = !V.fast; toast(V.fast ? '전투 보고를 끕니다' : '전투 보고를 켭니다'); }
     if (m === 'cAll') { setTimeout(() => staffCouncil(false, true), 300); }
     if (m === 'allrep') { let on = false; try { on = localStorage.getItem('donghae_allrep') === '1'; localStorage.setItem('donghae_allrep', on ? '0' : '1'); } catch (e) {} toast(on ? '작은 싸움은 한 장으로 묶습니다' : '싸움마다 따로 보여 드립니다'); }
@@ -2047,7 +2049,7 @@ function refresh() { try { badges(); } catch (e) {}
 }
 
 /* ───────── 저장 ───────── */
-const KEY = 'haedong_cheonha_v1';
+const KEY = window.HD_GIFT ? 'donghae_gift_v1' : 'haedong_cheonha_v1'; // 선물판은 저장을 따로 (시험판 고침이 손님 저장을 깨지 않게)
 function snap() { if (!S) return null; return Object.assign({}, S, { exp: packExp(EXP) }); }
 function autosave() { try { localStorage.setItem(KEY, JSON.stringify(snap())); } catch (e) {} }
 function load(d) { S = d; EXP = null; addNewOffs(); updateVision(true); V.dirtyT = true; V.dirtyF = true; V.sel = null; }
@@ -2179,6 +2181,417 @@ addEventListener('keydown', e => {
 }, true);
 addEventListener('keydown', e => { if ($('modal').classList.contains('on') || !S || $('title').classList.contains('on')) return; if (e.key === 'Enter') endTurn(); if (e.key === '+') $('zIn').click(); if (e.key === '-') $('zOut').click(); });
 addEventListener('resize', resize);
+
+/* ───────── 그래픽 견본: 문명5풍 지도 (proto-graphics) ─────────
+   - 땅·바다가 자연스럽게 이어지는 바탕(낮은 해상도에서 섞고 빛·그늘을 넣어 늘림)
+   - 그 위에 작은 나무·산봉우리·언덕·풀·물결을 촘촘히 (칸 경계는 희미하게, 바다에도 희미한 육각)
+   - 성 둘레: 개간 세 단계(빈 들 → 논밭 → 황금 들판), 초가 마을, 성과 성을 잇는 길, 땅 높이에서 일하는 백성
+   - 병종 그림: 검병·창병·궁병·기병 (그림만, 규칙은 그대로)
+   그림은 모두 이 파일에서 직접 그린 도형입니다. 다른 게임의 그림·모델·소리를 가져오지 않았습니다. */
+const GFX = { old: (() => { try { return localStorage.getItem('donghae_oldmap') === '1'; } catch (e) { return false; } })(), KT: innerWidth >= 1100 ? 2.4 : 1.5, B: innerWidth >= 1100 ? 2 : 1.2, base: null, dev: null, ground: null, ver: 0, gTimer: 0, ms: {} };
+const KT = GFX.KT;
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function rgbOf(c) { if (c[0] === '#') { const n = parseInt(c.length === 4 ? c.slice(1).replace(/./g, '$&$&') : c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; } const m = c.match(/\d+/g); return m ? m.slice(0, 3).map(Number) : [128, 128, 128]; }
+function tone(c, k) { const [r, g, b] = rgbOf(c); const f = v => Math.max(0, Math.min(255, Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k)))); return `rgb(${f(r)},${f(g)},${f(b)})`; }
+// 3번 상자 흐림 = 가우스 흐림 근사 (한 채널)
+// 빠른 값 잡음 (표 찾기): 픽셀마다 sin 을 부르지 않게
+const NZT = (() => { const t = new Float32Array(65536); let a = 1234567; for (let i = 0; i < t.length; i++) { a = (a * 1103515245 + 12345) & 0x7fffffff; t[i] = a / 0x7fffffff; } return t; })();
+function fnoise(x, y) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const h = (a, b) => NZT[((a & 255) << 8) | (b & 255)]; return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v; }
+function blur1(src, w, h, r) {
+  r = Math.max(1, Math.round(r)); let a = src, b = new Float32Array(src.length); const iv = 1 / (2 * r + 1);
+  const H = (s, d) => { for (let y = 0; y < h; y++) { const o = y * w; let acc = 0; for (let k = -r; k <= r; k++) acc += s[o + Math.min(w - 1, Math.max(0, k))]; for (let x = 0; x < w; x++) { d[o + x] = acc * iv; acc += s[o + Math.min(w - 1, x + r + 1)] - s[o + Math.max(0, x - r)]; } } };
+  const Vt = (s, d) => { for (let x = 0; x < w; x++) { let acc = 0; for (let k = -r; k <= r; k++) acc += s[Math.min(h - 1, Math.max(0, k)) * w + x]; for (let y = 0; y < h; y++) { d[y * w + x] = acc * iv; acc += s[Math.min(h - 1, y + r + 1) * w + x] - s[Math.max(0, y - r) * w + x]; } } };
+  for (let p = 0; p < 3; p++) { H(a, b); Vt(b, a); }
+  return a;
+}
+// 땅 바탕색 (문명5처럼 밝고 따뜻하게, 우리 땅 빛깔로)
+const LCOL = { 2: [150, 166, 92], 3: [92, 126, 66], 4: [134, 120, 96], 5: [176, 170, 104], 6: [158, 142, 102] };
+const HGT = { 2: .06, 3: .2, 4: 1, 5: .08, 6: .48 };
+function landCol(i) { const t = T[i]; let [r, g, b] = LCOL[t]; const n = (hash(i * 3.7) - .5) * 10 + (vnoise(lonOf(i) * .7, latOf(i) * .7) - .5) * 16; const la = latOf(i);
+  if (la > 40) { r += 4; g += 2; b += 6; } if (la < 27) { r -= 8; g += 6; b -= 6; }
+  return [r + n, g + n, b + n * .6]; }
+function buildBase() {
+  const t0 = performance.now(), B = GFX.B, W = Math.ceil(WW * B), H = Math.ceil(WH * B), n = W * H;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
+  const grab = (fn, ch) => { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.setTransform(B, 0, 0, B, 0, 0); fn(); const d = g.getImageData(0, 0, W, H).data; const out = ch.map(() => new Float32Array(n)); for (let p = 0, q = 0; p < n; p++, q += 4) for (let k = 0; k < ch.length; k++) out[k][p] = d[q + ch[k]] / 255; return out; };
+  // ① 땅 색 (바닷가 칸에는 옆 땅 색을 채워 흐릴 때 바다색이 번지지 않게)
+  const [lr, lg, lb] = grab(() => { for (let i = 0; i < N; i++) { let col = null; if (T[i] >= 2) col = landCol(i); else { const j = NBS[i].find(j => T[j] >= 2); if (j != null) col = landCol(j); } if (!col) continue; g.fillStyle = `rgb(${col[0] | 0},${col[1] | 0},${col[2] | 0})`; hexPath(g, cx(i), cy(i), R + .8); g.fill(); } }, [0, 1, 2]);
+  // ② 땅 가리개·높이·물 깊이
+  const [mk, hg, dp] = grab(() => { for (let i = 0; i < N; i++) { const t = T[i]; const h = t >= 2 ? Math.min(1, HGT[t] + (hash(i * 5.3) - .5) * .16) : 0; const d = t >= 2 ? 1 : LDIST[i] === 1 ? .78 : LDIST[i] === 2 ? .5 : LDIST[i] === 3 ? .3 : 0;
+    g.fillStyle = `rgb(${t >= 2 ? 255 : 0},${h * 255 | 0},${d * 255 | 0})`; hexPath(g, cx(i), cy(i), R + .8); g.fill(); } }, [0, 1, 2]);
+  const L = [blur1(lr, W, H, R * .42 * B), blur1(lg, W, H, R * .42 * B), blur1(lb, W, H, R * .42 * B)];
+  const M = blur1(mk, W, H, R * .34 * B), HG = blur1(hg, W, H, R * .5 * B), D = blur1(dp, W, H, R * 1.1 * B);
+  const img = g.createImageData(W, H), o = img.data, K = 3.2 * R * B / 12;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const p = y * W + x, q = p * 4, wx = x / B, wy = y / B;
+    const m = M[p] + (fnoise(wx * .09, wy * .09) - .5) * .16 + (fnoise(wx * .35, wy * .35) - .5) * .06;
+    const gr = (NZT[p & 65535] - .5) * 7;
+    // 바다: 깊은 남색 → 얕은 청록
+    const d = D[p], sh = smooth(.3, .47, m);
+    let r = 16 + d * 38 + sh * 40, gg = 44 + d * 80 + sh * 52, b = 74 + d * 70 + sh * 26;
+    const foam = smooth(.38, .44, m) * (1 - smooth(.46, .49, m)); r += foam * 150; gg += foam * 140; b += foam * 120;
+    const a = smooth(.47, .52, m);
+    if (a > 0) {
+      const hx = HG[Math.min(p + 1, n - 1)] - HG[Math.max(p - 1, 0)], hy = HG[Math.min(p + W, n - 1)] - HG[Math.max(p - W, 0)];
+      const shade = Math.max(.55, Math.min(1.45, 1 + (-hx - hy * 1.1) * K * 6)) * (1 - HG[p] * .06);
+      let lr2 = L[0][p] * 255, lg2 = L[1][p] * 255, lb2 = L[2][p] * 255;
+      const beach = (1 - smooth(.52, .58, m)) * (1 - smooth(.25, .5, HG[p])); // 모래톱 (산 아래엔 없음)
+      lr2 += (214 - lr2) * beach * .75; lg2 += (198 - lg2) * beach * .75; lb2 += (150 - lb2) * beach * .75;
+      r = r * (1 - a) + lr2 * shade * a; gg = gg * (1 - a) + lg2 * shade * a; b = b * (1 - a) + lb2 * shade * a;
+    }
+    o[q] = r + gr; o[q + 1] = gg + gr; o[q + 2] = b + gr; o[q + 3] = 255;
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(img, 0, 0);
+  GFX.base = c; GFX.ms.base = Math.round(performance.now() - t0);
+}
+/* ── 작은 그림들 (세계 좌표, R=12 칸 기준) ── */
+function gTree(g, x, y, s, kind) { // kind 0 활엽 1 침엽
+  if (kind) { g.fillStyle = '#3b2a1a'; g.fillRect(x - s * .08, y - s * .3, s * .16, s * .34); g.fillStyle = '#2c5530'; g.beginPath(); g.moveTo(x - s * .5, y - s * .25); g.lineTo(x, y - s * 1.6); g.lineTo(x + s * .5, y - s * .25); g.fill(); g.fillStyle = '#3e7442'; g.beginPath(); g.moveTo(x - s * .38, y - s * .7); g.lineTo(x, y - s * 1.75); g.lineTo(x + s * .1, y - s * .7); g.fill(); g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.moveTo(x, y - s * 1.6); g.lineTo(x + s * .5, y - s * .25); g.lineTo(x + s * .05, y - s * .25); g.fill(); return; }
+  g.fillStyle = '#4a3420'; g.fillRect(x - s * .07, y - s * .45, s * .14, s * .5);
+  g.fillStyle = '#3d6e34'; g.beginPath(); g.arc(x, y - s * .85, s * .5, 0, 7); g.fill();
+  g.fillStyle = '#5a9146'; g.beginPath(); g.arc(x - s * .15, y - s * 1.0, s * .3, 0, 7); g.fill();
+  g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.arc(x + s * .12, y - s * .78, s * .4, -.9, 2.2); g.fill();
+}
+function gPeak(g, x, y, s, snow, rock) {
+  g.fillStyle = 'rgba(30,20,10,.22)'; g.beginPath(); g.moveTo(x - s * .2, y); g.lineTo(x + s * .9, y - s * .1); g.lineTo(x + s * 1.3, y + s * .15); g.lineTo(x - s * .1, y + s * .18); g.fill();
+  g.fillStyle = rock ? '#8d7c62' : '#7c6c52'; g.beginPath(); g.moveTo(x - s * .85, y); g.lineTo(x - s * .05, y - s * 1.25); g.lineTo(x + s * .85, y); g.closePath(); g.fill();
+  g.fillStyle = rock ? '#b5a382' : '#a8956f'; g.beginPath(); g.moveTo(x - s * .85, y); g.lineTo(x - s * .05, y - s * 1.25); g.lineTo(x - s * .12, y - s * .5); g.lineTo(x - s * .3, y); g.closePath(); g.fill();
+  g.fillStyle = '#5c4e3a'; g.beginPath(); g.moveTo(x - s * .05, y - s * 1.25); g.lineTo(x + s * .85, y); g.lineTo(x + s * .25, y); g.lineTo(x + s * .12, y - s * .55); g.closePath(); g.fill();
+  if (snow) { g.fillStyle = '#f1ede4'; g.beginPath(); g.moveTo(x - s * .3, y - s * .85); g.lineTo(x - s * .05, y - s * 1.25); g.lineTo(x + s * .28, y - s * .82); g.lineTo(x + s * .1, y - s * .9); g.lineTo(x - s * .05, y - s * .78); g.lineTo(x - s * .18, y - s * .92); g.closePath(); g.fill(); g.fillStyle = 'rgba(120,130,150,.35)'; g.beginPath(); g.moveTo(x - s * .05, y - s * 1.25); g.lineTo(x + s * .28, y - s * .82); g.lineTo(x + s * .1, y - s * .9); g.closePath(); g.fill(); }
+}
+function gHill(g, x, y, s) {
+  g.fillStyle = 'rgba(40,30,10,.2)'; g.beginPath(); g.ellipse(x + s * .25, y + s * .05, s * 1.05, s * .3, 0, 0, 7); g.fill();
+  g.fillStyle = '#a99366'; g.beginPath(); g.moveTo(x - s, y); g.quadraticCurveTo(x - s * .2, y - s * 1.05, x + s * .9, y); g.fill();
+  g.fillStyle = '#c4ad7c'; g.beginPath(); g.moveTo(x - s, y); g.quadraticCurveTo(x - s * .45, y - s * .9, x - s * .05, y - s * .5); g.quadraticCurveTo(x - s * .4, y - s * .2, x - s * .5, y); g.fill();
+}
+function gTuft(g, x, y, s, col) { g.strokeStyle = col; g.lineWidth = s * .12; g.beginPath(); g.moveTo(x - s * .25, y); g.lineTo(x - s * .4, y - s * .5); g.moveTo(x, y); g.lineTo(x, y - s * .65); g.moveTo(x + s * .25, y); g.lineTo(x + s * .4, y - s * .5); g.stroke(); }
+function gHouse(g, x, y, s, giwa) { // 초가(둥근 짚 지붕) 또는 기와
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x + s * .2, y + s * .1, s * .9, s * .25, 0, 0, 7); g.fill();
+  g.fillStyle = '#e6dcc4'; g.fillRect(x - s * .6, y - s * .55, s * 1.2, s * .6); g.fillStyle = '#6a5038'; g.fillRect(x - s * .12, y - s * .4, s * .24, s * .45);
+  if (giwa) { g.fillStyle = '#3f444d'; g.beginPath(); g.moveTo(x - s * .95, y - s * .5); g.quadraticCurveTo(x - s * .55, y - s * .62, x - s * .45, y - s * 1.0); g.lineTo(x + s * .45, y - s * 1.0); g.quadraticCurveTo(x + s * .55, y - s * .62, x + s * .95, y - s * .5); g.closePath(); g.fill(); }
+  else { g.fillStyle = '#c9a65e'; g.beginPath(); g.ellipse(x, y - s * .6, s * .85, s * .42, 0, Math.PI, 0); g.fill(); g.fillStyle = 'rgba(90,60,20,.35)'; g.beginPath(); g.ellipse(x + s * .2, y - s * .6, s * .6, s * .3, 0, Math.PI * 1.5, 0); g.fill(); }
+}
+function inHex(i, k) { // 칸 안의 고른 점들 (겹침 줄인 무작위)
+  const x0 = cx(i), y0 = cy(i), pts = [];
+  for (let j = 0, tries = 0; pts.length < k && tries < k * 6; tries++, j++) { const a = hash(i * 17.3 + j * 3.1) * 2 - 1, b = hash(i * 7.9 + j * 5.7) * 2 - 1; const x = x0 + a * R * .86, y = y0 + b * R * .8;
+    if (Math.abs(a) * .5 + Math.abs(b) * .866 > .86 * .95 && Math.abs(b) > .5) continue; if (pts.some(p => (p[0] - x) ** 2 + (p[1] - y) ** 2 < (R * .17) ** 2)) continue; pts.push([x, y, hash(i * 2.3 + j)]); }
+  return pts.sort((p, q) => p[1] - q[1]);
+}
+function paintHex(g, i, lvl) {
+  const t = T[i], la = latOf(i), x0 = cx(i), y0 = cy(i);
+  if (HEX_CITY[i] >= 0 && t >= 2) return; // 성 자리는 성 그림이 차지
+  if (t === 3) { const pts = inHex(i, lvl > 1 ? 30 : 20), con = la > 38;
+    g.fillStyle = 'rgba(20,40,10,.25)'; for (const [x, y, h] of pts) { const s = 1.5 + h * .9; g.beginPath(); g.ellipse(x + s * .4, y, s * .55, s * .2, 0, 0, 7); g.fill(); }
+    for (const [x, y, h] of pts) gTree(g, x, y, 1.5 + h * .9, con ? h < .8 : h < .25); return; }
+  if (t === 4) { const k = lvl > 1 ? 6 : 5; const pk = [];
+    for (let j = 0; j < k; j++) pk.push([x0 + (hash(i * 3 + j) - .5) * R * 1.25, y0 + (hash(i * 5 + j * 2) - .35) * R * .95, 3.2 + hash(i * 7 + j) * 3.4]);
+    pk.sort((p, q) => p[1] - q[1]); for (const [x, y, s] of pk) gPeak(g, x, y, s, la > 35.5 || s > 5.8, la < 30);
+    if (lvl > 1) for (const [x, y] of inHex(i, 6)) if (hash(x * y) > .55) gTree(g, x, y + 2, 1.1, 1); return; }
+  if (t === 6) { const pts = inHex(i, 6); for (const [x, y, h] of pts.slice(0, 5)) gHill(g, x, y + 1, 2.4 + h * 1.6); for (const [x, y, h] of inHex(i + 9999, 10)) if (h > .5) gTuft(g, x, y, 1.1, 'rgba(110,100,60,.75)'); return; }
+  if (t === 2 || t === 5) { const pts = inHex(i, lvl > 1 ? 22 : 14);
+    for (const [x, y, h] of pts) { if (h < .1 && t === 2) gTree(g, x, y, 1.3 + h * 4, la > 38 ? 1 : 0); else if (h < .16) { g.fillStyle = t === 5 ? 'rgba(120,110,70,.6)' : 'rgba(70,96,46,.65)'; g.beginPath(); g.ellipse(x, y, 1.1, .6, 0, 0, 7); g.fill(); } else gTuft(g, x, y, .9 + h * .5, t === 5 ? 'rgba(128,118,64,.8)' : 'rgba(78,112,52,.8)'); }
+    return; }
+  if (t <= 1) { const k = t === 1 ? (LDIST[i] === 1 ? 4 : 2) : 1; g.strokeStyle = t === 1 ? 'rgba(210,240,250,.32)' : 'rgba(170,200,230,.16)'; g.lineWidth = .45;
+    for (let j = 0; j < k; j++) { if (hash(i * 9.1 + j) > .7) continue; const x = x0 + (hash(i * 4.1 + j) - .5) * R * 1.3, y = y0 + (hash(i * 6.3 + j) - .5) * R * 1.2; g.beginPath(); g.moveTo(x - 2.4, y); g.quadraticCurveTo(x - 1.2, y - 1.1, x, y); g.quadraticCurveTo(x + 1.2, y + 1.1, x + 2.4, y); g.stroke(); } }
+}
+function paintRivers(g, w) {
+  const curve = pts => { g.beginPath(); const P = pts.map(([lo, la]) => [lx(lo), ly(la)]); g.moveTo(...P[0]); for (let k = 1; k < P.length - 1; k++) g.quadraticCurveTo(P[k][0], P[k][1], (P[k][0] + P[k + 1][0]) / 2, (P[k][1] + P[k + 1][1]) / 2); g.lineTo(...P[P.length - 1]); };
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const pts of RIVERS) { curve(pts); g.strokeStyle = 'rgba(60,70,40,.35)'; g.lineWidth = 3.4 * w; g.stroke(); g.strokeStyle = '#3f86b4'; g.lineWidth = 2.2 * w; g.stroke(); g.strokeStyle = 'rgba(170,220,245,.55)'; g.lineWidth = .6 * w; g.stroke(); }
+}
+function paintGrid(g, list) {
+  g.lineWidth = .45; g.strokeStyle = 'rgba(255,250,225,.11)'; g.beginPath(); for (const i of list) if (T[i] >= 2) { hexPathAdd(g, cx(i), cy(i), R - .2); } g.stroke();
+  g.strokeStyle = 'rgba(190,230,255,.12)'; g.beginPath(); for (const i of list) if (T[i] < 2) { hexPathAdd(g, cx(i), cy(i), R - .2); } g.stroke();
+}
+function hexPathAdd(c, x, y, r) { for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 30); const px = x + r * Math.cos(a), py = y + r * Math.sin(a); k ? c.lineTo(px, py) : c.moveTo(px, py); } c.closePath(); }
+function renderTerrain() {
+  if (GFX.old) { GFX.small = null; GFX.dev = null; return renderTerrain_old(); }
+  if (!GFX.base) buildBase();
+  const t0 = performance.now();
+  const c = document.createElement('canvas'); c.width = Math.ceil(WW * KT); c.height = Math.ceil(WH * KT); const g = c.getContext('2d'); g.scale(KT, KT);
+  g.imageSmoothingQuality = 'high'; g.drawImage(GFX.base, 0, 0, WW, WH);
+  const all = []; for (let i = 0; i < N; i++) all.push(i);
+  paintGrid(g, all);
+  for (let i = 0; i < N; i++) if (T[i] < 2) paintHex(g, i, 1);
+  paintRivers(g, 1);
+  for (let i = 0; i < N; i++) if (T[i] >= 2) paintHex(g, i, 1);
+  TER = c; GFX.ms.ter = Math.round(performance.now() - t0);
+}
+/* ── 개간: 성 둘레 칸의 논밭·마을·길·백성 ── */
+function devStage(c) { return c.agri < 380 ? 0 : c.agri < 560 ? 1 : 2; } // 0 빈 들(개간 중) 1 논밭 2 황금 들판
+function devHexes(c) {
+  const ci = CITY_HEX[c.id], want = Math.min(7, 2 + Math.floor(c.agri / 110));
+  const ring = []; for (const j of NBS[ci]) if (T[j] === 2 || T[j] === 5) ring.push(j);
+  if (ring.length < want) for (const j of NBS[ci]) for (const k of NBS[j]) if (k !== ci && !ring.includes(k) && (T[k] === 2 || T[k] === 5) && HEX_CITY[k] < 0 && hdist(k, ci) === 2) ring.push(k);
+  return ring.filter(j => HEX_CITY[j] < 0).sort((a, b) => hdist(a, ci) - hdist(b, ci) || hash(a) - hash(b)).slice(0, want);
+}
+function paintFields(g, i, st, seed) { // 칸 하나에 논밭 뙈기 몇 묶음 (방향·크기 제각각, 사이사이 풀밭)
+  const x0 = cx(i), y0 = cy(i), H = j => hash(i * 31.7 + j * 7.3 + seed * 13.1);
+  g.save(); hexPath(g, x0, y0, R * .9); g.clip();
+  const np = st === 0 ? 2 : 4;
+  for (let j = 0; j < np; j++) {
+    const px = x0 + (H(j) - .5) * R * 1.0, py = y0 + (H(j + 10) - .5) * R * .9, w = R * (st === 0 ? .45 : .6) * (.8 + H(j + 20) * .5), h = R * (st === 0 ? .35 : .45) * (.8 + H(j + 30) * .5);
+    const pw = 1.9 + H(j + 40) * 1.2, ph = 1.3 + H(j + 50) * .8;
+    g.save(); g.translate(px, py); g.rotate((H(j + 60) - .5) * 1.4);
+    g.fillStyle = 'rgba(70,60,30,.35)'; g.fillRect(-w - .3, -h - .3, w * 2 + .6, h * 2 + .6);
+    for (let yy = -h; yy < h - .3; yy += ph) for (let xx = -w; xx < w - .3; xx += pw) {
+      const q = hash(i * 3.1 + xx * 5.3 + yy * 9.7 + j); if (q > .93) continue;
+      const fw = Math.min(pw, w - xx) - .3, fh = Math.min(ph, h - yy) - .3; if (fw < .5 || fh < .5) continue;
+      let col;
+      if (st === 0) col = q < .5 ? '#8c6c46' : q < .8 ? '#9d7d52' : '#7d8c4a'; // 막 일군 흙밭
+      else if (st === 1) col = q < .45 ? '#76a64c' : q < .75 ? '#8cb65a' : q < .9 ? '#6a9a62' : '#6d9c96'; // 푸른 논밭 (물 댄 논 조금)
+      else col = q < .5 ? '#d9b246' : q < .8 ? '#e6c75e' : q < .9 ? '#c79a35' : '#a8b04c'; // 황금 들판
+      g.fillStyle = col; g.fillRect(xx, yy, fw, fh);
+      g.strokeStyle = st === 0 ? 'rgba(60,40,20,.4)' : st === 1 ? 'rgba(40,80,30,.35)' : 'rgba(140,100,20,.45)'; g.lineWidth = .13; g.beginPath();
+      if (st === 0) for (let r2 = .4; r2 < fh; r2 += .45) { g.moveTo(xx + .2, yy + r2); g.lineTo(xx + fw - .2, yy + r2); }
+      else for (let r2 = .35; r2 < fw; r2 += .42) { g.moveTo(xx + r2, yy + .2); g.lineTo(xx + r2, yy + fh - .2); }
+      g.stroke();
+      if (col === '#6d9c96') { g.fillStyle = 'rgba(225,245,255,.4)'; g.fillRect(xx + .3, yy + .3, fw * .5, .25); }
+    }
+    g.restore();
+  }
+  g.restore();
+}
+function cityRoads() { // 같은 나라 가까운 성끼리 길 (땅 위 칸 줄)
+  const out = [];
+  for (const a of S.cities) for (const b of S.cities) { if (!a.owner || a.owner !== b.owner || a.k >= b.k) continue; const ia = CITY_HEX[a.id], ib = CITY_HEX[b.id], d = hdist(ia, ib); if (d > 7) continue;
+    const path = landLine(ia, ib); if (path) out.push(path); }
+  return out;
+}
+function landLine(a, b) { // 두 칸 사이 땅 위 최단 줄 (바다·산 피함, 짧게만)
+  const prev = new Map([[a, -1]]), q = [a];
+  for (let h = 0; h < q.length && q.length < 900; h++) { const i = q[h]; if (i === b) break; for (const j of NBS[i]) if (!prev.has(j) && T[j] >= 2 && T[j] !== 4 && hdist(j, b) <= hdist(a, b) + 1) { prev.set(j, i); q.push(j); } }
+  if (!prev.has(b)) return null; const p = []; for (let i = b; i !== -1; i = prev.get(i)) p.push(i); return p.reverse();
+}
+function paintRoads(g, roads, w) {
+  const curve = P => { g.beginPath(); g.moveTo(cx(P[0]), cy(P[0])); for (let k = 1; k < P.length - 1; k++) g.quadraticCurveTo(cx(P[k]), cy(P[k]), (cx(P[k]) + cx(P[k + 1])) / 2, (cy(P[k]) + cy(P[k + 1])) / 2); g.lineTo(cx(P[P.length - 1]), cy(P[P.length - 1])); };
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const P of roads) { curve(P); g.strokeStyle = 'rgba(70,50,25,.45)'; g.lineWidth = 2.1 * w; g.stroke(); g.strokeStyle = '#b89a68'; g.lineWidth = 1.3 * w; g.stroke(); g.strokeStyle = 'rgba(240,220,170,.45)'; g.lineWidth = .35 * w; g.setLineDash([.9 * w, 1.2 * w]); g.stroke(); g.setLineDash([]); }
+}
+function paintVillage(g, i, c, giwa) { const pts = inHex(i + 77777, 4); for (const [x, y, h] of pts.slice(0, 2 + (c.comm > 380 ? 1 : 0))) { gHouse(g, x, y, 1.5, giwa && h > .5); if (h > .4) gTree(g, x + 2, y + .5, 1.2, 0); } }
+// 일하는 백성 (땅 높이에서만): 0 소 끌고 밭 가는 농부, 1 모 심는 사람, 2 낫으로 벼 베는 사람, 3 길 닦는 사람
+function gWorker(g, x, y, s, job) {
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(x + s * .1, y + s * .02, s * .32, s * .1, 0, 0, 7); g.fill();
+  if (job === 0) { // 소와 쟁기
+    const ox = x - s * 1.0; g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(ox + s * .1, y + s * .02, s * .6, s * .12, 0, 0, 7); g.fill();
+    g.fillStyle = '#7a4e2a'; g.beginPath(); g.ellipse(ox, y - s * .42, s * .5, s * .24, 0, 0, 7); g.fill(); g.fillRect(ox - s * .62, y - s * .58, s * .24, s * .22);
+    g.strokeStyle = '#4a2e18'; g.lineWidth = s * .08; g.beginPath(); for (const k of [-.3, -.1, .15, .35]) { g.moveTo(ox + k * s, y - s * .25); g.lineTo(ox + k * s, y); } g.stroke();
+    g.strokeStyle = '#d8cfb8'; g.lineWidth = s * .05; g.beginPath(); g.moveTo(ox - s * .6, y - s * .6); g.lineTo(ox - s * .7, y - s * .75); g.stroke();
+    g.strokeStyle = '#5a4026'; g.lineWidth = s * .06; g.beginPath(); g.moveTo(ox + s * .45, y - s * .4); g.lineTo(x - s * .15, y - s * .3); g.lineTo(x - s * .05, y); g.stroke(); }
+  const bend = job === 1 || job === 2 ? .3 : 0;
+  g.strokeStyle = '#3a2c1c'; g.lineWidth = s * .1; g.beginPath(); g.moveTo(x - s * .08, y); g.lineTo(x - s * .05, y - s * .38); g.moveTo(x + s * .1, y); g.lineTo(x + s * .06, y - s * .38); g.stroke();
+  g.fillStyle = '#ece4d0'; g.beginPath(); g.moveTo(x - s * .18, y - s * .36); g.lineTo(x + s * .2, y - s * .36); g.lineTo(x + s * .16 + bend * s, y - s * .85 + bend * s * .3); g.lineTo(x - s * .14 + bend * s, y - s * .85 + bend * s * .3); g.closePath(); g.fill();
+  const hx = x + bend * s * 1.1, hy = y - s * 1.0 + bend * s * .45;
+  g.fillStyle = '#d9b48a'; g.beginPath(); g.arc(hx, hy, s * .13, 0, 7); g.fill();
+  g.fillStyle = '#c9a65e'; g.beginPath(); g.ellipse(hx, hy - s * .06, s * .26, s * .08, 0, 0, 7); g.fill(); // 삿갓
+  g.strokeStyle = '#6a4a2a'; g.lineWidth = s * .06; g.beginPath();
+  if (job === 2) { g.moveTo(hx + s * .1, hy + s * .2); g.lineTo(hx + s * .35, hy + s * .55); g.stroke(); g.fillStyle = '#d7b043'; g.fillRect(x - s * .7, y - s * .45, s * .22, s * .45); }
+  else if (job === 3) { g.moveTo(x + s * .15, y - s * .7); g.lineTo(x + s * .55, y); g.stroke(); g.fillStyle = '#9a7a50'; g.beginPath(); g.ellipse(x + s * .75, y - s * .05, s * .25, s * .1, 0, 0, 7); g.fill(); }
+  else if (job === 1) { g.moveTo(hx + s * .05, hy + s * .2); g.lineTo(hx + s * .2, y); g.stroke(); g.fillStyle = '#6f9e48'; for (const k of [.3, .55]) g.fillRect(x + s * k, y - s * .12, s * .05, s * .14); }
+  else { g.stroke(); }
+}
+function paintDev(g, region, lvl) { // region: null=전체, 아니면 [x0,y0,x1,y1]
+  const inR = i => !region || (cx(i) > region[0] - R * 2 && cx(i) < region[2] + R * 2 && cy(i) > region[1] - R * 2 && cy(i) < region[3] + R * 2);
+  const roads = cityRoads().filter(P => P.some(inR));
+  for (const c of S.cities) { if (!c.owner) continue; const st = devStage(c);
+    for (const [n, i] of devHexes(c).entries()) if (inR(i)) { paintFields(g, i, st, n); if (n % 3 === 0) paintVillage(g, i, c, devStage(c) === 2); } }
+  paintRoads(g, roads, lvl > 1 ? .9 : 1);
+  if (lvl > 1) { // 일하는 백성
+    for (const c of S.cities) { if (!c.owner) continue; const st = devStage(c);
+      for (const [n, i] of devHexes(c).entries()) if (inR(i)) { const pts = inHex(i + 5555, 3); for (const [k, [x, y]] of pts.slice(0, n < 2 ? 2 : 1).entries()) gWorker(g, x, y, 2.3, st === 0 ? (k ? 1 : 0) : st === 1 ? (k ? 0 : 1) : 2); } }
+    for (const P of roads) for (const [k, i] of P.entries()) if (inR(i) && k > 0 && k < P.length - 1 && hash(i * 4.4) > .72) gWorker(g, cx(i) + 2.2, cy(i) - 1.2, 2.2, 3);
+  }
+}
+function renderDev() {
+  if (GFX.old) return;
+  if (!S) return; const t0 = performance.now();
+  const c = GFX.dev && GFX.dev.width === Math.ceil(WW * KT) ? GFX.dev : document.createElement('canvas'); c.width = Math.ceil(WW * KT); c.height = Math.ceil(WH * KT);
+  const g = c.getContext('2d'); g.setTransform(KT, 0, 0, KT, 0, 0); g.clearRect(0, 0, WW, WH); paintDev(g, null, 1);
+  GFX.dev = c; GFX.ver++; GFX.ms.dev = Math.round(performance.now() - t0);
+  // 하늘 높이용 작은 판(바탕+개간 합본): 큰 그림을 매번 줄여 그리지 않게
+  const sm = GFX.small || document.createElement('canvas'); sm.width = Math.ceil(WW * 1.6); sm.height = Math.ceil(WH * 1.6); const g2 = sm.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(TER, 0, 0, sm.width, sm.height); g2.drawImage(c, 0, 0, sm.width, sm.height); GFX.small = sm;
+}
+function drawTerrainLayer() { if (GFX.old) { ctx.drawImage(TER, 0, 0, WW, WH); return; } if (GFX.small && V.cam.z * DPR <= 1.8) ctx.drawImage(GFX.small, 0, 0, WW, WH); else { ctx.drawImage(TER, 0, 0, WW, WH); if (GFX.dev) ctx.drawImage(GFX.dev, 0, 0, WW, WH); } }
+/* ── 땅 높이: 보이는 곳만 화면 해상도로 새로 그려 두고 끌 때는 붙여 쓴다 ── */
+function drawGround() {
+  if (GFX.old) return drawGround_old();
+  const z = V.cam.z * DPR, [ax, ay] = s2w(0, 0), [bx, by] = s2w(innerWidth, innerHeight), G = GFX.ground;
+  const fits = G && G.ver === GFX.ver && G.x0 <= ax && G.y0 <= ay && G.x1 >= bx && G.y1 >= by;
+  if (!(fits && G.z === z)) {
+    if (fits || (G && G.ver === GFX.ver && G.x0 < bx && G.x1 > ax && G.y0 < by && G.y1 > ay)) { clearTimeout(GFX.gTimer); GFX.gTimer = setTimeout(() => { buildGround(); req(); }, fits ? 160 : 60); }
+    else buildGround();
+  }
+  const H = GFX.ground; if (H) ctx.drawImage(H.c, H.x0, H.y0, H.x1 - H.x0, H.y1 - H.y0);
+}
+function buildGround() {
+  const t0 = performance.now(), [ax, ay] = s2w(0, 0), [bx, by] = s2w(innerWidth, innerHeight), mw = (bx - ax) * .35, mh = (by - ay) * .35;
+  const x0 = ax - mw, y0 = ay - mh, x1 = bx + mw, y1 = by + mh; let z = V.cam.z * DPR; const cap = 16e6; if ((x1 - x0) * (y1 - y0) * z * z > cap) z = Math.sqrt(cap / ((x1 - x0) * (y1 - y0)));
+  const c = GFX.ground?.c || document.createElement('canvas'); c.width = Math.ceil((x1 - x0) * z); c.height = Math.ceil((y1 - y0) * z); const g = c.getContext('2d');
+  g.setTransform(z, 0, 0, z, -x0 * z, -y0 * z); g.imageSmoothingQuality = 'high'; g.drawImage(GFX.base, 0, 0, WW, WH);
+  const list = []; const r0 = Math.max(0, Math.floor((y0 - PAD - R * 2) / (R * 1.5))), r1 = Math.min(ROWS - 1, Math.ceil((y1 - PAD + R * 2) / (R * 1.5))), c0 = Math.max(0, Math.floor((x0 - PAD) / HW) - 1), c1 = Math.min(COLS - 1, Math.ceil((x1 - PAD) / HW) + 1);
+  for (let rr = r0; rr <= r1; rr++) for (let cc = c0; cc <= c1; cc++) list.push(rr * COLS + cc);
+  paintGrid(g, list); for (const i of list) if (T[i] < 2) paintHex(g, i, 2); paintRivers(g, .8); for (const i of list) if (T[i] >= 2) paintHex(g, i, 2);
+  if (S) paintDev(g, [x0, y0, x1, y1], 2);
+  GFX.ground = { c, x0, y0, x1, y1, z: V.cam.z * DPR, ver: GFX.ver }; GFX.ms.ground = Math.round(performance.now() - t0);
+}
+/* ── 병종 그림 ── */
+function unitKind(a, L, r, k, c2, inRow) {
+  const last = r === L.rows - 1;
+  if (L.cav && (last || c2 === 0 || c2 === inRow - 1)) return 'cav';
+  if (!L.cav && a.troops >= 10000 && last && (c2 === 0 || c2 === inRow - 1)) return 'cav';
+  if (L.rows >= 3 && r === 0) return 'bow';
+  if (L.rows === 2 && r === 0) return c2 % 2 ? 'bow' : 'spear';
+  if (last) return 'sword';
+  return (r + c2) % 3 === 0 ? 'sword' : 'spear';
+}
+function drawUnit(kind, x, y, u, col) {
+  const c = ctx, dk = tone(col, -.35), lt = tone(col, .25), lw = v => Math.max(.8, u * v);
+  c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(x + u * .12, y + u * .02, u * (kind === 'cav' ? .7 : .34), u * .11, 0, 0, 7); c.fill();
+  if (kind === 'cav') {
+    c.fillStyle = '#6b4526'; c.beginPath(); c.ellipse(x, y - u * .62, u * .58, u * .25, 0, 0, 7); c.fill();
+    c.fillStyle = '#8a5d36'; c.beginPath(); c.ellipse(x - u * .08, y - u * .7, u * .42, u * .13, 0, 0, 7); c.fill();
+    c.strokeStyle = '#4a2e18'; c.lineWidth = lw(.09); c.beginPath(); for (const k of [-.4, -.22, .22, .4]) { c.moveTo(x + k * u, y - u * .45); c.lineTo(x + k * u * 1.05, y); } c.stroke();
+    c.fillStyle = '#6b4526'; c.beginPath(); c.moveTo(x + u * .4, y - u * .72); c.lineTo(x + u * .62, y - u * 1.12); c.lineTo(x + u * .82, y - u * 1.02); c.lineTo(x + u * .58, y - u * .58); c.fill();
+    c.beginPath(); c.ellipse(x + u * .8, y - u * 1.0, u * .18, u * .09, .5, 0, 7); c.fill();
+    c.strokeStyle = '#2a1a0e'; c.lineWidth = lw(.08); c.beginPath(); c.moveTo(x - u * .56, y - u * .7); c.quadraticCurveTo(x - u * .8, y - u * .5, x - u * .72, y - u * .25); c.stroke();
+    c.fillStyle = col; c.fillRect(x - u * .3, y - u * .78, u * .5, u * .22); // 안장 천
+    c.fillStyle = col; c.beginPath(); c.moveTo(x - u * .16, y - u * .8); c.lineTo(x + u * .16, y - u * .8); c.lineTo(x + u * .12, y - u * 1.3); c.lineTo(x - u * .12, y - u * 1.3); c.fill();
+    c.fillStyle = dk; c.fillRect(x + u * .02, y - u * 1.3, u * .12, u * .5);
+    c.fillStyle = '#e2bf93'; c.beginPath(); c.arc(x, y - u * 1.43, u * .14, 0, 7); c.fill();
+    c.fillStyle = '#3b3f47'; c.beginPath(); c.moveTo(x - u * .16, y - u * 1.45); c.lineTo(x, y - u * 1.72); c.lineTo(x + u * .16, y - u * 1.45); c.fill(); c.fillStyle = lt; c.fillRect(x - u * .02, y - u * 1.82, u * .04, u * .12);
+    c.strokeStyle = '#cfc6ad'; c.lineWidth = lw(.06); c.beginPath(); c.moveTo(x - u * .2, y - u * .9); c.lineTo(x + u * 1.05, y - u * 1.85); c.stroke();
+    c.fillStyle = '#eee'; c.beginPath(); c.moveTo(x + u * 1.15, y - u * 1.93); c.lineTo(x + u * .98, y - u * 1.86); c.lineTo(x + u * 1.06, y - u * 1.75); c.fill();
+    return;
+  }
+  // 다리 · 몸통(갑옷) · 머리 · 투구
+  c.strokeStyle = '#2b2118'; c.lineWidth = lw(.11); c.beginPath(); c.moveTo(x - u * .1, y); c.lineTo(x - u * .07, y - u * .4); c.moveTo(x + u * .1, y); c.lineTo(x + u * .07, y - u * .4); c.stroke();
+  c.fillStyle = col; c.beginPath(); c.moveTo(x - u * .26, y - u * .38); c.lineTo(x + u * .26, y - u * .38); c.lineTo(x + u * .2, y - u * 1.02); c.lineTo(x - u * .2, y - u * 1.02); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.moveTo(x + u * .04, y - u * .38); c.lineTo(x + u * .26, y - u * .38); c.lineTo(x + u * .2, y - u * 1.02); c.lineTo(x + u * .04, y - u * 1.02); c.fill();
+  c.strokeStyle = 'rgba(20,20,30,.35)'; c.lineWidth = lw(.04); c.beginPath(); for (const k of [.55, .7, .85]) { c.moveTo(x - u * .22, y - u * k); c.lineTo(x + u * .22, y - u * k); } c.stroke();
+  c.fillStyle = '#3a2a1a'; c.fillRect(x - u * .24, y - u * .5, u * .48, u * .06);
+  c.fillStyle = '#e2bf93'; c.beginPath(); c.arc(x, y - u * 1.16, u * .16, 0, 7); c.fill();
+  c.fillStyle = '#3b3f47'; c.beginPath(); c.moveTo(x - u * .2, y - u * 1.16); c.quadraticCurveTo(x - u * .18, y - u * 1.42, x, y - u * 1.48); c.quadraticCurveTo(x + u * .18, y - u * 1.42, x + u * .2, y - u * 1.16); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.arc(x - u * .07, y - u * 1.32, u * .05, 0, 7); c.fill();
+  c.fillStyle = lt; c.beginPath(); c.moveTo(x - u * .03, y - u * 1.47); c.lineTo(x, y - u * 1.68); c.lineTo(x + u * .05, y - u * 1.47); c.fill(); // 투구 깃
+  if (kind === 'sword') {
+    c.strokeStyle = '#e4e8ee'; c.lineWidth = lw(.07); c.beginPath(); c.moveTo(x + u * .28, y - u * .72); c.lineTo(x + u * .62, y - u * 1.45); c.stroke();
+    c.strokeStyle = '#8a6a30'; c.lineWidth = lw(.09); c.beginPath(); c.moveTo(x + u * .2, y - u * .78); c.lineTo(x + u * .36, y - u * .66); c.stroke();
+    c.fillStyle = dk; c.beginPath(); c.ellipse(x - u * .3, y - u * .68, u * .19, u * .3, 0, 0, 7); c.fill(); c.strokeStyle = '#d9c38a'; c.lineWidth = lw(.05); c.stroke();
+    c.fillStyle = '#d9c38a'; c.beginPath(); c.arc(x - u * .3, y - u * .68, u * .06, 0, 7); c.fill();
+  } else if (kind === 'spear') {
+    c.strokeStyle = '#8a6a40'; c.lineWidth = lw(.07); c.beginPath(); c.moveTo(x + u * .3, y - u * .1); c.lineTo(x + u * .36, y - u * 2.15); c.stroke();
+    c.fillStyle = '#e4e8ee'; c.beginPath(); c.moveTo(x + u * .365, y - u * 2.42); c.lineTo(x + u * .28, y - u * 2.12); c.lineTo(x + u * .45, y - u * 2.12); c.fill();
+    c.fillStyle = lt; c.fillRect(x + u * .3, y - u * 2.12, u * .12, u * .08);
+  } else if (kind === 'bow') {
+    c.strokeStyle = '#7a4a22'; c.lineWidth = lw(.08); c.beginPath(); c.arc(x - u * .15, y - u * .9, u * .48, -1.1, 1.1); c.stroke();
+    c.strokeStyle = 'rgba(240,240,230,.7)'; c.lineWidth = lw(.025); c.beginPath(); c.moveTo(x - u * .15 + u * .48 * Math.cos(-1.1), y - u * .9 + u * .48 * Math.sin(-1.1)); c.lineTo(x - u * .15 + u * .48 * Math.cos(1.1), y - u * .9 + u * .48 * Math.sin(1.1)); c.stroke();
+    c.fillStyle = '#6a4a2a'; c.fillRect(x - u * .36, y - u * 1.0, u * .12, u * .42); c.fillStyle = '#ddd'; c.fillRect(x - u * .35, y - u * 1.08, u * .1, u * .08); // 화살통
+  }
+}
+// 병력이 많을수록 군사가 많이 (5천 ≈ 8명, 5만 ≈ 25명, 13만 ≈ 40명), 그림은 더 작고 촘촘하게
+function armyLayout(a, u) {
+  if (GFX.old) return armyLayout_old(a, u);
+  const n = Math.max(5, Math.min(48, Math.round(Math.sqrt(a.troops) / 9)));
+  const sea = T[a.q] < 2, lead = offById(a.offs[0]);
+  const cav = !sea && lead && ['기마', '신속', '돌격'].includes(lead.sk);
+  if (sea) { const b = Math.max(1, Math.min(8, Math.ceil(n / 5))); const cols = Math.min(4, b), rows = Math.ceil(b / cols); return { n, sea, cav, kind: 'ship', cnt: b, cols, rows, dx: u * 2.7, dy: u * 1.5, w: cols * u * 2.7, h: rows * u * 1.5 + u * 2.6 }; }
+  const cols = Math.max(4, Math.min(12, Math.ceil(Math.sqrt(n * 2)))), rows = Math.ceil(n / cols);
+  return { n, sea, cav, kind: 'foot', cnt: n, cols, rows, dx: u * .78, dy: u * .62, w: cols * u * .78, h: rows * u * .62 + u * 2.2 };
+}
+/* ── 백제식 성: 돌 성벽, 안쪽 기와집, 문루(나라 색 지붕), 깃발 ── */
+function drawCastle(x, y, s, c, vis) {
+  if (GFX.old) return drawCastle_old(x, y, s, c, vis);
+  const col = c.owner ? F(c.owner).c : '#9a9a9a', dk = tone(col, -.4);
+  const cap = c.owner && capital(c.owner) === c;
+  const k = s * (cap ? 1.25 : 1);
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.globalAlpha = vis ? 1 : .75; ctx.lineJoin = 'round';
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(2, 9.5, 17, 4.5, 0, 0, 7); ctx.fill();
+  // 성 안 마당과 뒤쪽 성벽
+  ctx.fillStyle = '#b3a684'; ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(-11, -7); ctx.lineTo(11, -7); ctx.lineTo(15, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#9d9070'; ctx.fillRect(-11, -9, 22, 2.4); for (let q = -11; q < 11; q += 2.4) ctx.fillRect(q, -10.2, 1.4, 1.3);
+  // 안쪽 기와집 (작게 여러 채)
+  for (const [hx, hy, hs] of [[-8, -4.2, .9], [7.5, -4.6, .85], [-3.5, -6.2, .7], [4, -6.4, .7]]) { ctx.fillStyle = '#e8dfca'; ctx.fillRect(hx - 2 * hs, hy - 1.4 * hs, 4 * hs, 1.8 * hs); ctx.fillStyle = '#41464f'; ctx.beginPath(); ctx.moveTo(hx - 2.8 * hs, hy - 1.2 * hs); ctx.quadraticCurveTo(hx - 1.6 * hs, hy - 1.6 * hs, hx - 1.4 * hs, hy - 2.8 * hs); ctx.lineTo(hx + 1.4 * hs, hy - 2.8 * hs); ctx.quadraticCurveTo(hx + 1.6 * hs, hy - 1.6 * hs, hx + 2.8 * hs, hy - 1.2 * hs); ctx.closePath(); ctx.fill(); }
+  // 앞 성벽: 돌 쌓기 + 여장
+  const wg = ctx.createLinearGradient(0, -1, 0, 9); wg.addColorStop(0, '#d8ccae'); wg.addColorStop(1, '#a8997a'); ctx.fillStyle = wg;
+  ctx.beginPath(); ctx.moveTo(-16, -1); ctx.lineTo(16, -1); ctx.lineTo(15, 9); ctx.lineTo(-15, 9); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(70,55,35,.45)'; ctx.lineWidth = .35; ctx.beginPath();
+  for (let row = 0; row < 4; row++) { const yy = 1 + row * 2.1; ctx.moveTo(-15.7, yy); ctx.lineTo(15.7, yy); for (let q = -15 + (row & 1) * 1.6; q < 15; q += 3.2) { ctx.moveTo(q, yy); ctx.lineTo(q, yy + 2.1); } } ctx.stroke();
+  ctx.fillStyle = '#c9bd9e'; for (let q = -16; q < 15.5; q += 2.6) ctx.fillRect(q, -2.6, 1.6, 1.8);
+  ctx.strokeStyle = '#3a3020'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(-16, -1); ctx.lineTo(16, -1); ctx.lineTo(15, 9); ctx.lineTo(-15, 9); ctx.closePath(); ctx.stroke();
+  // 성문과 문루 (2층 기와 지붕, 처마 끝이 들림)
+  ctx.fillStyle = '#2a2016'; ctx.beginPath(); ctx.moveTo(-3, 9); ctx.lineTo(-3, 4.5); ctx.quadraticCurveTo(0, 1.6, 3, 4.5); ctx.lineTo(3, 9); ctx.fill();
+  ctx.fillStyle = '#7a2a20'; ctx.fillRect(-5.2, -6.5, 10.4, 4.2); ctx.fillStyle = '#e8dcc0'; for (const q of [-4.2, -1.4, 1.4]) ctx.fillRect(q, -5.8, 2, 2.6);
+  const roof = (w, yb, h) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-w - 2.2, yb - 1.4); ctx.quadraticCurveTo(-w + .6, yb - .2, -w + 1.2, yb - h); ctx.lineTo(w - 1.2, yb - h); ctx.quadraticCurveTo(w - .6, yb - .2, w + 2.2, yb - 1.4); ctx.quadraticCurveTo(0, yb + .6, -w - 2.2, yb - 1.4); ctx.fill();
+    ctx.strokeStyle = dk; ctx.lineWidth = .3; ctx.beginPath(); for (let q = -w + 1.6; q < w - 1; q += 1.1) { ctx.moveTo(q, yb - h + .2); ctx.lineTo(q * 1.12, yb - .4); } ctx.stroke(); ctx.lineWidth = .7; ctx.strokeStyle = '#2a2016'; ctx.beginPath(); ctx.moveTo(-w + 1.2, yb - h); ctx.lineTo(w - 1.2, yb - h); ctx.stroke(); };
+  roof(7, -5.6, 3.4); ctx.fillStyle = '#7a2a20'; ctx.fillRect(-3.4, -12, 6.8, 3); roof(4.6, -10.6, 3);
+  // 깃발
+  ctx.strokeStyle = '#2a2016'; ctx.lineWidth = .7; ctx.beginPath(); ctx.moveTo(0, -13.6); ctx.lineTo(0, -21); ctx.stroke();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, -21); ctx.quadraticCurveTo(3, -20.4, 6, -20.8); ctx.lineTo(6, -17.4); ctx.quadraticCurveTo(3, -17, 0, -17.6); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = .4; ctx.stroke();
+  // 성벽 상태: 금 감(350 아래) → 무너짐(200 아래)
+  if (c.def < 350) { ctx.strokeStyle = '#2a1f14'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(-8, 4); ctx.lineTo(-10, 8); ctx.moveTo(9, -1); ctx.lineTo(7, 3); ctx.lineTo(10, 6); ctx.stroke(); }
+  if (c.def < 200) { ctx.fillStyle = '#5a4a36'; ctx.beginPath(); ctx.moveTo(6, -3); ctx.lineTo(15, -3); ctx.lineTo(15, 3); ctx.lineTo(11, 1); ctx.lineTo(8, 2); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#8a7a60'; for (const [rx, ry] of [[15, 7], [17, 8.5], [13, 9.5]]) { ctx.beginPath(); ctx.arc(rx, ry, 1.3, 0, 7); ctx.fill(); } }
+  if (cap) { ctx.fillStyle = '#ffd56a'; ctx.beginPath(); for (let k2 = 0; k2 < 10; k2++) { const r = k2 % 2 ? 2 : 4.6, a = -Math.PI / 2 + k2 * Math.PI / 5; ctx.lineTo(-7 + r * Math.cos(a), -18 + r * Math.sin(a)); } ctx.fill(); }
+  ctx.globalAlpha = 1; ctx.restore();
+  const sky = zoomLevel() === 'sky';
+  if ((!sky && (V.cam.z >= 1.8 || cap)) || c.owner === S.player) {
+    ctx.font = `700 ${Math.min(26 * DPR, 12 * s)}px 'Gowun Dodum',sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3 * s; ctx.strokeStyle = '#0a0f14'; ctx.fillStyle = '#fff';
+    ctx.strokeText(c.name, x, y + 24 * s); ctx.fillText(c.name, x, y + 24 * s);
+    if (vis && V.cam.z >= 1.8 && !sky) { ctx.font = `${Math.min(22 * DPR, 10.5 * s)}px 'Gowun Dodum',sans-serif`; ctx.fillStyle = '#ffd56a'; ctx.strokeText(fmt(c.troops), x, y + 36 * s); ctx.fillText(fmt(c.troops), x, y + 36 * s); }
+  }
+}
+// 초당 장면 수 재기 (견본 시험용): GFX_FPS(초) → 결과는 GFX.fps
+window.GFX_FPS = (sec = 3) => new Promise(res => { let n = 0; const t0 = performance.now(), dx = 1 / V.cam.z; const step = t => { V.cam.x += Math.sin(n / 9) * 3 * dx; draw(); n++; if (t - t0 < sec * 1000) requestAnimationFrame(step); else { GFX.fps = Math.round(n / ((t - t0) / 1000)); res(GFX.fps); } }; requestAnimationFrame(step); });
+window.GFX = GFX;
+window.GFX_AT = (id, z) => { const i = typeof id === 'number' ? id : CITY_HEX[id]; V.cam.z = z; centerOn(i); V.cam.x = cx(i); V.cam.y = cy(i); req(); if (typeof lvUI === 'function') lvUI(); };
+window.GFX_INFO = () => ({ cam: V.cam, ms: GFX.ms, KT, B: GFX.B, lv: zoomLevel(), agri: S && S.cities.filter(c => c.owner).map(c => [c.name, c.agri, devStage(c)]) });
+window.GFX_AGRI = (id, v) => { const c = S.cities.find(c => c.id === id); c.agri = v; V.dirtyT = true; req(); };
+
+/* 「옛 지도」 되돌리기: 지도 층 막대 끝 단추 · 기기에 기억(donghae_oldmap) */
+function setOldMap(on) {
+  GFX.old = !!on; try { localStorage.setItem('donghae_oldmap', on ? '1' : '0'); } catch (e) {}
+  GFX.ground = null; GFX.ver++; renderTerrain(); V.dirtyT = true; V.dirtyF = true; req();
+  const b = document.getElementById('oldMapBtn'); if (b) { b.textContent = GFX.old ? '🗺 옛 지도' : '🗺 새 지도'; b.classList.toggle('on', !GFX.old); }
+}
+setTimeout(() => { const bar = document.getElementById('layBar'); if (!bar || document.getElementById('oldMapBtn')) return;
+  const b = document.createElement('button'); b.id = 'oldMapBtn'; b.title = '새 지도 ↔ 옛 지도 바꾸기'; bar.appendChild(b);
+  b.onclick = e => { e.stopPropagation(); setOldMap(!GFX.old); }; setOldMap(GFX.old); }, 0);
+window.GFX_OLD = setOldMap;
+
+/* ───── 안개 = 구름 (가 보지 않은 곳) ─────
+   검은 육각 대신 부드러운 구름 바다. 경계는 흐리게 녹고, 구름 결은 고정된 잡음(매 턴 같은 모양)이라 깜빡이지 않음.
+   낮은 해상도(0.5칸/점)에서 만들어 늘리므로 휴대폰에서도 한 번 20~40ms. */
+const CLOUD = { base: [52, 64, 80], lit: [150, 162, 178], dark: [30, 38, 50] };
+function renderFog() {
+  if (GFX.old) return renderFog_old();
+  const t0 = performance.now(), Q = .5, w = Math.ceil(WW * Q), h = Math.ceil(WH * Q);
+  const mc = document.createElement('canvas'); mc.width = w; mc.height = h; const mg = mc.getContext('2d', { willReadFrequently: true });
+  mg.scale(Q, Q); mg.fillStyle = '#fff';
+  for (let i = 0; i < N; i++) if (!EXP[i]) { hexPath(mg, cx(i), cy(i), R + 1); mg.fill(); }
+  const src = mg.getImageData(0, 0, w, h).data, m = new Float32Array(w * h);
+  for (let k = 0; k < m.length; k++) m[k] = src[k * 4 + 3] / 255;
+  const b = blur1(m, w, h, R * Q * .55);
+  const img = mg.createImageData(w, h), d = img.data, [br, bg, bb] = CLOUD.base, [lr, lg, lb] = CLOUD.lit, [dr, dg, db] = CLOUD.dark;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const k = y * w + x, v = b[k]; if (v < .02) continue;
+    // 구름 덩이: 큰 결 + 작은 결, 위쪽이 밝게(빛이 위에서)
+    const n1 = fnoise(x / 22, y / 16), n2 = fnoise(x / 7 + 40, y / 6 + 9), n3 = fnoise(x / 22, (y + 3) / 16);
+    const puff = n1 * .7 + n2 * .3, lit = Math.max(0, Math.min(1, (puff - n3 * .7 - .05) * 2.4 + puff * .5));
+    const edge = smooth(.02, .55, v); // 가장자리에서 녹음
+    const s = Math.min(1, lit * (.55 + .45 * edge));
+    let r = br + (lr - br) * s, g = bg + (lg - bg) * s, bl = bb + (lb - bb) * s;
+    const sh = (1 - puff) * .5; r += (dr - r) * sh; g += (dg - g) * sh; bl += (db - bl) * sh;
+    const o = k * 4; d[o] = r; d[o + 1] = g; d[o + 2] = bl;
+    d[o + 3] = 255 * Math.min(1, edge * (.82 + puff * .3));
+  }
+  const lo = document.createElement('canvas'); lo.width = w; lo.height = h; lo.getContext('2d').putImageData(img, 0, 0);
+  const [c, g] = mkCanvas();
+  // 가 봤지만 지금 안 보이는 곳: 옅은 그늘
+  g.fillStyle = 'rgba(8,14,24,.34)';
+  for (let i = 0; i < N; i++) if (EXP[i] && !V.vis[i]) { hexPath(g, cx(i), cy(i), R + .7); g.fill(); }
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(lo, 0, 0, WW, WH);
+  FOG = c; V.dirtyF = false; GFX.ms.fog = Math.round(performance.now() - t0);
+}
 
 /* ───────── 시작 ───────── */
 renderTerrain();
@@ -3734,7 +4147,7 @@ function goLevel(lv) { let [wx, wy] = [V.cam.x, V.cam.y]; const z0 = V.cam.z; le
   const step = () => { const k = Math.min(1, (performance.now() - t0) / 450); V.cam.z = z0 * Math.pow(z1 / z0, k); V.cam.x = sx + (wx - sx) * k; V.cam.y = sy + (wy - sy) * k; clampCam(); draw(); if (k < 1) requestAnimationFrame(step); else lvUI(); }; step(); }
 function lvUI() { const lv = zoomLevel(); for (const b of document.querySelectorAll('#lvBar button')) b.classList.toggle('on', b.dataset.lv === lv); }
 // 땅 단계: 보이는 칸마다 그림을 새로 그려 흐려지지 않게 (숲 나무, 산봉우리, 들판, 물결, 강)
-function drawGround() {
+function drawGround_old() {
   const [ax, ay] = s2w(0, 0), [bx, by] = s2w(innerWidth, innerHeight); const g = ctx; const k = Math.min(1, (V.cam.z - 4.5) / 2);
   g.save(); g.globalAlpha = k;
   const vis = []; const r0 = Math.max(0, Math.floor((ay - PAD - R * 2) / (R * 1.5))), r1 = Math.min(ROWS - 1, Math.ceil((by - PAD + R * 2) / (R * 1.5))), c0 = Math.max(0, Math.floor((ax - PAD) / HW) - 1), c1 = Math.min(COLS - 1, Math.ceil((bx - PAD) / HW) + 1);
@@ -3873,7 +4286,7 @@ const BED = { on: false, done: false, g: null, src: null };
 function bedStart() {
   if (BED.on || BED.done || !V.sfx) return; if (S && !$('title').classList.contains('on') && !$('modal').classList.contains('on')) { BED.done = true; return; }
   BED.on = true; const ac = stAC(); try { ac.resume(); } catch (e) {}
-  fetch('vo/gunga_bed.mp3?v=1').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => {
+  fetch(window.HD_GIFT ? 'vo/bed_own.mp3?v=1' : 'vo/gunga_bed.mp3?v=1').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => {
     if (BED.done) return; const g = ac.createGain(); g.gain.value = 0; g.connect(ac.destination); const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(g); s.start();
     BED.g = g; BED.src = s; g.gain.linearRampToValueAtTime(.4, ac.currentTime + 1.5);
   }).catch(() => { BED.on = false; BED.done = true; });
@@ -3904,7 +4317,7 @@ const MG_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', MG_J
 function mgJamo(s) { let o = ''; for (const ch of s) { const c = ch.charCodeAt(0) - 0xAC00; if (c < 0 || c > 11171) { o += ch; continue; } o += MG_CHO[Math.floor(c / 588)] + MG_JUNG[Math.floor(c % 588 / 28)] + (c % 28 ? MG_JONG[c % 28] : ''); } return o; }
 function mgDist(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 3) return 9; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const q = [i]; for (let j = 1; j <= n; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[n]; }
 // 흔한 낱말은 절대 이름으로 바꾸지 않는다
-const MG_STOP = new Set('계속 계획 시장 농사 성벽 병력 군사 병사 증원 지원 원군 기병 공격 다음 회의 보고 전투 후퇴 장군 부대 상업 개간 징병 출진 진격 우리 거기 여기 저기 지금 그래 좋아 오케이 알아서 맘대로 얼마 어디 누구 가자 하자 보내 보내줘 보내라 옮겨 사람 시간 이번 저번 먼저 나중 처음 마지막 절반 전부 모두 다들 그냥 빨리 천천히 조금 많이 제일 가장 약한 강한 위치 끝까지 버텨 물러나 철수 클로드 참모 화면 메뉴 단추 기억 체크 나중에 장면 이제 그만 정말 진짜 이거 저거 그거 오늘 내일 달에 이번달 다음달 시작 끝 전법 무쌍 돌격 혼란 화공 불화살 이간 등용 포로 외교 사신 연통 고구려 신라 백제 당나라 왜국 군량 금이 돈이 쌀이 말탄 기마 기마병 궁병 창병 검병 성은 성이 성을 사비성 장수 장군들 누구 어떤 그쪽 이쪽 저쪽 상대 적군 아군 원군 증병 모병 공략 함락 점령 기간 성격 시간 인간 공간 공감 연결 성공 출신'.split(' '));
+const MG_STOP = new Set('계속 계획 시장 농사 성벽 병력 군사 병사 증원 지원 원군 기병 공격 다음 회의 보고 전투 후퇴 장군 부대 상업 개간 징병 출진 진격 우리 거기 여기 저기 지금 그래 좋아 오케이 알아서 맘대로 얼마 어디 누구 가자 하자 보내 보내줘 보내라 옮겨 사람 시간 이번 저번 먼저 나중 처음 마지막 절반 전부 모두 다들 그냥 빨리 천천히 조금 많이 제일 가장 약한 강한 위치 끝까지 버텨 물러나 철수 클로드 참모 화면 메뉴 단추 기억 체크 나중에 장면 이제 그만 정말 진짜 이거 저거 그거 오늘 내일 달에 이번달 다음달 시작 끝 전법 무쌍 돌격 혼란 화공 불화살 이간 등용 포로 외교 사신 연통 고구려 신라 백제 당나라 왜국 군량 금이 돈이 쌀이 말탄 기마 기마병 궁병 창병 검병 성은 성이 성을 사비성 장수 장군들 누구 어떤 그쪽 이쪽 저쪽 상대 적군 아군 원군 증병 모병 공략 함락 점령 기간 성격 시간 인간 공간 공감 연결 성공 출신 곳간 창고 백성 젊은이 신병 재정 형편 사정 목숨'.split(' '));
 const MG_PART = /(에서부터|에서|으로|로부터|까지|한테|에게|께|쪽으로|쪽에|쪽|에는|에도|에|은|는|이|가|을|를|의|도|랑|하고|과|와|로)$/;
 // 녹화에서 실제로 틀린 받아쓰기 → 바른 이름 (단어장, 소리 맞추기보다 먼저)
 const MG_ALIAS = [['감나도계관|감나도 계관|계관|감관|금간|굼관', '금관'], ['환산주|환산|한산중|한상주|한산', '한산주'], ['테슬라|아슬라|하습라|하스라|하술라|해슬라', '하슬라'], ['와사비완산|만산|왕산|와산', '완산'], ['담나|답라인|답라|탐나|담라', '탐라'], ['돌상|돌살|도산', '돌산'], ['사피', '사비'], ['네주', '내주'], ['서라발|설라벌|서라버', '서라벌'], ['개백|게백|계벡|개배관|개벽|계획장문|계획 장문|계획정보|계획 정보', '계백']];
@@ -3934,7 +4347,7 @@ function mgFixNames(text) {
     if (!best) continue;
     const ctxOk = best.x.k === 'c' ? placeCtx : offCtx;
     const lim = sj.length <= 4 ? 1 : (ctxOk ? (sj.length >= 7 ? 3 : 2) : 1);
-    if (best.d > lim || best.d === 0 || Math.abs(b2 - best.d) < .3) continue;
+    if (best.d > lim || best.d === 0 || Math.abs(b2 - best.d) < .3 || (best.x.k === 'o' && !offCtx)) continue;
     toks[i] = t.replace(/[가-힣]+/, best.x.to.replace(/\s/g, '') + part); ch.push(`${stem}→${best.x.to}`);
   }
   if (ch.length) MG.log.push('이름 고침 ' + ch.join(', '));
@@ -3956,7 +4369,7 @@ function mgFixCmd(text) {
     if (!best) return t; const lim = btn.includes(best.x.w) ? 1.6 : 1.05;
     if (best.d > lim) return t; MG.log.push(`명령어 소리 ${stem}→${best.x.w}`); return best.x.w + (m[2] || '') + m[3];
   }).join(''); }
-const MG_BACK = /^(?:네|예|응|음|흠|어|오|아|에이|그래|그렇지|그럼|좋다|좋아|좋네|됐다|이렇게|요렇게|저렇게|이거는|요거는|저거는|그러니까|잠깐|잠깐만|아이고|아이구|허허|허|참|이겼다|졌네|졌다|답답하네|답답하다|씨|진짜|이게뭐야|뭐야이게|대박|와|우와|헐|아하|그렇구나|그렇군|맞아|맞다|그치|오호|에휴|하|적혀있는데|있는데)+$/;
+const MG_BACK = /^(?:네|예|응|음|흠|어|오|아|에이|그래|그렇지|그럼|좋아|됐다|이렇게|요렇게|저렇게|이거는|요거는|저거는|그러니까|잠깐|잠깐만|아이고|아이구|허허|허|참|이겼다|졌네|졌다|답답하네|답답하다|씨|진짜|이게뭐야|뭐야이게|아하|그렇구나|그렇군|맞아|맞다|그치|오호|에휴|하|적혀있는데|있는데)+$/;
 function mgCities(h, pool) { const r = []; const taken = new Array(h.length).fill(false);
   for (const c of pool.slice().sort((a, b) => b.name.length - a.name.length)) { const nm = c.name.replace(/\s|\(.*\)/g, ''); let i = h.indexOf(nm); while (i >= 0) { if (!taken.slice(i, i + nm.length).some(Boolean)) { r.push({ c, i, e: i + nm.length, after: h.slice(i + nm.length, i + nm.length + 4) }); for (let k = i; k < i + nm.length; k++) taken[k] = true; } i = h.indexOf(nm, i + 1); } }
   return r.sort((a, b) => a.i - b.i); }
@@ -3999,12 +4412,22 @@ function mgMap(text, h) {
   if (MG_BACK.test(h) && !STAFF.nextAsk && !STAFF.pendTr && !STAFF.atkAsk && !(window.SAI && SAI.pend)) { MG.log.push('맞장구(조용히)'); return true; }
   // 방금 보고한 부대(STAFF.ctx)에: 「빼」「끝까지 싸워」 — 「계속 싸워라」가 다음 달 넘기기로 잘못 가지 않게
   if (STAFF.ctx && Date.now() - STAFF.ctx.t < 15 * 60e3 && S.armies.some(x => x.id === STAFF.ctx.id)) {
-    if (/(물러나지마|후퇴하지마|빼지마)/.test(h) || /(끝까지|버텨|버티|계속싸|싸워라|싸워$|맞서)/.test(h)) { if (S.staff) S.staff.quiet = true; staffSay(`예, ${STAFF.ctx.lead} 부대 끝까지 싸웁니다. 충성!`); MG.log.push('버티기(지도)'); return true; }
+    if (/(물러나지마|물러서지마|후퇴하지마|빼지마|물러서지말|물러나지말)/.test(h) || /(끝까지|버텨|버티|계속싸|싸워라|싸워$|맞서|죽어도|싸운다|밀어붙|돌격)/.test(h)) { if (S.staff) S.staff.quiet = true; staffSay(`예, ${STAFF.ctx.lead} 부대 끝까지 싸웁니다. 충성!`); MG.log.push('버티기(지도)'); return true; }
     if (/(누구한테|누구에게|어떤장수|어떤부대|누가졌|어디서졌|졌어$|깨졌어)/.test(h)) return _mgHeard('어디야', ['어디야']), true;
     if (/^(그쪽|거기|그부대|저기|그곳)/.test(h) && /(원군|증원|병력|군사|기병)/.test(h) && typeof sendReinf === 'function') { const a = S.armies.find(x => x.id === STAFF.ctx.id); staffSay(sendReinf(a, /기병/.test(h), null)); return true; }
+    if (/(살려|빼라|빼$|빼줘|빼자|피해|도망|물러|후퇴|철수|돌아와)/.test(h) && !/(빼지마|물러나지마|물러서지마|지마|지말)/.test(h)) return _mgHeard('후퇴해', ['후퇴해']), true;
     if (/^(빼|빼라|빼줘|빼자|일단빼|빠져|돌아와|성으로돌아와|가까운성으로빼|도망)/.test(h)) return _mgHeard('후퇴해', ['후퇴해']), true;
   }
   const hits = mgCities(h, S.cities);
+  // 나라 살림 묻는 말: 쌀·돈·날짜·전체 병력
+  if (!hits.length && /(얼마|몇|남았|있어|있니|있냐|돼|되나|언제|이야|야$|냐$)/.test(h) && !/(보내|공격|징병|시장|농사|개간)/.test(h)) { const fa = F(S.player);
+    let a = null;
+    if (/(쌀|군량|식량|양식|곡식|먹을)/.test(h)) a = `군량은 ${fmt(fa.food)}입니다.`;
+    else if (/(돈|(?<![지방])금(?!관)|재정|재물)/.test(h)) a = `나라 금은 ${fmt(fa.gold)}입니다.`;
+    else if (/(몇월|몇년|날짜|몇달|지금언제|무슨달|몇월이)/.test(h)) a = `지금은 ${S.year}년 ${S.month}월입니다.`;
+    else if (/(전체|총|우리|아군|다합)/.test(h) && /(병력|군사|병사|군대)/.test(h)) { const cs = fCities(S.player).reduce((t, c) => t + c.troops, 0), as = S.armies.filter(x => x.f === S.player).reduce((t, x) => t + x.troops, 0); a = `우리 병력은 모두 ${fmt(cs + as)}명입니다. 성에 ${fmt(cs)}, 나가 있는 부대에 ${fmt(as)}.`; }
+    if (a) { if (STAFF.speaking) hush('질문'); staffSay(a); MG.log.push('살림 답'); return true; } }
+  { const sn = mgSense(h); if (sn && !hits.length && !/(보내|공격|쳐|증원|징병|시장|농사|개간|성벽|후퇴|출진|진격|옮|이동|어디|몇|얼마|계백|부대|가져|빼|뺏|살려|도와|보태|모아|뽑)/.test(h)) { if (STAFF.speaking) hush('말'); staffSay(sn); MG.log.push('센스 답'); return true; } }
   // 「제일 약한 성」「병력 제일 없는 데」: 판 숫자로 바로 답
   if (/(제일|가장|젤)/.test(h) && /(약|없|적|만만|허술)/.test(h) && !/(공격|쳐|보내)/.test(h)) {
     const ours = /(우리|아군)/.test(h); let L = ours ? mine : S.cities.filter(c => c.owner && c.owner !== S.player && atWar(S.player, c.owner));
@@ -4040,17 +4463,104 @@ function mgMap(text, h) {
   }
   return false;
 }
+
+/* ───── 3판: 두루뭉술 알아듣기 (총사령관 「웬만한 말은 다 알아먹게, 센스 만점」) ─────
+   ① 뜻 낱말(돈·먹을 것·튼튼·키워·도와줘…)로 가장 그럴듯한 일을 골라 바로 하고 짧게 말함
+   ② 그래도 못 알아들으면 후보를 점수로 골라 되돌릴 수 있는 일이면 실행, 아니면 「혹시 ○○입니까?」
+   ③ 「아니」 = 방금 짐작한 일을 통째로 되돌리고 다음 후보를 여쭘 (짐작 기록이 없으면 본판 HD_UNDO)
+   ④ 명령이 아닌 말(칭찬·불평·졸림·배고픔·날씨·재미)은 센스 있게 짧게 받음 */
+const MG_INT = [
+  ['comm', /(돈|(?<![지방])금(?!관)|재물|세금|재정|부자|벌게|벌어|벌자|벌이|장사|시장|상업|교역|무역|장터|상인|돈줄)/],
+  ['agri', /(먹을|먹여|먹이|배불|굶|쌀|곡식|군량|식량|양식|곳간|창고|풍년|수확|추수|씨뿌|모내|농사|농업|밭|논|개간|일궈)/],
+  ['recruit', /(군사|병사|병력|사람|장정|군대|신병|젊은이).{0,6}(늘|모아|모으|모집|뽑|불려|키워|더|채워|보충)|징병|모병|입대/],
+  ['wall', /(튼튼|단단|성벽|방어|수비|지키게|막게|요새|성곽|해자|철벽|성을높|성높|성좀높|성을좀높|성쌓)/],
+  ['grow', /(키워|키우|살림|발전|개발|펴|잘살|살기좋|부강|번성|부흥|알아서|좋게|손봐|가꿔|돌봐)/],
+];
+function mgDomCity(k) { const mine = fCities(S.player).filter(c => idleIn(c).length); if (!mine.length) return null;
+  const key = { comm: 'comm', agri: 'agri', wall: 'def', recruit: 'troops' }[k]; return key ? mine.sort((a, b) => a[key] - b[key])[0] : mine[0]; }
+function mgDoDom(c, k) { const word = { comm: '시장', agri: '농사', wall: '성벽', recruit: '징병', grow: '알아서' }[k];
+  if (!idleIn(c).length) { staffSay(`${c.name}엔 이번 달 일할 장수가 없습니다. 다른 성에 맡길까요?`); return true; }
+  mgSnap(`${c.name} ${word}`); const r = String(window.HD_CMD.domestic(`${c.name} ${word}`) || ''); const v = k === 'grow' ? '알맞은 일을' : { comm: '시장을', agri: '개간을', wall: '성벽 보수를', recruit: '징병을' }[k]; staffSay(/(없|모자|못)/.test(r) ? r : `${c.name}, ${v} 하겠습니다. 아니면 「아니」 하십시오.`); return true; }
+function mgIntentMap(h) {
+  if (/(어디|어딨|몇|얼마|누구|왜|뭐야|어때|어떻|보여|사정|상황)/.test(h)) return false; // 묻는 말은 게임·두뇌가
+  const hits = mgCities(h, fCities(S.player));
+  if (hits.length <= 1) { const hx = hits.reduce((a, x) => a.replace(nrm(x.c.name), ' '), h); const it = MG_INT.find(([k, re]) => re.test(hx));
+    if (it && /(해|줘|봐|라|자|게|지어|늘려|키워|펴|모아|해라|좀|$)/.test(hx)) { if (it[0] === 'grow' && (!hits.length || /(전부|모두|다들|전체)/.test(h))) return false; const c = hits[0]?.c || mgDomCity(it[0]); if (c) { if (STAFF.speaking) hush('말로 명령'); MG.log.push(`뜻 짐작 ${c.name} ${it[0]}`); return mgDoDom(c, it[0]); } } }
+  // 우리 부대 돕기: 「계백 좀 도와줘」「결사대 보태 줘」
+  if (/(도와|도우|보태|힘|구해|살려|지원|돕|밀어줘|지켜줘|챙겨|붙여|실어)/.test(h)) { const a = S.armies.filter(x => x.f === S.player).find(x => x.offs.some(id => { const o = offById(id); return o && h.includes(nrm(o.name)); }) || (/결사대/.test(h) && /결사대/.test(x.label || '')));
+    if (a && typeof sendReinf === 'function') { if (STAFF.speaking) hush('말로 명령'); mgSnap('증원'); staffSay(sendReinf(a, /(말|기병|기마)/.test(h), null)); return true; } }
+  // 「서라벌 한번 쳐볼까」「내주 따먹자」
+  if (/(쳐|치자|칠까|따먹|먹자|뺏|빼앗|가져|차지|접수|함락|정복|무찔|박살|깨부|밀어버|쓸어|공격)/.test(h)) { const e = mgCities(h, S.cities.filter(c => c.owner && c.owner !== S.player))[0]?.c; if (e) return _mgHeardRef(`${e.name} 공격`, [`${e.name} 공격`]), true; }
+  return false; }
+function mgIntentModal(h) {
+  const bs = mgVisBtns(); if (!bs.length) return false; const lab = b => nrm(b.textContent);
+  const pick = (test, why) => { const b = bs.find(test); return b ? mgClick(b, why) : false; };
+  if (/(말타|말탄|기마|기병|말에|말을)/.test(h) && pick(b => b.dataset.m === 'cav' || b.dataset.kw === 'cav' || /기병/.test(lab(b)), '뜻: 기병')) return true;
+  if (/(사람|병력|군사|원군|도와|지원|증원|더|많이|데려)/.test(h) && (/(보내|붙여|데려|줘|가|많이|좀|빨리|얼른)/.test(h) || /^(지원|증원|원군)/.test(h)) && pick(b => b.dataset.m === 'reinf' || b.dataset.kw === 'more' || /증원|병력을더/.test(lab(b)), '뜻: 증원')) return true;
+  if (/(보기싫|안봐|그만봐|안볼|지겨|길어|스킵|패스)/.test(h) && pick(b => b.dataset.m === 'fast' || /보고끄/.test(lab(b)), '뜻: 전투 보고 끄기')) return true;
+  if (/(살려|빼|피해|도망|물러|후퇴)/.test(h) && !/(빼지마|물러나지마)/.test(h) && pick(b => b.dataset.kw === 'no' && /물러|후퇴|버틴/.test(lab(b)) || /물러|후퇴/.test(lab(b)), '뜻: 후퇴')) return true;
+  if (/(싸운|싸워|버텨|버틴|죽어도|끝까지|맞서|밀어붙)/.test(h) && pick(b => /끝까지|싸워|버텨|버틴/.test(lab(b)), '뜻: 버티기')) return true;
+  if (/(참자|참아|말자|그만|안해|다음에|나중에|취소|거둬|관둬|접어|안가|보류)/.test(h) && pick(b => b.dataset.kw === 'no' || /그만|아니|취소|거두|아직|멈추/.test(lab(b)), '뜻: 그만')) return true;
+  if (/(알았|알겠|그래|오케|고고|가자|좋아|됐어|확인|그렇게|콜|당연|물론|진행|해라|하자)/.test(h) && pick(b => b.dataset.kw === 'ok' || b.classList.contains('main'), '뜻: 권하는 것')) return true;
+  return false; }
+// 짐작 실행 되돌리기
+function mgSnap(label) { try { MG.u = { snap: JSON.stringify(snap()), label, t: Date.now() }; } catch (e) { MG.u = null; } }
+function mgUndo() {
+  const u = MG.u; if (u && Date.now() - u.t < 30000) { MG.u = null; try { if (modalRes) { const r = modalRes; modalRes = null; r('__undo'); } } catch (e) {} $('modal').classList.remove('on'); document.body.classList.remove('mdim');
+    load(JSON.parse(u.snap)); refresh(); draw(); autosave(); const nx = (MG.alt || []).shift();
+    if (nx) { MG.ask = { p: nx, t: Date.now() }; staffSay(`예, 「${u.label}」 거두었습니다. 혹시 「${nx}」입니까?`); } else staffSay(`예, 「${u.label}」 거두었습니다. 다시 말씀해 주십시오.`); return true; }
+  return false; }
+function mgUndoAny() { if (mgUndo()) return true; if (typeof window.HD_UNDO === 'function') { const r = window.HD_UNDO(); if (r) { staffSay(`예, 「${r}」 거두었습니다.`); return true; } } return false; }
+MG.undo = mgUndo; // 본판의 「아니」 처리가 먼저 부름: 짐작 실행을 되돌렸으면 true
+// 못 알아들었을 때: 후보 점수 → 되돌릴 수 있으면 실행, 아니면 한 번 여쭘. 명령이 아닌 말은 센스 있게
+const MG_RISK = /(다음달|넘어가|출진|공격|진격|처형|베어|죽여|동맹|파기|선전|전부|모두|전군|항복|풀어|가둬|등용|이간|처분)/;
+function mgScore(h, p) { const q = nrm(p); const bi = s => { const r = new Set(); for (let i = 0; i < s.length - 1; i++) r.add(s.slice(i, i + 2)); return r; }; const hb = bi(h), pb = bi(q); let n = 0; for (const x of pb) if (hb.has(x)) n++; let c = 0; for (const ch of new Set(q)) if (h.includes(ch)) c++; return (n + c * .25) / Math.max(1, Math.sqrt(pb.size)); }
+function mgSense(h) {
+  const R = [[/(잘했|잘한다|잘하네|훌륭|최고|대단|멋지|굿|좋았)/, ['황공합니다, 장군님. 다 장군님 지휘 덕입니다. 충성!', '과찬이십니다. 더 잘 모시겠습니다.']],
+    [/(수고|고마|고맙|감사)/, ['장군님이야말로 수고 많으셨습니다. 충성!', '당연한 일을 했을 뿐입니다.']],
+    [/(못알아|말귀|답답|바보|멍청|짜증|왜이래|엉망)/, ['송구합니다. 한 번만 더 말씀해 주시면 바로 받들겠습니다.', '죄송합니다, 장군님. 귀를 더 씻고 듣겠습니다.']],
+    [/(졸리|졸려|피곤|잠온|자야|잘래)/, ['장군님, 오늘은 여기서 쉬셔도 판은 그대로 지켜 두겠습니다.', '진중에서도 잠은 보약입니다. 쉬십시오, 장군님.']],
+    [/(배고|배고파|밥|출출)/, ['군량 창고는 넉넉합니다만 장군님 진지는 따로 챙기셔야 합니다.', '배가 든든해야 전쟁도 이깁니다. 진지 드시고 오십시오.']],
+    [/(날씨|비오|눈오|덥|춥)/, ['하늘이 우리 편이면 좋겠습니다, 장군님.', '날씨도 전략입니다. 겨울엔 군량이 더 듭니다.']],
+    [/(재밌|재미|신난|좋다|좋네|최고)/, ['장군님이 즐거우시면 전군 사기도 오릅니다!', '저도 신납니다, 장군님. 다음 수 가시지요.']],
+    [/(이겼|승리|만세|크하|하하|^와|우와|와우|대박|헐)/, ['장군님 만세! 백제 만세!', '역시 장군님이십니다!']]];
+  for (const [re, L] of R) if (re.test(h)) return L[Math.floor(Math.random() * L.length)];
+  return null; }
+const _mgAsk2 = askAgain2;
+askAgain2 = function (heard, opts, amb, extra) {
+  try { if (!MG.on || !S || $('title')?.classList.contains('on')) return _mgAsk2(heard, opts, amb, extra);
+    const h = nrm(heard); const sense = mgSense(h); const open = $('modal').classList.contains('on');
+    let C = open ? mgVisBtns().map(b => ({ p: b.textContent.trim(), b })) : (typeof hintCands === 'function' ? hintCands() : []).map(p => ({ p }));
+    C = C.map(x => Object.assign(x, { s: mgScore(h, x.p) })).sort((a, b) => b.s - a.s);
+    const top = C[0], second = C[1];
+    if (sense && (!top || top.s < 1.6)) { staffSay(sense); MG.log.push('센스 답'); return; }
+    if (top && top.s >= .9) {
+      MG.alt = C.slice(1, 3).filter(x => x.s >= .6).map(x => x.p);
+      const risky = MG_RISK.test(nrm(top.p)) || (top.b && /no|ok/.test(top.b.dataset.kw || '') && false);
+      if (!risky && (!second || top.s - second.s >= .25)) { mgSnap(top.p); if (top.b) { mgClick(top.b, '짐작'); } else _mgHeardRef(top.p, [top.p]); setTimeout(() => staffSay(`「${top.p}」로 알아듣고 했습니다. 아니면 「아니」 하십시오.`), 300); MG.log.push('짐작 실행 ' + top.p); return; }
+      MG.ask = { p: top.p, b: top.b, t: Date.now() }; staffSay(`「${top.p}」 할까요?`); MG.log.push('짐작 여쭘 ' + top.p); return; }
+    if (sense) { staffSay(sense); return; }
+    if (!open && h.length <= 6) { staffSay(['예, 장군님.', '예, 듣고 있습니다.', '말씀하십시오, 장군님.'][h.length % 3]); MG.log.push('짧은 말 받음'); return; }
+  } catch (e) { MG.log.push('짐작 오류 ' + e.message); }
+  return _mgAsk2(heard, opts, amb, extra); };
+
 const _mgHeard = heardFinal;
+function _mgHeardRef(t, a) { return _mgHeard(t, a); }
 heardFinal = function (text, alts) {
   if (!MG.on || !S || !text) return _mgHeard(text, alts);
+  { const h0 = nrm(text);
+    if (/^(아니|아냐|아니야|아니요|그거아니|그거말고|틀렸어|잘못|취소|되돌려|원래대로)(야|해|다|라|요)?$/.test(h0) && (MG.u && Date.now() - MG.u.t < 30000 || typeof window.HD_UNDO === 'function') && !(MG.ask && Date.now() - MG.ask.t < 30000) && !$('modal').classList.contains('on')) { if (mgUndo()) return; return _mgHeard(text, alts); }
+    if (MG.ask && Date.now() - MG.ask.t < 30000) { const a = MG.ask;
+      if (/^(네|예|응|그래|맞아|그거|오케이|오케|좋아|어|해|하자|그렇게)(요|야|해)?$/.test(h0)) { MG.ask = null; mgSnap(a.p); if (a.b && a.b.isConnected) mgClick(a.b, '여쭘 답'); else _mgHeard(a.p, [a.p]); return; }
+      if (/^(아니|아냐|아니야|말고|됐어|그만)/.test(h0)) { MG.ask = null; const nx = (MG.alt || []).shift(); if (nx) { MG.ask = { p: nx, t: Date.now() }; staffSay(`그럼 「${nx}」입니까?`); } else staffSay('예, 다시 말씀해 주십시오.'); return; } } }
   const raw = text; let t = mgStrip(text); if (!t) { MG.log.push('불평만(조용히)'); return; }
   t = t.replace(/(이|니|네|너|지|니가|네가)\s*맘대로\s*(해|하세요|하라|해라)/, '알아서 해');
   if (/^(클로드|클라우드|크로드|글로드|클로즈)/.test(nrm(t)) || /(기억해|체크해|메모해|적어놔|적어둬|이거고쳐|나중에(고쳐|봐|체크))/.test(nrm(t))) return _mgHeard(raw, alts); // 메모는 게임·견본이 받음
   const t2 = mgSyn(mgFixNames(mgFixCmd(mgAlias(typeof fixHeard === 'function' ? fixHeard(t) : t).replace(/(이|니|네|너|지|니가|네가)\s*맘대로\s*(해|하세요|하라|해라)/, '알아서 해'))));
   const h = nrm(typeof fixHeard === 'function' ? fixHeard(nrm(t2)) : t2);
   if (h !== nrm(raw)) MG.log.push(`「${raw}」→「${t2}」`);
-  if ($('modal').classList.contains('on')) { if (mgModal(h)) return; }
-  else if (!$('title')?.classList.contains('on') && mgMap(t2, h)) return;
+  if ($('modal').classList.contains('on')) { if (mgModal(h) || mgIntentModal(h)) return; }
+  else if (!$('title')?.classList.contains('on') && (mgMap(t2, h) || mgIntentMap(h))) return;
   return _mgHeard(t2, [t2]);
 };
 window.MG = MG;
@@ -4138,4 +4648,19 @@ window.HD_UNDO = function () {
   if ($('modal').classList.contains('on')) { const b = $('mbox').querySelector('[data-kw="no"]'); if (b) b.click(); }
   refresh(); draw(); autosave(); return u.label || true;
 };
+
+/* ===== 새해 선물판 (1228m): 첫 화면 「바로 시작」, 선물판(HD_GIFT)·?ny=1 새해 인사 ===== */
+(() => {
+  const qs = $('bQuick'); if (qs) qs.onclick = () => { const b = document.querySelector('#title [data-s]'); if (b) b.click(); };
+  const want = window.HD_GIFT || /[?&]ny=1/.test(location.search); if (!want) return;
+  try { if (window.HD_GIFT && localStorage.getItem('donghae_ny2027')) return; } catch (e) {}
+  const d = document.createElement('div'); d.id = 'nyCard';
+  d.innerHTML = `<div class="nyIn"><div class="nySun"></div><div class="nyY">2027 정미년</div><h2>새해 복 많이 받으십시오</h2>
+  <p>동쪽 끝 바다에서 해가 떠오르듯,<br>올 한 해 여러분의 아침도 밝게 떠오르기를 바랍니다.</p>
+  <p>이 작은 게임은 그 마음을 담은 새해 선물입니다.<br>백제의 기상을 품고 한판 펼쳐 보십시오.</p>
+  <div class="nyFrom">— 이순신검도 총재 드림</div>
+  <button class="act main" id="nyGo">선물 열기 ▶</button></div>`;
+  document.body.appendChild(d);
+  $('nyGo').onclick = () => { try { localStorage.setItem('donghae_ny2027', '1'); } catch (e) {} d.classList.add('off'); setTimeout(() => d.remove(), 600); };
+})();
 }

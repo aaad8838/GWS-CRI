@@ -1509,7 +1509,7 @@ function staffSay(text) {
   const plain = String(text).replace(/<[^>]+>/g, '');
   const id = STAFF.sayId = (STAFF.sayId || 0) + 1;
   try { speechSynthesis.cancel(); } catch (e) {}
-  STAFF.speaking = true; STAFF.said = plain; STAFF.saidAt = Date.now();
+  STAFF.speaking = true; STAFF.said = plain; STAFF.saidAt = STAFF.sayStart = Date.now();
   // 마이크를 켜 두셨으면 참모가 말하는 중에도 계속 듣는다 (말 끊고 명령 가능). 블루투스 모드는 말할 때 마이크를 내려놓음
   const bt = STAFF.keep && btOn(); const wasOn = STAFF.listening || !!STAFF.hold;
   if (STAFF.listening && (!STAFF.keep || bt)) { try { STAFF.rec?.abort(); } catch (e) {} STAFF.listening = false; }
@@ -1589,7 +1589,7 @@ function micUI() {
   b.classList.toggle('on', on); b.classList.toggle('talk', !!(STAFF.keep && STAFF.speaking));
   b.textContent = STAFF.keep && STAFF.speaking ? '참모 말하는 중' : on ? '● 듣는 중' : '🎙 마이크';
   b.style.opacity = ok ? 1 : .55;
-  if (bar) { bar.classList.toggle('on', !!(on && !STAFF.speaking)); }
+  if (bar) { bar.classList.toggle('on', !!on); }
   for (const m of document.querySelectorAll('.micIn')) { m.classList.toggle('on', on); m.textContent = on ? '● 듣는 중… 말씀하십시오' : '🎙 말로 답하기'; }
 }
 function listenShow(t, fin) { const e = $('listenTxt'); if (e) e.textContent = fin ? `「${t}」` : t; const h = $('micTxt'); if (h) h.textContent = fin ? `「${t}」` : t; }
@@ -1608,9 +1608,27 @@ function btOn() { return btPref() === '1'; }
 async function btDetect() { try { const ds = await navigator.mediaDevices.enumerateDevices(); const ins = ds.filter(d => d.kind === 'audioinput'); const def = ins.find(d => d.deviceId === 'default') || ins[0];
   const was = !!STAFF.btSeen; STAFF.btSeen = !!def && /hands-?free|headset|bluetooth|buds|airpods|핸즈프리|헤드셋|블루투스/i.test(def.label || '');
   if (STAFF.btSeen && !was && !btOn()) toast('블루투스 헤드셋: 참모 소리가 안 들리면 윈도우 오른쪽 아래 🔊 → 출력을 「헤드셋(Hands-Free)」이나 PC 스피커로 바꾸십시오', 9000); } catch (e) {} }
+// 목소리 감지(통화하듯): 크롬은 참모 목소리가 나오는 동안 말 알아듣기가 먹통이 되는 일이 있어,
+// 마이크 소리 크기를 직접 재다가 사람 목소리가 들리면 참모가 바로 말을 멈추고 듣기를 새로 시작한다.
+function vadStart(st) { try {
+  const ac = STAFF.vac || (STAFF.vac = new (window.AudioContext || window.webkitAudioContext)()); if (ac.state !== 'running') ac.resume();
+  const src = ac.createMediaStreamSource(st), an = ac.createAnalyser(); an.fftSize = 1024; src.connect(an); STAFF.vsrc = src;
+  const buf = new Float32Array(an.fftSize); let base = 0, on = 0, last = 0;
+  clearInterval(STAFF.vadT); STAFF.vadT = setInterval(() => {
+    an.getFloatTimeDomainData(buf); let e = 0; for (let i = 0; i < buf.length; i++) e += buf[i] * buf[i]; e = Math.sqrt(e / buf.length);
+    STAFF.vlev = e;
+    if (!STAFF.speaking) { base = base ? base * .95 + e * .05 : e; on = 0; return; }
+    const since = Date.now() - (STAFF.sayStart || 0);
+    if (since < 350) { base = Math.max(base * .7 + e * .3, base); return; } // 참모 소리가 마이크로 새는 양을 먼저 잰다(스피커일 때)
+    const loud = e > Math.max(.02, base * 2.8);
+    on = loud ? on + 1 : Math.max(0, on - 1);
+    if (on >= 3 && Date.now() - last > 1500) { last = Date.now(); on = 0; STAFF.vadHit = (STAFF.vadHit || 0) + 1; hush(); listenShow('듣고 있습니다…', false); if (STAFF.keep && !btOn()) { try { STAFF.rec?.abort(); } catch (e) {} } }
+  }, 60);
+} catch (e) {} }
+function vadStop() { clearInterval(STAFF.vadT); try { STAFF.vsrc?.disconnect(); } catch (e) {} STAFF.vsrc = null; }
 function micHold(on) { if (on && btOn()) return; // 마이크를 켜 둔 동안 한 줄기로 잡아 둔다: 블루투스 헤드셋이 매번 모드를 바꾸며 소리가 끊기는 것을 막음
-  if (on && !STAFF.hold && navigator.mediaDevices?.getUserMedia) navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(st => { if (STAFF.keep && !STAFF.hold) STAFF.hold = st; else st.getTracks().forEach(t => t.stop()); }).catch(() => {});
-  if (!on && STAFF.hold) { STAFF.hold.getTracks().forEach(t => t.stop()); STAFF.hold = null; }
+  if (on && !STAFF.hold && navigator.mediaDevices?.getUserMedia) navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(st => { if (STAFF.keep && !STAFF.hold) { STAFF.hold = st; vadStart(st); } else st.getTracks().forEach(t => t.stop()); }).catch(() => {});
+  if (!on && STAFF.hold) { STAFF.hold.getTracks().forEach(t => t.stop()); STAFF.hold = null; vadStop(); }
 }
 function micStop() { micHold(false); clearTimeout(STAFF.reT); STAFF.keep = false; try { STAFF.rec?.abort(); } catch (e) {} try { STAFF.dict?.stop().catch(() => {}); } catch (e) {} STAFF.listening = false; micUI(); }
 // 누른 그 순간: 마이크 허락부터 받고(눌림 없이 오는 요청은 브라우저가 막는다), 그다음 듣기

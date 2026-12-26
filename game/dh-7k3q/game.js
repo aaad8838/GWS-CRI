@@ -1146,7 +1146,7 @@ function after() { showPanel(); refresh(); autosave(); }
 let modalRes = null;
 function modal(html, onClick) {
   $('mbox').innerHTML = html; $('modal').classList.add('on');
-  if (typeof voiceModal === 'function') setTimeout(voiceModal, 30);
+  if (typeof voiceModal === 'function') { setTimeout(voiceModal, 30 + (V.callDelay || 0)); V.callDelay = 0; }
   return new Promise(res => { modalRes = v => { $('modal').classList.remove('on'); res(v); }; $('mbox').onclick = e => { const b = e.target.closest('[data-m]'); if (b) onClick ? onClick(b, modalRes) : modalRes(b.dataset.m); }; });
 }
 function pickOff(c, key, max, cb) {
@@ -1198,6 +1198,7 @@ async function showEvents() {
     const ask = e.say && e.choices.some(c => c.kw);
     V.modalSay = e.say || null; V.modalAsk = ask;
     if (e.fx && typeof celebrate === 'function') celebrate(e.fx === 'big');
+    if (e.call) V.callDelay = callShofar();
     const m = await modal(`<h2>${esc(e.title)}</h2>${e.html}<div class="row">${e.choices.map((c, k) => `<button class="act ${k === 0 ? 'main' : ''}" data-m="${k}"${c.kw ? ` data-kw="${c.kw}"` : ''}>${esc(c.t)}</button>`).join('')}</div>${e.say && e.choices.some(c => c.kw) ? '<button class="micIn act">🎙 말로 답하기</button>' : ''}`);
     micUI();
     const ch = e.choices[+m]; if (ch?.f) ch.f();
@@ -1626,7 +1627,12 @@ function staffOpen(kind) {
 function staffCard(title, html, say, choices, fx) {
   if (STAFF.ack && say) { say = STAFF.ack + ' ' + say; STAFF.ack = null; }
   evq('참모 보고 — ' + title, `<div class="quote" style="border-color:#7fb0ff">${html}</div>`, choices);
-  EV[EV.length - 1].say = say; EV[EV.length - 1].fx = fx;
+  EV[EV.length - 1].say = say; EV[EV.length - 1].fx = fx; EV[EV.length - 1].call = 1;
+}
+// 참모가 총사령관을 부를 때 쇼파르 (1분에 한 번만, 🔊·소리 설정을 따름)
+function callShofar() {
+  if (!V.sound || !V.sfx || Date.now() - (V.callT || 0) < 60000) return 0;
+  V.callT = Date.now(); play(); return 3000;
 }
 function staffReport(manual) {
   const th = findThreat();

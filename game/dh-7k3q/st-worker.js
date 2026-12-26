@@ -40,7 +40,7 @@ async function init() {
   CFG = JSON.parse(td.decode(bufs['onnx/tts.json'])); IDX = JSON.parse(td.decode(bufs['onnx/unicode_indexer.json']));
   const sj = JSON.parse(td.decode(bufs['voice_styles/F1.json']));
   const ten = j => new ort.Tensor('float32', Float32Array.from(j.data.flat(Infinity)), j.dims);
-  STY = { ttl: ten(sj.style_ttl), dp: ten(sj.style_dp) };
+  STY = { ttl: ten(sj.style_ttl), dp: ten(sj.style_dp) }; STYS.F1 = STY; TEN = ten;
   const tryEP = async (eps) => { const o = {}; for (const [k, p] of [['dp', 'onnx/duration_predictor.onnx'], ['te', 'onnx/text_encoder.onnx'], ['ve', 'onnx/vector_estimator.onnx'], ['vo', 'onnx/vocoder.onnx']]) o[k] = await ort.InferenceSession.create(new Uint8Array(bufs[p]), { executionProviders: eps, graphOptimizationLevel: 'all' }); return o; };
   let gpu = false; try { gpu = !!(self.navigator.gpu && await self.navigator.gpu.requestAdapter()); } catch (e) {}
   if (gpu) { try { S = await tryEP(['webgpu']); EP = 'webgpu'; } catch (e) { S = null; } }
@@ -61,18 +61,23 @@ function prep(t) {
   return '<ko>' + t + '</ko>';
 }
 function randn(n) { const a = new Float32Array(n); for (let i = 0; i < n; i += 2) { const u = 1 - Math.random(), v = Math.random(), r = Math.sqrt(-2 * Math.log(u)); a[i] = r * Math.cos(2 * Math.PI * v); if (i + 1 < n) a[i + 1] = r * Math.sin(2 * Math.PI * v); } return a; }
-async function synth(text, steps, speed) {
+let STYS = {}, TEN = null;
+async function styleOf(v) { // 현장 장수 목소리 등: 처음 쓸 때 한 번 받아 보관 (약 0.3MB)
+  if (!v || !/^[FM][1-5]$/.test(v)) return STYS.F1; if (STYS[v]) return STYS[v];
+  const sj = JSON.parse(new TextDecoder().decode(await getFile('voice_styles/' + v + '.json', () => {}))); return (STYS[v] = { ttl: TEN(sj.style_ttl), dp: TEN(sj.style_dp) }); }
+async function synth(text, steps, speed, sty) {
+  sty = sty || STY;
   steps = steps || 6; speed = speed || 1.05;
   const p = prep(text); const L = p.length;
   const ids = new BigInt64Array(L); for (let i = 0; i < L; i++) { const v = IDX[p.charCodeAt(i)]; ids[i] = BigInt(v == null || v < 0 ? 0 : v); }
   const idsT = new ort.Tensor('int64', ids, [1, L]); const tm = new ort.Tensor('float32', new Float32Array(L).fill(1), [1, 1, L]);
-  const d = (await S.dp.run({ text_ids: idsT, style_dp: STY.dp, text_mask: tm })).duration.data[0] / speed;
-  const emb = (await S.te.run({ text_ids: idsT, style_ttl: STY.ttl, text_mask: tm })).text_emb;
+  const d = (await S.dp.run({ text_ids: idsT, style_dp: sty.dp, text_mask: tm })).duration.data[0] / speed;
+  const emb = (await S.te.run({ text_ids: idsT, style_ttl: sty.ttl, text_mask: tm })).text_emb;
   const sr = CFG.ae.sample_rate, cs = CFG.ae.base_chunk_size * CFG.ttl.chunk_compress_factor, ld = CFG.ttl.latent_dim * CFG.ttl.chunk_compress_factor;
   const wl = Math.floor(d * sr), ll = Math.ceil(wl / cs);
   let xt = new ort.Tensor('float32', randn(ld * ll), [1, ld, ll]); const lm = new ort.Tensor('float32', new Float32Array(ll).fill(1), [1, 1, ll]);
   const tot = new ort.Tensor('float32', new Float32Array([steps]), [1]);
-  for (let s = 0; s < steps; s++) xt = (await S.ve.run({ noisy_latent: xt, text_emb: emb, style_ttl: STY.ttl, latent_mask: lm, text_mask: tm, current_step: new ort.Tensor('float32', new Float32Array([s]), [1]), total_step: tot })).denoised_latent;
+  for (let s = 0; s < steps; s++) xt = (await S.ve.run({ noisy_latent: xt, text_emb: emb, style_ttl: sty.ttl, latent_mask: lm, text_mask: tm, current_step: new ort.Tensor('float32', new Float32Array([s]), [1]), total_step: tot })).denoised_latent;
   const w = (await S.vo.run({ latent: xt })).wav_tts.data;
   return { pcm: w.slice(0, Math.min(w.length, wl + Math.floor(sr * 0.05))), sr };
 }
@@ -82,5 +87,5 @@ self.onmessage = (e) => {
   const m = e.data || {};
   if (m.type === 'init') { if (m.base && /^http:\/\/localhost:/.test(m.base)) HF = m.base; init().catch(err => post({ type: 'error', msg: String(err && err.message || err) })); return; }
   if (m.type === 'cancel') { CANCEL = Math.max(CANCEL, m.upTo || 0); return; }
-  if (m.type === 'say') { busy = busy.then(async () => { if (m.id <= CANCEL) return post({ type: 'audio', id: m.id, err: 'cancel' }); const t0 = performance.now(); try { const r = await synth(m.text, m.steps, m.speed); post({ type: 'audio', id: m.id, pcm: r.pcm, sr: r.sr, ms: Math.round(performance.now() - t0) }, [r.pcm.buffer]); } catch (err) { post({ type: 'audio', id: m.id, err: String(err && err.message || err) }); } }); }
+  if (m.type === 'say') { busy = busy.then(async () => { if (m.id <= CANCEL) return post({ type: 'audio', id: m.id, err: 'cancel' }); const t0 = performance.now(); try { const r = await synth(m.text, m.steps, m.speed, await styleOf(m.voice).catch(() => STY)); post({ type: 'audio', id: m.id, pcm: r.pcm, sr: r.sr, ms: Math.round(performance.now() - t0) }, [r.pcm.buffer]); } catch (err) { post({ type: 'audio', id: m.id, err: String(err && err.message || err) }); } }); }
 };

@@ -1085,7 +1085,8 @@ function showPanel() {
     h = `<h3>${esc(c.name)} <span class="chip" style="border-color:${own ? own.c : '#777'}">${own ? esc(own.n) : '주인 없음'}</span>${own && c.owner !== S.player ? `<span class="chip">${REL_NAME[rel(S.player, c.owner)]}</span>` : ''}</h3>`;
     if (mine || vis) h += `<div class="stats"><div>병력<b>${c.troops.toLocaleString()}</b></div><div>농업<b>${c.agri}</b></div><div>상업<b>${c.comm}</b></div><div>성벽<b>${c.def}</b></div><div>영토<b>${Math.round(terrRatio(c) * 100)}%</b></div></div>`;
     else h += `<p class="sc">멀어서 자세한 사정을 알 수 없습니다. 부대를 가까이 보내 정찰하십시오.</p>`;
-    if (offs.length && (mine || vis)) h += `<div class="offs">${offs.map(offChip).join('')}</div>`;
+    const offH = offs.length && (mine || vis) ? `<div class="offs">${offs.map(offChip).join('')}</div>` : '';
+    if (!mine) h += offH;
     if (mine) {
       const idle = offs.filter(o => !o.done).length;
       h += `<div class="acts">
@@ -1096,6 +1097,7 @@ function showPanel() {
         <button class="act" data-a="wall" ${idle ? '' : 'disabled'}>성벽 보수</button>
         <button class="act" data-a="search" ${idle ? '' : 'disabled'}>인재 탐색</button>
         <button class="act" data-a="move" ${idle && fCities(S.player).length > 1 ? '' : 'disabled'}>장수 이동</button></div>`;
+      h += offH; // 핸드폰에서 할 일 단추가 먼저 보이게 장수 목록은 아래로
       if (pris.length) h += `<p style="margin:10px 0 4px">포로</p><div class="acts">${pris.map(o => `<button class="act" data-a="hire" data-o="${o.id}">${esc(o.name)} 등용</button><button class="act warn" data-a="free" data-o="${o.id}">석방</button>`).join('')}</div>`;
       if (free.length) h += `<p style="margin:10px 0 4px">찾은 인재 (${esc(SCEN[S.sid].freeNote)})</p><div class="acts">${free.map(o => `<button class="act" data-a="hire" data-o="${o.id}">${esc(o.name)} 등용</button>`).join('')}</div>`;
     } else {
@@ -2011,5 +2013,5 @@ function battleScene(r, win) {
   requestAnimationFrame(step);
 }
 
-window.__hd = { get S() { return S; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen };
+window.__hd = { get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen };
 }

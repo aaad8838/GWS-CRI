@@ -1963,6 +1963,7 @@ function pickTargetDlg(ally) {
     showEvents(); refresh();
   });
 }
+$('bCnc') && ($('bCnc').onclick = () => { if (!V.busy && S && !$('modal').classList.contains('on')) staffCouncil(false); });
 $('bOff').onclick = () => {
   if (V.busy) return;
   const list = S.offs.filter(o => o.f === S.player && o.st === 'serve').sort((a, b) => (b.lead + b.war + b.int + b.pol) - (a.lead + a.war + a.int + a.pol));
@@ -2007,7 +2008,10 @@ function help() {
 }
 
 /* ───────── 상단 ───────── */
-function refresh() {
+function badges() { if (!S) return; const set = (id, n, t) => { const b = $(id); if (!b) return; let d = b.querySelector('.bdg'); if (!n) { d?.remove(); return; } if (!d) { d = document.createElement('span'); d.className = 'bdg'; b.appendChild(d); } d.textContent = n; d.title = t; };
+  set('bOff', S.offs.filter(o => o.st === 'serve' && o.f === S.player && o.army == null && !o.done && o.city).length, '이번 달 명령을 안 받은 장수');
+  set('bDip', S.offs.filter(x => x.st === 'pris' && x.prev === S.player && x.f && x.f !== S.player).length, '적에게 잡힌 우리 장수'); }
+function refresh() { try { badges(); } catch (e) {}
   if (!S) return;
   const me = F(S.player);
   $('date').textContent = `${S.year}년 ${S.month}월 · ${me.n}${typeof stageOf === 'function' ? ' · ' + STAGES[stageOf(fCities(S.player).length)][1] : ''}`;
@@ -2179,7 +2183,7 @@ V.voice = true;
 // 말하고, 말이 끝나면 풀리는 약속을 돌려준다
 /* 읽기 빠르기 (총사령관 1227s): 정상 진행 = 화면 글을 책 읽듯 끝까지, 빠른 진행 = 한 문장 + 「오케이?」. 처음 하는 분은 정상, 저장 판이 있던 분은 빠름 */
 const PACE = { get v() { try { const x = localStorage.getItem('donghae_pace'); if (x) return x; const d = localStorage.getItem('donghae_save_v1') ? 'fast' : 'normal'; localStorage.setItem('donghae_pace', d); return d; } catch (e) { return 'fast'; } }, set(x) { try { localStorage.setItem('donghae_pace', x); } catch (e) {} toast(x === 'fast' ? '빠른 진행: 한 문장만 읽습니다' : '정상 진행: 글을 끝까지 읽어 드립니다'); paceUI(); } };
-function paceUI() { const b = $('bPace'); if (b) b.textContent = PACE.v === 'fast' ? '⏩ 빠른 진행' : '📖 정상 진행'; }
+function paceUI() { const b = $('bPace'); if (b) b.textContent = innerWidth < 600 ? (PACE.v === 'fast' ? '⏩' : '📖') : PACE.v === 'fast' ? '⏩ 빠른 진행' : '📖 정상 진행'; }
 function modalFull() { const c = $('mbox').cloneNode(true); c.querySelectorAll('.grip,.row,button,canvas,.sc,.kq,.kface,script,style').forEach(x => x.remove()); c.querySelectorAll('h1,h2,h3,p,div,li,br,.quote').forEach(x => x.append(' ')); return c.textContent.replace(/\s+/g, ' ').replace(/^참모 보고 — /, '').trim(); }
 function staffSay(text, opt) {
   if (!text || !String(text).trim()) return Promise.resolve();
@@ -2358,6 +2362,7 @@ function heardFinal(text, alts) {
     const btnR = open0 && $('mbox').querySelector('[data-m="reinf"],[data-m="cav"]');
     if (a && !btnR && /증원|기병더|병력더/.test(h) && /(보내|붙여|줘|해|가)/.test(h)) { staffSay(sendReinf(a, /기병/.test(h), null)); if (open0 && /^참모 보고 — 전황/.test($('mbox').querySelector('h2')?.textContent || '')) modalRes && modalRes('x'); return; }
     if (a && !open0 && /(후퇴|물러|빠져|철수)/.test(h)) { const nc = nearestCity(S.player, a.q); if (nc) { a.dest = CITY_HEX[nc.id]; a.path = findPath(a.q, a.dest) || []; focusHex(a.dest, `${nc.name}로 후퇴`); refresh(); autosave(); staffSay(`${c.lead} 부대, ${ro(nc.name)} 물러납니다.`); return; } } }
+  if (!open0 && /^(외교|외교창|장수|장수들|장수목록|옵션|메뉴|설정)(열어|보여|보자|창)?(줘|봐)?$/.test(h)) { const id = /외교/.test(h) ? 'bDip' : /장수/.test(h) ? 'bOff' : 'bMenu'; $(id).click(); return; } // 단추 이름을 말로 (1227t)
   if (/(빠르게|빨리|짧게)(해|가|진행|읽)|빠른진행/.test(h) && h.length <= 12) { PACE.set('fast'); staffSay('예, 짧게 하겠습니다.'); return; }
   if (/(천천히|끝까지|다)(읽|말)|정상진행|길게읽/.test(h) && h.length <= 14) { PACE.set('normal'); staffSay('예, 끝까지 읽어 드리겠습니다.'); return; }
   if (/(화면|지도|이거|이게|여기).*(설명|뭐야|뭐냐|뭔지)|뭐가뭔지|뭐가뭐야/.test(h)) { staffSay(explainScreen(), { full: true }); return; }

@@ -3897,7 +3897,7 @@ const MG_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', MG_J
 function mgJamo(s) { let o = ''; for (const ch of s) { const c = ch.charCodeAt(0) - 0xAC00; if (c < 0 || c > 11171) { o += ch; continue; } o += MG_CHO[Math.floor(c / 588)] + MG_JUNG[Math.floor(c % 588 / 28)] + (c % 28 ? MG_JONG[c % 28] : ''); } return o; }
 function mgDist(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 3) return 9; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const q = [i]; for (let j = 1; j <= n; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[n]; }
 // 흔한 낱말은 절대 이름으로 바꾸지 않는다
-const MG_STOP = new Set('계속 계획 시장 농사 성벽 병력 군사 병사 증원 지원 원군 기병 공격 다음 회의 보고 전투 후퇴 장군 부대 상업 개간 징병 출진 진격 우리 거기 여기 저기 지금 그래 좋아 오케이 알아서 맘대로 얼마 어디 누구 가자 하자 보내 보내줘 보내라 옮겨 사람 시간 이번 저번 먼저 나중 처음 마지막 절반 전부 모두 다들 그냥 빨리 천천히 조금 많이 제일 가장 약한 강한 위치 끝까지 버텨 물러나 철수 클로드 참모 화면 메뉴 단추 기억 체크 나중에 장면 이제 그만 정말 진짜 이거 저거 그거 오늘 내일 달에 이번달 다음달 시작 끝 전법 무쌍 돌격 혼란 화공 불화살 이간 등용 포로 외교 사신 연통 고구려 신라 백제 당나라 왜국 군량 금이 돈이 쌀이 말탄 기마 기마병 궁병 창병 검병 성은 성이 성을 사비성 장수 장군들 누구 어떤 그쪽 이쪽 저쪽 상대 적군 아군 원군 증병 모병 공략 함락 점령'.split(' '));
+const MG_STOP = new Set('계속 계획 시장 농사 성벽 병력 군사 병사 증원 지원 원군 기병 공격 다음 회의 보고 전투 후퇴 장군 부대 상업 개간 징병 출진 진격 우리 거기 여기 저기 지금 그래 좋아 오케이 알아서 맘대로 얼마 어디 누구 가자 하자 보내 보내줘 보내라 옮겨 사람 시간 이번 저번 먼저 나중 처음 마지막 절반 전부 모두 다들 그냥 빨리 천천히 조금 많이 제일 가장 약한 강한 위치 끝까지 버텨 물러나 철수 클로드 참모 화면 메뉴 단추 기억 체크 나중에 장면 이제 그만 정말 진짜 이거 저거 그거 오늘 내일 달에 이번달 다음달 시작 끝 전법 무쌍 돌격 혼란 화공 불화살 이간 등용 포로 외교 사신 연통 고구려 신라 백제 당나라 왜국 군량 금이 돈이 쌀이 말탄 기마 기마병 궁병 창병 검병 성은 성이 성을 사비성 장수 장군들 누구 어떤 그쪽 이쪽 저쪽 상대 적군 아군 원군 증병 모병 공략 함락 점령 기간 성격 시간 인간 공간 공감 연결 성공 출신'.split(' '));
 const MG_PART = /(에서부터|에서|으로|로부터|까지|한테|에게|께|쪽으로|쪽에|쪽|에는|에도|에|은|는|이|가|을|를|의|도|랑|하고|과|와|로)$/;
 // 녹화에서 실제로 틀린 받아쓰기 → 바른 이름 (단어장, 소리 맞추기보다 먼저)
 const MG_ALIAS = [['감나도계관|감나도 계관|계관|감관|금간|굼관', '금관'], ['환산주|환산|한산중|한상주|한산', '한산주'], ['테슬라|아슬라|하습라|하스라|하술라|해슬라', '하슬라'], ['와사비완산|만산|왕산|와산', '완산'], ['담나|답라인|답라|탐나|담라', '탐라'], ['돌상|돌살|도산', '돌산'], ['사피', '사비'], ['네주', '내주'], ['서라발|설라벌|서라버', '서라벌'], ['개백|게백|계벡|개배관|개벽|계획장문|계획 장문|계획정보|계획 정보', '계백']];
@@ -3933,6 +3933,22 @@ function mgFixNames(text) {
   if (ch.length) MG.log.push('이름 고침 ' + ch.join(', '));
   return toks.join('');
 }
+// 명령어 소리 맞추기 (총사령관 「괴간 같은 비슷한 말도 개간으로」): 낱자 무게 거리. 창 단추에 있는 낱말은 더 너그럽게
+const MG_CMDW = ['개간', '농사', '시장', '상업', '징병', '훈련', '성벽', '보수', '등용', '증원', '증원군', '기병', '돌격', '후퇴', '공격', '출진', '진격', '철수', '연통', '이간', '전법', '무쌍'];
+const MG_SIM = [['ㅐㅔㅚㅙㅞㅖㅒ', .3], ['ㅏㅘ', .5], ['ㅓㅗㅕ', .5], ['ㅜㅡㅠ', .5], ['ㅣㅟㅢ', .5], ['ㄱㅋㄲ', .3], ['ㄷㅌㄸ', .3], ['ㅂㅍㅃ', .3], ['ㅈㅊㅉ', .3], ['ㅅㅆ', .3], ['ㄴㄹ', .5], ['ㅇㅎ', .5], ['ㅁㅂ', .7]];
+function mgSub(a, b) { if (a === b) return 0; for (const [g, c] of MG_SIM) if (g.includes(a) && g.includes(b)) return c; return 1; }
+function mgWDist(a, b) { const m = a.length, n = b.length; let p = Array.from({ length: n + 1 }, (_, j) => j * .8); for (let i = 1; i <= m; i++) { const q = [i * .8]; for (let j = 1; j <= n; j++) q[j] = Math.min(p[j] + .8, q[j - 1] + .8, p[j - 1] + mgSub(a[i - 1], b[j - 1])); p = q; } return p[n]; }
+const MG_CMDJ = MG_CMDW.map(w => ({ w, j: mgJamo(w) }));
+function mgFixCmd(text) {
+  const btn = $('modal').classList.contains('on') ? nrm($('mbox').textContent) : '';
+  const L = S ? mgNames() : [];
+  return String(text).split(/(\s+)/).map(t => {
+    if (!/[가-힣]{2,}/.test(t)) return t; const m = t.match(/^([가-힣]{2,3}?)(해라|하라|해|좀|을|를|은|는|이|가|도|부터|시켜|하자|해줘|군)?([^가-힣]*)$/); if (!m) return t;
+    const stem = m[1]; if (MG_CMDW.includes(stem) || MG_STOP.has(stem) || L.some(x => x.n === stem)) return t;
+    const sj = mgJamo(stem); let best = null; for (const x of MG_CMDJ) { if (Math.abs(x.j.length - sj.length) > 2) continue; const d = mgWDist(sj, x.j); if (!best || d < best.d) best = { x, d }; }
+    if (!best) return t; const lim = btn.includes(best.x.w) ? 1.6 : 1.05;
+    if (best.d > lim) return t; MG.log.push(`명령어 소리 ${stem}→${best.x.w}`); return best.x.w + (m[2] || '') + m[3];
+  }).join(''); }
 const MG_BACK = /^(?:네|예|응|음|흠|어|오|아|에이|그래|그렇지|그럼|좋다|좋아|좋네|됐다|이렇게|요렇게|저렇게|이거는|요거는|저거는|그러니까|잠깐|잠깐만|아이고|아이구|허허|허|참|이겼다|졌네|졌다|답답하네|답답하다|씨|진짜|이게뭐야|뭐야이게|대박|와|우와|헐|아하|그렇구나|그렇군|맞아|맞다|그치|오호|에휴|하|적혀있는데|있는데)+$/;
 function mgCities(h, pool) { const r = []; const taken = new Array(h.length).fill(false);
   for (const c of pool.slice().sort((a, b) => b.name.length - a.name.length)) { const nm = c.name.replace(/\s|\(.*\)/g, ''); let i = h.indexOf(nm); while (i >= 0) { if (!taken.slice(i, i + nm.length).some(Boolean)) { r.push({ c, i, e: i + nm.length, after: h.slice(i + nm.length, i + nm.length + 4) }); for (let k = i; k < i + nm.length; k++) taken[k] = true; } i = h.indexOf(nm, i + 1); } }
@@ -4023,7 +4039,7 @@ heardFinal = function (text, alts) {
   const raw = text; let t = mgStrip(text); if (!t) { MG.log.push('불평만(조용히)'); return; }
   t = t.replace(/(이|니|네|너|지|니가|네가)\s*맘대로\s*(해|하세요|하라|해라)/, '알아서 해');
   if (/^(클로드|클라우드|크로드|글로드|클로즈)/.test(nrm(t)) || /(기억해|체크해|메모해|적어놔|적어둬|이거고쳐|나중에(고쳐|봐|체크))/.test(nrm(t))) return _mgHeard(raw, alts); // 메모는 게임·견본이 받음
-  const t2 = mgSyn(mgFixNames(mgAlias(typeof fixHeard === 'function' ? fixHeard(t) : t).replace(/(이|니|네|너|지|니가|네가)\s*맘대로\s*(해|하세요|하라|해라)/, '알아서 해')));
+  const t2 = mgSyn(mgFixNames(mgFixCmd(mgAlias(typeof fixHeard === 'function' ? fixHeard(t) : t).replace(/(이|니|네|너|지|니가|네가)\s*맘대로\s*(해|하세요|하라|해라)/, '알아서 해'))));
   const h = nrm(typeof fixHeard === 'function' ? fixHeard(nrm(t2)) : t2);
   if (h !== nrm(raw)) MG.log.push(`「${raw}」→「${t2}」`);
   if ($('modal').classList.contains('on')) { if (mgModal(h)) return; }

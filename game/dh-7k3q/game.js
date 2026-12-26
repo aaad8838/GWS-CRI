@@ -2347,7 +2347,7 @@ function heardFinal(text, alts) {
     if (a && !btnR && /증원|기병더|병력더/.test(h) && /(보내|붙여|줘|해|가)/.test(h)) { staffSay(sendReinf(a, /기병/.test(h), null)); if (open0 && /^참모 보고 — 전황/.test($('mbox').querySelector('h2')?.textContent || '')) modalRes && modalRes('x'); return; }
     if (a && !open0 && /(후퇴|물러|빠져|철수)/.test(h)) { const nc = nearestCity(S.player, a.q); if (nc) { a.dest = CITY_HEX[nc.id]; a.path = findPath(a.q, a.dest) || []; focusHex(a.dest, `${nc.name}로 후퇴`); refresh(); autosave(); staffSay(`${c.lead} 부대, ${ro(nc.name)} 물러납니다.`); return; } } }
   if (/(화면|지도|이거|이게|여기).*(설명|뭐야|뭐냐|뭔지)|뭐가뭔지|뭐가뭐야/.test(h)) { staffSay(explainScreen(), { full: true }); return; }
-  if (open0 && /^(오케이|오케|오키|오캐|오께|ok|okay|콜|고고|예|네|응|그래|알겠다|알겠어|알았어|좋아)(요|이|야|해|하자|예)?$/i.test(h)) { // 「오케이」 = 어느 창이든 권하는 선택 (단추 하나면 그것)
+  if (open0 && /^(오케이|오케|오키|오캐|오께|ok|okay|콜|고고|예|네|응|그래|알겠다|알겠어|알았어|좋아|좋다|계속|진행|가자|가|넘어가|넘겨|다음|확인|됐어|그렇게)(요|이|야|해|하자|예|해라|하라|하세|해요|합시다)?$/i.test(h)) { // 「오케이」 = 어느 창이든 권하는 선택 (단추 하나면 그것)
     const bs = [...$('mbox').querySelectorAll('[data-m]')].filter(b => b.offsetParent);
     const b = $('mbox').querySelector('[data-kw="ok"]') || bs.find(x => x.classList.contains('main')) || bs[0]; if (b) { b.click(); return; } }
   if (open0) { for (const k of ['cav', 'more']) { const b = $('mbox').querySelector(`[data-kw="${k}"]`); if (b && KW[k]?.test(h)) { b.click(); return; } } } // 창에 「기병 더」「병력 더」 단추가 있으면 그 단추가 먼저 (1227n)
@@ -2784,7 +2784,7 @@ function staffAdvise() {
   lines.push({ t: '다음 달로 넘기기', say: '할 일이 없으시면 다음 달로 넘기시면 됩니다.', f: () => endTurn() });
   const top = lines.slice(0, 3); const first = top[0];
   if (first.hex != null) focusHex(first.hex, first.mark || '');
-  const how = '「그래」 하시면 첫째 것을 하고, 다른 것은 번호로 말씀하십시오.';
+  const how = '「오케이」 하시면 첫째 것을 합니다. 다른 것은 그냥 말씀하십시오.';
   staffCard('지금 상황', `<p>${esc(sit)}</p><p><b>하셔야 할 일</b></p><ol>${top.map(x => `<li>${esc(x.t)}</li>`).join('')}</ol><p class="sc">${esc(how)} 성·장수 이름, 「공격」, 「보고」, 「다음 달」로도 명령하실 수 있습니다.${idle.length ? ` 지금 쉬고 있는 우리 부대 ${idle.length}개.` : ''}</p>`,
     `${sit} ${first.say} ${how}`, top.map((x, i) => ({ t: (i + 1) + '. ' + x.t.replace(/[?？]$/, ''), kw: i === 0 ? 'ok' : undefined, f: x.f })).concat([{ t: '아니, 됐다', kw: 'no' }]));
   showEvents();
@@ -3324,7 +3324,7 @@ function titleOpts() { return voiceOpts($('title'), '[data-s], #bLoad, #bMy'); }
 function optsSay(opts) {
   if (!opts.length) return '';
   if (opts.length === 1) { const L = opts[0].label, c = L.charCodeAt(L.length - 1); const jong = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28; return ` 「${L}」${jong ? '이라고' : '라고'} 말씀하십시오.`; }
-  return ' 고르실 것은 ' + opts.slice(0, 4).map((o, i) => `${i + 1}번 ${o.label}`).join(', ') + (opts.length > 4 ? `, 그 밖에 ${opts.length - 4}가지` : '') + '입니다.';
+  return ' ' + opts.slice(0, 3).map(o => `「${o.label}」`).join(', ') + (opts.length > 3 ? ' 등' : '') + ' 가운데 말씀하십시오. 첫째 것은 「오케이」면 됩니다.';
 }
 const NUMW = [/1번|첫번|첫째|첫번째|일번|하나/, /2번|두번째|둘째|이번째|둘/, /3번|세번째|셋째|삼번|셋/, /4번|네번째|넷째|사번|넷/, /5번|다섯/, /6번|여섯/, /7번|일곱/];
 const norm = s => String(s).replace(/\s+/g, '').toLowerCase();
@@ -3366,7 +3366,7 @@ function askAgain(heard, opts, amb, extra) {
 }
 function askAgain2(heard, opts, amb, extra) {
   // 못 알아들으면 길게 다시 읽지 않는다: 「예?」 한마디 + 화면 글. 다시 듣고 싶으면 「말해 봐」
-  toast(`「${heard}」 — ${amb ? '여러 가지에 걸립니다. 번호로 말씀하십시오' : '못 알아들었습니다'} (「말해 봐」 하시면 다시 읽습니다)`, 4000);
+  toast(`「${heard}」 — ${amb ? '여러 가지에 걸립니다. 조금 더 말씀해 주십시오' : '못 알아들었습니다'} (「말해 봐」 하시면 다시 읽습니다)`, 4000);
   if (S && !$('modal').classList.contains('on') && !$('title').classList.contains('on')) { const pk = showHints(heard); staffSay(`예? 혹시 「${pk[0]}」 말씀이십니까?`); return; }
   if (!STAFF.keep && extra) staffSay(extra); else staffSay(amb ? '어느 것 말씀이십니까?' : '예?');
 }
@@ -3394,7 +3394,7 @@ function voiceModal() {
   if (STAFF.keep) { const full = say || modalSummary(); let first = sayShort(full); // 총사령관 「말이 너무 길어, 오케이로 끝내자」 (1227m): 한 문장 + 「오케이?」, 나머지는 「자세히」
     { const rest = full.slice(full.indexOf(first.replace(/…$/, '')) + first.replace(/…$/, '').length).trim(); if (rest.length > 10) V.modalRest = rest; }
     const ops = voiceOpts($('mbox'), '[data-m]'), hasOk = !!$('mbox').querySelector('[data-kw="ok"]');
-    const txt = first + (hasOk ? ' 오케이?' : ops.length > 1 ? ' 번호로 고르십시오.' : ''); if ($('mbox').querySelector('.bt')) { const fs = V.fieldSay; V.fieldSay = null; setTimeout(() => { if ($('modal').classList.contains('on')) staffSay(fs || txt, { field: true }); }, 2800); } else staffSay(txt); }
+    const txt = first + (hasOk || ops.length ? ' 오케이?' : ''); if ($('mbox').querySelector('.bt')) { const fs = V.fieldSay; V.fieldSay = null; setTimeout(() => { if ($('modal').classList.contains('on')) staffSay(fs || txt, { field: true }); }, 2800); } else staffSay(txt); }
   else if (say) { const f1 = sayShort(say); const rest = say.slice(say.indexOf(f1.replace(/…$/, '')) + f1.replace(/…$/, '').length).trim(); if (rest.length > 10) V.modalRest = rest; staffSay(f1 + (ask ? ' 오케이?' : '')).then(() => { if (ask) autoListen(); }); }
 }
 // 마이크를 켜면 참모가 먼저 말을 건다

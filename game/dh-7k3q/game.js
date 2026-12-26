@@ -1160,8 +1160,9 @@ function after() { showPanel(); refresh(); autosave(); }
 let modalRes = null;
 // 넓은 화면: 창을 끌어 옮기고 자리를 기억
 const wide = () => innerWidth >= 1100;
+function boxHome() { try { localStorage.removeItem('donghae_boxpos'); } catch (e) {} boxPlace(); }
 function boxPlace() { const b = $('mbox'); let p = null; if (LAY.mode !== 'holo') { b.style.position = ''; b.style.left = ''; b.style.top = ''; return; } try { p = JSON.parse(localStorage.getItem('donghae_boxpos') || 'null'); } catch (e) {}
-  if (wide() && p) { b.style.position = 'fixed'; b.style.left = Math.max(0, Math.min(innerWidth - 120, p.x)) + 'px'; b.style.top = Math.max(0, Math.min(innerHeight - 80, p.y)) + 'px'; } else { b.style.position = ''; b.style.left = ''; b.style.top = ''; } }
+  if (wide() && p) { b.style.position = 'fixed'; const bw = b.offsetWidth || 500, bh = Math.min(b.offsetHeight || 300, innerHeight - 20); b.style.left = Math.max(0, Math.min(innerWidth - bw - 10, p.x)) + 'px'; b.style.top = Math.max(0, Math.min(innerHeight - bh - 10, p.y)) + 'px'; b.style.maxHeight = (innerHeight - 20) + 'px'; } else { b.style.position = ''; b.style.left = ''; b.style.top = ''; } }
 (() => { const b = $('mbox'); let d = null;
   b.addEventListener('pointerdown', e => { if (!wide() || LAY.mode !== 'holo' || e.target.closest('.laybtn') || !(e.target.closest('.grip') || e.target.closest('h2'))) return; const r = b.getBoundingClientRect(); d = { dx: e.clientX - r.left, dy: e.clientY - r.top }; b.setPointerCapture(e.pointerId); e.preventDefault(); });
   b.addEventListener('pointermove', e => { if (!d) return; const x = Math.max(0, Math.min(innerWidth - 120, e.clientX - d.dx)), y = Math.max(0, Math.min(innerHeight - 80, e.clientY - d.dy)); b.style.position = 'fixed'; b.style.left = x + 'px'; b.style.top = y + 'px'; });
@@ -1429,7 +1430,7 @@ function begin(fresh) {
   $('title').classList.remove('on');
   V.dirtyT = V.dirtyF = true;
   const cap = capital(S.player);
-  V.cam.z = Math.min(2.2, Math.max(1.4, innerWidth / 420));
+  V.cam.z = Math.min(4, Math.max(1.4, Math.min(innerWidth / 420, innerHeight / 400))); // 넓고 높은 화면이면 지도를 크게
   if (cap) centerOn(CITY_HEX[cap.id]);
   refresh();
   if (fresh) { S.grow = null; if (typeof growthStart === 'function') growthStart(); opening(); }
@@ -1584,6 +1585,7 @@ function heardFinal(text, alts) {
   const wasTalking = STAFF.speaking, n0 = modalN, open0 = $('modal').classList.contains('on');
   if (wasTalking) hush();
   const h = nrm(text);
+  if (/^(창보여줘|창보여|창어디|창어디갔어|명령창|창돌려놔|창제자리)/.test(h)) { boxHome(); if (!$('modal').classList.contains('on')) staffOpen('rep'); staffSay('예, 창을 제자리에 띄웠습니다.'); return; }
   if (/^(듣고있니|듣고있어|들려|들리니|들리나|내말들려|내말들리니|여보세요|참모|참모야)$/.test(h)) { staffSay('예, 듣고 있습니다. 충성!'); return; }
   if (open0 && /^(말해봐|말해|다시|다시말해|다시읽어|계속해|계속말해|뭐라고|뭐야|읽어|읽어봐)/.test(h)) { const o = voiceOpts($('mbox'), '[data-m]'); staffSay(shortSay(modalSummary()) + optsSay(o)); return; }
   if (open0) { const o = voiceOpts($('mbox'), '[data-m]'); if (o.length === 1 && /^(다음|응|어|예|네|알겠|알았|넘어|됐어|됐다|오케이|ok|좋아|그래|계속|확인|가자|진행|패스|스킵|고고|콜)/i.test(h)) { o[0].b.click(); const a = STAFF.ack = ackLine(); setTimeout(() => { if (STAFF.ack === a) { STAFF.ack = null; staffSay(a); } }, 700); return; } }
@@ -1979,7 +1981,7 @@ function celebrate(big) {
 }
 
 $('mic').onclick = () => micClick();
-$('staffBtn').onclick = () => staffOpen('rep');
+$('staffBtn').onclick = () => { boxHome(); staffOpen('rep'); };
 
 /* ───── 참모 2단계: 처음부터 끝까지 말로 ───── */
 function btnLabel(b) {

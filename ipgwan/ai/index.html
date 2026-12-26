@@ -75,6 +75,9 @@ function pDate(t){t=t.replace(/\s+/g,' ');const now=new Date().getFullYear();let
 function pTel(t){const map={...KD};let s='';const w=t.replace(/하나|둘|셋|넷/g,x=>KD[x]);for(const ch of w){if(/\d/.test(ch))s+=ch;else if(ch in map)s+=map[ch]}if(/^10\d{8}$/.test(s))s='0'+s;else if(/^\d{8}$/.test(s))s='010'+s;else if(/^0\d{8}$/.test(s))s='010'+s.slice(1);return s}
 const fTel=s=>s.length>7?s.slice(0,3)+'-'+s.slice(3,7)+'-'+s.slice(7):s.length>3?s.slice(0,3)+'-'+s.slice(3):s;// 휴대전화는 모두 3-4-4
 const pName=t=>t.replace(/[.,!?~"'·]/g,' ').replace(/^\s*(우리\s*)?(아이|애|아들|딸|제|저|보호자)?\s*(의\s*)?(이름은|이름|는|은)\s*/,'').replace(/^(저는|제가)\s*/,'').replace(/\s*(입니다|이에요|예요|이요|이고요|이구요|요)\s*$/,'').replace(/(?<=[가-힣])\s+(?=[가-힣])/g,'').trim();
+// 「다 말했습니다」처럼 말을 끝내는 말: 듣기를 끝내는 신호로만 쓰고 글에는 남기지 않습니다.
+const ENDW=/\s*(말\s*)?(다\s*했어요|다\s*했습니다|다\s*말했어요|다\s*말했습니다|다\s*말했다|이상입니다|이상이에요|이상이요|끝이에요|끝입니다|끝났어요|끝났습니다)\s*[.!]?\s*$/;
+const noEnd=t=>{let x=String(t||''),y;do{y=x;x=x.replace(ENDW,'')}while(x!==y);return x.trim()};
 const clean=t=>t.replace(/\s*(입니다|이에요|이요)\s*[.!]?\s*$/,'').trim();
 const flat=t=>t.replace(/\s+/g,'');
 // 우리 동네 낱말: 장소·학교 칸에서만 바로잡습니다(이름·시간 칸에는 쓰지 않음)
@@ -103,12 +106,27 @@ async function localFind(q){const j=await townLoad(),T0=toks(q).flatMap(x=>{x=ca
 const pickAlt=(alts,s)=>{if(!(s.ty==='place'||s.k==='school'||s.k==='op'))return alts[0];const sc=alts.map(a=>(town(a).match(new RegExp(WORDS.source,'g'))||[]).length*5+inTown(a));const n=sc.indexOf(Math.max(...sc));return alts[n<0?0:n]};
 
 /* ---------- 묻는 차례 ---------- */
+const HOW_O=['블로그','홈페이지','당근','네이버 지도','밴드','유튜브','인스타','카톡','지인 소개','학교 안내문','기타'],
+ HOW_W=['블로그','홈페이지|홈피','당근','지도|플레이스','밴드','유튜브|유투브','인스타','카톡|카카오','지인|소개|친구|아는','학교|안내문|가정통신','기타|그냥|지나가'],
+ NUMK=['일','이','삼','사','오','육','칠','팔','구','십','십일'];
+// 2. 생년월일과 학년이 맞는지: 학년(초·중·고)을 읽어 나이로 본 학년과 다르면 한 번 되묻습니다.
+const KN={'한':1,'일':1,'두':2,'이':2,'세':3,'삼':3,'네':4,'사':4,'다섯':5,'오':5,'여섯':6,'육':6};
+function gradeGap(){if(!V.birth||!V.school)return null;const f=flat(V.school);if(/유치|어린이집|졸업|대학|학원/.test(f))return null;
+ const g=f.match(/([1-6])학년|(한|두|세|네|다섯|여섯|일|이|삼|사|오|육)학년/);if(!g)return null;const gr=g[1]?+g[1]:KN[g[2]];
+ const off=/중학|중[1-3]|[^초]중$|중학생/.test(f)?6:/고등|고교|고[1-3]|고$/.test(f)?9:0,said=gr+off;
+ const t=new Date(),sy=t.getMonth()>=2?t.getFullYear():t.getFullYear()-1,exp=sy-(+V.birth.slice(0,4))-6;
+ if(said===exp)return null;const lab=exp<1?'아직 초등학교 들어가기 전':exp<=6?'초등학교 '+exp+'학년':exp<=9?'중학교 '+(exp-6)+'학년':exp<=12?'고등학교 '+(exp-9)+'학년':'고등학교 졸업';
+ return{said,exp,lab}}
+let CHK_OK='';
 const S=[
  {k:'kid',q:'수련생 이름을 말씀해 주십시오.',ex:'예: 「홍길동」',ty:'name',need:1},
  {k:'birth',q:'수련생 생년월일을 말씀해 주십시오.',ex:'예: 「2015년 3월 5일」',ty:'date',need:1},
  {k:'school',q:'학교와 학년을 말씀해 주십시오.',ex:'예: 「일곡초 3학년」. 없으면 건너뛰십시오.',ty:'text'},
+ {k:'chk',ty:'one',o:['1번 맞습니다','2번 다시 적겠습니다'],m:[/1번|일번|맞|네|예|그래/,/2번|이번|다시|틀|아니/],pri:[1,0],need:1,ex:'「1번」처럼 번호를 말씀하시거나 눌러 주십시오.',
+  when:()=>{const g=gradeGap();return !!g&&CHK_OK!==V.birth+'|'+V.school},
+  qf:()=>{const g=gradeGap()||{lab:''},[y,m,d]=(V.birth||'--').split('-').map(Number);return '생년월일은 '+y+'년 '+m+'월 '+d+'일이고, 학교는 '+V.school+', 이렇게 말씀하셨습니다. 나이로 보면 '+g.lab+'인데, 맞습니까? 1번 맞습니다, 2번 다시 적겠습니다.'}},
  {k:'par',q:'보호자 이름을 말씀해 주십시오.',ex:'예: 「김영희」',ty:'name',need:1},
- {k:'rel',q:'수련생과 어떤 관계이십니까?',ex:'예: 「엄마예요」',ty:'one',o:['어머니','아버지','그 밖의 법정대리인','본인(만 19세 이상)'],
+ {k:'rel',q:'수련생과 어떤 관계이십니까?',ex:'예: 「엄마예요」',ty:'one',free:1,o:['어머니','아버지','그 밖의 법정대리인','본인(만 19세 이상)'],
   m:[/어머니|엄마|모친/,/아버지|아빠|부친/,/할머니|할아버지|이모|고모|삼촌|대리인|그밖|보호자/,/본인|제가|저예요|저입니다|나예요/],need:1},
  {k:'telM',q:'어머니 휴대전화 번호를 말씀해 주십시오.',ex:'예: 「공일공 일이삼사 오육칠팔」. 없으면 건너뛰십시오.',ty:'tel'},
  {k:'telF',q:'아버지 휴대전화 번호를 말씀해 주십시오.',ex:'없으면 건너뛰십시오. 어머니나 아버지 번호가 하나는 있어야 합니다.',ty:'tel'},
@@ -123,16 +141,16 @@ const S=[
  {k:'cout',q:'운동 끝나고 집에 갈 때 차량이 필요하십니까? 1번 필요합니다, 2번 필요 없습니다.',ex:'「1번」처럼 번호를 말씀하시거나 눌러 주십시오.',ty:'one',o:['1번 필요합니다','2번 필요 없습니다'],m:[/1번|일번|필요합|필요해|네|예|그래/,/2번|이번|필요없|아니|안타|안탈|안탑|괜찮/],pri:[1,0],need:1,when:()=>/^1번/.test(V.car||'')},
  {k:'same',q:'내리는 곳이 타는 곳과 같습니까? 1번 같은 곳입니다, 2번 다른 곳입니다.',ex:'「1번」처럼 번호를 말씀하시거나 눌러 주십시오.',ty:'one',o:['1번 같은 곳입니다','2번 다른 곳입니다'],m:[/1번|일번|같아|같은|같습|네|예|맞/,/2번|이번|다른|달라|아니/],pri:[1,0],need:1,when:()=>/^1번/.test(V.car||'')&&/^1번/.test(V.cin||'')&&/^1번/.test(V.cout||'')},
  {k:'off',q:'어디서 내리십니까? 아파트나 학원 이름을 말씀해 주십시오.',ex:'예: 「청솔아파트 103동」',ty:'place',when:()=>/^1번/.test(V.car||'')&&/^1번/.test(V.cout||'')&&!/^1번/.test(V.same||'')},
- {k:'how',q:'어디서 보고 오셨어요? 1번 블로그, 2번 홈페이지, 3번 당근, 4번 네이버 지도, 5번 밴드, 6번 지인 소개, 7번 학교 안내문, 8번 기타.',ex:'「1번」처럼 번호를 말씀하시거나 눌러 주십시오. 없으면 건너뛰십시오.',ty:'one',o:['블로그','홈페이지','당근','네이버 지도','밴드','지인 소개','학교 안내문','기타'],m:[/1번|일번|블로그/,/2번|이번|홈페이지|홈피/,/3번|삼번|당근/,/4번|사번|지도|플레이스/,/5번|오번|밴드/,/6번|육번|지인|소개|친구|아는/,/7번|칠번|학교|안내문|가정통신/,/8번|팔번|기타|그냥|지나가/],pri:[5,6,3,0,1,2,4,7]},
+ {k:'how',q:'어디서 보고 오셨어요? 1번 블로그, 2번 홈페이지, 3번 당근, 4번 네이버 지도, 5번 밴드, 6번 유튜브, 7번 인스타, 8번 카톡, 9번 지인 소개, 10번 학교 안내문, 11번 기타.',ex:'「1번」처럼 번호를 말씀하시거나 눌러 주십시오. 목록에 없으면 말씀하신 그대로 적습니다. 없으면 건너뛰십시오.',ty:'one',free:1,o:HOW_O,m:HOW_O.map((_,n)=>new RegExp('(^|[^0-9십])'+(n+1)+'번|(^|[^십])'+NUMK[n]+'번|'+HOW_W[n])),pri:[8,9,5,6,7,3,0,1,2,4,10]},
  {k:'op',q:'우리 아이에 대해 알려 주실 점이 있으면 말씀해 주십시오.',ex:'예: 「수줍음이 많아요」. 없으면 건너뛰십시오.',ty:'text',long:1},
  {k:'fb',q:'마지막으로, 오늘 입관원서를 AI로 작성하시면서 불편하셨던 점이 있으면 한 말씀 해 주세요. 개선하겠습니다. 없으면 없어요, 라고 하시면 됩니다.',ex:'예: 「전화번호를 잘 못 알아들었어요」. 없으면 건너뛰십시오.',ty:'text',long:1}
 ];
-const LB={kid:'수련생',birth:'생년월일',school:'학교·학년',par:'보호자',rel:'관계',telM:'어머니 전화',telF:'아버지 전화',telS:'학생 전화',cl:'수련반',dy:'요일',time:'시간',car:'차량',cin:'올 때 차량',on:'타는 곳',cout:'갈 때 차량',same:'타는 곳과 같나',off:'내리는 곳',how:'보고 온 곳',op:'알려 주실 점',fb:'AI 불편 의견'};
+const LB={chk:'생년월일·학년 확인',kid:'수련생',birth:'생년월일',school:'학교·학년',par:'보호자',rel:'관계',telM:'어머니 전화',telF:'아버지 전화',telS:'학생 전화',cl:'수련반',dy:'요일',time:'시간',car:'차량',cin:'올 때 차량',on:'타는 곳',cout:'갈 때 차량',same:'타는 곳과 같나',off:'내리는 곳',how:'보고 온 곳',op:'알려 주실 점',fb:'AI 불편 의견'};
 const V={},P={},PQ={};let i=0,back=null;
 const steps=()=>S.filter(s=>!s.when||s.when());
 
 // 새 판이 올라왔으면 시작 전에 한 번만 새로 받습니다(핸드폰에 남은 옛 화면 방지). 고칠 때마다 VER를 바꿉니다.
-const VER='20261226-2045';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
+const VER='20261226-2130';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
 
 /* ---------- 음성 인식 ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;// 인사말·끝인사는 여기 두 줄만 고치면 화면과 소리가 함께 바뀝니다.
@@ -140,16 +158,18 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;// 인사말·
 const INVITE='든든하게 함께 다닐 수 있는 친구가 있으면 바로 소개해 주세요. 아래 버튼으로 바로 소개할 수 있습니다. 이순신검도 홈페이지 등은 아래를 참고해 주세요.',CHECK=()=>'꼼꼼하게 다 확인해 주세요. 아래 동의사항은 직접 다 체크해 주셔야 합니다. '+(REFW?'':'혹시 추천인이 있으면 이름을 적어주시고 없으면 비워두세요. ')+'사인하시고 확인 버튼 눌러주세요.';
 const BYE=['입관원서가 다 완성되었습니다.','수고하셨습니다.','이순신검도 가족이 되신 것을 환영합니다.','이순신검도, 그리고 사랑에 충성!'];
 // 첫 인사(총사령관 12/25 하명). 핸드폰 소리가 처음에 늦게 나와 앞이 잘리므로 2초 쉬고 말합니다(WAIT1).
-const INTRO='안녕하세요, 이순신검도 '+D.n+' 입관원서 AI입니다.',ORIG='아래쪽에 보시면 입관원서 원본이 있습니다. 원본을 충분히 숙지하신 다음, 다 봤다고 저한테 말씀해 주세요. 그러면 말씀으로 편하게 입관원서를 작성하실 수 있게 도와드리겠습니다.',HOW='제가 입력칸에 글자를 채워 드릴게요. 말씀으로 편하게 하시면 됩니다. 혹시 제가 입력한 것이 틀리면 틀렸다고 말씀해 주시고, 중간에 뒤로 가고 싶으시면 뒤로라고 말씀해 주세요. 그러면 제가 거기서부터 다시 도와드리겠습니다.',GREET=INTRO+' '+HOW,WAIT1=2000;let greeted=false,rec=null,micOK=!!SR,AUTO=false,TTS=true,tries=0,micWorked=false,tapEach=false,autoT=null;
+const INTRO='안녕하세요, 이순신검도 '+D.n+' 입관원서 AI입니다.',ORIG='아래쪽에 보시면 입관원서 원본이 있습니다. 원본을 충분히 숙지하신 다음, 다 봤다고 저한테 말씀해 주세요. 그러면 말씀으로 편하게 입관원서를 작성하실 수 있게 도와드리겠습니다.',HOW='제가 입력칸에 글자를 채워 드릴게요. 말씀으로 편하게 하시면 됩니다. 혹시 제가 입력한 것이 틀리면 틀렸다고 말씀해 주시고, 중간에 뒤로 가고 싶으시면 뒤로라고 말씀해 주세요. 그러면 제가 거기서부터 다시 도와드리겠습니다.',GREET=INTRO+' '+HOW,WAIT1=2000;let HAND=false;// 손으로 쓰기를 고른 분
+const QT=x=>!HAND?x:String(x).replace(/핸드폰이 없으면 없다고 말씀해 주세요\./,'핸드폰이 없으면 비워 두세요.').replace(/없으면 없어요, 라고 하시면 됩니다\./,'없으면 비워 두시면 됩니다.').replace(/「1번」처럼 번호를 말씀하시거나 눌러 주십시오\./,'눌러 주십시오.').replace(/목록에 없으면 말씀하신 그대로 적습니다\./,'목록에 없으면 칸에 적어 주십시오.').replace(/말씀하시거나 /g,'').replace(/1번 맞습니다, 2번 다시 적겠습니다\./,'').replace(/(?:\s*\d+번 [^,.?]+[,.])+$/,'').replace(/말씀해 주십시오/g,'적어 주십시오').replace(/말씀해 주세요/g,'적어 주세요').replace(/이렇게 말씀하셨습니다/,'이렇게 적으셨습니다');
+let greeted=false,rec=null,micOK=!!SR,AUTO=false,TTS=true,tries=0,micWorked=false,tapEach=false,autoT=null;
 // 긴 말(알려 주실 점): 잠깐 멈춰도 자르지 않고, 5초 동안 말이 없거나 「다 말했습니다」를 누르면 끝냅니다.
 let LONG=false;
 function listenLong(btn,on,fail,echo){let acc=($('#t')?.value||'').trim(),cur=acc,stopped=false,heardAny=false,t=null,r=null;
  const box=$('#hd');const endB=document.createElement('button');endB.type='button';endB.className='btn go';endB.style.cssText='width:100%;margin-top:8px';endB.textContent='✓ 다 말했습니다';btn.after(endB);
- const finish=()=>{if(stopped)return;stopped=true;clearTimeout(t);try{r&&r.stop()}catch(_){}endB.remove();btn.classList.remove('on');btn.innerHTML='🎤 말로 하기';if(rec===r)rec=null;const txt=cur.trim();if(txt)on('',true,[txt]);else if(AUTO&&fail)fail('no-speech')};
+ const finish=()=>{if(stopped)return;stopped=true;clearTimeout(t);try{r&&r.stop()}catch(_){}endB.remove();btn.classList.remove('on');btn.innerHTML='🎤 말로 하기';if(rec===r)rec=null;const txt=noEnd(cur);if(txt)on('',true,[txt]);else if(AUTO&&fail)fail('no-speech')};
  endB.onclick=finish;
  const arm=()=>{clearTimeout(t);t=setTimeout(finish,heardAny?5000:9000)};
  const go=()=>{if(stopped)return;r=new SR();rec=r;r.lang='ko-KR';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;if(!btn._b)r.onstart=()=>{btn._b=1;beep(btn)};
-  r.onresult=e=>{const txt=deEcho(Array.from(e.results).map(x=>x[0].transcript).join(' '),echo);if(!txt)return;heardAny=true;cur=(acc+' '+txt).replace(/\s+/g,' ');on('',false,[cur.trim()]);if(CMD(cur.trim())==='skip')return finish();if(/(다\s*했어요|다\s*말했어요|이상입니다|끝이에요|끝입니다)\s*$/.test(cur)){cur=cur.replace(/(다\s*했어요|다\s*말했어요|이상입니다|끝이에요|끝입니다)\s*$/,'');finish()}else arm()};
+  r.onresult=e=>{const txt=deEcho(Array.from(e.results).map(x=>x[0].transcript).join(' '),echo);if(!txt)return;heardAny=true;cur=(acc+' '+txt).replace(/\s+/g,' ');on('',false,[cur.trim()]);if(CMD(cur.trim())==='skip')return finish();if(ENDW.test(cur)){cur=noEnd(cur);finish()}else arm()};
   r.onerror=e=>{if(/not-allowed|service-not-allowed/.test(e.error)){stopped=true;endB.remove();btn.classList.remove('on');btn.innerHTML='🎤 말로 하기';micHelp(e.error)}};
   r.onend=()=>{if(!stopped){acc=cur;if(!SPK)echo=null;setTimeout(go,30)}};
   try{r.start()}catch(_){finish()}};
@@ -302,7 +322,7 @@ function micStep(){$('#bar i').style.width='0%';
  <button type="button" class="skip" id="hand">마이크 없이 손으로 쓰기 ▶</button>
  <a class="skip" href="/ipgwan/${DJ}/" style="display:block;text-align:center;margin-top:6px">말하기가 어려우시면: 손으로 쓰는 입관원서로 가기 ›</a>
  <p class="note">말하기를 쓰면 말소리가 핸드폰의 음성 인식(안드로이드는 구글, 아이폰은 애플)으로 글자가 됩니다. 장소를 찾을 때는 장소 이름만 지도 검색에 보냅니다. 개인정보·건강·사진 동의와 서명은 말로 대신하지 않고 마지막에 직접 누르고 씁니다.</p>`;
- $('#hand').onclick=()=>{ready=true;AUTO=false;i=0;draw()};
+ $('#hand').onclick=()=>{ready=true;HAND=true;AUTO=false;i=0;draw()};
  if(!SR){micHelp('unsupported');return}
  const b=$('#m0');b.classList.add('mic');
  b.onclick=async()=>{warn('');$('#mh')?.remove();let st='';try{st=(await navigator.permissions.query({name:'microphone'})).state}catch(_){}
@@ -319,15 +339,15 @@ function micStep(){$('#bar i').style.width='0%';
 function keepSaid(s,q){P[s.k]={n:q,a:'',lat:null,lng:null,q,desc:q};V[s.k]=q;const t=$('#t');if(t)t.value=q;const ul=$('#res');if(ul)ul.innerHTML='<li class="note">지도에서 찾지 못해, 말씀하신 이름 「'+esc(q)+'」 그대로 도장에 전달합니다.</li>';
  if(AUTO)say('지도에서는 찾지 못했지만, 말씀하신 '+q+', 그대로 도장에 전달하겠습니다.',()=>{if(AUTO&&steps()[i]===s&&save(s))next()})}
 function draw(){if(!ready)return micStep();if(D.wonbon.length&&!agreed)return origStep();if(rec){const x=rec;rec=null;try{x.abort()}catch(_){}}const L=steps();if(i>=L.length)return review();const s=L[i];LONG=!!s.long;TEL=s.ty==='tel';TS={mode:''};const INFO=!!(s.info&&s.info());if(s.qf)s.q=s.qf();if(INFO&&V[s.k]==null)V[s.k]=s.o.slice();
- $('#bar i').style.width=(i/L.length*100)+'%';
+ const SN=S.indexOf(s);$('#bar i').style.width=(SN/S.length*100)+'%';
  let body='';
  if(s.ty==='date'){const now=new Date().getFullYear(),op=(v,t)=>`<option value="${v}">${t}</option>`;
   body=`<div class="b3"><select id="bY" aria-label="연도">${op('','연도')}${Array.from({length:now-1929},(_,n)=>op(now-n,(now-n)+'년')).join('')}</select><select id="bM" aria-label="월">${op('','월')}${Array.from({length:12},(_,n)=>op(n+1,(n+1)+'월')).join('')}</select><select id="bD" aria-label="일">${op('','일')}${Array.from({length:31},(_,n)=>op(n+1,(n+1)+'일')).join('')}</select></div>`}
  if(s.ty==='one'||s.ty==='many')body=`<div class="ch" role="group">${s.o.map((o,n)=>`<button type="button" data-n="${n}" aria-pressed="false">${esc(o)}</button>`).join('')}</div>`;
  const box=s.ty==='date'||s.ty==='one'||s.ty==='many'?`<input type="text" id="t" placeholder="말하신 내용이 여기 나옵니다" aria-label="말하신 내용">`:
   s.long?`<textarea id="t" rows="3" aria-label="${esc(LB[s.k])}"></textarea>`:`<input type="${s.ty==='tel'?'tel':'text'}" id="t" ${s.ty==='tel'?'inputmode="tel"':''} aria-label="${esc(LB[s.k])}">`;
- $('#app').innerHTML=`<p id="cnt">${i+1} / ${L.length}</p><h2>${esc(INFO?s.say:s.q)}</h2><p class="ex">${esc(INFO?'하루만 하실 때는 아래에서 바꾸십시오.':s.ex)}</p>
- ${micOK?`<button type="button" class="mic">🎤 말로 하기</button><div id="auto" class="auto" ${AUTO?'':'hidden'}><span>🔁 말로 답하시면 저절로 다음 칸으로 갑니다. 잘못 적혔으면 「이름이 틀렸어요」나 「뒤로」라고 말씀하십시오. 「건너뛰기」「멈춰」도 됩니다.</span><div class="ab"><button type="button" id="stp">■ 멈춤</button><button type="button" id="tts">🔊 질문 읽어 주기: ${TTS?'켬':'끔'}</button></div></div><p class="or">또는 아래 칸에 직접 적으십시오 (자판의 🎤로 말해도 됩니다)</p>`:'<p class="or">아래 칸을 누르고 자판의 🎤 단추로 말씀하시거나 직접 적어 주십시오</p>'}
+ $('#app').innerHTML=`<p id="cnt">${SN+1} / ${S.length}</p><h2>${esc(QT(INFO?s.say:s.q))}</h2><p class="ex">${esc(QT(INFO?'하루만 하실 때는 아래에서 바꾸십시오.':s.ex))}</p>
+ ${HAND?'<p class="or">아래 칸에 적거나 골라 주십시오. <button type="button" class="skip" id="toV" style="display:inline;padding:4px 8px">🎤 말로 하기로 바꾸기</button></p>':micOK?`<button type="button" class="mic">🎤 말로 하기</button><div id="auto" class="auto" ${AUTO?'':'hidden'}><span>🔁 말로 답하시면 저절로 다음 칸으로 갑니다. 잘못 적혔으면 「이름이 틀렸어요」나 「뒤로」라고 말씀하십시오. 「건너뛰기」「멈춰」도 됩니다.</span><div class="ab"><button type="button" id="stp">■ 멈춤</button><button type="button" id="tts">🔊 질문 읽어 주기: ${TTS?'켬':'끔'}</button></div></div><p class="or">또는 아래 칸에 직접 적으십시오 (자판의 🎤로 말해도 됩니다)</p>`:'<p class="or">아래 칸을 누르고 자판의 🎤 단추로 말씀하시거나 직접 적어 주십시오</p>'}
  ${box}${s.ty==='place'?'<button type="button" class="btn" id="fnd" style="width:100%;margin-top:8px">🔍 찾기</button><ul id="res"></ul><div id="pk"></div><p class="note">동네 이름·자리: © OpenStreetMap 기여자</p>':''}
  <div class="heard" id="hd"></div>${body}<p class="warn" id="warn" role="status"></p>
  <div class="nav"><button type="button" class="btn" id="prv">◀ 이전</button><button type="button" class="btn go" id="nxt">${back!=null?'고치고 확인 화면으로':'다음 ▶'}</button></div>
@@ -337,7 +357,7 @@ function draw(){if(!ready)return micStep();if(D.wonbon.length&&!agreed)return or
  // 되돌아왔을 때 값 채우기
  if(V[s.k]!=null){if(s.ty==='name'||s.ty==='text')t.value=V[s.k];if(s.ty==='tel')t.value=V[s.k];if(s.ty==='place'){t.value=P[s.k]?.q||'';showPick(s.k)}}
  if(s.ty==='date'&&V.birth){const[y,m,d]=V.birth.split('-').map(Number);$('#bY').value=y;$('#bM').value=m;$('#bD').value=d}
- if(s.ty==='one'||s.ty==='many')mark(s,[].concat(V[s.k]||[]));
+ if(s.ty==='one'||s.ty==='many')mark(s,[].concat(V[s.k]||[]));if(s.free&&V[s.k]!=null&&!s.o.includes(V[s.k]))t.value=V[s.k];
  const apply=(pre,fin,alts)=>{let txt=pre+pickAlt(alts,s);if(s.ty==='place'||s.k==='school'||s.k==='op')txt=town(txt);
   // 찾은 목록이 떠 있을 때 「1번」「첫 번째」라고 하시면 그 곳을 고릅니다.
   if(s.ty==='place'&&fin&&$('#res button')){const f=flat(txt),m=f.match(/^(1|일|첫|하나)|^(2|이|두|둘)|^(3|삼|세|셋)/);if(m&&/번|째|^[123]$/.test(f)){const n=m[1]?0:m[2]?1:2,b=document.querySelectorAll('#res button')[n];if(b){b.click();return}}}
@@ -365,6 +385,7 @@ function draw(){if(!ready)return micStep();if(D.wonbon.length&&!agreed)return or
     s._lastQ=q;if(AUTO){if(r.length)sayAsk('맞는 곳을 눌러 주십시오. 목록에 없으면 없어요, 라고 말씀해 주십시오. 말씀하신 이름 그대로 도장에 전달하겠습니다.',e=>AUTO&&listen($('.mic'),apply,fail,e));else keepSaid(s,q)}else if(!r.length)keepSaid(s,q)}
    catch(_){ul.innerHTML='<li class="warn">지도 검색이 잠시 안 됩니다. 설명 칸에 장소를 적어 두시면 됩니다.</li>'}};
   $('#fnd').onclick=go;s._go=go;t.onkeydown=e=>{if(e.key==='Enter')go()}}
+ $('#toV')&&($('#toV').onclick=()=>{HAND=false;draw()});
  $('#prv').onclick=()=>{ret=null;if(i>0){i--;draw()}};$('#prv').disabled=i===0;
  $('#skp')&&($('#skp').onclick=()=>{delete V[s.k];delete P[s.k];next()});
  $('#nxt').onclick=()=>{if(save(s))next()};
@@ -397,18 +418,19 @@ function interpret(s,txt,fin,typed){const t=$('#t');txt=txt.trim();if(!txt){hear
  else if(s.ty==='text'){const v=s.long?txt:clean(txt);ok=!!v;if(!typed)t.value=v}
  else if(s.ty==='tel'){const v=pTel(txt);ok=v.length===11&&v.startsWith('01');if(!typed||/[^\d\s-]/.test(txt))t.value=fTel(v);heard(v?`<small>${v.length===11&&v.startsWith('01')?'이 번호가 맞습니까? 틀리면 위 칸에서 고쳐 주십시오.':'아직 번호가 모자랍니다. 010으로 시작하는 열한 자리입니다.'}</small><b>${esc(fTel(v))}</b>`:'')}
  else if(s.ty==='date'){const d=pDate(txt);if(d){ok=true;$('#bY').value=d.y;$('#bM').value=d.m;$('#bD').value=d.d;heard(`<small>이렇게 알아들었습니다. 틀리면 아래 연도·월·일에서 고쳐 주십시오.</small><b>${d.y}년 ${d.m}월 ${d.d}일</b>`)}else if(fin)heard('<small>날짜를 알아듣지 못했습니다. 「2015년 3월 5일」처럼 다시 말씀하시거나 아래에서 골라 주십시오.</small>')}
- else if(s.ty==='one'){const f=flat(txt);const order=s.pri||s.o.map((_,n)=>n);const n=order.find(n=>s.m[n].test(f));if(n!=null){ok=true;mark(s,[s.o[n]]);heard(`<small>이렇게 알아들었습니다. 틀리면 아래에서 다시 누르십시오.</small><b>${esc(s.o[n])}</b>`);if(s.k==='car'&&n===1&&fin&&AUTO&&!typed)say('네, 다음으로 넘어가겠습니다.')}else if(fin)heard('<small>알아듣지 못했습니다. 아래에서 눌러 주십시오.</small>')}
+ else if(s.ty==='one'){const f=flat(txt);const order=s.pri||s.o.map((_,n)=>n);const n=order.find(n=>s.m[n].test(f));if(n==null&&s.free&&!CMD(txt)){const w=clean(noEnd(txt));if(w&&fin){ok=true;mark(s,[]);heard(`<small>목록에 없어 말씀하신 그대로 적겠습니다. 틀리면 위 칸에서 고쳐 주십시오.</small><b>${esc(w)}</b>`)}}else if(n!=null){ok=true;mark(s,[s.o[n]]);heard(`<small>이렇게 알아들었습니다. 틀리면 아래에서 다시 누르십시오.</small><b>${esc(s.o[n])}</b>`);if(s.k==='car'&&n===1&&fin&&AUTO&&!typed)say('네, 다음으로 넘어가겠습니다.')}else if(fin)heard('<small>알아듣지 못했습니다. 아래에서 눌러 주십시오.</small>')}
  else if(s.ty==='many'){const f=flat(txt);let sel=s.all.test(f)?s.o.slice():s.o.filter((o,n)=>s.m[n].test(f));if(sel.length){ok=true;mark(s,sel);heard(`<small>이렇게 알아들었습니다. 틀리면 아래에서 다시 누르십시오.</small><b>${esc(sel.join('·'))}</b>`)}else if(fin)heard('<small>알아듣지 못했습니다. 아래에서 눌러 주십시오.</small>')}
  else if(s.ty==='place'&&fin&&!typed){ok=true;s._go?.()}return ok}
 function save(s){const t=$('#t'),v=t?.value.trim()||'';
  if(s.ty==='name'){if(!v)return warn('이름을 말씀하시거나 적어 주십시오.'),false;V[s.k]=pName(v)}
- else if(s.ty==='text'){if(v)V[s.k]=v;else delete V[s.k]}
+ else if(s.ty==='text'){const w=noEnd(v);if(w)V[s.k]=w;else delete V[s.k]}
  else if(s.ty==='tel'){const p=pTel(v);if(!p){delete V[s.k];if(s.k==='telF'&&!V.telM&&!String(V.rel).startsWith('본인'))return warn('어머니나 아버지 번호가 하나는 있어야 합니다.'),false;return true}if(!(p.length===11&&p.startsWith('01')))return warn('휴대전화 번호를 확인해 주십시오. 010으로 시작하는 열한 자리입니다.'),false;V[s.k]=fTel(p)}
  else if(s.ty==='date'){const y=$('#bY').value,m=$('#bM').value,d=$('#bD').value;if(!(y&&m&&d))return warn('생년월일을 말씀하시거나 아래에서 골라 주십시오.'),false;if(+d>new Date(y,m,0).getDate())return warn(`${m}월에는 ${d}일이 없습니다. 날짜를 확인해 주십시오.`),false;V.birth=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
- else if(s.ty==='one'||s.ty==='many'){const sel=[...document.querySelectorAll('.ch button[aria-pressed=true]')].map(b=>s.o[+b.dataset.n]);if(!sel.length)return warn('하나를 골라 주십시오.'),false;V[s.k]=s.ty==='one'?sel[0]:sel}
+ else if(s.ty==='one'||s.ty==='many'){const sel=[...document.querySelectorAll('.ch button[aria-pressed=true]')].map(b=>s.o[+b.dataset.n]);if(!sel.length&&s.free&&v){const w=clean(noEnd(v));if(w){V[s.k]=w;return true}}if(!sel.length)return warn('하나를 골라 주십시오.'),false;V[s.k]=s.ty==='one'?sel[0]:sel}
  else if(s.ty==='place'){if(!P[s.k]){if(!v)return warn('장소를 말씀하시거나 적은 뒤 🔍 찾기를 눌러 주십시오.'),false;P[s.k]={n:v,a:'(지도 자리 없음, 설명만)',q:v,desc:v,lat:null};V[s.k]=v}}
  return true}
-function next(){const L=steps();if(back!=null){back=null;i=L.length}else if(ret!=null){const n=L.findIndex(x=>x.k===ret);ret=null;PRE='네, 고쳤습니다. ';i=n<0?i+1:n}else i++;
+function next(){{const c=steps()[i];if(c&&c.k==='chk'){const two=/^2번/.test(V.chk||'');delete V.chk;if(!two){CHK_OK=V.birth+'|'+V.school;if(back!=null){back=null;i=steps().length}return draw()}else{const L0=steps(),b=L0.findIndex(x=>x.k==='birth');ret=null;PRE='네, 생년월일부터 다시 받겠습니다. ';i=b<0?0:b;return draw()}}}
+ const L=steps();if(back!=null){back=null;i=L.length}else if(ret!=null){const n=L.findIndex(x=>x.k===ret);ret=null;PRE='네, 고쳤습니다. ';i=n<0?i+1:n}else i++;
  // 차량 답이 바뀌어 빠진 칸은 지움
  ['cin','on','cout','same','off'].forEach(k=>{if(!L.some(s=>s.k===k)){delete V[k];delete P[k]}});draw()}
 const alertBox=t=>{let w=$('#endw');if(!w){w=document.createElement('p');w.id='endw';w.className='warn';$('#end').parentNode.before(w)}w.textContent=t};
@@ -419,12 +441,12 @@ function rvListen(echo){const b=$('#rvM'),ta=$('#rvT');if(!SR||!b||!ta)return;if
  let acc=ta.value.trim(),cur=acc,stop=false,heard=false,t=null,r=null;
  const fin=()=>{if(stop)return;stop=true;clearTimeout(t);try{r&&r.stop()}catch(_){}b.classList.remove('on');b.textContent='🎤 말로 후기 남기기';$('#rvE').hidden=true;if(rec===r)rec=null;
   if(CMD(cur.trim())==='skip'||/^\s*(없어요|없습니다|없음|괜찮아요|됐어요)\s*$/.test(cur)){ta.value=acc;$('#rvS').textContent='후기는 남기지 않으셨습니다. 감사합니다.';return}
-  ta.value=cur.trim();if(ta.value){$('#rvS').textContent='말씀하신 그대로 적었습니다. 고치실 곳이 있으면 직접 고치셔도 됩니다.';$('#rvG').hidden=false}};
+  ta.value=noEnd(cur);if(ta.value){$('#rvS').textContent='말씀하신 그대로 적었습니다. 고치실 곳이 있으면 직접 고치셔도 됩니다.';$('#rvG').hidden=false}};
  $('#rvE').hidden=false;$('#rvE').onclick=fin;
  const arm=()=>{clearTimeout(t);t=setTimeout(fin,heard?5000:12000)};
  const go=()=>{if(stop)return;r=new SR();rec=r;r.lang='ko-KR';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
   r.onresult=e=>{const x=deEcho(Array.from(e.results).map(y=>y[0].transcript).join(' '),echo);if(!x)return;heard=true;cur=(acc+' '+x).replace(/\s+/g,' ');ta.value=cur.trim();
-   if(CMD(cur.trim())==='skip')return fin();if(/(다\s*했어요|다\s*말했어요|이상입니다|끝이에요|끝입니다)\s*$/.test(cur)){cur=cur.replace(/(다\s*했어요|다\s*말했어요|이상입니다|끝이에요|끝입니다)\s*$/,'');fin()}else arm()};
+   if(CMD(cur.trim())==='skip')return fin();if(ENDW.test(cur)){cur=noEnd(cur);fin()}else arm()};
   r.onerror=e=>{if(/not-allowed|service-not-allowed/.test(e.error)){stop=true;b.classList.remove('on');b.textContent='🎤 말로 후기 남기기';$('#rvE').hidden=true;$('#rvS').textContent='마이크가 막혀 있습니다. 아래 칸에 손으로 적어 주셔도 됩니다.'}};
   r.onend=()=>{if(!stop){acc=cur;setTimeout(go,30)}};
   try{r.start()}catch(_){fin()}};
@@ -464,7 +486,7 @@ let VOICED=false;
 function review(){LONG=false;if(AUTO){VOICED=true;stopAuto();say(CHECK())}$('#bar i').style.width='100%';const L=steps();
  const val=k=>k==='birth'&&V.birth?V.birth.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1년 $2월 $3일'):Array.isArray(V[k])?V[k].join('·'):(k==='on'||k==='off')&&P[k]?(P[k].desc&&P[k].desc.includes(P[k].n.replace(/\s*\(버스 정류장\)$/,''))?P[k].desc:P[k].n+(P[k].desc&&P[k].desc!==P[k].n?' ('+P[k].desc+')':'')):V[k];
  $('#app').innerHTML=`<p id="cnt">확인</p><h2>이렇게 적었습니다</h2><p class="box" style="font-size:19px;font-weight:700">꼼꼼하게 다 확인하시고, 다 맞으시면 아래에 사인하시고 「✓ 서명하고 확인」을 눌러 주세요.</p><p class="ex">글자가 크게 보이게 모았습니다. 이름과 번호를 꼭 한 번 보시고, 틀린 곳은 「고치기」를 누르십시오.</p>
- <dl class="rv">${L.map((s,n)=>`<div><dt>${LB[s.k]}</dt><dd>${esc(val(s.k)||'—')}</dd><button type="button" data-n="${n}">고치기</button></div>`).join('')}</dl>
+ <dl class="rv">${L.map((s,n)=>s.k==='chk'?'':`<div><dt>${LB[s.k]}</dt><dd>${esc(val(s.k)||'—')}</dd><button type="button" data-n="${n}">고치기</button></div>`).join('')}</dl>
  <h3 style="margin:22px 0 6px">동의 <span class="note" style="font-weight:400">(말로 하지 않고 직접 누르십시오. 하나씩 따로 고르실 수 있습니다)</span></h3>
  <div class="box cs"><b>개인정보 수집·이용 (필수)</b><ul><li>목적: 접수, 수련 지도·출석, 수련비 안내, 보호자 연락</li><li>항목: 수련생 이름·생년월일, 보호자 이름·관계·휴대전화, 수련반·시간, 서명 (적으신 경우 그 밖의 칸)</li><li><b>보유: 퇴관 뒤 1년</b> · 저장: 도장 구글 드라이브</li><li>거부할 수 있으나, 그러면 접수할 수 없습니다.</li></ul>
  <label class="ck"><input type="radio" name="a1" value="동의함"> 동의함</label><label class="ck"><input type="radio" name="a1" value="동의 안 함"> 동의 안 함</label></div>

@@ -3624,6 +3624,7 @@ function drawPaint() {
 
 /* ───── 전투 장면 (2~3초): 돌격·칼 부딪침·불화살·성문 깨기 ───── */
 function battleScene(r, win) {
+  if (window.HDBattleScene && $('bscene')) { try { return HDBattleScene.draw($('bscene'), r, win, { ca: F(r.af).c, cd: r.df ? F(r.df).c : '#888', na: F(r.af).n, nd: r.df ? F(r.df).n : '수비군', ter: r.q != null ? T[r.q] : null, fast: !!(V.fast || PACE.v === 'fast') }); } catch (e) {} } // 장소별 장면 (그래픽 스레드 bscene.js, 1228k)
   const cv2 = $('bscene'); if (!cv2) return;
   const W = cv2.clientWidth || 320, H = 150, d = Math.min(2, devicePixelRatio || 1); cv2.width = W * d; cv2.height = H * d;
   const g = cv2.getContext('2d'); g.scale(d, d);

@@ -104,7 +104,8 @@ def translate(code, T, src):
     head = re.sub(r'<script type="application/ld\+json">\{"@context": "https://schema.org", "@type": "FAQPage".*?</script>\n?', '', head, flags=re.S)
     head = re.sub(r'<title>.*?</title>', f'<title>{title}</title>', head)
     for pat, val in [(r'<meta name="description" content="', desc), (r'<meta property="og:title" content="', title),
-                     (r'<meta property="og:description" content="', desc), (r'<meta property="og:site_name" content="', site)]:
+                     (r'<meta property="og:description" content="', desc), (r'<meta property="og:site_name" content="', site),
+                     (r'<meta property="og:image:alt" content="', T.get('이순신검도 · 해동검도 일곡본관·용두도장', site))]:
         head = re.sub('(' + pat + ')[^"]*', lambda m: m.group(1) + val, head)
     head = head.replace(f'content="{SITE}">', f'content="{SITE}{code}/">')
     head = head.replace(f'<link rel="canonical" href="{SITE}">', f'<link rel="canonical" href="{SITE}{code}/">')

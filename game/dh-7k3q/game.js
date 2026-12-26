@@ -814,6 +814,7 @@ function economy() {
       for (const c of fCities(f)) c.troops = Math.min(60000, c.troops + 600);
       for (const a of fArmies(f)) if (!a.cut) a.troops = Math.max(a.troops, Math.min(a.peak || a.troops, Math.round(a.troops * 1.06 + 150)));
     }
+    if (f === S.player && fa.food >= 0) { const fo2 = foodOutlook(f); if (fo2.net < 0 && fo2.months <= 3 && STAFF.foodNews !== S.turn) { STAFF.foodNews = S.turn; news(`군량 ${fmt(fa.food)} — 달마다 ${fmt(-fo2.net)}씩 줄어 ${koCnt(fo2.months)} 달 뒤 바닥납니다.`); } }
     if (fa.food < 0) { fa.food = 0; for (const a of fArmies(f)) { a.troops = Math.round(a.troops * .92); a.morale = Math.max(10, a.morale - 10); } for (const c of fCities(f)) c.troops = Math.round(c.troops * .97); if (f === S.player) news('군량이 바닥났습니다. 굶주린 병사들이 달아나고 사기가 무너집니다.'); }
   }
   for (const c of S.cities) if (!c.owner) c.troops = Math.min(5000, c.troops + 60);
@@ -1764,7 +1765,7 @@ function showPanel() {
     const o = S.tOwn[s.hex];
     h = `<h3>${TNAME[T[s.hex]]}${RIV[s.hex] ? ' · 강' : ''}</h3><p class="sc">${o ? esc(F(o).n) + '의 땅' : T[s.hex] < 2 ? (T[s.hex] === 1 ? '배로 건널 수 있는 바다 (배는 땅보다 빠름, 한 달 약 11칸)' : '먼바다') : '주인 없는 땅'} · 이동 비용 ${T[s.hex] ? tcost(s.hex) : '-'}</p>`;
   }
-  p.innerHTML = h; p.classList.add('on'); hint();
+  p.innerHTML = h; p.classList.add('on'); hint(); padPanel();
   if (s.army) V.lastArmy = s.army;
 }
 const offChip = o => `<span class="off ${o.done ? 'done' : ''}"><b>${esc(o.name)}</b> <span class="k">${o.lead}/${o.war}/${o.int}/${o.pol}</span> ${esc(o.sk)}${F(o.f)?.ruler === o.id ? ' 👑' : ''}</span>`;
@@ -2204,7 +2205,7 @@ V.voice = true;
 })();
 // 말하고, 말이 끝나면 풀리는 약속을 돌려준다
 /* 읽기 빠르기 (총사령관 1227s): 정상 진행 = 화면 글을 책 읽듯 끝까지, 빠른 진행 = 한 문장 + 「오케이?」. 처음 하는 분은 정상, 저장 판이 있던 분은 빠름 */
-const PACE = { get v() { try { const x = localStorage.getItem('donghae_pace'); if (x) return x; const d = localStorage.getItem('donghae_save_v1') ? 'fast' : 'normal'; localStorage.setItem('donghae_pace', d); return d; } catch (e) { return 'fast'; } }, set(x) { try { localStorage.setItem('donghae_pace', x); } catch (e) {} toast(x === 'fast' ? '빠른 진행: 한 문장만 읽습니다' : '정상 진행: 글을 끝까지 읽어 드립니다'); paceUI(); } };
+const PACE = { get v() { try { const x = localStorage.getItem('donghae_pace'); if (x && localStorage.getItem('donghae_pace_pick')) return x; return 'fast'; } catch (e) { return 'fast'; } }, set(x) { try { localStorage.setItem('donghae_pace', x); localStorage.setItem('donghae_pace_pick', '1'); } catch (e) {} toast(x === 'fast' ? '빠른 진행: 한 문장만 읽습니다' : '정상 진행: 글을 끝까지 읽어 드립니다'); paceUI(); } };
 function paceUI() { const b = $('bPace'); if (b) b.textContent = innerWidth < 600 ? (PACE.v === 'fast' ? '⏩' : '📖') : PACE.v === 'fast' ? '⏩ 빠른 진행' : '📖 정상 진행'; }
 function modalFull(noT) { const c = $('mbox').cloneNode(true); c.querySelectorAll('.grip,.row,button,canvas,.sc,.kq,.kface,script,style' + (noT ? ',h2' : '')).forEach(x => x.remove()); c.querySelectorAll('h1,h2,h3,p,div,li,br,.quote').forEach(x => x.append(' ')); return c.textContent.replace(/\s+/g, ' ').replace(/^참모 보고 — /, '').trim(); }
 function staffSay(text, opt) {
@@ -2869,6 +2870,7 @@ function staffAdvise() {
 /* ───── 듣기 ───── */
 function hasWebSpeech() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
 function micUI() {
+  setTimeout(padPanel, 0);
   const b = $('mic'), bar = $('listenBar'); if (!b) return;
   const ok = STAFF.dict || hasWebSpeech();
   const on = !!(STAFF.listening || STAFF.keep);
@@ -3502,6 +3504,7 @@ function recFor(c) {
   const fa = F(S.player), th = findThreat();
   let a, why;
   if (th && th.city.id === c.id && c.def < 700 && fa.gold >= 60) { a = 'wall'; why = `${F(th.army.f).n}군이 이 성으로 오고 있어 성벽부터 높여야 합니다`; }
+  else if (foodLow() && fa.gold >= 60) { a = 'agri'; why = fa.food <= 0 ? '군량이 바닥나 병사들이 굶고 있어 농사부터 늘려야 합니다' : `군량이 ${koCnt(foodOutlook(S.player).months)} 달 뒤 바닥나 농사부터 늘려야 합니다`; }
   else if (c.troops < 15000 && fa.food >= 4000 && fa.gold >= 120) { a = 'recruit'; why = `병력이 ${fmt(c.troops)}뿐이라 군사를 더 모아야 합니다`; }
   else if (fa.gold < 60) return null;
   else if (c.agri <= c.comm) { a = 'agri'; why = `농업(${c.agri})이 상업보다 낮아 군량을 늘려야 합니다`; }
@@ -3514,7 +3517,7 @@ function staffCouncil(auto, all) {
   if (!S || S.over || V.busy || STAFF.council) return;
   // 기본은 예전처럼 성마다 하나씩 여쭙는다. 한 화면 모음은 「한꺼번에 보여 줘」·메뉴에서만
   if (auto || all) { if (!councilAll(auto)) { STAFF.council = { q: [], done: [] }; councilNext(); } }
-  else { STAFF.council = { q: fCities(S.player).map(c => c.id), done: [] }; councilNext(); }
+  else if (!foodAlarm()) { STAFF.council = { q: fCities(S.player).map(c => c.id), done: [] }; councilNext(); }
   showEvents();
 }
 function councilNext() {
@@ -4048,4 +4051,42 @@ heardFinal = function (text, alts) {
 };
 window.MG = MG;
 
+
+/* ===== 군량 경보 (1228j, 총사령관 화면: 군량 0인데 참모가 「상업」을 건의) ===== */
+function foodOutlook(f) { // 다음 달 군량 증감 어림 (economy와 같은 셈, 9월 추수 제외)
+  const fa = F(f); let fo = 0, up = 0, upFar = 0;
+  for (const c of fCities(f)) { fo += c.agri * terrRatio(c) / 2.4; up += c.troops; }
+  for (const a of fArmies(f)) { const u = a.troops * 1.3; up += u; if (a.cut || S.tOwn[a.q] !== f) upFar += u; }
+  const m = S.month % 12 + 1, winter = m === 12 || m <= 2, k = winter ? 1.25 : 1;
+  const net = Math.round(fo * (m === 9 ? 6 : .5) - up / 110 * k);
+  return { food: fa.food, net, far: Math.round(upFar / 110 * k), months: net < 0 ? Math.max(0, Math.floor(fa.food / -net)) : 99 };
+}
+function koCnt(n) { return n <= 0 ? '이번' : n <= 10 ? ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][n] : String(n); }
+function foodLow() { const o = foodOutlook(S.player); return o.food <= 0 || (o.net < 0 && o.months <= 3); }
+function farArmies() { return fArmies(S.player).filter(a => a.cut || S.tOwn[a.q] !== S.player); }
+function pullBack(list) { const mine = fCities(S.player); let n = 0; for (const a of list) { const c = mine.slice().sort((x, y) => hdist(a.q, CITY_HEX[x.id]) - hdist(a.q, CITY_HEX[y.id]))[0]; if (c) { setDest(a, CITY_HEX[c.id]); n++; } } draw(); return n; }
+function buyRice() { const fa = F(S.player), g = Math.floor(fa.gold * .6 / 10) * 10; if (g < 50) return 0; const r = g * 6; fa.gold -= g; fa.food += r; refresh(); autosave(); return { g, r }; }
+function foodAlarm() {
+  if (!S || S.over || STAFF.foodTurn === S.turn || !foodLow()) return false;
+  STAFF.foodTurn = S.turn;
+  const o = foodOutlook(S.player), fa = F(S.player), far = farArmies();
+  const goCouncil = () => { STAFF.council = { q: fCities(S.player).map(c => c.id), done: [] }; councilNext(); showEvents(); };
+  const starve = o.food <= 0 ? `군량이 바닥났습니다. 이대로면 달마다 부대가 8%씩 줄고 사기가 떨어집니다.` : `군량 ${fmt(o.food)}, 달마다 ${fmt(-o.net)}씩 줄어 ${koCnt(o.months)} 달 뒤 바닥납니다.`;
+  const opts = {
+    buy: { t: `쌀 사들이기 (금 ${fmt(Math.floor(fa.gold * .6 / 10) * 10)})`, why: `금으로 쌀을 사들이는 것이 가장 빠릅니다`, f: () => { const b = buyRice(); STAFF.ack = b ? `명 받았습니다. 금 ${fmt(b.g)}으로 쌀 ${fmt(b.r)}을 샀습니다.` : '금이 모자랍니다.'; goCouncil(); } },
+    back: { t: `먼 부대 물리기 (${far.length}부대)`, why: `우리 땅 밖 부대 ${far.length}개가 달마다 군량 ${fmt(o.far)}을 먹으니 가까운 우리 성으로 물리는 것이 좋겠습니다`, f: () => { const n = pullBack(far); STAFF.ack = `명 받았습니다. ${koCnt(n)} 부대를 가까운 우리 성으로 물립니다.`; goCouncil(); } },
+    agri: { t: '성마다 개간', why: '성마다 개간부터 하는 것이 좋겠습니다', f: () => { const done = []; for (const c of fCities(S.player)) { const w = idleIn(c).sort((p, q) => q.int - p.int)[0]; if (w && fa.gold >= 60) { doAct(c, 'agri', w); done.push(c.name); } } STAFF.ack = done.length ? `명 받았습니다. ${done.join(', ')} 개간합니다.` : '개간할 장수가 없습니다.'; goCouncil(); } },
+  };
+  const order = [];
+  if (o.food <= 0 && fa.gold >= 300) order.push('buy');
+  if (far.length && o.far >= -o.net * .4) order.push('back');
+  order.push('agri'); if (!order.includes('buy') && fa.gold >= 300) order.push('buy'); if (!order.includes('back') && far.length) order.push('back');
+  const best = opts[order[0]];
+  staffCard('군량', `장군님, ${esc(starve)}<br><b>${esc(best.why)}</b>. 어떻게 할까요?`,
+    `장군님, ${starve} ${best.why}. 어떻게 할까요?`,
+    order.map((k, i) => ({ t: opts[k].t, kw: i === 0 ? 'ok' : undefined, f: opts[k].f })).concat([{ t: '그냥 회의로', f: goCouncil }]));
+  return true;
+}
+function padPanel() { const p = $('panel'); if (!p) return; let top = innerHeight; for (const id of ['staffBar', 'listenBar']) { const e = $(id); if (!e) continue; const r = e.getBoundingClientRect(); if (r.height && getComputedStyle(e).display !== 'none') top = Math.min(top, r.top); } p.style.paddingBottom = Math.max(86, innerHeight - top + 14) + 'px'; }
+addEventListener('resize', padPanel);
 }

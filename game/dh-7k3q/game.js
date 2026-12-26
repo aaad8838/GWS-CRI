@@ -1552,6 +1552,8 @@ try { navigator.mediaDevices?.addEventListener('devicechange', () => {
   }, 1200);
 }); } catch (e) {}
 document.addEventListener('visibilitychange', () => { if (!document.hidden) for (const c of [AC, V.ac]) try { if (c && c.state !== 'running') c.resume(); } catch (e) {} });
+addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Escape') && STAFF.speaking) { hush(); e.preventDefault(); } }, true);
+document.addEventListener('pointerdown', e => { if (STAFF.speaking && !e.target.closest('#layPanel')) hush(); }, true);
 function hush() { STAFF.sayId = (STAFF.sayId || 0) + 1; try { speechSynthesis.cancel(); } catch (e) {} try { STAFF.tts?.stop(); } catch (e) {} STAFF.speaking = false; micUI(); }
 const ACK = '예, 알겠습니다. 충성!';
 const QUIPS = ['신라군 오늘 밤 잠 못 자겠습니다.', '역시 총사령관님, 결단이 번개 같으십니다.', '김유신 장군이 지금 재채기하고 있을 겁니다.', '결사대 사기가 하늘을 찌릅니다.', '이 참모, 메모해 두었습니다.', '군량 담당이 벌써 웃고 있습니다.'];
@@ -1572,8 +1574,13 @@ let modalN = 0;
 // 끝말을 기다리지 않아도 되는 짧은 명령 (중간 결과로 바로 실행)
 function quickCmd(t) { const h = nrm(t); if (!h || h.length > 8) return false;
   return /^(다음|다음달|넘어가|넘겨|패스|스킵|계속|알겠다|알겠어|좋아|그렇게해|그렇게하자|실시|출동|공격|돌격|그만|취소|멈춰|후퇴|닫기|확인|예|네|응|오케이|[1-9일이삼사오육칠팔구]번|[abcABC에이비씨]안)$/i.test(h); }
+function residual(heard) { // 참모 말이 섞여 들어왔으면 참모가 한 낱말을 빼고 남은 말
+  const said = nrm(STAFF.said); if (!said || (!STAFF.speaking && Date.now() - (STAFF.saidAt || 0) > 1500)) return heard;
+  const ws = String(heard).split(/\s+/).filter(w => { const n = nrm(w); return n && !(n.length >= 2 && said.includes(n)); });
+  return ws.join(' ');
+}
 function heardFinal(text, alts) {
-  if (isEcho(text)) return;
+  if (isEcho(text)) { const r = residual(text); if (!r || r === text || isEcho(r)) return; text = r; }
   const wasTalking = STAFF.speaking, n0 = modalN, open0 = $('modal').classList.contains('on');
   if (wasTalking) hush();
   staffHear(text, alts);
@@ -1586,8 +1593,8 @@ function micUI() {
   const b = $('mic'), bar = $('listenBar'); if (!b) return;
   const ok = STAFF.dict || hasWebSpeech();
   const on = !!(STAFF.listening || STAFF.keep);
-  b.classList.toggle('on', on); b.classList.toggle('talk', !!(STAFF.keep && STAFF.speaking));
-  b.textContent = STAFF.keep && STAFF.speaking ? '참모 말하는 중' : on ? '● 듣는 중' : '🎙 마이크';
+  b.classList.toggle('on', on); b.classList.toggle('talk', false);
+  b.textContent = STAFF.keep && STAFF.speaking ? '● 듣는 중 (참모 말하는 중)' : on ? '● 듣는 중' : '🎙 마이크';
   b.style.opacity = ok ? 1 : .55;
   if (bar) { bar.classList.toggle('on', !!on); }
   for (const m of document.querySelectorAll('.micIn')) { m.classList.toggle('on', on); m.textContent = on ? '● 듣는 중… 말씀하십시오' : '🎙 말로 답하기'; }
@@ -1656,8 +1663,10 @@ function micListen(auto) {
       const key = R.sid + ':' + i;
       if (r.isFinal) { got = true; if (STAFF.doneKey === key) continue; const alts = [...r].map(x => x.transcript); heardFinal(alts[0], alts); continue; }
       // 통화하듯: 말소리가 들어오는 순간 참모가 말을 멈추고, 짧은 명령은 끝말을 기다리지 않고 바로 실행
-      if (STAFF.speaking && nrm(t).length >= 2 && !isEcho(t)) hush();
-      if (STAFF.doneKey !== key && quickCmd(t) && !isEcho(t)) { STAFF.doneKey = key; heardFinal(t, [t]); }
+      const tr2 = residual(t);
+      if (STAFF.speaking && nrm(tr2).length >= 2 && !isEcho(tr2)) hush();
+      const qc = quickCmd(t) ? t : quickCmd(tr2) ? tr2 : (() => { const w = String(tr2).trim().split(/\s+/); return quickCmd(w[w.length - 1]) ? w[w.length - 1] : null; })();
+      if (STAFF.doneKey !== key && qc && !isEcho(qc)) { STAFF.doneKey = key; heardFinal(qc, [qc]); }
     } };
     const t0 = Date.now(); R.sid = (STAFF.sid = (STAFF.sid || 0) + 1);
     R.onend = () => { STAFF.listening = false; if (STAFF.rec === R) STAFF.rec = null; micUI();
@@ -1671,7 +1680,9 @@ function micListen(auto) {
       if (STAFF.keep && (e.error === 'audio-capture' || e.error === 'network')) { toast('소리 장치가 바뀌는 중입니다. 잠시 뒤 다시 듣습니다'); STAFF.fails = Math.max(STAFF.fails || 0, 3); return; }
       micWhy(m || '말 듣기 오류: ' + e.error);
     };
-    R.start(); STAFF.listening = true; micUI();
+    const tr = STAFF.hold?.getAudioTracks?.()[0]; let fed = false;
+    if (tr && tr.readyState === 'live' && !STAFF.noTrack) { try { R.start(tr); fed = true; } catch (e) { STAFF.noTrack = true; } }
+    if (!fed) R.start(); STAFF.fedTrack = fed; STAFF.listening = true; micUI();
   } catch (e) { micWhy('말 듣기를 시작하지 못했습니다'); }
 }
 // 참모가 묻고 말을 마치면 저절로 듣는다 (한 번 허락받은 뒤부터)
@@ -1975,7 +1986,7 @@ function titleOpts() { return voiceOpts($('title'), '[data-s], #bLoad, #bMy'); }
 function optsSay(opts) {
   if (!opts.length) return '';
   if (opts.length === 1) { const L = opts[0].label, c = L.charCodeAt(L.length - 1); const jong = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28; return ` 「${L}」${jong ? '이라고' : '라고'} 말씀하십시오.`; }
-  return ' 고르실 것은 ' + opts.slice(0, 7).map((o, i) => `${i + 1}번 ${o.label}`).join(', ') + (opts.length > 7 ? `, 그 밖에 ${opts.length - 7}가지` : '') + '입니다.';
+  return ' 고르실 것은 ' + opts.slice(0, 4).map((o, i) => `${i + 1}번 ${o.label}`).join(', ') + (opts.length > 4 ? `, 그 밖에 ${opts.length - 4}가지` : '') + '입니다.';
 }
 const NUMW = [/1번|첫번|첫째|첫번째|일번|하나/, /2번|두번째|둘째|이번째|둘/, /3번|세번째|셋째|삼번|셋/, /4번|네번째|넷째|사번|넷/, /5번|다섯/, /6번|여섯/, /7번|일곱/];
 const norm = s => String(s).replace(/\s+/g, '').toLowerCase();
@@ -2020,14 +2031,17 @@ function modalSummary() {
   const m = $('mbox'); const h = m.querySelector('h2')?.textContent || '', res = m.querySelector('.res')?.textContent || '';
   const p = [...m.querySelectorAll('p')].map(x => x.textContent).find(x => x.length > 8) || '';
   let s = h.replace(/[?!.。]+$/, ''); if (res) { const sides = [...m.querySelectorAll('.side')].map(x => x.querySelector('b')?.textContent + ' ' + (x.querySelectorAll('.sc')[1]?.textContent || '').replace('→', '명에서') + '명'); s += `. ${res.replace(/[!…]/g, '')}. ${sides.join(', ')}`; }
-  else if (p) s += '. ' + (p.length > 110 ? p.slice(0, 110) + '…' : p);
+  else if (p) s += '. ' + firstSent(p, 60);
   return s;
 }
+// 참모 말은 짧게: 결론 한두 문장만 말하고 나머지는 화면 글로
+function firstSent(t, max) { t = String(t || '').trim(); const m = t.match(/^.+?[.!?。](\s|$)/); let f = m ? m[0].trim() : t; if (f.length > max) f = f.slice(0, max).replace(/\s\S*$/, '') + '…'; return f; }
+function shortSay(t) { t = String(t || ''); if (t.length <= 90) return t; const parts = t.match(/[^.!?。]+[.!?。]?/g) || [t]; let out = ''; for (const x of parts) { if ((out + x).length > 90 && out) break; out += x; } return out.trim(); }
 function voiceModal() {
   let say = V.modalSay, ask = V.modalAsk; V.modalSay = null; V.modalAsk = false;
   if (STAFF.ack && V.voice && $('modal').classList.contains('on')) { say = STAFF.ack + ' ' + (say || modalSummary()); STAFF.ack = null; }
   if (!V.voice || !$('modal').classList.contains('on')) return;
-  if (STAFF.keep) { const txt = (say || modalSummary()) + optsSay(voiceOpts($('mbox'), '[data-m]')); if ($('mbox').querySelector('.bt')) setTimeout(() => { if ($('modal').classList.contains('on')) staffSay(txt); }, 2800); else staffSay(txt); }
+  if (STAFF.keep) { const txt = shortSay(say || modalSummary()) + optsSay(voiceOpts($('mbox'), '[data-m]')); if ($('mbox').querySelector('.bt')) setTimeout(() => { if ($('modal').classList.contains('on')) staffSay(txt); }, 2800); else staffSay(txt); }
   else if (say) staffSay(say).then(() => { if (ask) autoListen(); });
 }
 // 마이크를 켜면 참모가 먼저 말을 건다

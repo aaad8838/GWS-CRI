@@ -195,7 +195,7 @@ const tcost = i => roadCost(i, COST[T[i]] + (RIV[i] ? 1 : 0)); // 길 위는 빠
 const TNAME = ['먼바다', '바다', '평지', '숲', '산', '초원', '고원'];
 
 /* ───────── 길찾기 ───────── */
-function findPath(from, to) {
+function findPath(from, to, avoid) {
   if (from === to) return [];
   const g = new Float32Array(N).fill(1e9), prev = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
   const heap = []; const push = (i, f) => { heap.push([f, i]); let k = heap.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
@@ -206,7 +206,7 @@ function findPath(from, to) {
     if (i === to) break;
     for (const j of NBS[i]) {
       if (T[j] === 0 || closed[j]) continue;
-      const ng = g[i] + tcost(j);
+      const ng = g[i] + tcost(j) + (avoid && avoid.has(j) && j !== to ? 40 : 0);
       if (ng < g[j]) { g[j] = ng; prev[j] = i; push(j, ng + hdist(j, to)); }
     }
   }
@@ -791,9 +791,15 @@ function moveArmy(a) {
     const nx = a.path[0], cost = seaCost(a, nx, tcost(nx));
     if (cost > mp && !first) break;
     first = false;
-    const en = S.armies.find(b => b.q === nx && b.f !== a.f);
-    if (en) { if (atWar(a.f, en.f)) { if (met(a.f, en.f) || true) { S.met[relKey(a.f, en.f)] = 1; fight(a, en); } } else a.path = []; break; }
+    const en = S.armies.find(b => b.q === nx && b.f !== a.f && atWar(a.f, b.f)) || S.armies.find(b => b.q === nx && b.f !== a.f);
     const c = cityAt(nx);
+    /* 1229e 총재 「외국 배가 성을 막으면 우리 병사가 못 지나가네」: 싸우지 않는 나라의 부대·성이 길에 있으면 비켜 가고, 비켜 갈 길이 없으면 지나간다(멈춰 서지 않음) */
+    const pass = (en && !atWar(a.f, en.f)) || (!en && c && c.owner !== a.f && !atWar(a.f, c.owner));
+    if (pass && nx !== a.dest) {
+      if (!a.detour) { a.detour = 1; const av = new Set(S.armies.filter(b => b.f !== a.f && !atWar(a.f, b.f)).map(b => b.q)); for (const cc of S.cities) if (cc.owner !== a.f && !atWar(a.f, cc.owner)) av.add(CITY_HEX[cc.id]); const alt = a.dest != null ? findPath(a.q, a.dest, av) : null; if (alt && alt.length && alt[0] !== nx && !av.has(alt[0])) { a.path = alt; continue; } }
+      a.q = nx; a.path.shift(); mp -= cost; a.anim.push(nx); if (mp <= 0) break; continue;
+    }
+    if (en) { if (atWar(a.f, en.f)) { if (met(a.f, en.f) || true) { S.met[relKey(a.f, en.f)] = 1; fight(a, en); } } else a.path = []; break; }
     if (c && c.owner !== a.f) { if (atWar(a.f, c.owner)) { if (c.owner) S.met[relKey(a.f, c.owner)] = 1; fight(a, c); } else a.path = []; break; }
     a.q = nx; a.path.shift(); mp -= cost; a.anim.push(nx); ruinFarm(a, nx);
     const t = S.tOwn[nx];
@@ -801,6 +807,7 @@ function moveArmy(a) {
     if (c && c.owner === a.f && !a.path.length && a.dest === nx) { mergeInto(a, c); break; }
     if (mp <= 0) break;
   }
+  a.detour = 0;
   if (!a.path.length && a.dest === a.q) a.dest = null;
 }
 function mergeInto(a, c) {
@@ -1328,11 +1335,35 @@ function hongCheck() {
   evq('홍익인간 승리', `<p style="font-size:1.15em"><b>땅이 아니라 문화로 넓혔습니다.</b></p><p>${fr.map(f => esc(F(f).n)).join('·')} — 백제의 문화와 마음을 좋아한 나라들이 스스로 손을 잡았습니다.</p><div class="quote" style="border-color:#ffd56a">父知子意，下視三危太伯可以弘益人間<div class="sc" style="margin-top:6px">널리 사람을 이롭게 할 만하다 — 『삼국유사』 권1 고조선</div></div><p class="sc">이 승리는 「백제가 땅이 아니라 문화로 넓혔다면」이라는 가정의 이야기입니다. 판은 계속 이어집니다.</p>`, [{ t: '계속한다', kw: 'ok' }]);
   news('홍익인간 승리 — 문화로 맺은 벗 나라가 셋을 넘었습니다.');
 }
+/* 1229e 남은 성 공략 안내 (총재 12/27 22:02 「게임 거의 끝났는데 남은 성을 공략할 안내를 해줘야 해」)
+   남은 성마다: 칠 수 있는 우리 성 가운데 함락 승산이 가장 높은 곳·내보낼 병력·걸리는 달. 싸우지 않는 나라 성은 무엇이 먼저인지(선전포고·외교). 「모두 출진」은 승산 50% 이상만. */
+function campaignPlan() {
+  const rest = S.cities.filter(c => !friendly(c.owner)), mine = fCities(S.player);
+  return rest.map(t => {
+    const tq = CITY_HEX[t.id];
+    if (t.owner && !atWar(S.player, t.owner)) return { t, why: `${F(t.owner).n}와 ${REL_NAME[rel(S.player, t.owner)] || '휴전'} 중 — 휴전이 끝나거나 선전포고 뒤에 칩니다` };
+    let best = null;
+    for (const c of mine) { const spare = r100(c.troops - 1500); if (spare < 1000) continue; const p = findPath(CITY_HEX[c.id], tq); if (!p) continue;
+      const ch = siegeChance({ parts: [{ city: c, d: hdist(CITY_HEX[c.id], tq) }] }, t, spare), mo = Math.max(1, Math.ceil(p.reduce((s2, j) => s2 + tcost(j), 0) / 8));
+      if (!best || ch - mo * 2 > best.ch - best.mo * 2) best = { c, spare, ch, mo }; }
+    return best ? { t, ...best } : { t, why: '병력 1,000 넘게 내보낼 성이 닿지 않습니다 — 가까운 성에 「모든 성에서 ' + t.name + '(으)로 증원」으로 먼저 모으십시오' };
+  }).sort((a, b) => (b.ch || -1) - (a.ch || -1));
+}
+function campaignGuide() {
+  if (!S) return; const L = campaignPlan(); if (!L.length) { staffSay('장군님, 남은 성이 없습니다. 천하가 하나입니다.'); return; }
+  const go = L.filter(x => x.ch >= 50 && !x.why);
+  const rows = L.slice(0, 12).map(x => `<li><b>${esc(x.t.name)}</b> <span class="sc">${esc(x.t.owner ? F(x.t.owner).n : '주인 없음')} · 수비 ${fmt(x.t.troops)}</span> — ${x.why ? `<span class="sc">${esc(x.why)}</span>` : `${esc(x.c.name)} 병력 ${fmt(x.spare)}로, 함락 승산 <b>${x.ch}%</b>, 약 ${x.mo}달`}</li>`).join('');
+  const say = go.length ? `장군님, 남은 성 ${L.length}곳. 지금 칠 만한 곳은 ${go.slice(0, 3).map(x => `${x.t.name}(${x.c.name}에서 ${x.ch}%)`).join(', ')}입니다. 모두 출진할까요?` : `장군님, 남은 성 ${L.length}곳. 아직 승산 50%를 넘는 곳이 없습니다. 가까운 성으로 병력을 먼저 모으십시오.`;
+  staffCard('남은 성 공략 안내', `<ul style="max-height:38vh;overflow:auto;margin:4px 0">${rows}</ul>${L.length > 12 ? `<p class="sc">그 밖에 ${L.length - 12}곳</p>` : ''}<p class="sc">「모두 출진」은 승산 50% 이상인 성만, 성마다 가장 좋은 우리 성에서 1,500을 남기고 보냅니다. 따로 치실 때는 「○○ 병력으로 △△ 쳐」.</p>`, say,
+    go.length ? [{ t: `모두 출진(${go.length}곳)`, kw: 'ok', f: () => { const used = new Set(), done = []; for (const x of go) { if (used.has(x.c.id)) continue; used.add(x.c.id); const r = directAttack(x.c, x.t); if (/^명 받았습니다/.test(r)) done.push(x.t.name); } staffSay(done.length ? `명 받았습니다. ${done.join(', ')}로 출진합니다.` : '장군님, 출진할 부대가 없습니다.'); } }, { t: '그만두자', kw: 'no' }] : [{ t: '알겠다', kw: 'ok' }]);
+  showEventsSoon();
+}
 function leftVoice(h) { /* 1229b 「남은 성 몇 곳이야」·「천하통일까지 얼마나 남았어」 */
+  if (/(공략|어떻게쳐|어떻게공격|마무리|남은성.*(안내|어떻게|칠까|쳐))/.test(h) && !/(도장|박사)/.test(h)) { campaignGuide(); return '남은 성 공략 안내를 올립니다.'; }
   if (!/(남은성|남은곳|몇곳남|몇개남|얼마나남|통일까지|천하통일)/.test(h)) return null;
   const rest = S.cities.filter(c => !friendly(c.owner)); if (!rest.length) return '장군님, 남은 성이 없습니다.';
   const by = {}; for (const c of rest) { const k = c.owner ? F(c.owner).n : '주인 없는 땅'; (by[k] ||= []).push(c.name); }
-  return `장군님, 천하통일까지 ${rest.length}곳 남았습니다. ` + Object.entries(by).map(([k, v]) => `${k} ${v.length}곳(${v.slice(0, 4).join('·')}${v.length > 4 ? ' 등' : ''})`).join(', ') + '. 주인 없는 성도 「○○ 쳐」 하시면 갑니다.';
+  return `장군님, 천하통일까지 ${rest.length}곳 남았습니다. ` + Object.entries(by).map(([k, v]) => `${k} ${v.length}곳(${v.slice(0, 4).join('·')}${v.length > 4 ? ' 등' : ''})`).join(', ') + '. 「공략 안내」라고 하시면 성마다 칠 길과 승산을 보여 드립니다.';
 }
 function hongVoice(h) {
   { const r = leftVoice(h); if (r) return r; }
@@ -1825,7 +1856,7 @@ function act2Intro() {
   evq('2막 — 이순신검도 문명', `<div class="jeonggi" style="font-size:24px">민족정기(民族精氣)</div><p>검으로 얻은 천하를 이제 <b>사람으로</b> 꽃피울 때입니다.</p><p>스승을 모시고 문화가 무르익은 성에만 도장을 엽니다. 첫 관원 <b>한 사람</b>에서 시작해, 미션을 해내며 성마다 <b>백 명</b>을 기릅니다. 관원이 늘면 시대가 흐릅니다 — 백가제해, 고려, 조선, 근대, 그리고 오늘.</p><p class="sc">도장 여는 기준: 스승(문화센터) · 문화 카드 ${DOJO_CC}장 · 민심 ${DOJO_MIN} · 금 ${fmt(DOJO_COST)}. 수련생은 병력으로 쓰지 않습니다. 사람을 기르는 것이 뜻입니다.<br>말로: 「도장 열어」, 「관원 몇 명이야」. 메뉴: 「🥋 도장」.</p>`, [{ t: '시작한다', kw: 'ok' }]);
 }
 function dojoMonth() {
-  if (!S.unified) return;
+  if (!S.unified) { const n = S.cities.filter(c => !friendly(c.owner)).length; if (n && n <= 10 && S.turn - (S.ev.campT ?? -99) >= 6) { S.ev.campT = S.turn; campaignGuide(); } return; }
   if (!S.act2) { act2Intro(); return; }
   const done = [];
   for (const { c, d } of dojoList()) {
@@ -2242,9 +2273,81 @@ cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clie
 function zoomAt(sx, sy, z) { z = Math.max(.35, Math.min(14, z)); const [wx, wy] = s2w(sx, sy); V.cam.z = z; const [nx, ny] = s2w(sx, sy); V.cam.x += wx - nx; V.cam.y += wy - ny; clampCam(); req(); lvUI(); }
 function clampCam() { V.cam.x = Math.max(0, Math.min(WW, V.cam.x)); V.cam.y = Math.max(0, Math.min(WH, V.cam.y)); }
 function centerOn(i, z) { const box = innerWidth >= 1100 && (LAY.mode === 'holo' || LAY.mode === 'side') ? Math.min(LAY.w, innerWidth * .6) + 100 : 0; const mini = typeof miniOpen === 'function' && miniOpen() && innerWidth >= 1100 ? ($('mini')?.clientWidth || 300) + 24 : 0; V.cam.x = cx(i) + (box / 2 - mini / 2) / V.cam.z; V.cam.y = cy(i) + (innerHeight * .12) / V.cam.z; if (z) V.cam.z = z; clampCam(); req(); }
+/* 1229e 우클릭 명령 창 (총재 12/27 22:03 「성을 클릭한 후 우클릭하면 그 성에 다양한 옵션 명령」, 「타일 하나에 여러 장수가 있을 경우도 우클릭해서 특정 장수를 골라 명령」)
+   지도에서 오른쪽 단추 → 그 칸의 성·부대·장수마다 명령. 「…로」 명령은 다음에 지도에서 누르는 곳이 목표(V.pick, Esc 취소). */
+function ctxClose() { const m = $('ctxm'); if (m) m.remove(); }
+function ctxPick(msg, cb) { V.pick = { cb }; toast(msg + ' — 지도에서 누르십시오 (Esc 취소)'); }
+function ctxMenu(sx, sy) {
+  if (!S || V.busy) return; ctxClose();
+  const [wx, wy] = s2w(sx, sy); const i = hexAtXY(wx, wy); if (i < 0 || !EXP[i]) return;
+  const c = cityAt(i), mine = c && c.owner === S.player;
+  const arms = S.armies.filter(a => a.q === i && V.vis[i]);
+  const offs = mine ? S.offs.filter(o => o.st === 'serve' && o.f === S.player && o.city === c.id && o.army == null && !(o.road > S.turn)) : [];
+  const it = []; /* [제목, 함수] 또는 ['—', 머리글] */
+  const sayR = r => { if (r) staffSay(r); refresh(); draw(); };
+  if (c) {
+    it.push(['—', `🏯 ${c.name} · ${c.owner ? F(c.owner).n : '주인 없음'} · 병력 ${fmt(c.troops)}`]);
+    if (mine) {
+      it.push(['⚔ 이 성 병력으로 출진 → 목표 고르기', () => ctxPick(`${c.name} 병력이 칠 성`, (j, t) => t && t.owner !== S.player ? sayR(directAttack(c, t)) : toast('적이나 주인 없는 성을 누르십시오'))]);
+      it.push(['🛡 다른 성으로 병력 보내기', () => ctxPick(`${c.name}에서 병력을 보낼 우리 성`, (j, t) => t && t.owner === S.player && t !== c ? sayR(doTransfer(c, t, '')) : toast('우리 성을 누르십시오'))]);
+      it.push(['🎯 남은 성 공략 안내', () => campaignGuide()]);
+      it.push(['🔍 이 성 형편', () => staffSay(landReport(c), { full: true })]);
+      if (!(S.temple || {})[c.id]) it.push(['🏯 절 짓기', () => templeAsk(c)]);
+      if (S.act2 && !(S.dojo || {})[c.id]) it.push([`🥋 도장 열기${dojoWhyNot(c).length ? ' (아직: ' + dojoWhyNot(c)[0] + ')' : ''}`, () => staffSay(dojoOpen(c))]);
+      if (offs.length) it.push(['—', `👤 이 성의 장수 ${offs.length}명 — 한 사람을 골라 명령`]);
+      for (const o of offs.slice(0, 12)) it.push([`${o.name} (통${o.lead}·무${o.war}·지${o.int}·정${o.pol}${o.done ? ' · 이번 달 일함' : ''})`, () => ctxOff(sx, sy, c, o)]);
+    } else {
+      const pl = (() => { try { return campaignPlan().find(x => x.t === c); } catch (e) { return null; } })();
+      if (pl && !pl.why) it.push([`⚔ 치기 — ${pl.c.name} 병력 ${fmt(pl.spare)}, 함락 승산 ${pl.ch}%`, () => sayR(directAttack(pl.c, c))]);
+      else if (pl && pl.why) it.push(['—', pl.why]);
+      it.push(['⚔ 우리 성을 골라 치기', () => ctxPick(`${c.name}을(를) 칠 우리 성`, (j, s) => s && s.owner === S.player ? sayR(directAttack(s, c)) : toast('우리 성을 누르십시오'))]);
+      it.push(['🔍 누구 땅이야', () => staffSay(landReport(c), { full: true })]);
+      if (c.owner) { it.push(['🕵 첩자 보내기 (금 200)', () => sayR(sendSpy(c, false))]); it.push(['🙏 스님 보내기 (금 100)', () => sayR(sendSpy(c, true))]); }
+    }
+  }
+  if (arms.length) {
+    it.push(['—', `🚩 이 칸의 부대 ${arms.length}`]);
+    for (const a of arms) {
+      const nm = `${a.label || (a.offs.length ? offById(a.offs[0]).name + ' 부대' : '부장')} ${fmt(a.troops)}`;
+      if (a.f !== S.player) { it.push(['—', `${F(a.f).n} · ${nm}`]); continue; }
+      it.push([`▶ ${nm} — 갈 곳 고르기`, () => { V.sel = { army: a.id, hex: a.q }; ctxPick(`${nm}이 갈 곳`, (j) => setDest(a, j)); }]);
+      it.push([`   ${nm} — 멈추기`, () => { a.path = []; a.dest = null; toast(`${nm} 멈춤`); req(); }]);
+      const home = nearestCity(S.player, a.q); if (home) it.push([`   ${nm} — ${home.name}(으)로 들이기`, () => setDest(a, CITY_HEX[home.id])]);
+    }
+  }
+  if (!it.length) return;
+  ctxShow(sx, sy, it);
+}
+function ctxOff(sx, sy, c, o) {
+  const sayR = r => { if (r) staffSay(r); refresh(); draw(); };
+  const busy = o.done ? ' (이번 달 이미 일함)' : '';
+  ctxShow(sx, sy, [['—', `👤 ${o.name} — ${c.name}`],
+    [`⚔ ${o.name} 장군이 이끌고 출진 → 목표 고르기`, () => ctxPick(`${o.name} 장군이 칠 성`, (j, t) => t && t.owner !== S.player ? sayR(directAttack(c, t, o)) : toast('적이나 주인 없는 성을 누르십시오'))],
+    [`🚶 ${o.name} 장군을 다른 성으로 보내기`, () => ctxPick(`${o.name} 장군이 갈 우리 성`, (j, t) => { if (!t || t.owner !== S.player || t === c) return toast('다른 우리 성을 누르십시오'); undoMark('장수 이동'); const mo = travelMo(c, t); o.city = t.id; o.road = S.turn + mo; o.done = 1; sayR(`명 받았습니다. ${o.name} 장군이 ${ro(t.name)} 갑니다(약 ${mo}달).`); })],
+    [`👥 징병${busy}`, () => sayR(o.done ? `${o.name} 장군은 이번 달 이미 일했습니다.` : doRecruit(c, o))],
+    [`🌾 개간${busy}`, () => sayR(o.done ? `${o.name} 장군은 이번 달 이미 일했습니다.` : doDevelop(c, o, 'agri'))],
+    [`🏪 시장${busy}`, () => sayR(o.done ? `${o.name} 장군은 이번 달 이미 일했습니다.` : doDevelop(c, o, 'com'))],
+    ['📜 약력', () => { if (typeof HC_ !== 'undefined' && HC_[o.name]) bioCard(o.name, 1); else staffSay(`${o.name}. ${o.rec || '자세한 기록은 아직 없습니다.'}`); }]]);
+}
+function ctxShow(sx, sy, it) {
+  ctxClose(); const m = document.createElement('div'); m.id = 'ctxm';
+  m.style.cssText = `position:fixed;z-index:60;left:${Math.min(sx, innerWidth - 330)}px;top:${Math.min(sy, innerHeight - 40)}px;min-width:260px;max-width:340px;max-height:${innerHeight - 20}px;overflow:auto;background:rgba(14,22,36,.9);backdrop-filter:blur(6px);border:1px solid rgba(255,213,106,.45);border-radius:10px;padding:6px;font-size:15px;color:#eef;box-shadow:0 6px 24px #0008`;
+  m.innerHTML = it.map((x, k) => x[0] === '—' ? `<div style="padding:6px 8px 3px;color:#ffd56a;font-size:13px">${esc(x[1])}</div>` : `<button data-k="${k}" style="display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:6px 10px;border-radius:6px;cursor:pointer;font:inherit">${esc(x[0])}</button>`).join('');
+  m.addEventListener('mouseover', e => { const b = e.target.closest('button'); m.querySelectorAll('button').forEach(x => x.style.background = x === b ? 'rgba(255,213,106,.18)' : 'none'); });
+  m.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const f = it[+b.dataset.k][1]; ctxClose(); try { f(); } catch (er) { logErr('ctx', er); toast('명령을 하지 못했습니다'); } showEventsSoon(); });
+  document.body.appendChild(m);
+  const r = m.getBoundingClientRect(); if (r.bottom > innerHeight) m.style.top = Math.max(6, innerHeight - r.height - 6) + 'px';
+}
+(() => { try {
+  const cv0 = $('map');
+  document.addEventListener('contextmenu', e => { if (e.target !== cv0 && e.target.tagName !== 'CANVAS') return; e.preventDefault(); ctxMenu(e.clientX, e.clientY); });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('#ctxm')) ctxClose(); }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { ctxClose(); if (V.pick) { V.pick = null; toast('고르기를 그만두었습니다'); } } });
+} catch (e) {} })();
 function onTap(sx, sy) {
   if (!S || (V.busy && !$('modal').classList.contains('on'))) return;
   const [wx, wy] = s2w(sx, sy); const i = hexAtXY(wx, wy); if (i < 0) return;
+  if (V.pick) { const pk = V.pick; V.pick = null; try { pk.cb(i, cityAt(i)); } catch (e) { logErr('pick', e); } showEventsSoon(); req(); return; } /* 1229e 우클릭 명령의 목표 고르기 */
   const sa = V.sel?.army && S.armies.find(a => a.id === V.sel.army);
   // 부대 먼저 (눈에 보이는 것)
   const army = S.armies.filter(a => a.q === i && V.vis[i]).sort((a, b) => (b.f === S.player) - (a.f === S.player))[0];
@@ -2554,6 +2657,7 @@ $('bMenu').onclick = () => {
   <button class="pk" data-m="imp"><b>📂 저장 파일·예전 판 불러오기</b><span>파일 또는 자동 백업</span></button>
   <button class="pk" data-m="story"><b>📖 이야기 다시 보기</b><span>관창과 계백</span></button>
   <button class="pk" data-m="baksa"><b>🎓 백가제해 스승들</b><span>박사 ${(S.baksa || []).length}분</span></button>
+  ${S.cities.filter(c => !friendly(c.owner)).length && S.cities.filter(c => !friendly(c.owner)).length <= 20 ? `<button class="pk" data-m="camp"><b>🎯 남은 성 공략 안내</b><span>${S.cities.filter(c => !friendly(c.owner)).length}곳</span></button>` : ''}
   ${S.act2 ? `<button class="pk" data-m="dojo"><b>🥋 도장 — ${ERAS[eraIdx()].n} 시대</b><span>도장 ${dojoList().length}곳 · 관원 ${fmt(dojoTotal())}</span></button>` : ''}
   <button class="pk" data-m="dogam"><b>📜 인물 도감</b><span>${S.dogam ? Object.keys(S.dogam).length : 0}명</span></button>
   <button class="pk" data-m="news"><b>소식 보기</b><span>${S.news.length}</span></button>
@@ -2573,6 +2677,7 @@ $('bMenu').onclick = () => {
     if (m === 'story') gwanReplay();
     if (m === 'baksa') baksaUI();
     if (m === 'dojo') dojoUI();
+    if (m === 'camp') campaignGuide();
     if (m === 'imp') loadPicker();
     if (m === 'news') modal(`<h2>소식</h2><ul class="log">${S.news.slice(0, 40).map(x => `<li>${esc(x)}</li>`).join('')}</ul><div class="row"><button class="act" data-m="x">닫기</button></div>`);
     if (m === 'oldmap') { setOldMap(!GFX.old); toast(GFX.old ? '옛 지도로 바꿉니다' : '새 지도로 바꿉니다'); }
@@ -4513,13 +4618,13 @@ function weakestTarget() {
 }
 // 상황에 맞춰 선봉·후방 기병·증원 대기 세 갈래로 나눈 건의를 만든다
 /* 「하슬라 병력으로 한산주 쳐」: 말한 성의 병력으로 바로 출진 (회의 없이, 안 되면 까닭과 되는 길 한 문장) — 총사령관 「자유도」 (1227m) */
-function directAttack(src, tgt) {
+function directAttack(src, tgt, pick) {
   if (tgt.owner && !atWar(S.player, tgt.owner)) return `${eun(tgt.name)} ${F(tgt.owner).n}와 싸우는 중이 아닙니다. 먼저 선전포고가 필요합니다.`; /* 1229b: 주인 없는 성도 말로 칠 수 있음 */
   const p = findPath(CITY_HEX[src.id], CITY_HEX[tgt.id]);
   if (!p) return `${src.name}에서 ${tgt.name}까지 갈 길이 없습니다. 바닷가 성에서 배로 보내셔야 합니다.`;
   const spare = r100(src.troops - 1500);
   if (spare < 500) { const alt = fCities(S.player).filter(c => c !== src && c.troops - 1500 >= 1000 && findPath(CITY_HEX[c.id], CITY_HEX[tgt.id])).sort((a, b) => hdist(CITY_HEX[a.id], CITY_HEX[tgt.id]) - hdist(CITY_HEX[b.id], CITY_HEX[tgt.id]))[0]; return `${src.name}에는 내보낼 병력이 ${fmt(Math.max(0, src.troops))}뿐입니다.${alt ? ` ${alt.name} 병력으로 치라 하시면 됩니다.` : ''}`; }
-  const offs = S.offs.filter(o => o.st === 'serve' && o.f === S.player && o.city === src.id && o.army == null && !o.done && !(o.road > S.turn)).sort((a, b) => (b.lead + b.war) - (a.lead + a.war)).slice(0, 2);
+  const offs = pick ? [pick] : S.offs.filter(o => o.st === 'serve' && o.f === S.player && o.city === src.id && o.army == null && !o.done && !(o.road > S.turn)).sort((a, b) => (b.lead + b.war) - (a.lead + a.war)).slice(0, 2);
   STAFF.opTgt = tgt.id;
   const a = makeArmy(S.player, src, offs, spare); a.dest = CITY_HEX[tgt.id]; a.path = p.slice(); a.label = a.label || `${src.name} 부대`;
   const mo = Math.max(1, Math.ceil(p.reduce((s2, j) => s2 + tcost(j), 0) / 8)); focusHex(CITY_HEX[tgt.id], tgt.name); refresh(); autosave();
@@ -5299,7 +5404,7 @@ window.HD_CMD = {
   next: () => { endTurn(); return '다음 달로 넘깁니다.'; },
 };
 window.__hd = { reports, EVQ: () => EV, MC: { T, atWar, cityById, fCities, myQ, CITY_HEX, hdist }, showBattle, recruitAsk, staffCard, setCtx, ctxSay, staffFight, explainScreen, addFarm, farmCount, buildRoad, ruinFarm, navalMod, narrowAt, NBS, hdist, utOf, utA, utMod, rangedFire, devAsk, deploySiege, formation, utChange, unitHelp, techOf, UT, tactics, tacOf, brOf, tacReady, tacOrder, iganAsk, iganDo, iganChance, skillFlash, ibuScene, battle, sideOf, ransomAsk, envoyAsk, envoyMonth, offVal, kNum, parseOffer, kingsCard, KINGS, capture, recruitAsk, recruitMonth, offLoy, recruitChance, staffCard, showEvents, prisonMonth, releasePris, prisLoy, doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
-window.__hd.storyJoin = storyJoin; window.__hd.dojoOpen = dojoOpen;
+window.__hd.storyJoin = storyJoin; window.__hd.campaignPlan = campaignPlan; window.__hd.moveArmy = moveArmy; window.__hd.ctxMenu = ctxMenu; window.__hd.dojoOpen = dojoOpen;
 /* 첫 장면 군가 깔기 (소리 스레드, 총사령관 「군가를 살짝 띄워서 분위기를」): 말할 땐 -18dB, 말 사이 -8dB, 첫 달 지도가 뜨면 4초에 걸쳐 사라짐. Suno 무료판이라 시험판용 — vo/gunga_bed.mp3 하나만 바꿔 끼우면 됨 */
 const BED = { on: false, done: false, g: null, src: null };
 function bedStart() {

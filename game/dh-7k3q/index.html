@@ -155,7 +155,7 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 #genBox .gr b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#genBox .gr.me b{color:#ffd56a}#genBox .gd{font-size:12px;color:#ff9a80;white-space:nowrap}@media (min-width:2000px){#genBox{width:380px;font-size:15px}}
 #map{transition:filter .25s}body.mdim #map{filter:brightness(.72) saturate(.85)}
 
-/* 오른쪽·위 단추 한 벌 (1228v): 옻칠 바탕 + 금테 + 그림 + 두 글자 */
+/* 오른쪽·위 단추 한 벌 (1228w): 옻칠 바탕 + 금테 + 그림 + 두 글자 */
 .tb,#legend>button,#legend #lvBar button,#legend #layBar button{background:linear-gradient(180deg,#232b3f,#121725);border:1.5px solid #b8913f;box-shadow:inset 0 0 0 1px rgba(255,213,106,.12),0 3px 8px rgba(0,0,0,.45);color:#f3e6c4;transition:transform .12s,box-shadow .12s,border-color .12s}
 .tb:hover,#legend>button:hover,#legend #lvBar button:hover,#legend #layBar button:hover{border-color:#ffd56a;box-shadow:inset 0 0 0 1px rgba(255,213,106,.3),0 0 12px rgba(255,213,106,.35);transform:translateY(-1px)}
 .tb{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:54px;height:52px;padding:2px 8px;border-radius:12px;gap:1px}
@@ -179,7 +179,7 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 #nyCard .nyY{letter-spacing:6px;color:#ffd56a;font-size:16px}#nyCard h2{font-size:clamp(26px,7vw,34px);margin:8px 0 14px}#nyCard p{font-size:18px;line-height:1.7;margin:0 0 12px}
 #nyCard .nyFrom{margin:6px 0 18px;color:#ffd56a}#nyCard #nyGo{font-size:20px;padding:12px 26px}
 @media (prefers-reduced-motion:reduce){#nyCard .nySun{animation:none}}
-@media (max-width:600px){ /* 핸드폰 첫 화면 정리 (1228v) */
+@media (max-width:600px){ /* 핸드폰 첫 화면 정리 (1228w) */
   #res{font-size:12px;gap:2px 8px}#res span{white-space:nowrap}#res #date{flex-basis:100%;font-size:12.5px}
   #staffBar{gap:6px;left:8px;bottom:10px}#staffBar button{height:46px;min-width:46px;padding:0 10px;font-size:13px}
   #micTxt{display:none}
@@ -212,6 +212,7 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 
 <div id="title" class="on"><div id="tin">
   <div class="sc">이순신검도 공식 게임 · 1차판</div>
+  <div id="sunLine" style="margin:10px 0 0;font-size:14px;letter-spacing:2px;color:rgba(255,226,170,.62);font-family:'Nanum Myeongjo',serif;text-shadow:0 1px 6px rgba(0,0,0,.5)">해는 애쓰지 않아도 떠오른다. 맑은 마음도 그러하다.</div>
   <h1>동해<span>천하</span></h1>
   <div class="tsub" style="color:#ffd56a">동쪽 끝, 바다와 맞닿아 해가 뜨는 곳. 우리의 아침이 온 인류를 비춘다.<br>우리가 스스로 지은 이름, 동해천하.</div>
   <div class="tsub" style="font-size:20px;letter-spacing:4px;color:#f4e3b5">오천년간 조선의 얼</div>
@@ -225,10 +226,10 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 </div></div>
 
 <audio id="shofar" src="shofar.mp3" preload="auto"></audio>
-<script src="data.js?v=1228v"></script>
+<script src="data.js?v=1228w"></script>
 <script src="view.js"></script>
-<script src="tacfx.js?v=3"></script><script src="skfx.js?v=3"></script><script>window.HD_VER='1228v'</script><script src="bscene.js?v=1"></script>
-<script src="game.js?v=1228v"></script>
-<div id="verTag" style="position:fixed;left:50%;transform:translateX(-50%);top:2px;z-index:50;font:11px sans-serif;color:#8aa;opacity:.6;pointer-events:none">판 1228v</div>
+<script src="tacfx.js?v=3"></script><script src="skfx.js?v=3"></script><script>window.HD_VER='1228w'</script><script src="bscene.js?v=1"></script>
+<script src="game.js?v=1228w"></script>
+<div id="verTag" style="position:fixed;left:50%;transform:translateX(-50%);top:2px;z-index:50;font:11px sans-serif;color:#8aa;opacity:.6;pointer-events:none">판 1228w</div>
 </body>
 </html>

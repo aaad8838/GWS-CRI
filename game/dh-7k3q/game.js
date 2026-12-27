@@ -756,6 +756,7 @@ function captureCity(c, a, rep) { if (a && a.f === S.player && S.advT && S.advT[
   }
   c.owner = a.f; c.troops = a.troops; c.def = Math.max(a.f === S.player ? 150 : 250, c.def); c.capT = S.turn;
   if (a.f === S.player) talentOnCapture(c, old, caught, rep);
+  try { cultCapture(c, old, a.f); } catch (e) { logErr('cult', e); }
   for (const oid of a.offs) { const o = offById(oid); o.army = null; o.city = c.id; }
   S.armies = S.armies.filter(x => x !== a);
   for (let i = 0; i < N; i++) if (REG[i] === c.k) S.tOwn[i] = a.f;
@@ -825,7 +826,7 @@ function economy() {
   for (const f of S.order) {
     const fa = F(f); if (!fa.alive) continue;
     let g = 0, fo = 0, up = 0;
-    for (const c of fCities(f)) { const r = terrRatio(c); g += c.comm * r / 4; fo += c.agri * r / 2.4; up += c.troops; c.def = Math.min(999, c.def + 15); }
+    for (const c of fCities(f)) { const r = terrRatio(c) * minMul(c); g += c.comm * r / 4; fo += c.agri * r / 2.4; up += c.troops; c.def = Math.min(999, c.def + 15); }
     for (const a of fArmies(f)) up += a.troops * 1.3;
     const harvest = S.month === 9 ? 6 : .5; // 곡식은 가을에 거둔다(한 해 몫의 절반 이상이 9월)
     const winter = S.month === 12 || S.month <= 2;
@@ -848,7 +849,7 @@ function economy() {
     o.done = false; o.hurt = 0;
     if (o.st === 'pris') { o.pm = (o.pm || 0) + 1; }
   }
-  prisonMonth(); recruitMonth(); envoyMonth(); techMonth();
+  prisonMonth(); recruitMonth(); envoyMonth(); techMonth(); try { cultMonth(); } catch (e) { logErr('cultMonth', e); }
   for (const [k, r] of Object.entries(S.rel)) if (r.s === 'peace' && r.t) { r.t--; if (r.t <= 0) { r.s = 'war'; const [a, b] = k.split('|'); if (a === S.player || b === S.player) news(`${gwa(F(a === S.player ? b : a).n)}의 휴전이 끝났습니다.`); } }
 }
 
@@ -1044,15 +1045,79 @@ function talentOnCapture(c, old, caught, rep) {
   STAFF.dispo = { fx: 'small', title: '장수 처분', html, say, choices };
 }
 function releasePris(x) {
+  if (x.f === S.player && x.prev) { addCult(S.player, 1); addHog(x.prev, 3); }
   const home = x.prev && F(x.prev)?.alive && fCities(x.prev).length ? nearestCity(x.prev, CITY_HEX[x.city] ?? 0) : null;
   if (home) { x.st = 'serve'; x.f = x.prev; x.city = home.id; } else { x.st = 'free'; x.f = null; x.fd = []; }
   x.prev = null; x.jail = null; x.pm = 0; x.army = null;
+}
+
+/* ───── 1228w 문화의 힘 (총사령관 12/27 「땅을 뺏는 게임이 아니라 문화의 확장」) ─────
+   성마다 민심(S.minS[id], 0~100, 없으면 60) · 나라마다 문화 점수(S.cult[f], 없으면 50) · 우리에 대한 호감(S.hog[f], 없으면 50)
+   백제 문화 카드(식·의·주·글·믿음)가 우리 성과 이웃 성에 퍼지면 마을이 밝아지고 민심·호감이 오름(S.cc[id] 비트) */
+const CCARD = [
+  { k: '식', n: '술과 약초', rec: '술 빚을 줄 아는 인번이 건너가 임금께 술을 빚어 바쳤다 — 『고사기』 응신(전해지는 이야기)' },
+  { k: '의', n: '옷 짓기', rec: '백제왕이 옷 짓는 여인 진모진을 보내니 옷짓기의 시조가 되었다 — 『일본서기』 응신 14년(전해지는 이야기)' },
+  { k: '주', n: '기와와 절', rec: '588년 백제가 절 짓는 장인과 기와 박사 넷을 왜에 보냈다 — 『일본서기』 스슌 원년' },
+  { k: '글', n: '책과 배움', rec: '왕인이 오자 태자가 스승으로 삼아 여러 책을 배웠다 — 『일본서기』 응신 16년(전해지는 이야기)' },
+  { k: '믿음', n: '불상과 경전', rec: '552년 성왕이 금동 석가불과 경론을 보냈다 — 『일본서기』 긴메이 13년' }];
+const minOf = c => Math.max(0, Math.min(100, (S.minS || {})[c.id] ?? 60));
+const setMin = (c, v) => { (S.minS ||= {})[c.id] = Math.max(0, Math.min(100, Math.round(v))); };
+const cultOf = f => (S.cult || {})[f] ?? 50;
+const addCult = (f, v) => { if (!f) return; (S.cult ||= {})[f] = Math.max(0, Math.min(200, cultOf(f) + v)); };
+const hogOf = f => (S.hog || {})[f] ?? 50;
+const addHog = (f, v) => { if (!f || f === S.player) return; (S.hog ||= {})[f] = Math.max(0, Math.min(100, hogOf(f) + v)); };
+const ccOf = c => (S.cc || {})[c.id] || 0;
+const ccN = c => { let b = ccOf(c), n = 0; while (b) { n += b & 1; b >>= 1; } return n; };
+const minMul = c => .7 + .6 * minOf(c) / 100; /* 민심 50 = 1배, 100 = 1.3배, 0 = 0.7배 */
+function cultCapture(c, old, byF) {
+  if (byF === S.player) {
+    setMin(c, 45); /* 호연정기 입성: 약탈하지 않음 */
+    if (old) { addHog(old, 2); }
+    (S.wrongQ ||= []).push(c.id);
+  } else setMin(c, byF === 'tang' ? 25 : 40);
+}
+function cultMonth() {
+  for (const c of S.cities) { const m = minOf(c), goal = 55 + ccN(c) * 5; if (m < goal) setMin(c, m + 2); else if (m > goal + 5) setMin(c, m - 1); }
+  /* 억울한 일 풀기: 우리가 들어간 성마다 한 번 여쭘 */
+  const q = (S.wrongQ || []).shift();
+  if (q != null) { const c = cityById(q); if (c && c.owner === S.player) {
+    const fa = F(S.player), cost = 150;
+    staffCard('민심 — ' + c.name, `장군님, <b>${esc(cname(c))}</b> 백성들이 옛 나라 때 억울하게 갇힌 이와 무거운 세금을 하소연합니다. 민심 ${minOf(c)}입니다. 금 ${cost}로 세금을 덜고 옥을 열어 억울함을 풀어 주기를 건의합니다.`,
+      `장군님, ${cname(c)} 백성의 억울함을 풀어 줄까요?`,
+      [{ t: '풀어 주자', kw: 'ok', f: () => { if (fa.gold < cost) { news('금이 모자라 억울함을 다 풀지 못했습니다. 민심 +8'); setMin(c, minOf(c) + 8); return; } fa.gold -= cost; setMin(c, minOf(c) + 20); addCult(S.player, 3); for (const f of S.order) if (f !== S.player && F(f).alive) addHog(f, 1); news(`${cname(c)} 백성의 억울함을 풀었습니다. 민심 ${minOf(c)}, 우리 문화 ${cultOf(S.player)}.`); } },
+       { t: '나중에', kw: 'no' }]);
+  } }
+  /* 문화 카드 퍼짐: 민심 60 이상인 우리 성에서 달마다 한 장(우리 성 먼저, 다 퍼지면 이웃 성) */
+  const mine = fCities(S.player).filter(c => minOf(c) >= 60);
+  if (!mine.length || Math.random() > .35) return;
+  const src = mine[Math.floor(Math.random() * mine.length)];
+  let tgt = ccN(src) < CCARD.length ? src : null;
+  if (!tgt) { const nb = S.cities.filter(c => c.owner !== S.player && ccN(c) < CCARD.length && hdist(CITY_HEX[c.id], CITY_HEX[src.id]) <= 8 && (!c.owner || rel(S.player, c.owner) !== 'war' || Math.random() < .3)).sort((a, b) => hdist(CITY_HEX[a.id], CITY_HEX[src.id]) - hdist(CITY_HEX[b.id], CITY_HEX[src.id])); tgt = nb[0]; }
+  if (!tgt) return;
+  const miss = CCARD.map((x, i) => i).filter(i => !(ccOf(tgt) >> i & 1)), ci = miss[Math.floor(Math.random() * miss.length)], cd = CCARD[ci];
+  (S.cc ||= {})[tgt.id] = ccOf(tgt) | (1 << ci); setMin(tgt, minOf(tgt) + 5); addCult(S.player, 1);
+  if (tgt.owner && tgt.owner !== S.player) addHog(tgt.owner, 4);
+  const full = ccN(tgt) === CCARD.length;
+  news(`${tgt === src ? '' : cname(src) + '에서 '}${cname(tgt)}에 백제 문화 「${cd.k} — ${cd.n}」이 퍼졌습니다. 민심 ${minOf(tgt)}.${full ? ' 다섯 문화가 모두 퍼진 「백제 문화의 성」이 되었습니다.' : ''}`);
+  if (!S.cultIntro) { S.cultIntro = 1; evq('문화의 확장', `<p><b>백제가 땅이 아니라 문화로 넓혔다면</b> — 이 게임은 그 물음에서 시작합니다.</p><p>민심이 좋은 우리 성에서 식·의·주·글·믿음 다섯 문화가 마을과 이웃 성으로 퍼집니다. 퍼질 때마다 그 성의 민심이 오르고 등불이 켜지며, 그 나라 사람들의 호감이 올라 인재가 더 잘 옵니다.</p><p class="sc">실제 역사: ${esc(cd.rec)}</p><p class="sc">「검이불루 화이불치 — 검소하되 누추하지 않고, 화려하되 사치하지 않다」(『삼국사기』 온조왕 15년)</p>`); }
+  else if (tgt.owner !== S.player && Math.random() < .5) news(`실제 역사: ${cd.rec}`);
+  if (full && tgt.owner !== S.player) { const fr = S.offs.filter(o => o.st === 'free' && !o.noAsk).sort((a, b) => (b.lead + b.war + b.int + b.pol) - (a.lead + a.war + a.int + a.pol))[0]; if (fr && fr.city != null) { fr.st = 'serve'; fr.f = S.player; fr.city = src.id; news(`${cname(tgt)}의 문화 소식을 듣고 ${fr.name}이 찾아와 우리를 섬기겠다고 합니다.`); } }
+}
+function cultVoice(h) {
+  if (/(민심|문화점수|문화어때|문화보고|호감)/.test(h)) {
+    const cs = fCities(S.player); if (!cs.length) return null;
+    const lo = cs.slice().sort((a, b) => minOf(a) - minOf(b))[0], full = cs.filter(c => ccN(c) === CCARD.length).length;
+    const hg = S.order.filter(f => f !== S.player && F(f).alive).sort((a, b) => hogOf(b) - hogOf(a))[0];
+    return `장군님, 우리 문화 ${cultOf(S.player)}, 성 평균 민심 ${Math.round(cs.reduce((s2, c) => s2 + minOf(c), 0) / cs.length)}입니다. 가장 낮은 곳은 ${cname(lo)} ${minOf(lo)}입니다.${full ? ` 백제 문화의 성 ${full}곳.` : ''}${hg ? ` 우리를 가장 좋아하는 나라는 ${F(hg).n}(${hogOf(hg)})입니다.` : ''}`;
+  }
+  return null;
 }
 /* 갇힌 포로: 달마다 마음이 약해짐 (총사령관 하명 1227f) */
 const prisLoy = x => Math.max(0, 100 - (x.pm || 0) * (x.firm ? 4 : 14));
 /* ───── 평시 등용 임무 (1227h): 「○○ 등용해」 → 누구에게 맡길지 여쭙고, 다음 달 첫머리에 결과 ───── */
 const offLoy = o => { if (!o.f || o.st !== 'serve') return 0; if (F(o.f)?.ruler === o.id) return 100; const base = o.loy ?? Math.min(98, 55 + (o.id * 37) % 40 + (o.lead + o.war > 170 ? 10 : 0)); return Math.max(10, base - (fCities(o.f).length <= 2 ? 15 : 0)); };
-function recruitChance(ag, t) {
+function recruitChance(ag, t) { const r0 = recruitChance0(ag, t); if (!r0) return 0; const hf = t.f && t.f !== S.player ? t.f : t.prev; return Math.max(.01, Math.min(.95, r0 + (hf ? (hogOf(hf) - 50) / 500 : 0) + Math.max(0, cultOf(S.player) - 50) / 1000)); }
+function recruitChance0(ag, t) {
   const pol = ag.pol + (ag.sk === '등용' ? 15 : 0) + (ag.sk === '인덕' ? 8 : 0);
   if (t.st === 'free') return Math.min(.92, .45 + pol / 400 + Math.min(.3, (t.rtry || 0) * .06));
   const tb = Math.min(.3, (t.rtry || 0) * .06); /* 1228v: 거듭 권하면 마음이 조금씩 열림 */
@@ -1406,7 +1471,7 @@ function ending() {
 /* ───────── 한 달 진행 ───────── */
 /* 1228v 안전장치 (총사령관 12/27 13:59 「다음 진행이 안 돼, 아무것도 안 되네」): 달 넘기기 도중 오류가 나도 멈춰 있지 않게.
    오류는 donghae_err에 남기고 소식에 한 줄, 단추는 다시 살림. 「막혔어」라고 하면 창·진행 표시를 모두 풂(unstick). */
-const tmo = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => { logErr('timeout', ms + 'ms'); r(); }, ms))]); /* 그림·장면이 끝나지 않아도 달 넘기기가 멈추지 않게 */
+const tmo = (p, ms) => { let id; return Promise.race([Promise.resolve(p).finally(() => clearTimeout(id)), new Promise(r => { id = setTimeout(() => { logErr('timeout', ms + 'ms'); r(); }, ms); })]); }; /* 그림·장면이 끝나지 않아도 달 넘기기가 멈추지 않게 */
 function logErr(where, e) { const m = `${where}: ${e && (e.message || e)}`; console.error(e); try { const L = JSON.parse(localStorage.getItem('donghae_err') || '[]'); L.push({ t: new Date().toISOString(), ym: S ? `${S.year}.${S.month}` : '', m, st: String(e && e.stack || '').slice(0, 600), v: typeof verTag === 'function' ? verTag() : '' }); localStorage.setItem('donghae_err', JSON.stringify(L.slice(-30))); } catch (x) {} return m; }
 function unstick(why) {
   V.busy = false; if ($('endt')) $('endt').disabled = false; STAFF.speaking = false; STAFF.asking = false;
@@ -1612,6 +1677,7 @@ function draw() {
     const i = CITY_HEX[c.id]; if (!EXP[i] || !V.lay[2]) continue;
     const [x, y] = w2s(cx(i), cy(i)); if (x < -60 || y < -60 || x > cv.width + 60 || y > cv.height + 60) continue;
     drawCastle(x, y, sc, c, V.vis[i]);
+    { const n = ccN(c); if (n && V.vis[i]) { ctx.save(); for (let k = 0; k < n; k++) { const lx = x + (k - (n - 1) / 2) * 7 * sc, ly = y + 15 * sc; ctx.globalAlpha = .55; ctx.fillStyle = '#ffcf7a'; ctx.beginPath(); ctx.arc(lx, ly, 2.2 * sc, 0, 7); ctx.fill(); ctx.globalAlpha = .18; ctx.beginPath(); ctx.arc(lx, ly, 5 * sc, 0, 7); ctx.fill(); } ctx.restore(); } } /* 1228w 문화 등불: 퍼진 문화 수만큼 작은 등불(바탕 어둡기는 그대로) */
   }
   // 부대: 군사 무리 그림. 성·다른 부대와 겹치면 옆으로 비켜 세우고 가는 줄로 제자리를 이음
   const hexR = R * V.cam.z * DPR, u = GFX.old ? Math.max(7 * DPR, Math.min(64 * DPR, hexR / 2.7)) : Math.max(6 * DPR, Math.min(48 * DPR, hexR / 3.4));
@@ -1796,7 +1862,7 @@ function showPanel() {
     const free = S.offs.filter(o => o.st === 'free' && o.city === c.id && (o.fd || []).includes(S.player));
     const own = c.owner ? F(c.owner) : null;
     h = `<h3>${esc(c.name)} <span class="chip" style="border-color:${own ? own.c : '#777'}">${own ? esc(own.n) : '주인 없음'}</span>${own && c.owner !== S.player ? `<span class="chip">${REL_NAME[rel(S.player, c.owner)]}</span>` : ''}</h3>`;
-    if (mine || vis) h += `<div class="stats"><div>병력<b>${c.troops.toLocaleString()}</b></div><div>농업<b>${c.agri}</b>${farmCount(c) ? `<span class="sc" style="font-size:.7em">밭 ${farmCount(c)}칸</span>` : ''}</div><div>상업<b>${c.comm}</b></div><div>성벽<b style="${c.def < 200 ? 'color:#ff7a6a' : c.def < 350 ? 'color:#ffd56a' : ''}">${c.def}${c.def < 200 ? ' 무너짐' : c.def < 350 ? ' 금 감' : ''}</b></div><div>영토<b>${Math.round(terrRatio(c) * 100)}%</b></div></div>`;
+    if (mine || vis) h += `<div class="stats"><div>병력<b>${c.troops.toLocaleString()}</b></div><div>농업<b>${c.agri}</b>${farmCount(c) ? `<span class="sc" style="font-size:.7em">밭 ${farmCount(c)}칸</span>` : ''}</div><div>상업<b>${c.comm}</b></div><div>성벽<b style="${c.def < 200 ? 'color:#ff7a6a' : c.def < 350 ? 'color:#ffd56a' : ''}">${c.def}${c.def < 200 ? ' 무너짐' : c.def < 350 ? ' 금 감' : ''}</b></div><div>영토<b>${Math.round(terrRatio(c) * 100)}%</b></div><div>민심<b style="${minOf(c) < 35 ? 'color:#ff7a6a' : minOf(c) >= 70 ? 'color:#ffd56a' : ''}">${minOf(c)}</b>${ccN(c) ? `<span class="sc" style="font-size:.7em">${CCARD.filter((x, i) => ccOf(c) >> i & 1).map(x => x.k).join('·')}</span>` : ''}</div></div>`;
     else h += `<p class="sc">멀어서 자세한 사정을 알 수 없습니다. 부대를 가까이 보내 정찰하십시오.</p>`;
     const offH = offs.length && (mine || vis) ? `<div class="offs">${offs.map(offChip).join('')}</div>` : '';
     if (!mine) h += offH;
@@ -3558,6 +3624,7 @@ function voiceCmd(text, h, open0) {
       if (hits.length >= 2) { from = hits[0].c; to = hits[1].c; } else if (from) to = hits[0].c; else from = hits[0].c;
       if (from && to) { staffSay(doTransfer(from, to, p.h + h)); return true; } } }
   { const r = recruitVoice(h); if (r) { staffSay(r); return true; } }
+  { const r = cultVoice(h); if (r) { staffSay(r); return true; } }
   if (/(이번달|이달)(처음|첫)(으로|부터)/.test(h)) { const pre = localStorage.getItem(KEY + '_pre'); if (!pre) { staffSay('장군님, 돌아갈 이번 달 처음 판이 없습니다.'); return true; } try { saveBackup('이번 달 처음으로 가기 전'); load(JSON.parse(pre)); autosave(); refresh(); draw(); staffSay(`장군님, ${S.year}년 ${S.month}월 처음으로 돌아왔습니다.`); } catch (e) { staffSay('되돌리지 못했습니다.'); } return true; }
   // 등용: 「김유신 등용해」 「설인귀 데려와」
   if (/(등용|데려와|데려오|영입|모셔|포섭|스카우트|빼와|빼 와)/.test(h)) {

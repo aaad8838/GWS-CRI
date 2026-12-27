@@ -307,7 +307,7 @@ function updateVision(init) {
   if (!EXP || init) EXP = typeof S.exp === 'string' ? unpackExp(S.exp) : S.exp;
   const v = visOf(S.player);
   /* 1228v: 혈맹국(고구려 등 rel 'blood')은 보는 것을 나눔 — 혈맹이 끊기면 다시 가려짐(지금 보이는 것만, 한 번 본 땅은 남음) */
-  for (const f of S.order) if (f !== S.player && F(f)?.alive && rel(S.player, f) === 'blood') { const w = visOf(f); for (let i = 0; i < N; i++) if (w[i]) v[i] = 1; }
+  for (const f of S.order) if (f !== S.player && F(f)?.alive && ['blood', 'son', 'ally'].includes(rel(S.player, f))) { const w = visOf(f); for (let i = 0; i < N; i++) if (w[i]) v[i] = 1; }
   try { spyVis(v); } catch (e) {}
   for (let i = 0; i < N; i++) if (v[i]) EXP[i] = 1;
   V.vis = v; V.dirtyF = true;
@@ -1338,7 +1338,7 @@ function hongCheck() {
 /* 1229e 남은 성 공략 안내 (총재 12/27 22:02 「게임 거의 끝났는데 남은 성을 공략할 안내를 해줘야 해」)
    남은 성마다: 칠 수 있는 우리 성 가운데 함락 승산이 가장 높은 곳·내보낼 병력·걸리는 달. 싸우지 않는 나라 성은 무엇이 먼저인지(선전포고·외교). 「모두 출진」은 승산 50% 이상만. */
 function campaignPlan() {
-  const rest = S.cities.filter(c => !friendly(c.owner)), mine = fCities(S.player);
+  const rest = S.cities.filter(c => !cityOk(c)), mine = fCities(S.player);
   return rest.map(t => {
     const tq = CITY_HEX[t.id];
     if (t.owner && !atWar(S.player, t.owner)) return { t, why: `${F(t.owner).n}와 ${REL_NAME[rel(S.player, t.owner)] || '휴전'} 중 — 휴전이 끝나거나 선전포고 뒤에 칩니다` };
@@ -1361,7 +1361,7 @@ function campaignGuide() {
 function leftVoice(h) { /* 1229b 「남은 성 몇 곳이야」·「천하통일까지 얼마나 남았어」 */
   if (/(공략|어떻게쳐|어떻게공격|마무리|남은성.*(안내|어떻게|칠까|쳐))/.test(h) && !/(도장|박사)/.test(h)) { campaignGuide(); return '남은 성 공략 안내를 올립니다.'; }
   if (!/(남은성|남은곳|몇곳남|몇개남|얼마나남|통일까지|천하통일)/.test(h)) return null;
-  const rest = S.cities.filter(c => !friendly(c.owner)); if (!rest.length) return '장군님, 남은 성이 없습니다.';
+  const rest = S.cities.filter(c => !cityOk(c)); if (!rest.length) return '장군님, 남은 성이 없습니다.';
   const by = {}; for (const c of rest) { const k = c.owner ? F(c.owner).n : '주인 없는 땅'; (by[k] ||= []).push(c.name); }
   return `장군님, 천하통일까지 ${rest.length}곳 남았습니다. ` + Object.entries(by).map(([k, v]) => `${k} ${v.length}곳(${v.slice(0, 4).join('·')}${v.length > 4 ? ' 등' : ''})`).join(', ') + '. 「공략 안내」라고 하시면 성마다 칠 길과 승산을 보여 드립니다.';
 }
@@ -1795,13 +1795,16 @@ function goguryeoAsk(target) {
 }
 
 /* ───────── 이정표 ───────── */
-const friendly = f => f === S.player || ['blood', 'son'].includes(rel(S.player, f));
+const friendly = f => f === S.player || ['blood', 'son', 'ally'].includes(rel(S.player, f));
+/* 1229g 총사령관 결정(12/27 22:29): 「혈맹과 동맹땅 빼고 다 점령한 것을 천하통일로」 — 주인 없는 성이라도 둘레(3칸) 땅이 모두 우리·혈맹·동맹이고 그중 혈맹·동맹 땅이 있으면 그 나라 품의 땅으로 친다(솔빈 등) */
+const encl = c => { if (c.owner) return false; const h = CITY_HEX[c.id]; if (h == null) return false; let n = 0, al = 0; for (let i = 0; i < N; i++) { if (hdist(i, h) > 3) continue; const o = S.tOwn[i]; if (!o) continue; n++; if (!friendly(o)) return false; if (o !== S.player) al++; } return n > 0 && al > 0; };
+const cityOk = c => friendly(c.owner) || encl(c);
 function milestones() {
   const ms = S.ev.ms = S.ev.ms || {};
-  const area = a => S.cities.filter(c => c.area === a).every(c => friendly(c.owner));
+  const area = a => S.cities.filter(c => c.area === a).every(c => cityOk(c));
   const check = (k, ok) => { if (!ms[k] && ok) { ms[k] = 1; (S.ev.queue = S.ev.queue || []).push('ms:' + k); } };
-  check('k', area('k')); check('c', area('c') && area('m')); check('j', S.cities.filter(c => c.area === 'j').every(c => friendly(c.owner)));
-  check('all', S.cities.every(c => friendly(c.owner)));
+  check('k', area('k')); check('c', area('c') && area('m')); check('j', S.cities.filter(c => c.area === 'j').every(c => cityOk(c)));
+  check('all', S.cities.every(c => cityOk(c)));
 }
 /* ───── 1229c 2막 「이순신검도 문명」 (총재 12/27 13:24~13:33) ─────
    1막 천하평정이 끝나면(S.unified) 2막이 열린다(S.act2). 시대는 햇수가 아니라 관원 수로 넘어간다: 백가제해 → 고려 → 조선 → 근대 → 오늘.
@@ -1856,7 +1859,7 @@ function act2Intro() {
   evq('2막 — 이순신검도 문명', `<div class="jeonggi" style="font-size:24px">민족정기(民族精氣)</div><p>검으로 얻은 천하를 이제 <b>사람으로</b> 꽃피울 때입니다.</p><p>스승을 모시고 문화가 무르익은 성에만 도장을 엽니다. 첫 관원 <b>한 사람</b>에서 시작해, 미션을 해내며 성마다 <b>백 명</b>을 기릅니다. 관원이 늘면 시대가 흐릅니다 — 백가제해, 고려, 조선, 근대, 그리고 오늘.</p><p class="sc">도장 여는 기준: 스승(문화센터) · 문화 카드 ${DOJO_CC}장 · 민심 ${DOJO_MIN} · 금 ${fmt(DOJO_COST)}. 수련생은 병력으로 쓰지 않습니다. 사람을 기르는 것이 뜻입니다.<br>말로: 「도장 열어」, 「관원 몇 명이야」. 메뉴: 「🥋 도장」.</p>`, [{ t: '시작한다', kw: 'ok' }]);
 }
 function dojoMonth() {
-  if (!S.unified) { const n = S.cities.filter(c => !friendly(c.owner)).length; if (n && n <= 10 && S.turn - (S.ev.campT ?? -99) >= 6) { S.ev.campT = S.turn; campaignGuide(); } return; }
+  if (!S.unified) { const n = S.cities.filter(c => !cityOk(c)).length; if (n && n <= 10 && S.turn - (S.ev.campT ?? -99) >= 6) { S.ev.campT = S.turn; campaignGuide(); } return; }
   if (!S.act2) { act2Intro(); return; }
   const done = [];
   for (const { c, d } of dojoList()) {
@@ -2434,7 +2437,8 @@ function chatOpen() {
     w.innerHTML = '<div id="chatLog" style="max-height:34vh;overflow:auto;padding:2px 4px"></div><div style="display:flex;gap:6px"><input id="chatIn" placeholder="참모에게 글로 말하기 — 예: 공략 안내, 사비 병력으로 무사시 쳐 (Enter 보내기, Esc 닫기)" style="flex:1;padding:8px 10px;border-radius:7px;border:1px solid #ffd56a66;background:#0b1320;color:#fff;font:inherit"><button id="chatGo" style="padding:0 12px;border-radius:7px;border:0;background:#e8b84a;color:#222;font-weight:700;cursor:pointer">보내기</button><button id="chatX" title="닫기" style="padding:0 10px;border-radius:7px;border:0;background:#334;color:#ddd;cursor:pointer">✕</button></div>';
     document.body.appendChild(w);
     const inp = $('chatIn');
-    const send = () => { const t = inp.value.trim(); if (!t) return; inp.value = ''; chatLine('나', t);
+    const send = async () => { const t = inp.value.trim(); if (!t) return; inp.value = ''; chatLine('나', t);
+      if (typeof window.HD_CHAT === 'function') { try { const r = await window.HD_CHAT(t); if (r) { chatLine('참모', r); return; } } catch (e) { logErr('HD_CHAT', e); } } /* 참모 AI 스레드 모듈 자리: 답글을 돌려주면 그것을, null이면 아래 명령 처리 */
       const before = STAFF.said, t0 = Date.now(); STAFF.speaking = false; STAFF.saidAt = 0;
       try { heardFinal(t); } catch (e) { logErr('chat', e); }
       const wait = () => { if (STAFF.said && STAFF.said !== before) chatLine('참모', STAFF.said); else if ($('modal').classList.contains('on') && Date.now() - t0 > 300) chatLine('참모', '창을 띄웠습니다: ' + ($('mbox').querySelector('h2')?.textContent || '')); else if (Date.now() - t0 < 1500) return setTimeout(wait, 150); else chatLine('참모', '예, 장군님.'); };
@@ -2763,7 +2767,7 @@ $('bMenu').onclick = () => {
   <button class="pk" data-m="imp"><b>📂 저장 파일·예전 판 불러오기</b><span>파일 또는 자동 백업</span></button>
   <button class="pk" data-m="story"><b>📖 이야기 다시 보기</b><span>관창과 계백</span></button>
   <button class="pk" data-m="baksa"><b>🎓 백가제해 스승들</b><span>박사 ${(S.baksa || []).length}분</span></button>
-  ${S.cities.filter(c => !friendly(c.owner)).length && S.cities.filter(c => !friendly(c.owner)).length <= 20 ? `<button class="pk" data-m="camp"><b>🎯 남은 성 공략 안내</b><span>${S.cities.filter(c => !friendly(c.owner)).length}곳</span></button>` : ''}
+  ${S.cities.filter(c => !cityOk(c)).length && S.cities.filter(c => !cityOk(c)).length <= 20 ? `<button class="pk" data-m="camp"><b>🎯 남은 성 공략 안내</b><span>${S.cities.filter(c => !cityOk(c)).length}곳</span></button>` : ''}
   ${S.act2 ? `<button class="pk" data-m="dojo"><b>🥋 도장 — ${ERAS[eraIdx()].n} 시대</b><span>도장 ${dojoList().length}곳 · 관원 ${fmt(dojoTotal())}</span></button>` : ''}
   <button class="pk" data-m="dogam"><b>📜 인물 도감</b><span>${S.dogam ? Object.keys(S.dogam).length : 0}명</span></button>
   <button class="pk" data-m="news"><b>소식 보기</b><span>${S.news.length}</span></button>
@@ -5510,7 +5514,7 @@ window.HD_CMD = {
   next: () => { endTurn(); return '다음 달로 넘깁니다.'; },
 };
 window.__hd = { reports, EVQ: () => EV, MC: { T, atWar, cityById, fCities, myQ, CITY_HEX, hdist }, showBattle, recruitAsk, staffCard, setCtx, ctxSay, staffFight, explainScreen, addFarm, farmCount, buildRoad, ruinFarm, navalMod, narrowAt, NBS, hdist, utOf, utA, utMod, rangedFire, devAsk, deploySiege, formation, utChange, unitHelp, techOf, UT, tactics, tacOf, brOf, tacReady, tacOrder, iganAsk, iganDo, iganChance, skillFlash, ibuScene, battle, sideOf, ransomAsk, envoyAsk, envoyMonth, offVal, kNum, parseOffer, kingsCard, KINGS, capture, recruitAsk, recruitMonth, offLoy, recruitChance, staffCard, showEvents, prisonMonth, releasePris, prisLoy, doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
-window.__hd.storyJoin = storyJoin; window.__hd.campaignPlan = campaignPlan; window.__hd.moveArmy = moveArmy; window.__hd.ctxMenu = ctxMenu; window.__hd.cmdOpen = cmdOpen; window.__hd.chatOpen = chatOpen; window.__hd.CMDS = CMDS; window.__hd.dojoOpen = dojoOpen;
+window.__hd.storyJoin = storyJoin; window.__hd.campaignPlan = campaignPlan; window.__hd.moveArmy = moveArmy; window.__hd.ctxMenu = ctxMenu; window.__hd.cmdOpen = cmdOpen; window.__hd.chatOpen = chatOpen; window.__hd.CMDS = CMDS; window.__hd.dojoOpen = dojoOpen; window.__hd.encl = encl; window.__hd.milestones = milestones; window.__hd.cityOk = cityOk;
 /* 첫 장면 군가 깔기 (소리 스레드, 총사령관 「군가를 살짝 띄워서 분위기를」): 말할 땐 -18dB, 말 사이 -8dB, 첫 달 지도가 뜨면 4초에 걸쳐 사라짐. Suno 무료판이라 시험판용 — vo/gunga_bed.mp3 하나만 바꿔 끼우면 됨 */
 const BED = { on: false, done: false, g: null, src: null };
 function bedStart() {

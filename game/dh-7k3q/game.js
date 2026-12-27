@@ -849,7 +849,7 @@ function economy() {
     o.done = false; o.hurt = 0;
     if (o.st === 'pris') { o.pm = (o.pm || 0) + 1; }
   }
-  prisonMonth(); recruitMonth(); envoyMonth(); techMonth(); try { cultMonth(); } catch (e) { logErr('cultMonth', e); }
+  prisonMonth(); recruitMonth(); envoyMonth(); techMonth(); try { cultMonth(); } catch (e) { logErr('cultMonth', e); } try { gwanMonth(); } catch (e) { logErr('gwanMonth', e); }
   for (const [k, r] of Object.entries(S.rel)) if (r.s === 'peace' && r.t) { r.t--; if (r.t <= 0) { r.s = 'war'; const [a, b] = k.split('|'); if (a === S.player || b === S.player) news(`${gwa(F(a === S.player ? b : a).n)}의 휴전이 끝났습니다.`); } }
 }
 
@@ -1051,7 +1051,7 @@ function releasePris(x) {
   x.prev = null; x.jail = null; x.pm = 0; x.army = null;
 }
 
-/* ───── 1228w 문화의 힘 (총사령관 12/27 「땅을 뺏는 게임이 아니라 문화의 확장」) ─────
+/* ───── 1228x 문화의 힘 (총사령관 12/27 「땅을 뺏는 게임이 아니라 문화의 확장」) ─────
    성마다 민심(S.minS[id], 0~100, 없으면 60) · 나라마다 문화 점수(S.cult[f], 없으면 50) · 우리에 대한 호감(S.hog[f], 없으면 50)
    백제 문화 카드(식·의·주·글·믿음)가 우리 성과 이웃 성에 퍼지면 마을이 밝아지고 민심·호감이 오름(S.cc[id] 비트) */
 const CCARD = [
@@ -1111,6 +1111,47 @@ function cultVoice(h) {
     return `장군님, 우리 문화 ${cultOf(S.player)}, 성 평균 민심 ${Math.round(cs.reduce((s2, c) => s2 + minOf(c), 0) / cs.length)}입니다. 가장 낮은 곳은 ${cname(lo)} ${minOf(lo)}입니다.${full ? ` 백제 문화의 성 ${full}곳.` : ''}${hg ? ` 우리를 가장 좋아하는 나라는 ${F(hg).n}(${hogOf(hg)})입니다.` : ''}`;
   }
   return null;
+}
+
+/* ───── 1228x 관창과 계백 (05_문화의힘.md, 총사령관 12/27) ─────
+   해치는 선택지는 없음(불인인지심). 다치는 모습은 그리지 않음. 총사령관이 지은 대사는 글자 그대로. */
+const GWAN_L1 = '너희 나라는 너를 버렸구나. 내가 너를 불쌍히 여겨 돌려보내니, 다시는 되돌아오지 마라. 그때는 나는 한 아비로서가 아니라, 군령을 집행해야 할 전쟁터의 장수로서 너를 맞이해야 된다.';
+const GWAN_L2 = '내 너를 군령으로 다스리면 저 사악한 자들이 계략대로 눈이 돌아가고 미쳐 돌아서 우리들에게 때로 몰려올 것을 나는 안다. 그러나 나는 군령을 집행해야 될 장수고 그것을 나는 감내하겠다. 용기 없는 자들과 용기 있는 자들의 차이점을 내가 영원히 이 자리에서 증명하겠노니 내가 너 목을 치면 저들은 이렇다 카더라 하면서 그 핑계로 분노하여 우리 군에게 쓰나미처럼 밀려올 것이나 우리는 이 전쟁을 지더라도 우리의 정신은 인류에게 영원히 남을 것이다.';
+const GWAN_V = () => (Array.isArray(window.GWAN_VIEW) ? window.GWAN_VIEW : []); /* 총사령관의 견해는 view_gwan.js(Claude 판만), 시험 사이트엔 빈 파일 */
+const gwanOff = () => S.offs.find(x => x.name === '관창');
+function gwanSend(o) { if (!o) return; o.st = 'serve'; o.f = 'silla'; o.prev = null; o.jail = null; o.army = null; o.city = (capital('silla') || fCities('silla')[0])?.id ?? o.city; }
+function gwanScene1() {
+  const o = gwanOff(); if (!o) return;
+  evq('황산벌 — 붙잡혀 온 화랑', `<p>참모: 「장군님, 신라 화랑 하나를 붙잡았습니다. 열여섯이라 합니다.」 <span class="sc">(상상 대사)</span></p><p>계백: 「…아직 아이로구나.」 <span class="sc">(상상 대사)</span></p><p class="sc">기록: 年十六，能騎馬彎弓。 — 열여섯 살, 말을 타고 활을 잘 쏘았다. (『삼국사기』 권47 관창)</p>`, [
+    { t: '살려 보낸다', kw: 'ok', f: () => { S.ev.gwanWay = 1; S.ev.burin = 1; addCult(S.player, 3); gwanSend(o);
+      evq('계백 — 첫 번째', `<div class="quote" style="border-color:#7fb0ff">「${GWAN_L1}」<div class="sc" style="margin-top:6px">— 계백 · 총사령관이 지은 대사 — 기록에 없음</div></div><p class="sc">기록: 階伯俾脫胄，愛其少且勇，不忍加害。 — 계백이 투구를 벗기게 하고, 어리고도 용감함을 아껴 <b>차마 해치지 못했다(不忍)</b>. (『삼국사기』 권47 관창)</p><p>🔖 <b>불인(不忍)</b> — 「사람은 누구나 남에게 차마 모질게 하지 못하는 마음이 있다」(『맹자』 공손추 상). 우리 문화 ${cultOf(S.player)}.</p>`);
+      S.ev.queue = S.ev.queue || []; S.ev.gwan2T = S.turn + 1; } },
+    { t: '사신 편에 돌려준다', f: () => { S.ev.gwanWay = 2; addCult(S.player, 3); addHog('silla', 10); gwanSend(o); for (const a of fArmies('silla')) a.morale = Math.max(10, a.morale - 5);
+      evq('기록과 다른 길', `<p>관창을 붙잡아 두고 신라에 사신을 보내 정중히 돌려주었습니다. 신라 장수들의 마음이 흔들립니다(등용이 조금 쉬워짐). 분노할 구실도 생기지 않았습니다.</p><p class="sc">상상 선택 — 실제 역사와 다른 길입니다. 우리 문화 ${cultOf(S.player)}.</p>`); } },
+    { t: '싸움 뒤에 보낸다', f: () => { S.ev.gwanWay = 3; addCult(S.player, 2); o.gwanRet = S.turn + 6;
+      evq('기록과 다른 길', `<p>관창을 진중에 머물게 했습니다. 싸움이 가라앉으면(여섯 달 뒤) 신라로 돌려보냅니다. 소년은 다시 싸움터에 나오지 않습니다.</p><p class="sc">상상 선택 — 실제 역사와 다른 길입니다.</p>`); } },
+  ]);
+  const last = EV[EV.length - 1]; if (last) last.say = '장군님, 신라 화랑 하나를 붙잡았습니다. 열여섯이라 합니다. 어찌하시겠습니까?';
+}
+function gwanScene2() {
+  const o = gwanOff(); if (!o || S.ev.gwan2) return; S.ev.gwan2 = 1;
+  if (o.army != null) { const a = S.armies.find(x => x.id === o.army); if (a) a.offs = a.offs.filter(id => id !== o.id); }
+  o.st = 'gone'; o.army = null;
+  for (const a of fArmies('silla')) a.morale = Math.min(100, a.morale + 20);
+  evq('계백 — 두 번째', `<p class="sc">관창이 다시 백제 진으로 들어왔습니다.</p><div class="quote" style="border-color:#7fb0ff">「${GWAN_L2}」<div class="sc" style="margin-top:6px">— 계백 · 총사령관이 지은 대사 — 기록에 없음</div></div>
+<p>실제 역사: 관창은 다시 백제 진으로 들어왔고, 돌아가지 못했습니다.</p>
+<p class="sc">기록: 三軍見之，慷慨有立志，鼓噪進擊，百濟大敗。 — 삼군이 이를 보고 북받쳐 뜻을 세우고, 북을 치고 함성을 지르며 나아가 치니 백제가 크게 졌다. (『삼국사기』 권47 관창)</p>
+<p class="sc">기록: 爾雖幼年，有志氣，今日是立功名取富貴之時，其可無勇乎？ — 「너는 비록 어리나 뜻과 기개가 있으니, 오늘이 공을 세워 이름과 부귀를 얻을 때다.」 (품일이 아들 관창에게, 같은 곳)</p>
+${GWAN_V().length ? `<div class="hist"><b>총사령관의 견해</b><br>${GWAN_V().map(esc).join('<br>')}</div>` : ''}
+<p>『내가 바라지 않는 것을 남에게 하지 마라』(『논어』 위령공). 당신이 장군이라면 열여섯 살 아이를 앞에 세우겠습니까? <span class="sc">(상상 물음)</span></p>`, [{ t: '마음에 새긴다', kw: 'ok' }]);
+  const last = EV[EV.length - 1]; if (last) last.say = '관창이 다시 백제 진으로 들어왔습니다.';
+  news('신라군이 관창의 일로 북받쳐 사기가 크게 올랐습니다.');
+}
+function gwanMonth() {
+  if (S.sid !== 's660') return;
+  if (S.ev.gwanWay === 1 && !S.ev.gwan2 && S.ev.gwan2T != null && S.turn >= S.ev.gwan2T) { const o = gwanOff(); if (o && o.st === 'serve' && o.f === 'silla') { (S.ev.queue ||= []).push('gwanchang2'); } else S.ev.gwan2 = 1; }
+  const o = gwanOff(); if (o && o.gwanRet != null && o.st === 'serve' && o.f === S.player) o.gwanRet = null; /* 스스로 우리와 함께하기로 했으면 그대로 */
+  if (o && o.gwanRet != null && S.turn >= o.gwanRet) { o.gwanRet = null; gwanSend(o); addHog('silla', 5); news('약속대로 관창을 신라로 돌려보냈습니다.'); }
 }
 /* 갇힌 포로: 달마다 마음이 약해짐 (총사령관 하명 1227f) */
 const prisLoy = x => Math.max(0, 100 - (x.pm || 0) * (x.firm ? 4 : 14));
@@ -1384,10 +1425,8 @@ function monthlyStory() {
 function runQueue() {
   const q = S.ev.queue || []; S.ev.queue = [];
   for (const k of q) {
-    if (k === 'gwanchang') evq('그대라면 이 소년을 어찌하겠는가?', `<p>신라의 어린 화랑 <b>관창</b>이 홀로 진영에 뛰어들었다가 사로잡혔습니다. 열여섯 살 남짓한 소년입니다. 어른들이 이 아이를 홀로 사지로 보냈습니다.</p><p class="sc">정답은 없습니다. 스스로 판단하십시오.</p>`, [
-      { t: '살려서 곁에 두고 보살핀다', f: () => evq('소년이 살았다', `<p>관창은 사비성에 머물며 목숨을 건졌습니다. 다시는 홀로 사지로 내몰리지 않습니다. 신라군은 분노를 일으킬 구실을 얻지 못했습니다. 언젠가 마음을 열지도 모릅니다(성에서 등용).</p><div class="hist">${HISTORY.gwanchang}</div>`) },
-      { t: '용기를 아껴 돌려보낸다', f: () => { const o = S.offs.find(x => x.name === '관창'); o.st = 'serve'; o.f = 'silla'; o.city = capital('silla')?.id; for (const a of fArmies('silla')) a.morale = Math.min(100, a.morale + 20); evq('관창을 돌려보냈다', `<p>계백이 그랬듯 소년을 돌려보냈습니다. 신라의 어른들은 소년을 다시 싸움터로 내보냈고, 신라군의 사기가 크게 올랐습니다.</p><div class="hist">${HISTORY.gwanchang}</div>`); } },
-    ]);
+    if (k === 'gwanchang') gwanScene1();
+    else if (k === 'gwanchang2') gwanScene2();
     else if (k === 'pactOffer' || k === 'pactAgain') evq('연개소문의 사신', `<p>고구려 대막리지 <b>연개소문</b>의 사신이 왔습니다.</p><div class="quote">「백제와 고구려는 한 뿌리에서 난 형제다. 피로 맺는 맹세를 원한다면, 신라나 당의 성 하나를 빼앗아 백제의 기상을 보여라. 그날부터 고구려는 백제가 원하는 일을 반드시 돕고, 백제도 고구려가 원하는 일을 반드시 도우리라.」</div><p class="sc">임무: 12개월 안에 신라나 당의 성 하나를 차지하기</p>`, [{ t: '받아들인다' }]);
     else if (k === 'pact') { setRel('baekje', 'goguryeo', 'blood'); play(); evq('혈맹 — 형제의 맹세', `<p>백제와 고구려가 피로 맹세했습니다. 이제부터 <b>고구려는 백제의 요청을 반드시 돕고</b>, 고구려도 때때로 백제에 도움을 청할 것입니다. 형제의 뜻에 맞춰 함께 천하를 평정하십시오.</p><p class="sc">외교 → 고구려 → 「원군 요청」으로 고구려군을 부를 수 있습니다.</p><div class="hist">${HISTORY.goguryeo}</div>`); }
     else if (k === 'greq') { const c = cityById(S.ev.greq.city); evq('형제국의 요청', `<div class="quote">「형제국 백제여, <b>${eul(esc(c.name))}</b> 함께 치자. 여섯 달 안에 군을 보내 주오.」<div class="sc">— 연개소문</div></div><p class="sc">임무: 6개월 안에 우리 부대가 ${eul(esc(c.name))} 치거나, 그 성이 백제·고구려의 것이 되면 성공</p>`, [{ t: '형제를 돕겠다' }]); }
@@ -1677,7 +1716,7 @@ function draw() {
     const i = CITY_HEX[c.id]; if (!EXP[i] || !V.lay[2]) continue;
     const [x, y] = w2s(cx(i), cy(i)); if (x < -60 || y < -60 || x > cv.width + 60 || y > cv.height + 60) continue;
     drawCastle(x, y, sc, c, V.vis[i]);
-    { const n = ccN(c); if (n && V.vis[i]) { ctx.save(); for (let k = 0; k < n; k++) { const lx = x + (k - (n - 1) / 2) * 7 * sc, ly = y + 15 * sc; ctx.globalAlpha = .55; ctx.fillStyle = '#ffcf7a'; ctx.beginPath(); ctx.arc(lx, ly, 2.2 * sc, 0, 7); ctx.fill(); ctx.globalAlpha = .18; ctx.beginPath(); ctx.arc(lx, ly, 5 * sc, 0, 7); ctx.fill(); } ctx.restore(); } } /* 1228w 문화 등불: 퍼진 문화 수만큼 작은 등불(바탕 어둡기는 그대로) */
+    { const n = ccN(c); if (n && V.vis[i]) { ctx.save(); for (let k = 0; k < n; k++) { const lx = x + (k - (n - 1) / 2) * 7 * sc, ly = y + 15 * sc; ctx.globalAlpha = .55; ctx.fillStyle = '#ffcf7a'; ctx.beginPath(); ctx.arc(lx, ly, 2.2 * sc, 0, 7); ctx.fill(); ctx.globalAlpha = .18; ctx.beginPath(); ctx.arc(lx, ly, 5 * sc, 0, 7); ctx.fill(); } ctx.restore(); } } /* 1228x 문화 등불: 퍼진 문화 수만큼 작은 등불(바탕 어둡기는 그대로) */
   }
   // 부대: 군사 무리 그림. 성·다른 부대와 겹치면 옆으로 비켜 세우고 가는 줄로 제자리를 이음
   const hexR = R * V.cam.z * DPR, u = GFX.old ? Math.max(7 * DPR, Math.min(64 * DPR, hexR / 2.7)) : Math.max(6 * DPR, Math.min(48 * DPR, hexR / 3.4));

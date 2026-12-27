@@ -56,7 +56,7 @@ h1,h2,h3,.my{font-family:'Nanum Myeongjo',serif}
 #mic.on,.micIn.on{background:#d62828!important;border-color:#ffd0c8!important;color:#fff!important;animation:mp 1s infinite}
 .micIn{display:block;width:100%;margin-top:10px;background:#0f2346;border:1px solid #7fb0ff;color:#dce9ff}
 #listenBar{position:fixed;left:10px;right:10px;top:10px;z-index:26;display:none;align-items:center;gap:12px;padding:14px 18px;border-radius:16px;background:#d62828;color:#fff;font:700 20px 'Gowun Dodum',sans-serif;box-shadow:0 4px 20px #000a}
-#listenBar.on{display:flex}#listenBar b{white-space:nowrap;animation:mp 1s infinite}#listenTxt{font-size:19px;overflow:hidden;text-overflow:ellipsis}
+#listenBar.on{display:flex}#listenBar b{white-space:nowrap;flex:none;animation:mp 1s infinite}#listenTxt{flex:1;min-width:0;font-size:19px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 @keyframes mp{50%{transform:scale(1.08)}}
 #micTxt{position:absolute;left:0;bottom:62px;width:72vw;font-size:14px;color:#dce9ff;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}
 #mic.talk{background:#e08a1e!important;border-color:#ffe0a8!important;animation:none}
@@ -155,7 +155,7 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 #genBox .gr b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#genBox .gr.me b{color:#ffd56a}#genBox .gd{font-size:12px;color:#ff9a80;white-space:nowrap}@media (min-width:2000px){#genBox{width:380px;font-size:15px}}
 #map{transition:filter .25s}body.mdim #map{filter:brightness(.72) saturate(.85)}
 
-/* 오른쪽·위 단추 한 벌 (1228r): 옻칠 바탕 + 금테 + 그림 + 두 글자 */
+/* 오른쪽·위 단추 한 벌 (1228s): 옻칠 바탕 + 금테 + 그림 + 두 글자 */
 .tb,#legend>button,#legend #lvBar button,#legend #layBar button{background:linear-gradient(180deg,#232b3f,#121725);border:1.5px solid #b8913f;box-shadow:inset 0 0 0 1px rgba(255,213,106,.12),0 3px 8px rgba(0,0,0,.45);color:#f3e6c4;transition:transform .12s,box-shadow .12s,border-color .12s}
 .tb:hover,#legend>button:hover,#legend #lvBar button:hover,#legend #layBar button:hover{border-color:#ffd56a;box-shadow:inset 0 0 0 1px rgba(255,213,106,.3),0 0 12px rgba(255,213,106,.35);transform:translateY(-1px)}
 .tb{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:54px;height:52px;padding:2px 8px;border-radius:12px;gap:1px}
@@ -179,7 +179,7 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 #nyCard .nyY{letter-spacing:6px;color:#ffd56a;font-size:16px}#nyCard h2{font-size:clamp(26px,7vw,34px);margin:8px 0 14px}#nyCard p{font-size:18px;line-height:1.7;margin:0 0 12px}
 #nyCard .nyFrom{margin:6px 0 18px;color:#ffd56a}#nyCard #nyGo{font-size:20px;padding:12px 26px}
 @media (prefers-reduced-motion:reduce){#nyCard .nySun{animation:none}}
-@media (max-width:600px){ /* 핸드폰 첫 화면 정리 (1228r) */
+@media (max-width:600px){ /* 핸드폰 첫 화면 정리 (1228s) */
   #res{font-size:12px;gap:2px 8px}#res span{white-space:nowrap}#res #date{flex-basis:100%;font-size:12.5px}
   #staffBar{gap:6px;left:8px;bottom:10px}#staffBar button{height:46px;min-width:46px;padding:0 10px;font-size:13px}
   #micTxt{display:none}
@@ -220,15 +220,15 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
   <div class="quote">이 게임은 선열들의 바람을 담아 다시 펼치는 역사입니다.<br>백제의 기상을 품고 그날의 역사 속으로 들어가,<br>스스로 판단하고, 스스로 뜻을 세워, 세상에 펼쳐 보라.<div class="sc" style="margin-top:4px">— 이순신검도 총재</div></div>
   <div class="cards" id="cards"></div>
   <label class="opt"><input type="checkbox" id="cameo" checked> 이순신검도 총재도 장수로 함께 출전</label>
-  <div class="row"><button class="act" id="bMy">나만의 장수 만들기</button><button class="act" id="bLoad">저장한 판 이어하기</button></div>
+  <div class="row"><button class="act" id="bMy">나만의 장수 만들기</button><button class="act" id="bLoad">저장한 판 이어하기</button><button class="act" id="bImp">📂 저장 파일·예전 판 불러오기</button></div>
   <div class="foot">조작: 지도를 끌어 이동 · 두 손가락이나 ＋/－로 확대 · 성을 눌러 명령 · 부대를 누른 뒤 목적지를 누르면 진군. 장수 능력치와 이야기는 게임을 위해 새로 지은 것입니다.</div>
 </div></div>
 
 <audio id="shofar" src="shofar.mp3" preload="auto"></audio>
-<script src="data.js?v=1228r"></script>
+<script src="data.js?v=1228s"></script>
 <script src="view.js"></script>
-<script src="tacfx.js?v=3"></script><script src="skfx.js?v=3"></script><script>window.HD_VER='1228r'</script><script src="bscene.js?v=1"></script>
-<script src="game.js?v=1228r"></script>
-<div id="verTag" style="position:fixed;left:50%;transform:translateX(-50%);top:2px;z-index:50;font:11px sans-serif;color:#8aa;opacity:.6;pointer-events:none">판 1228r</div>
+<script src="tacfx.js?v=3"></script><script src="skfx.js?v=3"></script><script>window.HD_VER='1228s'</script><script src="bscene.js?v=1"></script>
+<script src="game.js?v=1228s"></script>
+<div id="verTag" style="position:fixed;left:50%;transform:translateX(-50%);top:2px;z-index:50;font:11px sans-serif;color:#8aa;opacity:.6;pointer-events:none">판 1228s</div>
 </body>
 </html>

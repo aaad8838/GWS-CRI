@@ -73,7 +73,7 @@
   var M=new DOMMatrix(),ax=0,ay=1,w=IDLE,pause=0,hand=false,Mt=null,big=false,spun=0,front=true,last=0,voice=null,acc=0,drag=null;
   function frame(t){var dt=Math.min(.05,last?(t-last)/1000:0);last=t;if(pause>t){requestAnimationFrame(frame);return}
    /* 마찰: 세게 돈 만큼 천천히 줄어 평소 빠르기로 */
-   if(w>IDLE){w=IDLE+(w-IDLE)*Math.exp(-dt*0.7);if(w-IDLE<4)w=IDLE}
+   if(br){w=IDLE+BRB;if(br.m!==muted)bsched()}else if(w>IDLE){w=IDLE+(w-IDLE)*Math.exp(-dt*0.7);if(w-IDLE<4)w=IDLE}
    var boost=w-IDLE;if(boost<30){ax+=(0-ax)*dt*1.5;ay+=(1-ay)*dt*1.5;var L=Math.hypot(ax,ay)||1;ax/=L;ay/=L}
    M=new DOMMatrix().rotateAxisAngleSelf(ax,ay,0,w*dt).multiply(M);
    /* 바로 서기: 동전의 위쪽이 화면 위를 향하도록 조금씩 되돌린다(세게 돌 때는 거의 안 함) */
@@ -83,7 +83,7 @@
    T.style.transform=TILT+M.toString();
    tga=(tga+w*dt*.35)%360;var to=fx('tg')?Math.max(0,Math.min(.7,(boost-260)/1600)):0;tg.style.opacity=to.toFixed(3);if(to>0)tg.style.transform='translate(-50%,-50%) rotate('+tga.toFixed(1)+'deg)';
    var f=M.m33>=0;if(f!==front){front=f;if(FACES.length>2){i=(i+1)%FACES.length;face(f?B:A,FACES[(i+1)%FACES.length])}if(voice&&voice.kind.indexOf('tick')===0&&boost>20)tick(w,voice.kind);if(voice&&(voice.kind==='chime'||voice.kind==='windchime')&&boost>15)chime(w)}
-   if(voice){var g=muted?0:voice.set(w)*Math.min(1,boost/80);voice.out.gain.setTargetAtTime(g,voice.a.currentTime,.05);
+   if(voice){var g=muted?0:voice.set(w)*Math.min(1,boost/80);if(!br)voice.out.gain.setTargetAtTime(g,voice.a.currentTime,.05);
     if(boost<=0){voice.out.gain.setTargetAtTime(0,voice.a.currentTime,.05);var v=voice;voice=null;setTimeout(function(){v.nodes&&v.nodes.forEach(function(n){try{n.stop()}catch(e){}});v.out.disconnect()},400)}}
    if(hand){c.coinTurns+=w*dt/360}
    if(hand&&boost<=0){hand=false;rest();c.dispatchEvent(new CustomEvent('coinrest',{detail:{turns:c.coinTurns}}))}
@@ -96,7 +96,28 @@
    T.style.transition='transform .9s cubic-bezier(.2,.8,.2,1)';T.style.transform=TILT+Mt.toString();pause=performance.now()+4800;if(big)setTimeout(flash,650);big=false;
    setTimeout(function(){M=Mt;T.style.transition='';ax=0;ay=1;w=IDLE;last=0},4800);
    if(!mt)return;mt.classList.remove('show');void mt.offsetWidth;mt.classList.add('show');clearTimeout(mtT);mtT=setTimeout(function(){mt.classList.remove('show')},6500)}
-  function fling(dx,dy,power){if(mt)mt.classList.remove('show');if(pause){pause=0;T.style.transition='';last=0;if(Mt)M=Mt}if(!hand)c.coinTurns=0;hand=true;c.dispatchEvent(new CustomEvent('coinfling'));var L=Math.hypot(dx,dy);if(L<1){dx=(Math.random()-.5);dy=(Math.random()-.5);L=Math.hypot(dx,dy)}
+
+  /* 숨결 명상(12/27 총사령관): 천천히 도는 바람 소리가 들숨 날숨처럼 커졌다 작아진다.
+     소리 크기는 오디오 시계에 미리 그려 두므로 다른 탭으로 가도 그대로 이어진다. */
+  var br=null,BRB=120,BIN=4,BOUT=6;
+  function bsched(){if(!br||!voice)return;var a=voice.a,G=voice.out.gain,t=a.currentTime;br.m=muted;
+   G.cancelScheduledValues(t);G.setValueAtTime(G.value,t);if(muted){G.setTargetAtTime(0,t,.1);return}
+   var w0=IDLE+BRB,top=voice.set(w0),low=top*.45,end=t+Math.max(5,(br.end-Date.now())/1000),x=t+1.5;
+   G.linearRampToValueAtTime(low,x);
+   while(x<end-20&&x<t+43200){G.linearRampToValueAtTime(top,x+=BIN);G.linearRampToValueAtTime(low,x+=BOUT)}
+   if(br.end<Infinity){G.linearRampToValueAtTime(low,Math.max(x,end-20));G.linearRampToValueAtTime(0,end)}}
+  c.coinBreath=function(on,mins,quiet){
+   if(on){if(mt)mt.classList.remove('show');if(pause){pause=0;T.style.transition='';last=0;if(Mt)M=Mt}
+    if(!voice)voice=Voice(c.dataset.snd||soundKind);if(!voice)return false;
+    if(br&&br.tm)clearTimeout(br.tm);hand=false;w=IDLE+BRB;
+    br={end:mins?Date.now()+mins*60000:Infinity};
+    if(mins)br.tm=setTimeout(function(){c.coinBreath(false,0,true)},mins*60000+500);
+    bsched();c.dispatchEvent(new CustomEvent('coinbreath',{detail:{on:true,mins:mins||0}}));return true}
+   if(!br)return false;if(br.tm)clearTimeout(br.tm);br=null;if(quiet)w=IDLE;
+   if(voice){var G=voice.out.gain,t=voice.a.currentTime;G.cancelScheduledValues(t);G.setValueAtTime(G.value,t)}
+   c.dispatchEvent(new CustomEvent('coinbreath',{detail:{on:false}}));return true};
+  c.coinBreathOn=function(){return !!br};
+  function fling(dx,dy,power){if(br)c.coinBreath(false);if(mt)mt.classList.remove('show');if(pause){pause=0;T.style.transition='';last=0;if(Mt)M=Mt}if(!hand)c.coinTurns=0;hand=true;c.dispatchEvent(new CustomEvent('coinfling'));var L=Math.hypot(dx,dy);if(L<1){dx=(Math.random()-.5);dy=(Math.random()-.5);L=Math.hypot(dx,dy)}
    /* 미는 방향에 수직인 축으로 돈다: 오른쪽으로 밀면 좌우, 위로 밀면 상하 */
    ax=-dy/L;ay=dx/L;   w=Math.min(2600,Math.max(w,IDLE)+power);if(power>=1500)big=true;if(!voice){voice=Voice(c.dataset.snd||soundKind)}}
   if(c.dataset.auto!=null)return; /* 저절로 도는 모습만(손으로는 못 돌림) */

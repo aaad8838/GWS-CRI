@@ -66,6 +66,18 @@ const CITIES = [
   ['sendai', ['에미시','에미시','센다이'], 140.87, 38.27, 1, 'j'],
   ['tsugaru', ['쓰가루','쓰가루','쓰가루'], 140.74, 40.82, 1, 'j'],
   ['ezo', ['에조치','에조치','에조치'], 141.35, 43.06, 1, 'j'],
+  // ── 넓힌 지도 (1228t): 반드시 끝에 덧붙임 (옛 저장의 성 번호를 지키려고). 권역 n = 북방 초원·삼림
+  ['dunhuang', ['돈황','사주(돈황)','사주'], 94.66, 40.14, 0, 'c'],
+  ['jiaozhi', ['교지','교주(안남)','안남'], 105.85, 21.03, 1, 'c'],
+  ['zhuya', ['주애','애주(하이난)','경주(瓊)'], 110.35, 20.0, 1, 'c'],
+  ['usan', ['우산','우산국(울릉)','울릉'], 130.87, 37.5, 1, 'k'],
+  ['orkhon', ['선비 왕정','철륵 아장','카라코룸'], 102.8, 47.2, 0, 'n'],
+  ['baikal', ['정령','골리간(바이칼)','이르쿠츠크'], 104.3, 52.6, 0, 'n'],
+  ['shiwei', ['선비 북부','실위','후룬베이얼'], 119.7, 49.2, 0, 'n'],
+  ['khitan', ['오환','거란(송막)','시라무렌'], 119.0, 43.9, 0, 'n'],
+  ['heishui', ['읍루','흑수말갈','하바롭스크'], 135.1, 48.5, 0, 'n'],
+  ['solbin', ['북옥저','솔빈(말갈)','우수리스크'], 131.95, 43.8, 0, 'n'],
+  ['lhasa', ['서융','라싸(逻些)','라싸'], 91.1, 29.65, 0, 'c'],
 ];
 
 // 특기
@@ -99,20 +111,20 @@ SCEN.s660 = {
   factions: [
     { id: 'baekje', n: '백제', c: '#2f7bff', ruler: '의자왕', title: '대왕', cities: ['ungjin', 'wansan', 'yeosu', 'tamna'], gold: 2500, food: 40000,
       offs: ['의자왕,78,70,78,75,인덕', '계백,95,94,80,70,결사@army', '흑치상지,90,88,75,55,기마@wansan', '성충,55,40,92,90,신산', '흥수,50,35,90,85,내정', '부여융,70,65,65,60,등용', '사택지적,55,50,70,80,내정@wansan', '귀실복신,88,82,85,70,매복@wansan', '도침,72,70,80,65,인덕@yeosu', '지수신,82,85,55,50,수성@yeosu', '사타상여,78,80,60,50,돌격@wansan', '의직,80,78,70,60,수성@ungjin', '상영,72,74,60,55,결사@ungjin', '충상,70,68,72,70,수성@ungjin', '부여효,62,55,70,72,인덕@ungjin', '부여태,70,68,60,55,돌격@ungjin', '부여문사,55,50,68,70,내정@wansan', '예식진,74,72,70,65,수성@tamna', '예군,68,62,80,78,등용@tamna', '여자진,76,74,72,68,매복@yeosu', '정무,74,78,55,50,돌격@yeosu', '임자,50,40,82,85,내정@wansan'] },
-    { id: 'silla', n: '신라', c: '#e0b020', ruler: '김춘추', title: '무열왕', cities: ['seorabeol', 'geumgwan', 'gangneung', 'hanseong'], gold: 1500, food: 20000,
+    { id: 'silla', n: '신라', c: '#e0b020', ruler: '김춘추', title: '무열왕', cities: ['seorabeol', 'geumgwan', 'gangneung', 'hanseong', 'usan'], gold: 1500, food: 20000,
       offs: ['김춘추,75,60,92,95,등용', '김유신,96,92,88,75,신산@army', '김흠순,82,80,65,60,돌격@army', '관창,60,82,45,30,돌격@army', '김품일,80,78,62,60,돌격', '반굴,62,80,45,30,돌격', '김인문,72,68,85,82,등용', '김법민,85,75,82,85,인덕', '죽지,80,78,70,65,수성@hanseong', '김천존,75,72,65,60,궁술@gangneung', '김양도,70,70,72,70,수성@geumgwan', '김문영,78,76,60,55,돌격@seorabeol', '진주,74,72,60,55,수성@seorabeol', '김인태,70,66,70,68,인덕@seorabeol', '강수,40,30,92,90,내정@seorabeol', '김지경,62,60,68,70,내정@gangneung', '김개원,72,70,66,64,수성@hanseong', '열기,70,85,55,45,결사@geumgwan', '구근,66,80,50,45,돌격@hanseong'] },
     { id: 'goguryeo', n: '고구려', c: '#c8372d', ruler: '연개소문', title: '대막리지', cities: ['pyeongyang', 'gungnae', 'okjeo', 'seoanpyeong', 'yangpyeong', 'hyeondo', 'buyeo'], gold: 2000, food: 30000,
       offs: ['연개소문,93,95,80,70,돌격', '보장왕,45,30,70,75,내정', '연남건,80,80,65,60,돌격', '양만춘,90,84,82,72,수성@yangpyeong', '연남생,78,75,72,65,등용@gungnae', '연정토,72,72,60,60,수성@okjeo', '검모잠,82,80,70,65,인덕@hyeondo', '온사문,75,78,50,50,궁술@hyeondo', '고연수,78,80,55,50,기마@seoanpyeong', '뇌음신,75,78,55,50,돌격@seoanpyeong', '대조영,92,90,80,80,기마@buyeo', '걸걸중상,78,80,60,55,기마@buyeo', '연남산,74,72,74,70,내정@pyeongyang', '고혜진,76,72,70,62,기마@gungnae', '고연무,80,82,62,58,돌격@okjeo', '안승,66,60,70,74,인덕@pyeongyang', '신성,50,40,86,72,신산@pyeongyang', '사부구,72,76,55,50,수성@yangpyeong'] },
-    { id: 'tang', n: '당', c: '#8a5cc9', ruler: '고종', title: '황제', cities: ['changan', 'luoyang', 'ji', 'yanmen', 'nanpi', 'jinyang', 'ye', 'jinan', 'beihai', 'chenliu', 'tianshui', 'hanzhong', 'chengdu', 'jiangzhou', 'wan', 'runan', 'xiapi', 'shouchun', 'xiangyang', 'jiangling', 'jiangxia', 'moling', 'wu', 'kuaiji', 'yuzhang', 'changsha', 'wuling', 'lingling', 'guiyang', 'nanhai', 'jianan'], gold: 4000, food: 60000,
+    { id: 'tang', n: '당', c: '#8a5cc9', ruler: '고종', title: '황제', cities: ['changan', 'luoyang', 'ji', 'yanmen', 'nanpi', 'jinyang', 'ye', 'jinan', 'beihai', 'chenliu', 'tianshui', 'hanzhong', 'chengdu', 'jiangzhou', 'wan', 'runan', 'xiapi', 'shouchun', 'xiangyang', 'jiangling', 'jiangxia', 'moling', 'wu', 'kuaiji', 'yuzhang', 'changsha', 'wuling', 'lingling', 'guiyang', 'nanhai', 'jianan', 'dunhuang', 'jiaozhi', 'zhuya'], gold: 4000, food: 60000,
       offs: ['고종,40,20,65,70,내정', '측천무후,60,30,95,96,신산@luoyang', '배행검,85,75,88,80,신산', '소정방,95,90,80,60,수군@fleet', '유백영,78,75,60,55,수군@fleet', '이적,95,85,90,85,신산@ji', '설인귀,92,97,70,55,궁술@ji', '계필하력,88,90,60,50,기마@ji', '정명진,80,80,60,55,기마@ji', '이근행,82,85,55,45,기마@yanmen', '유인원,80,72,75,72,수성@beihai', '유인궤,82,68,88,85,수군@beihai', '방효태,75,78,50,45,돌격@jinan', '양건방,72,72,55,50,궁술@luoyang', '왕현책,78,75,80,70,등용@chengdu', '소사업,72,74,55,50,기마@jinyang', '손인사,82,80,70,62,수군@beihai', '방효공,74,76,55,50,돌격@luoyang', '고간,84,80,72,62,기마@ji', '학처준,72,62,86,84,신산@changan', '아사나충,82,86,60,55,기마@yanmen', '정인태,78,80,58,52,기마@jinyang'] },
-    { id: 'tibet', n: '토번', c: '#6e8b3d', ruler: '가르 동첸', title: '대론', cities: ['wuwei'], gold: 1200, food: 12000,
+    { id: 'tibet', n: '토번', c: '#6e8b3d', ruler: '가르 동첸', title: '대론', cities: ['wuwei', 'lhasa'], gold: 1200, food: 12000,
       offs: ['가르 동첸,92,80,92,88,신산', '가르 친링,90,88,82,70,기마'] },
     { id: 'wa', n: '왜', c: '#d96aa0', ruler: '나카노오에', title: '황자', cities: ['yamato', 'naniwa', 'owari', 'hakata', 'tsushima', 'izumo', 'hiroshima', 'tosa'], gold: 1500, food: 20000,
       offs: ['나카노오에,82,70,85,88,인덕', '나카토미노 가마타리,60,45,92,92,신산', '부여풍,70,70,65,60,수군@naniwa', '아베노 히라후,85,82,70,60,수군@hakata', '에치노 다쿠쓰,80,85,50,45,돌격@hakata', '가미쓰케노노 와카코,75,78,55,50,수군@izumo', '이오하라노 기미오미,72,75,55,50,수군@hiroshima', '아즈미노 히라부,80,78,62,58,수군@hakata', '모리노 오이와,72,74,58,55,수군@tsushima', '사카이베노 이와스키,60,55,78,76,등용@naniwa', '소가노 아카에,58,55,80,82,내정@yamato', '오아마 황자,86,80,86,84,신산@yamato'] },
     { id: 'emishi', n: '에미시', c: '#7a6a58', ruler: '아테루이', title: '족장', cities: ['sendai', 'tsugaru'], gold: 600, food: 8000,
       offs: ['아테루이,85,88,60,55,매복', '모레,78,85,50,45,돌격@tsugaru'] },
   ],
-  troops: { ungjin: 30000, wansan: 16000, yeosu: 10000, tamna: 5000, seorabeol: 14000, geumgwan: 6000, gangneung: 5000, hanseong: 9000, pyeongyang: 24000, yangpyeong: 16000, gungnae: 12000, okjeo: 9000, seoanpyeong: 10000, hyeondo: 11000, buyeo: 9000, changan: 30000, luoyang: 22000, ji: 18000, beihai: 9000 },
+  troops: { lhasa: 15000, orkhon: 12000, khitan: 8000, heishui: 7000, shiwei: 5000, solbin: 5000, baikal: 3000, usan: 1500, zhuya: 3000, jiaozhi: 6000, dunhuang: 6000, ungjin: 30000, wansan: 16000, yeosu: 10000, tamna: 5000, seorabeol: 14000, geumgwan: 6000, gangneung: 5000, hanseong: 9000, pyeongyang: 24000, yangpyeong: 16000, gungnae: 12000, okjeo: 9000, seoanpyeong: 10000, hyeondo: 11000, buyeo: 9000, changan: 30000, luoyang: 22000, ji: 18000, beihai: 9000 },
   armies: [
     { f: 'baekje', offs: ['계백'], troops: 5000, at: [127.45, 36.2], morale: 100, label: '싸울아비 결사대' },
     { f: 'silla', offs: ['김유신', '김흠순', '관창'], troops: 50000, at: [128.1, 36.3], to: 'ungjin', morale: 85 },

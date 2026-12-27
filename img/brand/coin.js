@@ -72,8 +72,8 @@
   if(calm||!window.DOMMatrix)return;
   var M=new DOMMatrix(),ax=0,ay=1,w=IDLE,pause=0,hand=false,Mt=null,big=false,spun=0,front=true,last=0,voice=null,acc=0,drag=null;
   function frame(t){var dt=Math.min(.05,last?(t-last)/1000:0);last=t;if(pause>t){requestAnimationFrame(frame);return}
-   /* 마찰: 세게 돈 만큼 천천히 줄어 평소 빠르기로 */
-   if(br){w=IDLE+BRB;if(br.m!==muted)bsched()}else if(w>IDLE){w=IDLE+(w-IDLE)*Math.exp(-dt*0.7);if(w-IDLE<4)w=IDLE}
+   /* 마찰: 세게 돈 만큼 천천히 줄어 평소 빠르기로. 12/27 총사령관 「관성 더 오래」: 빠를 땐 그대로, 도는 동안 마찰을 줄여 약 8~9초→22~28초. 마지막 「드르르르」 떨림 구간(빠르기 60 아래)은 옛 마찰 0.7 그대로 둘 것 */
+   if(br){w=IDLE+BRB;if(br.m!==muted)bsched()}else if(w>IDLE){var bk=w-IDLE,km=.07+.1*Math.min(1,bk/900),kf=bk<=60?.7:bk<160?.7+(km-.7)*(bk-60)/100:km;w=IDLE+bk*Math.exp(-dt*kf);if(w-IDLE<4)w=IDLE}
    var boost=w-IDLE;if(boost<30){ax+=(0-ax)*dt*1.5;ay+=(1-ay)*dt*1.5;var L=Math.hypot(ax,ay)||1;ax/=L;ay/=L}
    M=new DOMMatrix().rotateAxisAngleSelf(ax,ay,0,w*dt).multiply(M);
    /* 바로 서기: 동전의 위쪽이 화면 위를 향하도록 조금씩 되돌린다(세게 돌 때는 거의 안 함) */

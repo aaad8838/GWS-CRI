@@ -850,7 +850,7 @@ function economy() {
     o.done = false; o.hurt = 0;
     if (o.st === 'pris') { o.pm = (o.pm || 0) + 1; }
   }
-  prisonMonth(); recruitMonth(); envoyMonth(); techMonth(); try { cultMonth(); } catch (e) { logErr('cultMonth', e); } try { gwanMonth(); } catch (e) { logErr('gwanMonth', e); } try { spyMonth(); templeMonth(); refugeeMonth(); } catch (e) { logErr('spyMonth', e); }
+  prisonMonth(); recruitMonth(); envoyMonth(); techMonth(); try { cultMonth(); } catch (e) { logErr('cultMonth', e); } try { gwanMonth(); } catch (e) { logErr('gwanMonth', e); } try { spyMonth(); templeMonth(); refugeeMonth(); } catch (e) { logErr('spyMonth', e); } try { hongMonth(); } catch (e) { logErr('hongMonth', e); }
   for (const [k, r] of Object.entries(S.rel)) if (r.s === 'peace' && r.t) { r.t--; if (r.t <= 0) { r.s = 'war'; const [a, b] = k.split('|'); if (a === S.player || b === S.player) news(`${gwa(F(a === S.player ? b : a).n)}의 휴전이 끝났습니다.`); } }
 }
 
@@ -976,7 +976,7 @@ function storyBattle(rep) {
   if (S.ev.hw === 3 && !S.ev.tangReinf) { S.ev.tangReinf = 1; tangReinforce(); }
   if (S.ev.hwangShown) return;
   S.ev.hwangShown = 1; warDrum(); (S.ev.queue = S.ev.queue || []).push('ally:tamna');
-  try { const g = gwanOff(); if (g && !S.ev.gwan && g.st === 'serve' && g.f === 'silla') { const a = S.armies.find(x => x.offs.includes(g.id)); if (a) a.offs = a.offs.filter(i => i !== g.id); capture(g, 'baekje', a ? a.q : CITY_HEX[capital('baekje')?.id] ?? 0, rep); } } catch (e) { logErr('gwanCap', e); } /* 1228y: 새 660 판은 황산벌 첫 승 뒤 관창 장면을 꼭 만남 */
+  try { const g = gwanOff(); if (g && !S.ev.gwan && g.st === 'serve' && g.f === 'silla') { const a = S.armies.find(x => x.offs.includes(g.id)); if (a) a.offs = a.offs.filter(i => i !== g.id); capture(g, 'baekje', a ? a.q : CITY_HEX[capital('baekje')?.id] ?? 0, rep); } } catch (e) { logErr('gwanCap', e); } /* 1228z: 새 660 판은 황산벌 첫 승 뒤 관창 장면을 꼭 만남 */
   evq('황산벌 — 역사가 흔들린다', `<p>푸른 악마, 싸울아비 결사대가 신라군을 꺾었습니다. 그러나 김유신의 대군은 아직 물러나지 않았습니다. 끝까지 버티면 역사가 바뀝니다.</p><div class="hist">${HISTORY.hwangsan}</div>`);
 }
 // 당의 증원: 세 번 꺾인 신라를 구하러 당군이 황산벌로 온다. 역사에서 계백이 쓰러진 다섯 번째 싸움이 다가온다
@@ -1053,7 +1053,7 @@ function releasePris(x) {
   x.prev = null; x.jail = null; x.pm = 0; x.army = null;
 }
 
-/* ───── 1228y 문화의 힘 (총사령관 12/27 「땅을 뺏는 게임이 아니라 문화의 확장」) ─────
+/* ───── 1228z 문화의 힘 (총사령관 12/27 「땅을 뺏는 게임이 아니라 문화의 확장」) ─────
    성마다 민심(S.minS[id], 0~100, 없으면 60) · 나라마다 문화 점수(S.cult[f], 없으면 50) · 우리에 대한 호감(S.hog[f], 없으면 50)
    백제 문화 카드(식·의·주·글·믿음)가 우리 성과 이웃 성에 퍼지면 마을이 밝아지고 민심·호감이 오름(S.cc[id] 비트) */
 const CCARD = [
@@ -1115,7 +1115,7 @@ function cultVoice(h) {
   return null;
 }
 
-/* ───── 1228y 관창과 계백 (05_문화의힘.md, 총사령관 12/27) ─────
+/* ───── 1228z 관창과 계백 (05_문화의힘.md, 총사령관 12/27) ─────
    해치는 선택지는 없음(불인인지심). 다치는 모습은 그리지 않음. 총사령관이 지은 대사는 글자 그대로. */
 const GWAN_L1 = '너희 나라는 너를 버렸구나. 내가 너를 불쌍히 여겨 돌려보내니, 다시는 되돌아오지 마라. 그때는 나는 한 아비로서가 아니라, 군령을 집행해야 할 전쟁터의 장수로서 너를 맞이해야 된다.';
 const GWAN_L2 = '내 너를 군령으로 다스리면 저 사악한 자들이 계략대로 눈이 돌아가고 미쳐 돌아서 우리들에게 때로 몰려올 것을 나는 안다. 그러나 나는 군령을 집행해야 될 장수고 그것을 나는 감내하겠다. 용기 없는 자들과 용기 있는 자들의 차이점을 내가 영원히 이 자리에서 증명하겠노니 내가 너 목을 치면 저들은 이렇다 카더라 하면서 그 핑계로 분노하여 우리 군에게 쓰나미처럼 밀려올 것이나 우리는 이 전쟁을 지더라도 우리의 정신은 인류에게 영원히 남을 것이다.';
@@ -1156,7 +1156,7 @@ function gwanMonth() {
   if (o && o.gwanRet != null && S.turn >= o.gwanRet) { o.gwanRet = null; gwanSend(o); addHog('silla', 5); news('약속대로 관창을 신라로 돌려보냈습니다.'); }
 }
 
-/* ───── 1228y 이야기 다시 보기 · 첩자 · 스님 · 절 · 끌려온 적병과 피란민 (04·05묶음) ───── */
+/* ───── 1228z 이야기 다시 보기 · 첩자 · 스님 · 절 · 끌려온 적병과 피란민 (04·05묶음) ───── */
 function gwanReplay() { /* 하던 판에 아무 영향 없이 다시 봄 */
   evq('이야기 다시 보기 — 관창 ①', `<p>참모: 「장군님, 신라 화랑 하나를 붙잡았습니다. 열여섯이라 합니다.」 <span class="sc">(상상 대사)</span></p><p>계백: 「…아직 아이로구나.」 <span class="sc">(상상 대사)</span></p><div class="quote" style="border-color:#7fb0ff">「${GWAN_L1}」<div class="sc" style="margin-top:6px">— 계백 · 총사령관이 지은 대사 — 기록에 없음</div></div><p class="sc">기록: 階伯俾脫胄，愛其少且勇，不忍加害。 — 어리고도 용감함을 아껴 차마 해치지 못했다(不忍). (『삼국사기』 권47 관창)</p><p class="sc">다시 보기입니다. 하던 판에는 아무 영향이 없습니다.</p>`, [{ t: '다음', kw: 'ok' }]);
   evq('이야기 다시 보기 — 관창 ②', `<p class="sc">관창이 다시 백제 진으로 들어왔습니다.</p><div class="quote" style="border-color:#7fb0ff">「${GWAN_L2}」<div class="sc" style="margin-top:6px">— 계백 · 총사령관이 지은 대사 — 기록에 없음</div></div><p>실제 역사: 관창은 다시 백제 진으로 들어왔고, 돌아가지 못했습니다.</p><p class="sc">기록: 三軍見之，慷慨有立志，鼓噪進擊，百濟大敗。 — 삼군이 이를 보고 북받쳐 나아가 치니 백제가 크게 졌다. (『삼국사기』 권47 관창)</p>${GWAN_V().length ? `<div class="hist"><b>총사령관의 견해</b><br>${GWAN_V().map(esc).join('<br>')}</div>` : ''}<p>『내가 바라지 않는 것을 남에게 하지 마라』(『논어』 위령공). 당신이 장군이라면 열여섯 살 아이를 앞에 세우겠습니까? <span class="sc">(상상 물음)</span></p>`, [{ t: '마음에 새긴다', kw: 'ok' }]);
@@ -1252,6 +1252,36 @@ function storyMoreVoice(h) {
   if ((isSpy || isMonk) && /(보내|파견|넣어|심어)/.test(h)) { const c = cityHits(h, S.cities)[0]?.c; if (!c) return isMonk ? '어느 성에 스님을 보낼까요?' : '어느 성에 첩자를 보낼까요?'; return sendSpy(c, isMonk && !isSpy); }
   if (/절/.test(h) && /(지어|짓자|세워|세우자|짓기)/.test(h)) { const c = cityHits(h, fCities(S.player))[0]?.c || (V.sel?.city != null ? cityById(V.sel.city) : null); if (!c) return '어느 성에 절을 지을까요?'; templeAsk(c); return null; }
   return null;
+}
+
+/* ───── 1228z 홍익인간 승리 (총사령관 12/27 14:42·14:45 「땅을 뺏는 게임이 아니라 문화의 확장」) ─────
+   호감 80 이상 나라가 스스로 손잡기를 청함(S.hongAlly). 우리 빼고 세 나라가 손잡으면 「홍익인간 승리」 카드 — 판은 그대로 이어짐 */
+const HONG_N = 3, HONG_HOG = 80;
+const hongFriends = () => S.order.filter(f => f !== S.player && F(f)?.alive && ((S.hongAlly || {})[f] || ((rel(S.player, f) === 'blood' || rel(S.player, f) === 'son') && hogOf(f) >= HONG_HOG)));
+function hongMonth() {
+  hongCheck(); if (S.hongWin === 1 && S.hongWinT === S.turn) return;
+  for (const f of S.order) {
+    if (f === S.player || !F(f)?.alive || (S.hongAlly || {})[f] || hogOf(f) < HONG_HOG) continue;
+    if ((S.hongAsk || {})[f] && S.turn < S.hongAsk[f]) continue;
+    (S.hongAsk ||= {})[f] = S.turn + 6;
+    const fn = F(f).n, r = rel(S.player, f);
+    staffCard('손잡기를 청함 — ' + fn, `장군님, ${esc(fn)}의 사신이 왔습니다. 「백제의 문화와 마음을 우리 백성이 좋아합니다. 칼을 거두고 손을 잡읍시다.」 <span class="sc">(상상 대사)</span><br>호감 ${hogOf(f)}.`, `장군님, ${fn}이 손을 잡자고 청합니다. 받아들일까요?`,
+      [{ t: '손을 잡는다', kw: 'ok', f: () => { (S.hongAlly ||= {})[f] = 1; if (r !== 'blood' && r !== 'son') setRel(S.player, f, 'ally'); addCult(S.player, 3); news(`${fn}과 손을 잡았습니다. 문화로 맺은 벗이 ${hongFriends().length}나라입니다.`); } },
+       { t: '다음에', kw: 'no' }]);
+    break;
+  }
+  hongCheck();
+}
+function hongCheck() {
+  if (S.hongWin) return; const fr = hongFriends(); if (fr.length < HONG_N) return;
+  S.hongWin = 1; S.hongWinT = S.turn; addCult(S.player, 10); try { play(); } catch (e) {}
+  evq('홍익인간 승리', `<p style="font-size:1.15em"><b>땅이 아니라 문화로 넓혔습니다.</b></p><p>${fr.map(f => esc(F(f).n)).join('·')} — 백제의 문화와 마음을 좋아한 나라들이 스스로 손을 잡았습니다.</p><div class="quote" style="border-color:#ffd56a">父知子意，下視三危太伯可以弘益人間<div class="sc" style="margin-top:6px">널리 사람을 이롭게 할 만하다 — 『삼국유사』 권1 고조선</div></div><p class="sc">이 승리는 「백제가 땅이 아니라 문화로 넓혔다면」이라는 가정의 이야기입니다. 판은 계속 이어집니다.</p>`, [{ t: '계속한다', kw: 'ok' }]);
+  news('홍익인간 승리 — 문화로 맺은 벗 나라가 셋을 넘었습니다.');
+}
+function hongVoice(h) {
+  if (!/(홍익인간|문화승리|손잡은나라|벗나라)/.test(h)) return null;
+  const fr = hongFriends(), near = S.order.filter(f => f !== S.player && F(f)?.alive && !fr.includes(f)).sort((a, b) => hogOf(b) - hogOf(a)).slice(0, 2);
+  return S.hongWin ? `장군님, 이미 홍익인간 승리를 이루었습니다. 문화로 맺은 벗 ${fr.length}나라입니다.` : `장군님, 문화로 맺은 벗 ${fr.length}나라, 세 나라면 홍익인간 승리입니다.${near.length ? ` 가까운 나라는 ${near.map(f => `${F(f).n}(호감 ${hogOf(f)})`).join(', ')}입니다. 호감 ${HONG_HOG}이면 손을 청해 옵니다.` : ''}`;
 }
 /* 갇힌 포로: 달마다 마음이 약해짐 (총사령관 하명 1227f) */
 const prisLoy = x => Math.max(0, 100 - (x.pm || 0) * (x.firm ? 4 : 14));
@@ -1816,7 +1846,7 @@ function draw() {
     const i = CITY_HEX[c.id]; if (!EXP[i] || !V.lay[2]) continue;
     const [x, y] = w2s(cx(i), cy(i)); if (x < -60 || y < -60 || x > cv.width + 60 || y > cv.height + 60) continue;
     drawCastle(x, y, sc, c, V.vis[i]);
-    { const n = ccN(c); if (n && V.vis[i]) { ctx.save(); for (let k = 0; k < n; k++) { const lx = x + (k - (n - 1) / 2) * 7 * sc, ly = y + 15 * sc; ctx.globalAlpha = .55; ctx.fillStyle = '#ffcf7a'; ctx.beginPath(); ctx.arc(lx, ly, 2.2 * sc, 0, 7); ctx.fill(); ctx.globalAlpha = .18; ctx.beginPath(); ctx.arc(lx, ly, 5 * sc, 0, 7); ctx.fill(); } ctx.restore(); } } /* 1228y 문화 등불: 퍼진 문화 수만큼 작은 등불(바탕 어둡기는 그대로) */
+    { const n = ccN(c); if (n && V.vis[i]) { ctx.save(); for (let k = 0; k < n; k++) { const lx = x + (k - (n - 1) / 2) * 7 * sc, ly = y + 15 * sc; ctx.globalAlpha = .55; ctx.fillStyle = '#ffcf7a'; ctx.beginPath(); ctx.arc(lx, ly, 2.2 * sc, 0, 7); ctx.fill(); ctx.globalAlpha = .18; ctx.beginPath(); ctx.arc(lx, ly, 5 * sc, 0, 7); ctx.fill(); } ctx.restore(); } } /* 1228z 문화 등불: 퍼진 문화 수만큼 작은 등불(바탕 어둡기는 그대로) */
   }
   // 부대: 군사 무리 그림. 성·다른 부대와 겹치면 옆으로 비켜 세우고 가는 줄로 제자리를 이음
   const hexR = R * V.cam.z * DPR, u = GFX.old ? Math.max(7 * DPR, Math.min(64 * DPR, hexR / 2.7)) : Math.max(6 * DPR, Math.min(48 * DPR, hexR / 3.4));
@@ -3766,6 +3796,7 @@ function voiceCmd(text, h, open0) {
       if (hits.length >= 2) { from = hits[0].c; to = hits[1].c; } else if (from) to = hits[0].c; else from = hits[0].c;
       if (from && to) { staffSay(doTransfer(from, to, p.h + h)); return true; } } }
   { const r = recruitVoice(h); if (r) { staffSay(r); return true; } }
+  { const r = hongVoice(h); if (r) { staffSay(r); return true; } }
   { const r = cultVoice(h); if (r) { staffSay(r); return true; } }
   { const before = EV.length; const r = storyMoreVoice(h); if (r) { staffSay(r); return true; } if (EV.length > before) return true; }
   if (/(이번달|이달)(처음|첫)(으로|부터)/.test(h)) { const pre = localStorage.getItem(KEY + '_pre'); if (!pre) { staffSay('장군님, 돌아갈 이번 달 처음 판이 없습니다.'); return true; } try { saveBackup('이번 달 처음으로 가기 전'); load(JSON.parse(pre)); autosave(); refresh(); draw(); staffSay(`장군님, ${S.year}년 ${S.month}월 처음으로 돌아왔습니다.`); } catch (e) { staffSay('되돌리지 못했습니다.'); } return true; }

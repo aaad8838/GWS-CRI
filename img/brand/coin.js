@@ -73,7 +73,7 @@
   var M=new DOMMatrix(),ax=0,ay=1,w=IDLE,pause=0,hand=false,Mt=null,big=false,spun=0,front=true,last=0,voice=null,acc=0,drag=null;
   function frame(t){var dt=Math.min(.05,last?(t-last)/1000:0);last=t;if(pause>t){requestAnimationFrame(frame);return}
    /* 마찰: 세게 돈 만큼 천천히 줄어 평소 빠르기로. 12/27 총사령관 「관성 더 오래」: 빠를 땐 그대로, 도는 동안 마찰을 줄여 약 8~9초→22~28초. 마지막 「드르르르」 떨림 구간(빠르기 60 아래)은 옛 마찰 0.7 그대로 둘 것 */
-   if(br){w=IDLE+BRB;if(br.m!==muted)bsched()}else if(w>IDLE){var bk=w-IDLE,km=.07+.1*Math.min(1,bk/900),kf=bk<=60?.7:bk<160?.7+(km-.7)*(bk-60)/100:km;w=IDLE+bk*Math.exp(-dt*kf);if(w-IDLE<4)w=IDLE}
+   if(br){w=IDLE+BRB;if(br.m!==muted)bsched()}else if(w>IDLE){var bk=w-IDLE,km=.07+.1*Math.min(1,bk/900),kf=bk<=60?.7:bk<160?.7+(km-.7)*(bk-60)/100:km;w=IDLE+bk*Math.exp(-dt*kf);if(w-IDLE<1)w=IDLE}
    var boost=w-IDLE;if(boost<30){ax+=(0-ax)*dt*1.5;ay+=(1-ay)*dt*1.5;var L=Math.hypot(ax,ay)||1;ax/=L;ay/=L}
    M=new DOMMatrix().rotateAxisAngleSelf(ax,ay,0,w*dt).multiply(M);
    /* 바로 서기: 동전의 위쪽이 화면 위를 향하도록 조금씩 되돌린다(세게 돌 때는 거의 안 함) */
@@ -85,7 +85,7 @@
    var f=M.m33>=0;if(f!==front){front=f;if(FACES.length>2){i=(i+1)%FACES.length;face(f?B:A,FACES[(i+1)%FACES.length])}if(voice&&voice.kind.indexOf('tick')===0&&boost>20)tick(w,voice.kind);if(voice&&(voice.kind==='chime'||voice.kind==='windchime')&&boost>15)chime(w)}
    if(voice){var g=muted?0:voice.set(w)*Math.min(1,boost/80);if(!br)voice.out.gain.setTargetAtTime(g,voice.a.currentTime,.05);
     if(boost<=0){voice.out.gain.setTargetAtTime(0,voice.a.currentTime,.05);var v=voice;voice=null;setTimeout(function(){v.nodes&&v.nodes.forEach(function(n){try{n.stop()}catch(e){}});v.out.disconnect()},400)}}
-   /* 마지막 떨림 소리(12/27 총사령관 녹음을 재어 본뜸: 약 73Hz 붕붕 소리가 초당 40번→10번으로 느려지며 작아지다 뚝 멎음) */if(hand&&!br&&boost>0&&boost<60&&voice){if(!rt)rt=Rattle();if(rt){var q=boost/60,ta=rt.a.currentTime;rt.l.frequency.setTargetAtTime(10+30*q,ta,.05);rt.o.gain.setTargetAtTime(muted?0:.06*(.2+.8*q),ta,.05)}}else if(rt&&(boost<=0||boost>=60||br)){rtStop()}if(hand){c.coinTurns+=w*dt/360}
+   /* 마지막 떨림 소리(12/27 총사령관 녹음을 재어 본뜸: 약 73Hz 붕붕 소리가 초당 40번→10번으로 느려지며 작아지다 뚝 멎음) */if(hand&&!br&&boost>0&&boost<60&&voice){if(!rt)rt=Rattle();if(rt){var q=boost/60,ta=rt.a.currentTime;rt.l.frequency.setTargetAtTime(10+30*q,ta,.05);rt.o.gain.setTargetAtTime(muted?0:.06*q*(.25+.75*q)+.004,ta,.08)}}else if(rt&&(boost<=0||boost>=60||br)){rtStop()}if(hand){c.coinTurns+=w*dt/360}
    if(hand&&boost<=0){hand=false;rest();c.dispatchEvent(new CustomEvent('coinrest',{detail:{turns:c.coinTurns}}))}
    requestAnimationFrame(frame)}
   requestAnimationFrame(frame);
@@ -93,7 +93,7 @@
   var mt=c.dataset.motto&&document.getElementById(c.dataset.motto),mtT=0;
   function rest(){ /* 정면으로 반듯하게 서서 잠시 멈춘다: 가까운 면(앞면 이순신검도 또는 뒷면 연맹) */
    Mt=M.m33>=0?new DOMMatrix():new DOMMatrix().rotateAxisAngleSelf(0,1,0,180);
-   T.style.transition='transform .9s cubic-bezier(.2,.8,.2,1)';T.style.transform=TILT+Mt.toString();pause=performance.now()+4800;if(big)setTimeout(flash,650);big=false;
+   var dg=Math.acos(Math.min(1,Math.abs(M.m33)))*180/Math.PI,sd=Math.max(.8,Math.min(2.6,dg/30+.5));/* 12/27 「타닥」 고침: 멎기 직전 빠르기(약 35°/s)로 이어서 천천히 눕도록, 처음 빠르기=마지막 빠르기 */T.style.transition='transform '+sd.toFixed(2)+'s cubic-bezier(.3,.3,.25,1)';T.style.transform=TILT+Mt.toString();pause=performance.now()+4800;if(big)setTimeout(flash,650);big=false;
    setTimeout(function(){M=Mt;T.style.transition='';ax=0;ay=1;w=IDLE;last=0},4800);
    if(!mt)return;mt.classList.remove('show');void mt.offsetWidth;mt.classList.add('show');clearTimeout(mtT);mtT=setTimeout(function(){mt.classList.remove('show')},6500)}
 
@@ -106,7 +106,7 @@
    G.linearRampToValueAtTime(low,x);
    while(x<end-20&&x<t+43200){G.linearRampToValueAtTime(top,x+=BIN);G.linearRampToValueAtTime(low,x+=BOUT)}
    if(br.end<Infinity){G.linearRampToValueAtTime(low,Math.max(x,end-20));G.linearRampToValueAtTime(0,end)}}
-  var rt=null;function Rattle(){var a=ac();if(!a)return null;var o=a.createGain();o.gain.value=0;o.connect(a.destination);var s=a.createOscillator();s.type='sawtooth';s.frequency.value=73;var lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1200;lp.Q.value=.8;var am=a.createGain();am.gain.value=.5;var l=a.createOscillator();l.type='square';l.frequency.value=40;var lg=a.createGain();lg.gain.value=.5;l.connect(lg);lg.connect(am.gain);s.connect(lp);lp.connect(am);am.connect(o);s.start();l.start();return {a:a,o:o,l:l,n:[s,l]}}  function rtStop(){var r=rt;rt=null;if(!r)return;var t=r.a.currentTime;r.o.gain.cancelScheduledValues(t);r.o.gain.setValueAtTime(r.o.gain.value,t);r.o.gain.linearRampToValueAtTime(0,t+.02);setTimeout(function(){r.n.forEach(function(n){try{n.stop()}catch(e){}});r.o.disconnect()},200)}
+  var rt=null;function Rattle(){var a=ac();if(!a)return null;var o=a.createGain();o.gain.value=0;o.connect(a.destination);var s=a.createOscillator();s.type='sawtooth';s.frequency.value=73;var lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1200;lp.Q.value=.8;var am=a.createGain();am.gain.value=.5;var l=a.createOscillator();l.type='triangle';l.frequency.value=40;var lg=a.createGain();lg.gain.value=.5;l.connect(lg);lg.connect(am.gain);s.connect(lp);lp.connect(am);am.connect(o);s.start();l.start();return {a:a,o:o,l:l,n:[s,l]}}  function rtStop(){var r=rt;rt=null;if(!r)return;var t=r.a.currentTime;r.o.gain.cancelScheduledValues(t);r.o.gain.setValueAtTime(r.o.gain.value,t);r.o.gain.setTargetAtTime(0,t,.12);setTimeout(function(){r.n.forEach(function(n){try{n.stop()}catch(e){}});r.o.disconnect()},1200)}
   c.coinBreath=function(on,mins,quiet){
    if(on){if(mt)mt.classList.remove('show');if(pause){pause=0;T.style.transition='';last=0;if(Mt)M=Mt}
     if(!voice)voice=Voice(c.dataset.snd||soundKind);if(!voice)return false;

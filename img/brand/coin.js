@@ -85,7 +85,7 @@
    var f=M.m33>=0;if(f!==front){front=f;if(FACES.length>2){i=(i+1)%FACES.length;face(f?B:A,FACES[(i+1)%FACES.length])}if(voice&&voice.kind.indexOf('tick')===0&&boost>20)tick(w,voice.kind);if(voice&&(voice.kind==='chime'||voice.kind==='windchime')&&boost>15)chime(w)}
    if(voice){var g=muted?0:voice.set(w)*Math.min(1,boost/80);if(!br)voice.out.gain.setTargetAtTime(g,voice.a.currentTime,.05);
     if(boost<=0){voice.out.gain.setTargetAtTime(0,voice.a.currentTime,.05);var v=voice;voice=null;setTimeout(function(){v.nodes&&v.nodes.forEach(function(n){try{n.stop()}catch(e){}});v.out.disconnect()},400)}}
-   if(hand){c.coinTurns+=w*dt/360}
+   /* 마지막 떨림 소리(12/27 총사령관 녹음을 재어 본뜸: 약 73Hz 붕붕 소리가 초당 40번→10번으로 느려지며 작아지다 뚝 멎음) */if(hand&&!br&&boost>0&&boost<60&&voice){if(!rt)rt=Rattle();if(rt){var q=boost/60,ta=rt.a.currentTime;rt.l.frequency.setTargetAtTime(10+30*q,ta,.05);rt.o.gain.setTargetAtTime(muted?0:.06*(.2+.8*q),ta,.05)}}else if(rt&&(boost<=0||boost>=60||br)){rtStop()}if(hand){c.coinTurns+=w*dt/360}
    if(hand&&boost<=0){hand=false;rest();c.dispatchEvent(new CustomEvent('coinrest',{detail:{turns:c.coinTurns}}))}
    requestAnimationFrame(frame)}
   requestAnimationFrame(frame);
@@ -106,6 +106,7 @@
    G.linearRampToValueAtTime(low,x);
    while(x<end-20&&x<t+43200){G.linearRampToValueAtTime(top,x+=BIN);G.linearRampToValueAtTime(low,x+=BOUT)}
    if(br.end<Infinity){G.linearRampToValueAtTime(low,Math.max(x,end-20));G.linearRampToValueAtTime(0,end)}}
+  var rt=null;function Rattle(){var a=ac();if(!a)return null;var o=a.createGain();o.gain.value=0;o.connect(a.destination);var s=a.createOscillator();s.type='sawtooth';s.frequency.value=73;var lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1200;lp.Q.value=.8;var am=a.createGain();am.gain.value=.5;var l=a.createOscillator();l.type='square';l.frequency.value=40;var lg=a.createGain();lg.gain.value=.5;l.connect(lg);lg.connect(am.gain);s.connect(lp);lp.connect(am);am.connect(o);s.start();l.start();return {a:a,o:o,l:l,n:[s,l]}}  function rtStop(){var r=rt;rt=null;if(!r)return;var t=r.a.currentTime;r.o.gain.cancelScheduledValues(t);r.o.gain.setValueAtTime(r.o.gain.value,t);r.o.gain.linearRampToValueAtTime(0,t+.02);setTimeout(function(){r.n.forEach(function(n){try{n.stop()}catch(e){}});r.o.disconnect()},200)}
   c.coinBreath=function(on,mins,quiet){
    if(on){if(mt)mt.classList.remove('show');if(pause){pause=0;T.style.transition='';last=0;if(Mt)M=Mt}
     if(!voice)voice=Voice(c.dataset.snd||soundKind);if(!voice)return false;

@@ -6699,6 +6699,15 @@ function gsgRef() {
       }
       gsgScan(raw);
       if (S && !$('modal').classList.contains('on') && !$('title').classList.contains('on')) { const h0 = nrm(raw); // 무역·수색대 말은 말귀 다듬기보다 먼저 (1229h)
+        { const cH = S.cities.filter(x => x.name.length >= 2 && h0.includes(nrm(x.name))).sort((a, b) => b.name.length - a.name.length)[0];
+          const oH = S.offs.filter(x => x.st !== 'dead' && x.name.length >= 2 && h0.includes(nrm(x.name))).sort((a, b) => b.name.length - a.name.length)[0];
+          if (oH && !cH && /(어디|어딨|위치|있는곳)/.test(h0) && !/(보내|공격|쳐|출진|증원)/.test(h0)) { // 「흑치상지 어디 있어」
+            const a = oH.army != null ? S.armies.find(x => x.id === oH.army) : null, c = oH.city != null ? cityById(oH.city) : null, q = a ? a.q : c ? CITY_HEX[c.id] : null;
+            const who = oH.f === S.player ? '우리 장수' : oH.st === 'free' || !oH.f ? '재야' : oH.st === 'pris' ? '포로' : `${F(oH.f)?.n || ''} 장수`;
+            if (q != null && (oH.f === S.player || V.vis?.[q])) { focusHex(q, oH.name); staffSay(`장군님, ${eun(oH.name)} ${who}로 ${a ? (cityAt(a.q)?.name || placeOf(a.q)) + ' 부대에' : c.name + '에'} 있습니다. 깜빡이는 곳입니다.`); }
+            else staffSay(`장군님, ${eun(oH.name)} ${who}로 구름 너머에 있어 자리를 모릅니다. 수색대나 첩자를 보내 보십시오.`);
+            return; }
+          if (cH && cH.owner !== S.player && /(상업|시장|개간|농사|징병|성벽|내정)/.test(h0) && !/(보내|공격|쳐|증원|에서|으로)/.test(h0)) { staffSay(`장군님, ${eun(cH.name)} ${cH.owner ? F(cH.owner).n + ' 땅' : '주인 없는 땅'}이라 내정을 할 수 없습니다. 내정은 우리 성에서만 합니다.`); return; } }
         if (/(무역|교역|뱃길|상단|땅길)/.test(h0)) { const r = tradeVoice(h0); if (r) { staffSay(r, { full: true }); return; } }
         if (/(수색|순찰|정찰대|탐색)/.test(h0) && !/(첩자|스님)/.test(h0)) { const r = scoutVoice(h0); if (r) { staffSay(r, { full: true }); return; } } }
     } catch (e) { console.warn('gsg', e); }

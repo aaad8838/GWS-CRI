@@ -2334,8 +2334,15 @@ function ctxShow(sx, sy, it) {
   m.style.cssText = `position:fixed;z-index:60;left:${Math.min(sx, innerWidth - 330)}px;top:${Math.min(sy, innerHeight - 40)}px;min-width:260px;max-width:340px;max-height:${innerHeight - 20}px;overflow:auto;background:rgba(14,22,36,.9);backdrop-filter:blur(6px);border:1px solid rgba(255,213,106,.45);border-radius:10px;padding:6px;font-size:15px;color:#eef;box-shadow:0 6px 24px #0008`;
   m.innerHTML = it.map((x, k) => x[0] === '—' ? `<div style="padding:6px 8px 3px;color:#ffd56a;font-size:13px">${esc(x[1])}</div>` : `<button data-k="${k}" style="display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:6px 10px;border-radius:6px;cursor:pointer;font:inherit">${esc(x[0])}</button>`).join('');
   m.addEventListener('mouseover', e => { const b = e.target.closest('button'); m.querySelectorAll('button').forEach(x => x.style.background = x === b ? 'rgba(255,213,106,.18)' : 'none'); });
-  m.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const f = it[+b.dataset.k][1]; ctxClose(); try { f(); } catch (er) { logErr('ctx', er); toast('명령을 하지 못했습니다'); } showEventsSoon(); });
-  document.body.appendChild(m);
+  m.addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; const f = it[+b.dataset.k][1]; ctxClose(); try { f(); } catch (er) { logErr('ctx', er); toast('명령을 하지 못했습니다'); } showEventsSoon(); });
+  /* 1229f 우클릭 창 맨 위 찾기 칸: 이 창의 명령 + 모든 명령 */
+  m.insertAdjacentHTML('afterbegin', `<input class="ctxQ" placeholder="🔎 명령 찾기 (이 성·장수 + 모든 명령)" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:7px;border:1px solid #ffd56a66;background:#0b1320;color:#fff;font:inherit;margin-bottom:4px">`);
+  m.insertAdjacentHTML('beforeend', '<div class="ctxMore"></div>');
+  const q = m.querySelector('.ctxQ'), more = m.querySelector('.ctxMore'), all = CMDS();
+  q.addEventListener('input', () => { const v = q.value.trim(); m.querySelectorAll('button[data-k]').forEach(b => { b.style.display = !v || cmdHit({ n: b.textContent, k: '', g: '' }, v) ? '' : 'none'; }); const hits = v ? all.filter(c => cmdHit(c, v)).slice(0, 8) : []; more.innerHTML = hits.length ? '<div style="padding:5px 8px 2px;color:#ffd56a;font-size:12px">모든 명령</div>' + hits.map(c => `<button class="ci" data-c="${all.indexOf(c)}">${esc(c.n)}</button>`).join('') : ''; });
+  q.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') ctxClose(); if (e.key === 'Enter') { const b = [...m.querySelectorAll('button')].find(x => x.style.display !== 'none'); if (b) b.click(); } });
+  more.addEventListener('click', e => { const b = e.target.closest('button[data-c]'); if (b) { e.stopPropagation(); cmdRun(all[+b.dataset.c]); } });
+  document.body.appendChild(m); if (matchMedia('(pointer:fine)').matches) setTimeout(() => q.focus(), 10);
   const r = m.getBoundingClientRect(); if (r.bottom > innerHeight) m.style.top = Math.max(6, innerHeight - r.height - 6) + 'px';
 }
 (() => { try {
@@ -2343,6 +2350,105 @@ function ctxShow(sx, sy, it) {
   document.addEventListener('contextmenu', e => { if (e.target !== cv0 && e.target.tagName !== 'CANVAS') return; e.preventDefault(); ctxMenu(e.clientX, e.clientY); });
   document.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('#ctxm')) ctxClose(); }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { ctxClose(); if (V.pick) { V.pick = null; toast('고르기를 그만두었습니다'); } } });
+} catch (e) {} })();
+/* 1229f 명령 막대 (총재 12/27 22:09 「모든 다양한 명령을 내릴 수 있는 커맨더를 만들어 화면 가장자리에 붙여 줘, 직관적으로 빨리 찾아 바로 클릭」)
+   화면 위 가운데: 갈래 단추(군사·내정·인사·외교·문화·판) + 🔎 찾기(아무 글자나 치면 모든 명령에서 찾음, 단축키 / 또는 Ctrl+K).
+   우클릭 창 맨 위에도 같은 찾기 칸 — 그 성·장수 명령 + 모든 명령. 「…고르기」 명령은 다음에 지도에서 누르는 곳이 목표. */
+function menuAct(m) { $('bMenu').click(); setTimeout(() => { const b = document.querySelector(`#mbox [data-m="${m}"]`); if (b) b.click(); }, 40); }
+const hear = t => { STAFF.speaking = false; STAFF.saidAt = 0; heardFinal(t); };
+const sayR2 = r => { if (r) staffSay(r); refresh(); draw(); };
+function CMDS() {
+  const L = [
+    ['군사', '🎯 남은 성 공략 안내', () => campaignGuide(), '공략 남은성 통일'],
+    ['군사', '⚔ 우리 성 골라 출진 → 목표 고르기', () => ctxPick('출진할 우리 성', (j, s) => { if (!s || s.owner !== S.player) return toast('우리 성을 누르십시오'); ctxPick(`${s.name} 병력이 칠 성`, (k, t) => t && t.owner !== S.player ? sayR2(directAttack(s, t)) : toast('적이나 주인 없는 성을 누르십시오')); }), '공격 출진 치기'],
+    ['군사', '🛡 모든 성에서 한 곳으로 증원 → 성 고르기', () => ctxPick('병력을 모을 우리 성', (j, t) => t && t.owner === S.player ? sayR2(doTransferAll(t)) : toast('우리 성을 누르십시오')), '증원 모으기'],
+    ['군사', '🚩 부대 목록 부르기', () => hear('부대 불러'), '부대 호출'],
+    ['군사', '🏠 들판의 부대 모두 성으로 들이기', () => { let n = 0; for (const a of fArmies(S.player)) { if (a.dest != null || cityAt(a.q)) continue; const h = nearestCity(S.player, a.q); if (h) { setDest(a, CITY_HEX[h.id]); n++; } } staffSay(n ? `들판의 부대 ${n}개를 가까운 성으로 들입니다.` : '들판에 쉬는 부대가 없습니다.'); }, '귀환 철수'],
+    ['군사', '🗺 장군 많은 성 어디야', () => hear('장군 많은 성 어디야'), '장수 많은'],
+    ['군사', '📋 작전 상황', () => hear('작전 상황'), '작전'],
+    ['내정', '🏛 내정 회의 (성마다)', () => staffCouncil(false), '회의 내정'],
+    ['내정', '📑 내정 한꺼번에 보기', () => councilAll(), '내정 한꺼번에'],
+    ['내정', '🌾 민심 어때', () => hear('민심 어때'), '민심'],
+    ['내정', '🔍 성 골라 형편 보기', () => ctxPick('살펴볼 성', (j, c) => c ? staffSay(landReport(c), { full: true }) : toast('성을 누르십시오')), '누구땅 형편 정보'],
+    ['인사', '⚔ 장수 목록', () => $('bOff').click(), '장수'],
+    ['인사', '📜 인물 도감', () => dogamUI(), '도감 약력'],
+    ['인사', '👤 성 골라 장수 한 명에게 명령', () => ctxPick('장수가 있는 우리 성', (j, c) => { if (!c || c.owner !== S.player) return toast('우리 성을 누르십시오'); const [x, y] = scrOf(j); ctxMenu(x, y); }), '장수 명령'],
+    ['외교', '⚑ 외교 창', () => $('bDip').click(), '외교 사신 동맹'],
+    ['외교', '🕵 첩자 보내기 → 성 고르기 (금 200)', () => ctxPick('첩자를 보낼 성', (j, c) => c && c.owner && c.owner !== S.player ? sayR2(sendSpy(c, false)) : toast('다른 나라 성을 누르십시오')), '첩자 세작'],
+    ['외교', '🙏 스님 보내기 → 성 고르기 (금 100)', () => ctxPick('스님을 보낼 성', (j, c) => c && c.owner && c.owner !== S.player ? sayR2(sendSpy(c, true)) : toast('다른 나라 성을 누르십시오')), '스님 승려'],
+    ['외교', '🤝 홍익인간 어떻게 돼', () => hear('홍익인간 어떻게 돼'), '홍익 문화승리'],
+    ['문화', '🎓 백가제해 스승들', () => baksaUI(), '박사 스승 문화센터'],
+    ['문화', '🏯 절 짓기 → 성 고르기 (금 500)', () => ctxPick('절을 지을 우리 성', (j, c) => c && c.owner === S.player ? templeAsk(c) : toast('우리 성을 누르십시오')), '절 사찰'],
+    ['문화', '📖 이야기 다시 보기', () => gwanReplay(), '관창 이야기'],
+    ['판', '▶ 한 달 진행', () => $('endt').click(), '다음달 진행 넘기기'],
+    ['판', '💾 저장하기', () => menuAct('save'), '저장'],
+    ['판', '📤 저장 파일 내보내기', () => exportSave(), '내보내기 파일'],
+    ['판', '📂 저장 파일·예전 판 불러오기', () => loadPicker(), '불러오기'],
+    ['판', '📰 소식 보기', () => menuAct('news'), '소식 뉴스'],
+    ['판', '⚙ 화면 배치', () => layoutMenu(), '화면 배치 홀로그램'],
+    ['판', '🔊 소리 켜기·끄기', () => menuAct('sound'), '소리'],
+    ['판', '❓ 도움말', () => help(), '도움말 방법'],
+    ['판', '🩹 막혔어 (진행 풀기)', () => { unstick(); staffSay('장군님, 막힌 것을 풀었습니다.'); }, '막힘 멈춤']];
+  if (S && S.act2) { L.push(['문화', '🥋 도장 보기', () => dojoUI(), '도장 관원 수련']); L.push(['문화', '🥋 도장 열기 → 성 고르기', () => ctxPick('도장을 열 우리 성', (j, c) => c && c.owner === S.player ? staffSay(dojoOpen(c)) : toast('우리 성을 누르십시오')), '도장 개관']); }
+  return L.map(([g, n, f, k]) => ({ g, n, f, k }));
+}
+function scrOf(i) { const r = cv.getBoundingClientRect(), [x, y] = w2s(cx(i), cy(i)); return [r.left + x / DPR, r.top + y / DPR]; }
+const cmdHit = (c, q) => { q = nrm(q); return !q || nrm(c.n + c.k + c.g).includes(q) || q.split('').every(ch => nrm(c.n + c.k).includes(ch)) && q.length >= 2; };
+function cmdRun(c) { cmdClose(); ctxClose(); if (!S) return; try { c.f(); } catch (e) { logErr('cmd', e); toast('명령을 하지 못했습니다'); } showEventsSoon(); }
+function cmdClose() { const d = $('cmdDrop'); if (d) d.remove(); document.querySelectorAll('#cmdBar .cg').forEach(b => b.classList.remove('on')); }
+function cmdOpen(g, q) {
+  cmdClose(); if (!S) return; const bar = $('cmdBar'); const all = CMDS();
+  const d = document.createElement('div'); d.id = 'cmdDrop';
+  const r = bar.getBoundingClientRect(); d.style.cssText = `position:fixed;z-index:61;top:${r.bottom + 4}px;left:${Math.max(6, Math.min(innerWidth - 400, r.left + r.width / 2 - 200))}px;width:400px;max-height:${Math.round(innerHeight * .62)}px;overflow:auto;background:rgba(14,22,36,.92);backdrop-filter:blur(6px);border:1px solid rgba(255,213,106,.45);border-radius:10px;padding:6px;color:#eef;font-size:15px;box-shadow:0 6px 24px #0008`;
+  d.innerHTML = `<input id="cmdQ" placeholder="🔎 명령 찾기 — 예: 공략, 첩자, 도장, 저장" value="${esc(q || '')}" style="width:100%;box-sizing:border-box;padding:7px 9px;border-radius:7px;border:1px solid #ffd56a66;background:#0b1320;color:#fff;font:inherit;margin-bottom:4px"><div id="cmdList"></div>`;
+  document.body.appendChild(d);
+  const list = d.querySelector('#cmdList'), inp = d.querySelector('#cmdQ');
+  const paint = () => { const qq = inp.value.trim(); const hits = all.filter(c => (qq ? true : !g || c.g === g) && cmdHit(c, qq)); let lastG = '';
+    list.innerHTML = hits.map((c, k) => `${c.g !== lastG ? `<div style="padding:5px 8px 2px;color:#ffd56a;font-size:12px">${esc(lastG = c.g)}</div>` : ''}<button data-k="${all.indexOf(c)}" class="ci${k === 0 ? ' hi' : ''}">${esc(c.n)}</button>`).join('') || '<div class="sc" style="padding:8px">찾는 명령이 없습니다. 말로 해 보십시오.</div>'; };
+  paint(); inp.addEventListener('input', paint);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = list.querySelector('button'); if (b) cmdRun(all[+b.dataset.k]); } if (e.key === 'Escape') cmdClose(); e.stopPropagation(); });
+  list.addEventListener('click', e => { const b = e.target.closest('button'); if (b) cmdRun(all[+b.dataset.k]); });
+  if (g) document.querySelector(`#cmdBar .cg[data-g="${g}"]`)?.classList.add('on');
+  if (!g || q != null) setTimeout(() => inp.focus(), 10);
+}
+(() => { try {
+  const st = document.createElement('style'); st.textContent = `#cmdBar{position:fixed;z-index:31;top:6px;left:50%;transform:translateX(-50%);display:none;gap:4px;padding:4px 6px;background:rgba(14,22,36,.62);backdrop-filter:blur(5px);border:1px solid rgba(255,213,106,.35);border-radius:12px}
+body.playing #cmdBar{display:flex}#cmdBar .cg{background:none;border:0;color:#f1e6c8;font:600 14px/1 inherit;padding:7px 9px;border-radius:8px;cursor:pointer;white-space:nowrap}#cmdBar .cg:hover,#cmdBar .cg.on{background:rgba(255,213,106,.2)}
+#cmdDrop .ci,#ctxm .ci{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:6px 10px;border-radius:6px;cursor:pointer;font:inherit}#cmdDrop .ci:hover,#cmdDrop .ci.hi,#ctxm .ci:hover{background:rgba(255,213,106,.18)}
+@media (max-width:899px){#cmdBar .cg s{display:none}#cmdBar{top:auto;bottom:74px}}`; document.head.appendChild(st);
+  const bar = document.createElement('div'); bar.id = 'cmdBar';
+  bar.innerHTML = [['군사', '⚔'], ['내정', '🌾'], ['인사', '👤'], ['외교', '⚑'], ['문화', '🎓'], ['판', '💾']].map(([g, i]) => `<button class="cg" data-g="${g}" title="${g} 명령">${i}<s style="text-decoration:none"> ${g}</s></button>`).join('') + `<button class="cg" data-g="" title="모든 명령 찾기 (/ 또는 Ctrl+K)">🔎<s style="text-decoration:none"> 찾기</s></button>`;
+  bar.addEventListener('click', e => { const b = e.target.closest('.cg'); if (!b) return; if (b.classList.contains('on') && $('cmdDrop')) return cmdClose(); cmdOpen(b.dataset.g || null, b.dataset.g ? undefined : ''); });
+  document.body.appendChild(bar);
+  const sync = () => document.body.classList.toggle('playing', !!S && !$('title')?.classList.contains('on')); setInterval(sync, 700);
+  document.addEventListener('pointerdown', e => { if (!e.target.closest || (!e.target.closest('#cmdDrop') && !e.target.closest('#cmdBar'))) cmdClose(); }, true);
+  document.addEventListener('keydown', e => { if (!S || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return; if (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); cmdOpen(null, ''); } });
+} catch (e) {} })();
+/* 1229f 참모와 글로 대화 (총재 12/27 22:18 「참모하고 채팅이 가능하게, 마이크 텍스트 띄워지는 창에 클릭하면 입력이 가능하게」)
+   「듣는 중」 띠·마이크 글자 칸을 누르거나 Enter → 입력 칸. 쓴 글은 말씀과 똑같이 처리(heardFinal), 참모 답은 위에 대화로 쌓임. */
+function chatOpen() {
+  if (!S) return; let w = $('chatBox');
+  if (!w) {
+    w = document.createElement('div'); w.id = 'chatBox';
+    w.style.cssText = 'position:fixed;z-index:62;left:12px;bottom:120px;width:min(520px,92vw);background:rgba(14,22,36,.9);backdrop-filter:blur(6px);border:1px solid rgba(255,213,106,.45);border-radius:10px;padding:6px;color:#eef;font-size:15px;box-shadow:0 6px 24px #0008';
+    w.innerHTML = '<div id="chatLog" style="max-height:34vh;overflow:auto;padding:2px 4px"></div><div style="display:flex;gap:6px"><input id="chatIn" placeholder="참모에게 글로 말하기 — 예: 공략 안내, 사비 병력으로 무사시 쳐 (Enter 보내기, Esc 닫기)" style="flex:1;padding:8px 10px;border-radius:7px;border:1px solid #ffd56a66;background:#0b1320;color:#fff;font:inherit"><button id="chatGo" style="padding:0 12px;border-radius:7px;border:0;background:#e8b84a;color:#222;font-weight:700;cursor:pointer">보내기</button><button id="chatX" title="닫기" style="padding:0 10px;border-radius:7px;border:0;background:#334;color:#ddd;cursor:pointer">✕</button></div>';
+    document.body.appendChild(w);
+    const inp = $('chatIn');
+    const send = () => { const t = inp.value.trim(); if (!t) return; inp.value = ''; chatLine('나', t);
+      const before = STAFF.said, t0 = Date.now(); STAFF.speaking = false; STAFF.saidAt = 0;
+      try { heardFinal(t); } catch (e) { logErr('chat', e); }
+      const wait = () => { if (STAFF.said && STAFF.said !== before) chatLine('참모', STAFF.said); else if ($('modal').classList.contains('on') && Date.now() - t0 > 300) chatLine('참모', '창을 띄웠습니다: ' + ($('mbox').querySelector('h2')?.textContent || '')); else if (Date.now() - t0 < 1500) return setTimeout(wait, 150); else chatLine('참모', '예, 장군님.'); };
+      setTimeout(wait, 150); };
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') send(); if (e.key === 'Escape') w.style.display = 'none'; });
+    $('chatGo').onclick = send; $('chatX').onclick = () => { w.style.display = 'none'; };
+  }
+  w.style.display = ''; setTimeout(() => $('chatIn').focus(), 10);
+}
+function chatLine(who, t) { const L = $('chatLog'); if (!L) return; const d = document.createElement('div'); d.style.cssText = `margin:3px 0;${who === '나' ? 'color:#ffe9a8' : 'color:#cfe3ff'}`; d.textContent = `${who === '나' ? '🗣 ' : '🎖 참모: '}${t}`; L.appendChild(d); while (L.children.length > 40) L.firstChild.remove(); L.scrollTop = L.scrollHeight; }
+(() => { try {
+  const st = document.createElement('style'); st.textContent = '#micTxt{pointer-events:auto!important;cursor:text}#listenBar{cursor:text}'; document.head.appendChild(st);
+  { const bar = $('staffBar'); if (bar && !$('chatBtn')) { const b = document.createElement('button'); b.id = 'chatBtn'; b.title = '참모에게 글로 말하기'; b.textContent = '💬 글'; b.className = $('spkBtn')?.className || ''; b.onclick = e => { e.stopPropagation(); chatOpen(); }; bar.insertBefore(b, $('micTxt')); } }
+  for (const id of ['micTxt', 'listenBar', 'listenTxt']) { const e = $(id); if (e) e.addEventListener('click', ev => { ev.stopPropagation(); chatOpen(); }); }
 } catch (e) {} })();
 function onTap(sx, sy) {
   if (!S || (V.busy && !$('modal').classList.contains('on'))) return;
@@ -5404,7 +5510,7 @@ window.HD_CMD = {
   next: () => { endTurn(); return '다음 달로 넘깁니다.'; },
 };
 window.__hd = { reports, EVQ: () => EV, MC: { T, atWar, cityById, fCities, myQ, CITY_HEX, hdist }, showBattle, recruitAsk, staffCard, setCtx, ctxSay, staffFight, explainScreen, addFarm, farmCount, buildRoad, ruinFarm, navalMod, narrowAt, NBS, hdist, utOf, utA, utMod, rangedFire, devAsk, deploySiege, formation, utChange, unitHelp, techOf, UT, tactics, tacOf, brOf, tacReady, tacOrder, iganAsk, iganDo, iganChance, skillFlash, ibuScene, battle, sideOf, ransomAsk, envoyAsk, envoyMonth, offVal, kNum, parseOffer, kingsCard, KINGS, capture, recruitAsk, recruitMonth, offLoy, recruitChance, staffCard, showEvents, prisonMonth, releasePris, prisLoy, doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
-window.__hd.storyJoin = storyJoin; window.__hd.campaignPlan = campaignPlan; window.__hd.moveArmy = moveArmy; window.__hd.ctxMenu = ctxMenu; window.__hd.dojoOpen = dojoOpen;
+window.__hd.storyJoin = storyJoin; window.__hd.campaignPlan = campaignPlan; window.__hd.moveArmy = moveArmy; window.__hd.ctxMenu = ctxMenu; window.__hd.cmdOpen = cmdOpen; window.__hd.chatOpen = chatOpen; window.__hd.CMDS = CMDS; window.__hd.dojoOpen = dojoOpen;
 /* 첫 장면 군가 깔기 (소리 스레드, 총사령관 「군가를 살짝 띄워서 분위기를」): 말할 땐 -18dB, 말 사이 -8dB, 첫 달 지도가 뜨면 4초에 걸쳐 사라짐. Suno 무료판이라 시험판용 — vo/gunga_bed.mp3 하나만 바꿔 끼우면 됨 */
 const BED = { on: false, done: false, g: null, src: null };
 function bedStart() {

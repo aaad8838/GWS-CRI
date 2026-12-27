@@ -24,8 +24,11 @@ function koSpeak(t) { return String(t).replace(/백가제해/g, '백까, 제해'
   .replace(/%/g, ' 퍼센트'); }
 
 /* ───────── 지도 ───────── */
-const COLS = 72, ROWS = 52, LON0 = 100, LON1 = 146, LAT0 = 45, LAT1 = 20;
-const DX = (LON1 - LON0) / (COLS - 0.5), DY = (LAT0 - LAT1) / (ROWS - 1);
+/* 지도 넓히기 (1228t, 총사령관 「삼국지 지도 정도 + 몽골·러시아 땅 + 섬은 다」): 칸 크기는 그대로, 옛 지도(72×52, 동경 100~146·북위 20~45)를
+   서쪽 16칸·북쪽 18칸·남쪽 4칸 늘림. 옛 칸 (r,c) = 새 칸 (r+18, c+16) — 줄 홀짝이 같아 옛 저장을 그대로 옮길 수 있다 (migrateGrid). */
+const DX = 46 / 71.5, DY = 25 / 51, OLDG = { cols: 72, dr: 18, dc: 16 };
+const COLS = 88, ROWS = 74, LON0 = 100 - 16 * DX, LAT0 = 45 + 18 * DY, LON1 = LON0 + DX * (COLS - 0.5), LAT1 = LAT0 - DY * (ROWS - 1);
+const GRID_V = 2;
 const N = COLS * ROWS, R = 12, HW = Math.sqrt(3) * R, PAD = 4;
 const WW = HW * (COLS + 0.5) + PAD * 2, WH = R * 1.5 * (ROWS - 1) + R * 2 + PAD * 2;
 const cx = i => { const r = (i / COLS) | 0, c = i % COLS; return HW * (c + 0.5 * (r & 1)) + HW / 2 + PAD; };
@@ -73,7 +76,21 @@ const LAND = [
   [[130.85, 34.0], [131.5, 34.7], [132.5, 35.45], [134.0, 35.65], [135.6, 35.75], [136.0, 36.2], [136.9, 37.2], [138.4, 37.8], [139.5, 38.6], [139.9, 39.8], [140.0, 41.3], [141.4, 41.45], [141.9, 40.1], [141.5, 38.3], [141.0, 37.2], [140.8, 35.8], [140.0, 35.0], [139.2, 35.25], [138.8, 34.65], [137.3, 34.6], [136.8, 34.3], [136.0, 33.5], [135.2, 33.9], [135.3, 34.6], [134.2, 34.7], [133.0, 34.4], [132.0, 33.95]],
   [[140.0, 41.6], [140.4, 42.6], [141.3, 43.3], [141.8, 45.3], [143.0, 44.6], [144.5, 44.0], [145.5, 43.3], [143.3, 42.0], [141.6, 42.5], [141.0, 41.75]],
 ];
+/* 넓힌 땅 (1228t): 북쪽(몽골 초원·바이칼·아무르·연해주)·서쪽(하서·돈황·토번 고원)·남쪽(교주·운남·버마 북부), 하이난, 사할린 */
+LAND.push(
+  [[89.0, 21.8], [89.0, 55.5], [136.0, 55.5], [136.8, 54.2], [138.0, 53.9], [139.5, 53.6], [140.6, 53.3], [141.3, 52.3], [140.8, 51.4], [140.5, 50.2], [140.2, 48.7], [139.0, 47.3], [137.5, 46.0], [136.2, 44.8], [135.0, 43.7], [133.2, 42.8], [132.3, 43.2], [131.5, 42.6], [130.7, 42.4], [129.5, 44.0], [125, 44.0], [110, 44.0], [100.5, 44.0], [100.5, 21.5], [100.5, 17.5], [94.4, 17.5], [94.2, 18.6], [93.6, 19.6], [92.9, 20.2], [92.2, 21.2], [91.8, 22.2], [90.5, 22.0]],
+  [[100.4, 21.6], [100.4, 17.5], [106.7, 17.5], [106.3, 18.3], [105.7, 19.0], [105.9, 19.8], [106.5, 20.5], [106.8, 21.0], [107.5, 21.5], [106, 21.6]],
+  [[108.6, 19.2], [109.2, 20.0], [110.5, 20.15], [111.05, 19.6], [110.5, 18.7], [109.6, 18.15], [108.7, 18.5]],
+  [[141.9, 46.0], [142.0, 47.5], [142.1, 49.2], [142.2, 51.0], [142.6, 53.5], [142.8, 54.5], [143.4, 54.5], [143.2, 52.5], [143.3, 51.0], [144.3, 49.0], [143.2, 49.3], [142.6, 47.8], [143.4, 46.8], [142.5, 46.6], [142.0, 45.9]]
+);
+/* 호수: 바이칼 (배가 다님) */
+const WATER = [[[103.7, 51.45], [104.9, 51.5], [106.3, 52.2], [107.6, 52.9], [108.5, 53.9], [109.3, 53.9], [108.2, 52.6], [106.6, 51.75], [105.0, 51.3], [104.0, 51.25]]];
+/* 작은 섬: 칸보다 작아 땅으로 잡히지 않으므로 칸을 직접 땅으로 (이름은 지도 글씨 ISLE_NAMES) */
+const ISLES = [[129.72, 33.78, '이키'], [131.87, 37.24, '독도'], [127.9, 26.45, '오키나와'], [124.2, 24.4, '사키시마'], [128.62, 34.86, '거제도'], [126.26, 34.45, '진도'], [126.45, 37.7, '강화도'], [125.7, 37.95, '교동'], [128.3, 28.3, '아마미'], [130.6, 30.4, '다네가시마'], [133.2, 36.2, '오키'], [138.4, 38.05, '사도']];
 const MOUNT = [
+  [[[88.5, 49.5], [91, 48], [94, 46.5], [97, 45]], .6], [[[89, 52.5], [95, 52.8], [100, 52], [103, 51.4]], .6], [[[97, 47.8], [100, 47.2], [102.5, 46.8]], .5], [[[107, 48.5], [109.5, 49.2]], .4],
+  [[[120, 53], [121.5, 50.5], [121, 47.5], [119.5, 44.6]], .45], [[[127, 49.5], [129, 48.5], [130, 47.5]], .35], [[[133.5, 44], [136, 46.5], [138.5, 49]], .45], [[[96, 39], [99, 38.5], [102, 37.5]], .5],
+  [[[89, 43.3], [92, 43.2], [94.5, 43]], .45], [[[109, 51.5], [114, 52.5], [118, 53.5]], .4], [[[96.5, 28], [98.5, 25], [99, 22.5]], .45], [[[103.5, 22.5], [105, 20.5]], .35],
   [[[103.5, 34.2], [106, 34.0], [108, 33.8], [110.5, 33.8], [112, 33.6]], .6], [[[106, 32.3], [108, 31.9], [110, 31.6]], .5],
   [[[112.8, 35.2], [113.5, 36.5], [114, 38], [114.6, 39.6], [115.5, 40.3]], .45], [[[111, 36], [111.4, 37.6], [111.8, 39]], .4],
   [[[116.5, 26], [117.5, 27.2], [118.5, 28.3]], .5], [[[110, 25.6], [112, 25.3], [114, 25.1], [116, 24.9]], .5], [[[110, 26.5], [110.6, 28], [111, 29.5]], .4],
@@ -97,7 +114,7 @@ function inPoly(x, y, p) {
   }
   return ins;
 }
-const isLand = (lon, lat) => LAND.some(p => inPoly(lon, lat, p));
+const isLand = (lon, lat) => LAND.some(p => inPoly(lon, lat, p)) && !WATER.some(p => inPoly(lon, lat, p));
 function segDist(px, py, ax, ay, bx, by) {
   const k = Math.cos(py * Math.PI / 180);
   const vx = (bx - ax) * k, vy = by - ay, wx = (px - ax) * k, wy = py - ay;
@@ -123,9 +140,12 @@ for (let i = 0; i < N; i++) {
   const n = vnoise(lon * 1.3, lat * 1.3), n2 = vnoise(lon * 3.1 + 40, lat * 3.1);
   let md = 9; for (const [pts, w] of MOUNT) md = Math.min(md, lineDist(lon, lat, pts) / w);
   if (lon < 103.6 && lat > 26 && lat < 37) t = 4;
-  else if (lat > 37 && lon < 105.5) t = 6;
+  else if (lat > 37 && lat < 41.5 && lon < 105.5) t = 6;
+  else if (lat >= 41.5 && lat < 46.5 && lon >= 93 && lon < 112.5 && n > .3 && md >= 1) t = 6; /* 고비 */
+  else if (lat > 44.5 && (md < 1 || (md < 1.5 && n2 > .6))) t = 4; /* 알타이·사얀·대흥안령·시호테알린 */
+  else if (lat > 49.5 && lon > 99) t = n * .6 + n2 * .4 < .62 ? 3 : 5; /* 타이가 숲 */
   else if (lat > 41.6 && lon < 121.5) t = 5;
-  else if (lat > 43.5) t = 5;
+  else if (lat > 43.5) t = n * .6 + n2 * .4 < .4 ? 3 : 5;
   else if (md < 1) t = 4;
   else if (md < 1.5 && n2 > .55) t = 4;
   else {
@@ -134,6 +154,8 @@ for (let i = 0; i < N; i++) {
   }
   T[i] = t;
 }
+for (const [lo, la] of ISLES) { const i = hexAt(lo, la); if (T[i] < 2) T[i] = 3; } /* 작은 섬 */
+for (let i = 0; i < N; i++) { const lo = lonOf(i), la = latOf(i); if (T[i] >= 2 && WATER.some(p => inPoly(lo, la, p))) T[i] = 0; }
 // 해안선과 바다 길
 {
   const q = []; LDIST.fill(255);
@@ -224,7 +246,7 @@ function parseOff(s, f, defCity) {
 function newGame(sid, pick, cameo) {
   try { saveBackup('새 판 시작 전'); } catch (e) {}
   const sc = SCEN[sid];
-  S = { sid, era: sc.era, year: sc.year, month: sc.month, turn: 0, player: pick || sc.player, fac: {}, order: [], cities: [], offs: [], armies: [], tOwn: new Array(N).fill(null), exp: '', rel: {}, met: {}, news: [], ev: { giri: 0, wsin: 0, queue: [] }, nid: 1, over: false };
+  S = { sid, era: sc.era, year: sc.year, month: sc.month, turn: 0, player: pick || sc.player, fac: {}, order: [], cities: [], offs: [], armies: [], grid: GRID_V, tOwn: new Array(N).fill(null), exp: '', rel: {}, met: {}, news: [], ev: { giri: 0, wsin: 0, queue: [] }, nid: 1, over: false };
   CITIES.forEach((ct, k) => {
     S.cities.push({ id: ct[0], name: ct[1][sc.era], owner: null, troops: Math.round(rnd(1500, 3500) / 100) * 100, agri: Math.round(rnd(250, 450)), comm: Math.round(rnd(200, 420)), def: 400, port: ct[4], area: ct[5], k });
   });
@@ -2060,7 +2082,7 @@ function refresh() { try { badges(); } catch (e) {} try { pactUI(); } catch (e) 
 const KEY = window.HD_GIFT ? 'donghae_gift_v1' : 'haedong_cheonha_v1'; // 선물판은 저장을 따로 (시험판 고침이 손님 저장을 깨지 않게)
 function snap() { if (!S) return null; return Object.assign({}, S, { exp: packExp(EXP) }); }
 function autosave() { try { localStorage.setItem(KEY, JSON.stringify(snap())); } catch (e) {} }
-function load(d) { S = d; EXP = null; addNewOffs(); updateVision(true); V.dirtyT = true; V.dirtyF = true; V.sel = null; }
+function load(d) { const mig = (d.grid || 1) !== GRID_V; if (mig) migrateGrid(d); S = d; addNewCities(); if (mig) for (let i = 0; i < N; i++) if (T[i] >= 2 && S.tOwn[i] == null && REG[i] >= 0 && S.cities[REG[i]]?.owner) S.tOwn[i] = S.cities[REG[i]].owner; EXP = null; addNewOffs(); updateVision(true); V.dirtyT = true; V.dirtyF = true; V.sel = null; }
 /* 판이 바뀌어 새로 들어온 장수: 하던 판에는 「찾아온 인재」로 합류 (1227g) */
 function addNewOffs() {
   const sc = SCEN[S.sid]; if (!sc) return; const have = new Set(S.offs.map(o => o.name)), mine = [];
@@ -2743,7 +2765,7 @@ function buildSeason(se) {
   const mc = document.createElement('canvas'); mc.width = w; mc.height = h; const mg = mc.getContext('2d', { willReadFrequently: true }); mg.scale(Q, Q);
   for (let i = 0; i < N; i++) {
     const t = T[i]; if (t < 2) continue; let a = 0;
-    if (se === 'winter') { const la = latOf(i); a = .25 + Math.max(0, Math.min(.45, (la - 34) * .06)) + (t === 4 ? .35 : t === 6 ? .2 : 0); }
+    if (se === 'winter') { const la = latOf(i); a = .22 + Math.max(0, Math.min(.3, (la - 34) * .05)) + (t === 4 ? .35 : t === 6 ? .2 : 0); }
     else if (se === 'late') a = t === 4 ? .45 : latOf(i) > 40 ? .25 : 0;
     else if (se === 'autumn') a = t === 3 ? .6 : t === 2 || t === 5 ? .35 : .15;
     else if (se === 'spring') a = t === 2 || t === 5 ? .4 : t === 3 ? .25 : 0;
@@ -2752,7 +2774,7 @@ function buildSeason(se) {
   const src = mg.getImageData(0, 0, w, h).data, m = new Float32Array(w * h);
   for (let k = 0; k < m.length; k++) m[k] = src[k * 4] / 255;
   const b = blur1(m, w, h, R * Q * .35), img = mg.createImageData(w, h), d = img.data;
-  const COL = { winter: [236, 242, 250], late: [232, 238, 248], autumn: [205, 104, 36], spring: [176, 214, 120] }[se];
+  const COL = { winter: [196, 208, 222], late: [232, 238, 248], autumn: [205, 104, 36], spring: [176, 214, 120] }[se];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const k = y * w + x, v = b[k]; if (v < .01) continue;
     const n = fnoise(x / 6, y / 6) * .6 + fnoise(x / 2.2 + 30, y / 2.2) * .4, o = k * 4;
@@ -5390,5 +5412,29 @@ function saveVoice(h) {
   if (/^(저장|세이브)(해|하자|해줘|해라|파일|해둬|해놔|해놓자)?|파일로저장|저장파일(만들|내보)/.test(h) && !/(불러|이어|꺼내)/.test(h)) { exportSave(); return true; }
   if (/(불러와|불러오|불러줘|세이브불러|저장한판|예전판|백업)/.test(h)) { loadPicker(); staffSay('장군님, 불러올 판을 고르십시오.'); return true; }
   return false;
+}
+
+/* 옛 지도(1228s까지, 72×52) 저장 → 넓힌 지도. 칸 번호만 옮김: 옛 (r,c) → 새 (r+18, c+16) */
+function migrateGrid(d) {
+  const oc = OLDG.cols, f = i => (i == null || i < 0) ? i : (((i / oc) | 0) + OLDG.dr) * COLS + (i % oc) + OLDG.dc;
+  const own = new Array(N).fill(null); (d.tOwn || []).forEach((v, i) => { if (v != null) own[f(i)] = v; }); d.tOwn = own;
+  if (d.exp != null) { const oN = oc * 52, ex = new Uint8Array(N);
+    if (typeof d.exp === 'string') { for (let i = 0; i < oN; i += 6) { const v = d.exp.charCodeAt(i / 6) - 48; for (let k = 0; k < 6; k++) if (v & (1 << k) && i + k < oN) ex[f(i + k)] = 1; } }
+    else { for (const k in d.exp) if (d.exp[k]) ex[f(+k)] = 1; }
+    d.exp = packExp(ex); }
+  if (d.tile) { const t = {}; for (const k in d.tile) t[f(+k)] = d.tile[k]; d.tile = t; }
+  for (const a of d.armies || []) { a.q = f(a.q); if (a.dest != null) a.dest = f(a.dest); a.path = (a.path || []).map(f); a.anim = []; }
+  d.grid = GRID_V;
+}
+/* 판이 바뀌어 새로 생긴 성(넓힌 지도)을 하던 판에 덧붙임: 시나리오 주인이 살아 있으면 그 나라, 아니면 빈 성 */
+function addNewCities() {
+  const sc = SCEN[S.sid]; if (S.cities.length >= CITIES.length) return;
+  for (let k = S.cities.length; k < CITIES.length; k++) {
+    const ct = CITIES[k], fd = sc?.factions.find(x => x.cities.includes(ct[0]));
+    const owner = fd && S.fac[fd.id]?.alive ? fd.id : null;
+    S.cities.push({ id: ct[0], name: ct[1][S.era], owner, troops: sc?.troops?.[ct[0]] || Math.round(rnd(1500, 3500) / 100) * 100, agri: Math.round(rnd(250, 450)), comm: Math.round(rnd(200, 420)), def: owner ? 600 : 400, port: ct[4], area: ct[5], k });
+    if (owner) for (let i = 0; i < N; i++) if (REG[i] === k && T[i] >= 2 && S.tOwn[i] == null) S.tOwn[i] = owner;
+  }
+  news('지도가 넓어졌습니다: 몽골 초원·바이칼·아무르강·연해주·돈황·교주·하이난·울릉도 등이 새로 보입니다.');
 }
 }

@@ -308,6 +308,7 @@ function updateVision(init) {
   const v = visOf(S.player);
   /* 1228v: 혈맹국(고구려 등 rel 'blood')은 보는 것을 나눔 — 혈맹이 끊기면 다시 가려짐(지금 보이는 것만, 한 번 본 땅은 남음) */
   for (const f of S.order) if (f !== S.player && F(f)?.alive && rel(S.player, f) === 'blood') { const w = visOf(f); for (let i = 0; i < N; i++) if (w[i]) v[i] = 1; }
+  try { spyVis(v); } catch (e) {}
   for (let i = 0; i < N; i++) if (v[i]) EXP[i] = 1;
   V.vis = v; V.dirtyF = true;
 }
@@ -849,7 +850,7 @@ function economy() {
     o.done = false; o.hurt = 0;
     if (o.st === 'pris') { o.pm = (o.pm || 0) + 1; }
   }
-  prisonMonth(); recruitMonth(); envoyMonth(); techMonth(); try { cultMonth(); } catch (e) { logErr('cultMonth', e); } try { gwanMonth(); } catch (e) { logErr('gwanMonth', e); }
+  prisonMonth(); recruitMonth(); envoyMonth(); techMonth(); try { cultMonth(); } catch (e) { logErr('cultMonth', e); } try { gwanMonth(); } catch (e) { logErr('gwanMonth', e); } try { spyMonth(); templeMonth(); refugeeMonth(); } catch (e) { logErr('spyMonth', e); }
   for (const [k, r] of Object.entries(S.rel)) if (r.s === 'peace' && r.t) { r.t--; if (r.t <= 0) { r.s = 'war'; const [a, b] = k.split('|'); if (a === S.player || b === S.player) news(`${gwa(F(a === S.player ? b : a).n)}의 휴전이 끝났습니다.`); } }
 }
 
@@ -975,6 +976,7 @@ function storyBattle(rep) {
   if (S.ev.hw === 3 && !S.ev.tangReinf) { S.ev.tangReinf = 1; tangReinforce(); }
   if (S.ev.hwangShown) return;
   S.ev.hwangShown = 1; warDrum(); (S.ev.queue = S.ev.queue || []).push('ally:tamna');
+  try { const g = gwanOff(); if (g && !S.ev.gwan && g.st === 'serve' && g.f === 'silla') { const a = S.armies.find(x => x.offs.includes(g.id)); if (a) a.offs = a.offs.filter(i => i !== g.id); capture(g, 'baekje', a ? a.q : CITY_HEX[capital('baekje')?.id] ?? 0, rep); } } catch (e) { logErr('gwanCap', e); } /* 1228y: 새 660 판은 황산벌 첫 승 뒤 관창 장면을 꼭 만남 */
   evq('황산벌 — 역사가 흔들린다', `<p>푸른 악마, 싸울아비 결사대가 신라군을 꺾었습니다. 그러나 김유신의 대군은 아직 물러나지 않았습니다. 끝까지 버티면 역사가 바뀝니다.</p><div class="hist">${HISTORY.hwangsan}</div>`);
 }
 // 당의 증원: 세 번 꺾인 신라를 구하러 당군이 황산벌로 온다. 역사에서 계백이 쓰러진 다섯 번째 싸움이 다가온다
@@ -1051,7 +1053,7 @@ function releasePris(x) {
   x.prev = null; x.jail = null; x.pm = 0; x.army = null;
 }
 
-/* ───── 1228x 문화의 힘 (총사령관 12/27 「땅을 뺏는 게임이 아니라 문화의 확장」) ─────
+/* ───── 1228y 문화의 힘 (총사령관 12/27 「땅을 뺏는 게임이 아니라 문화의 확장」) ─────
    성마다 민심(S.minS[id], 0~100, 없으면 60) · 나라마다 문화 점수(S.cult[f], 없으면 50) · 우리에 대한 호감(S.hog[f], 없으면 50)
    백제 문화 카드(식·의·주·글·믿음)가 우리 성과 이웃 성에 퍼지면 마을이 밝아지고 민심·호감이 오름(S.cc[id] 비트) */
 const CCARD = [
@@ -1113,7 +1115,7 @@ function cultVoice(h) {
   return null;
 }
 
-/* ───── 1228x 관창과 계백 (05_문화의힘.md, 총사령관 12/27) ─────
+/* ───── 1228y 관창과 계백 (05_문화의힘.md, 총사령관 12/27) ─────
    해치는 선택지는 없음(불인인지심). 다치는 모습은 그리지 않음. 총사령관이 지은 대사는 글자 그대로. */
 const GWAN_L1 = '너희 나라는 너를 버렸구나. 내가 너를 불쌍히 여겨 돌려보내니, 다시는 되돌아오지 마라. 그때는 나는 한 아비로서가 아니라, 군령을 집행해야 할 전쟁터의 장수로서 너를 맞이해야 된다.';
 const GWAN_L2 = '내 너를 군령으로 다스리면 저 사악한 자들이 계략대로 눈이 돌아가고 미쳐 돌아서 우리들에게 때로 몰려올 것을 나는 안다. 그러나 나는 군령을 집행해야 될 장수고 그것을 나는 감내하겠다. 용기 없는 자들과 용기 있는 자들의 차이점을 내가 영원히 이 자리에서 증명하겠노니 내가 너 목을 치면 저들은 이렇다 카더라 하면서 그 핑계로 분노하여 우리 군에게 쓰나미처럼 밀려올 것이나 우리는 이 전쟁을 지더라도 우리의 정신은 인류에게 영원히 남을 것이다.';
@@ -1152,6 +1154,104 @@ function gwanMonth() {
   if (S.ev.gwanWay === 1 && !S.ev.gwan2 && S.ev.gwan2T != null && S.turn >= S.ev.gwan2T) { const o = gwanOff(); if (o && o.st === 'serve' && o.f === 'silla') { (S.ev.queue ||= []).push('gwanchang2'); } else S.ev.gwan2 = 1; }
   const o = gwanOff(); if (o && o.gwanRet != null && o.st === 'serve' && o.f === S.player) o.gwanRet = null; /* 스스로 우리와 함께하기로 했으면 그대로 */
   if (o && o.gwanRet != null && S.turn >= o.gwanRet) { o.gwanRet = null; gwanSend(o); addHog('silla', 5); news('약속대로 관창을 신라로 돌려보냈습니다.'); }
+}
+
+/* ───── 1228y 이야기 다시 보기 · 첩자 · 스님 · 절 · 끌려온 적병과 피란민 (04·05묶음) ───── */
+function gwanReplay() { /* 하던 판에 아무 영향 없이 다시 봄 */
+  evq('이야기 다시 보기 — 관창 ①', `<p>참모: 「장군님, 신라 화랑 하나를 붙잡았습니다. 열여섯이라 합니다.」 <span class="sc">(상상 대사)</span></p><p>계백: 「…아직 아이로구나.」 <span class="sc">(상상 대사)</span></p><div class="quote" style="border-color:#7fb0ff">「${GWAN_L1}」<div class="sc" style="margin-top:6px">— 계백 · 총사령관이 지은 대사 — 기록에 없음</div></div><p class="sc">기록: 階伯俾脫胄，愛其少且勇，不忍加害。 — 어리고도 용감함을 아껴 차마 해치지 못했다(不忍). (『삼국사기』 권47 관창)</p><p class="sc">다시 보기입니다. 하던 판에는 아무 영향이 없습니다.</p>`, [{ t: '다음', kw: 'ok' }]);
+  evq('이야기 다시 보기 — 관창 ②', `<p class="sc">관창이 다시 백제 진으로 들어왔습니다.</p><div class="quote" style="border-color:#7fb0ff">「${GWAN_L2}」<div class="sc" style="margin-top:6px">— 계백 · 총사령관이 지은 대사 — 기록에 없음</div></div><p>실제 역사: 관창은 다시 백제 진으로 들어왔고, 돌아가지 못했습니다.</p><p class="sc">기록: 三軍見之，慷慨有立志，鼓噪進擊，百濟大敗。 — 삼군이 이를 보고 북받쳐 나아가 치니 백제가 크게 졌다. (『삼국사기』 권47 관창)</p>${GWAN_V().length ? `<div class="hist"><b>총사령관의 견해</b><br>${GWAN_V().map(esc).join('<br>')}</div>` : ''}<p>『내가 바라지 않는 것을 남에게 하지 마라』(『논어』 위령공). 당신이 장군이라면 열여섯 살 아이를 앞에 세우겠습니까? <span class="sc">(상상 물음)</span></p>`, [{ t: '마음에 새긴다', kw: 'ok' }]);
+  showEventsSoon();
+}
+const SPY_COST = 200, MONK_COST = 100, TEMPLE_COST = 500;
+const spyTravel = c => { const home = nearestCity(S.player, CITY_HEX[c.id]); return Math.max(1, Math.round((home ? hdist(CITY_HEX[home.id], CITY_HEX[c.id]) : 20) / 12)); };
+function sendSpy(c, monk) {
+  const fa = F(S.player), cost = monk ? MONK_COST : SPY_COST;
+  if (c.owner === S.player) return `장군님, ${eun(cname(c))} 우리 성입니다.`;
+  if (fa.gold < cost) return `장군님, 금이 ${cost} 있어야 합니다.`;
+  const list = (S.spies ||= []); if (list.filter(x => !!x.monk === !!monk).length >= (monk ? 2 : 3)) return `장군님, ${monk ? '스님은 두 분' : '첩자는 셋'}까지만 보낼 수 있습니다.`;
+  fa.gold -= cost; const t = spyTravel(c);
+  list.push({ city: c.id, monk: monk ? 1 : 0, at: S.turn + t, until: S.turn + t + (monk ? 8 : 6), fake: 0 });
+  return monk ? `명 받았습니다. 스님이 ${koCnt(t)} 달 뒤 ${cname(c)}에 닿아 여덟 달 머뭅니다. 거룩한 이는 아무도 해치지 않습니다.` : `명 받았습니다. 첩자가 ${koCnt(t)} 달 뒤 ${cname(c)}에 닿습니다. 여섯 달 그 성을 살핍니다.`;
+}
+function spyVis(v) { /* 첩자·스님이 머무는 성과 둘레는 구름이 걷힘 */
+  for (const sp of (S.spies || [])) { if (S.turn < sp.at) continue; const q = CITY_HEX[sp.city]; if (q == null) continue; const R2 = sp.monk ? 3 : 2; for (let i = 0; i < N; i++) if (hdist(i, q) <= R2) v[i] = 1; }
+}
+function spyMonth() {
+  const keep = [];
+  for (const sp of (S.spies || [])) {
+    const c = cityById(sp.city); if (!c) continue;
+    if (S.turn === sp.at) {
+      if (sp.monk) { addHog(c.owner, 6); if (!(ccOf(c) >> 4 & 1)) { (S.cc ||= {})[c.id] = ccOf(c) | 16; } news(`스님이 ${cname(c)}에 닿았습니다. 그곳 사람들이 반깁니다.`); }
+      else { const real = c.troops, shown = sp.fake ? Math.round(real * (Math.random() < .5 ? .55 : 1.6) / 100) * 100 : real; const offs = S.offs.filter(o => o.st === 'serve' && o.city === c.id && o.f === c.owner).slice(0, 3).map(o => o.name).join('·') || '부장';
+        news(`첩자 보고: ${cname(c)} 병력 약 ${fmt(shown)}, 장수 ${offs}, 성벽 ${c.def}.`); if (sp.fake) sp.lieT = S.turn + 2; }
+    }
+    if (!sp.monk && S.turn > sp.at && !sp.caught && !sp.fake && c.owner && c.owner !== S.player) {
+      const mi = Math.max(0, ...S.offs.filter(o => o.st === 'serve' && o.city === c.id && o.f === c.owner).map(o => o.int));
+      if (Math.random() < .06 + Math.max(0, mi - 60) / 300) {
+        if (Math.random() < .5) { sp.caught = 1; addHog(c.owner, -3); news(`${cname(c)}에 보낸 첩자가 붙잡혔습니다.`); continue; }
+        sp.fake = 1; sp.lieT = S.turn + 2; news(`첩자 보고: ${cname(c)} 병력이 크게 줄었다고 합니다.`);
+      }
+    }
+    if (sp.lieT && S.turn >= sp.lieT) { sp.lieT = 0; news(`${cname(c)}에서 온 지난 첩자 보고는 적이 흘린 거짓 소식이었습니다(김유신이 쓴 수법, 『삼국사기』 권42).`); }
+    if (S.turn >= sp.until) { if (sp.monk) { monkReturn(c); } else if (!sp.caught) news(`${cname(c)}에 갔던 첩자가 돌아왔습니다.`); continue; }
+    keep.push(sp);
+  }
+  S.spies = keep;
+}
+function monkReturn(c) {
+  const big = S.armies.filter(a => a.f !== S.player && atWar(S.player, a.f) && a.troops >= 15000).sort((a, b) => b.troops - a.troops)[0];
+  const intel = big ? `${F(big.f).n}이 ${fmt(Math.round(big.troops / 1000) * 1000)}의 군을 움직이고 있다 합니다.` : '큰 군의 움직임은 없다 합니다.';
+  addCult(S.player, 2);
+  staffCard('스님이 돌아옴', `장군님, ${cname(c)}에 갔던 스님이 돌아왔습니다. ${intel}<br><span class="sc">실제 역사: 신라 스님 의상은 당에 머물다 당이 신라를 치려 한다는 소식을 듣고 돌아와 알렸습니다(『삼국유사』). 거룩한 곳은 아무도 건드리지 않았습니다 — 소도(『삼국지』 동이전).</span>`, `장군님, 스님이 돌아왔습니다. ${intel}`, [{ t: '알겠다', kw: 'ok' }]);
+}
+function buildTemple(c, kind) {
+  const fa = F(S.player); if (c.owner !== S.player) return `${eun(cname(c))} 우리 성이 아닙니다.`;
+  if ((S.temple || {})[c.id]) return `${cname(c)}에는 이미 절이 있습니다.`;
+  if (fa.gold < TEMPLE_COST) return `장군님, 절을 지으려면 금 ${TEMPLE_COST}이 있어야 합니다.`;
+  fa.gold -= TEMPLE_COST; (S.temple ||= {})[c.id] = kind; addCult(S.player, 2);
+  if (kind === 'min') setMin(c, minOf(c) + 15);
+  return `명 받았습니다. ${cname(c)}에 절을 지었습니다. ${kind === 'sizu' ? '달마다 시주가 들어옵니다.' : kind === 'imj' ? '세속오계 「임전무퇴」 — 둘레 우리 부대의 사기가 지켜집니다.' : '민심이 오릅니다.'}`;
+}
+function templeAsk(c) {
+  staffCard('절 짓기 — ' + c.name, `장군님, <b>${esc(cname(c))}</b>에 금 ${TEMPLE_COST}으로 절을 짓습니다. 절이 할 일 하나를 고르십시오.<br><span class="sc">실제 역사: 639년 미륵사는 왕후가 재물을 내어(시주) 세웠습니다(미륵사지 사리봉영기). 세속오계 「임전무퇴」·「살생유택」(『삼국사기』 귀산전).</span>`, `${cname(c)}에 절을 지어 무엇을 할까요?`,
+    [{ t: '민심', kw: 'ok', f: () => staffSay(buildTemple(c, 'min')) }, { t: '시주', f: () => staffSay(buildTemple(c, 'sizu')) }, { t: '임전무퇴', f: () => staffSay(buildTemple(c, 'imj')) }, { t: '그만두자', kw: 'no' }]);
+  showEventsSoon();
+}
+function templeMonth() {
+  for (const [id, k] of Object.entries(S.temple || {})) { const c = cityById(id); if (!c || c.owner !== S.player) continue;
+    if (k === 'sizu') F(S.player).gold += 40;
+    else if (k === 'imj') for (const a of fArmies(S.player)) if (hdist(a.q, CITY_HEX[c.id]) <= 4) a.morale = Math.min(100, a.morale + 6);
+    else if (k === 'min') setMin(c, minOf(c) + 1); }
+}
+/* 끌려온 적병·피란민 — 황제의 욕심에 희생된 사람들. 해치는 선택지 없음 */
+function refugeeMonth() {
+  if (S.refT && S.turn < S.refT) return;
+  const mine = fCities(S.player); if (!mine.length) return;
+  const big = S.armies.filter(a => a.f !== S.player && a.troops >= 25000 && atWar(S.player, a.f));
+  for (const a of big) {
+    const c = mine.find(m => hdist(CITY_HEX[m.id], a.q) <= 5); if (!c || Math.random() > .12) continue;
+    S.refT = S.turn + 4; const fn = F(a.f).n;
+    if (Math.random() < .5) {
+      const n = Math.max(300, Math.round(a.troops * (.02 + Math.random() * .02) / 100) * 100); a.troops -= n;
+      staffCard('끌려온 병사들', `장군님, 억지로 끌려온 ${esc(fn)} 병사 ${fmt(n)}이 달아나 <b>${esc(cname(c))}</b>로 왔습니다. 고향에 가고 싶다 합니다.<br><span class="sc">실제 역사: 612년 수나라는 113만 3,800명을 일으켰고 군량 나르는 이는 그 두 배였습니다(『수서』). 백성 왕박은 「요동에 가서 헛되이 죽지 말자」는 노래를 지었습니다(『자치통감』).</span>`, `장군님, 끌려온 ${fn} 병사 ${fmt(n)}이 달아나 왔습니다. 고향으로 살려 보낼까요?`,
+        [{ t: '살려 보낸다', kw: 'ok', f: () => { addHog(a.f, 6); addCult(S.player, 2); news(`${fn} 병사 ${fmt(n)}을 고향으로 살려 보냈습니다. ${fn} 백성의 호감이 오릅니다.`); } },
+         { t: '받아들인다', f: () => { const k = Math.round(n * .7 / 100) * 100; c.troops += k; addHog(a.f, 2); news(`${fmt(k)}이 ${cname(c)}에 남았습니다. 나머지는 고향 생각에 떠났습니다.`); } },
+         { t: '가둔다', f: () => news(`${fmt(n)}을 ${cname(c)}에 머물게 했습니다.`) }]);
+    } else {
+      const n = 1000 + Math.round(Math.random() * 30) * 100, food = Math.round(n / 2);
+      staffCard('피란민', `장군님, ${esc(fn)}의 전쟁에 쫓긴 굶주린 백성 ${fmt(n)}이 <b>${esc(cname(c))}</b>로 넘어왔습니다. 군량 ${fmt(food)}이면 받아 줄 수 있습니다.<br><span class="sc">실제 역사: 611년 동래 바닷가에서 배를 만들던 일꾼들은 밤낮 물속에 서 있다가 열에 서넛이 죽었습니다(『자치통감』). 백제는 그런 이들을 불행에서 막아 주는 문화적 담장이 될 수 있습니다.</span>`, `장군님, 굶주린 백성 ${fmt(n)}이 넘어왔습니다. 받아 줄까요?`,
+        [{ t: '받아 준다', kw: 'ok', f: () => { const fa = F(S.player); fa.food = Math.max(0, fa.food - food); c.agri = Math.min(999, c.agri + 8); setMin(c, minOf(c) + 3); addHog(a.f, 8); addCult(S.player, 2); news(`${cname(c)}가 피란민 ${fmt(n)}을 받아 주었습니다. 농업 +8.`); } },
+         { t: '돌려보낸다', kw: 'no', f: () => news('피란민을 돌려보냈습니다.') }]);
+    }
+    break;
+  }
+}
+function storyMoreVoice(h) {
+  if (/(관창|이야기다시|이야기다시보기|다시보기)/.test(h) && /(이야기|보여|다시|장면|틀어)/.test(h)) { gwanReplay(); return '관창 이야기를 다시 보여 드립니다.'; }
+  const isSpy = /(첩자|간첩|세작|간자)/.test(h), isMonk = /(스님|대사|승려)/.test(h) && /(보내|파견)/.test(h);
+  if ((isSpy || isMonk) && /(보내|파견|넣어|심어)/.test(h)) { const c = cityHits(h, S.cities)[0]?.c; if (!c) return isMonk ? '어느 성에 스님을 보낼까요?' : '어느 성에 첩자를 보낼까요?'; return sendSpy(c, isMonk && !isSpy); }
+  if (/절/.test(h) && /(지어|짓자|세워|세우자|짓기)/.test(h)) { const c = cityHits(h, fCities(S.player))[0]?.c || (V.sel?.city != null ? cityById(V.sel.city) : null); if (!c) return '어느 성에 절을 지을까요?'; templeAsk(c); return null; }
+  return null;
 }
 /* 갇힌 포로: 달마다 마음이 약해짐 (총사령관 하명 1227f) */
 const prisLoy = x => Math.max(0, 100 - (x.pm || 0) * (x.firm ? 4 : 14));
@@ -1716,7 +1816,7 @@ function draw() {
     const i = CITY_HEX[c.id]; if (!EXP[i] || !V.lay[2]) continue;
     const [x, y] = w2s(cx(i), cy(i)); if (x < -60 || y < -60 || x > cv.width + 60 || y > cv.height + 60) continue;
     drawCastle(x, y, sc, c, V.vis[i]);
-    { const n = ccN(c); if (n && V.vis[i]) { ctx.save(); for (let k = 0; k < n; k++) { const lx = x + (k - (n - 1) / 2) * 7 * sc, ly = y + 15 * sc; ctx.globalAlpha = .55; ctx.fillStyle = '#ffcf7a'; ctx.beginPath(); ctx.arc(lx, ly, 2.2 * sc, 0, 7); ctx.fill(); ctx.globalAlpha = .18; ctx.beginPath(); ctx.arc(lx, ly, 5 * sc, 0, 7); ctx.fill(); } ctx.restore(); } } /* 1228x 문화 등불: 퍼진 문화 수만큼 작은 등불(바탕 어둡기는 그대로) */
+    { const n = ccN(c); if (n && V.vis[i]) { ctx.save(); for (let k = 0; k < n; k++) { const lx = x + (k - (n - 1) / 2) * 7 * sc, ly = y + 15 * sc; ctx.globalAlpha = .55; ctx.fillStyle = '#ffcf7a'; ctx.beginPath(); ctx.arc(lx, ly, 2.2 * sc, 0, 7); ctx.fill(); ctx.globalAlpha = .18; ctx.beginPath(); ctx.arc(lx, ly, 5 * sc, 0, 7); ctx.fill(); } ctx.restore(); } } /* 1228y 문화 등불: 퍼진 문화 수만큼 작은 등불(바탕 어둡기는 그대로) */
   }
   // 부대: 군사 무리 그림. 성·다른 부대와 겹치면 옆으로 비켜 세우고 가는 줄로 제자리를 이음
   const hexR = R * V.cam.z * DPR, u = GFX.old ? Math.max(7 * DPR, Math.min(64 * DPR, hexR / 2.7)) : Math.max(6 * DPR, Math.min(48 * DPR, hexR / 3.4));
@@ -2163,6 +2263,7 @@ $('bMenu').onclick = () => {
   <button class="pk" data-m="save"><b>저장하기</b><span>이 기기</span></button>
   <button class="pk" data-m="exp"><b>💾 저장 파일 내보내기</b><span>다음 판·다른 기기에서 이어하기</span></button>
   <button class="pk" data-m="imp"><b>📂 저장 파일·예전 판 불러오기</b><span>파일 또는 자동 백업</span></button>
+  <button class="pk" data-m="story"><b>📖 이야기 다시 보기</b><span>관창과 계백</span></button>
   <button class="pk" data-m="dogam"><b>📜 인물 도감</b><span>${S.dogam ? Object.keys(S.dogam).length : 0}명</span></button>
   <button class="pk" data-m="news"><b>소식 보기</b><span>${S.news.length}</span></button>
   <button class="pk" data-m="fast"><b>전투 보고</b><span>${V.fast ? '끔' : '켬'}</span></button>
@@ -2178,6 +2279,7 @@ $('bMenu').onclick = () => {
     if (m === 'save') { autosave(); toast('저장했습니다'); }
     if (m === 'exp') exportSave();
     if (m === 'dogam') dogamUI();
+    if (m === 'story') gwanReplay();
     if (m === 'imp') loadPicker();
     if (m === 'news') modal(`<h2>소식</h2><ul class="log">${S.news.slice(0, 40).map(x => `<li>${esc(x)}</li>`).join('')}</ul><div class="row"><button class="act" data-m="x">닫기</button></div>`);
     if (m === 'oldmap') { setOldMap(!GFX.old); toast(GFX.old ? '옛 지도로 바꿉니다' : '새 지도로 바꿉니다'); }
@@ -3347,6 +3449,7 @@ function heardFinal(text, alts) {
   if (isEcho(text)) { const r = residual(text); if (!r || r === text || isEcho(r)) return; if (!CUTIN.test(nrm(r)) && r.split(/\s+/).length * 2 <= String(text).split(/\s+/).length + 1) return; text = r; } // 녹화7: 참모 말이 반 넘게 섞였으면 끊는 말(오케이·노·그만…)만 살림
   if (/(막혔|먹통|멈췄어|안넘어가|안 넘어가|진행이안돼|진행안돼|아무것도안돼|풀어줘라?$)/.test(nrm(text)) && (V.busy || /(막혔|먹통|멈췄)/.test(nrm(text)))) { unstick(); staffSay('장군님, 막힌 것을 풀었습니다. 다시 명을 내려 주십시오.'); return; }
   if (V.busy && !$('modal').classList.contains('on') && Date.now() - (V.busyAt || 0) > 15000) { logErr('busy-voice', 'stuck'); unstick(); }
+  { const h0 = nrm(text); if (!V.busy && /관창|이야기다시/.test(h0) && /(이야기|보여|다시|장면|틀어)/.test(h0) && !/약력/.test(h0)) { gwanReplay(); staffSay('관창 이야기를 다시 보여 드립니다.'); return; } }
   const wasTalking = STAFF.speaking, n0 = modalN, open0 = $('modal').classList.contains('on');
   if (wasTalking) hush('말로 명령');
   if (document.body.classList.contains('tacfx-cine') && window.HDTacFX?.skip && /^(오케이|오케|ok|넘겨|넘어가|스킵|패스|계속|고|고고)/i.test(nrm(text))) { HDTacFX.skip(); return; } // 큰 연출 건너뛰기
@@ -3664,6 +3767,7 @@ function voiceCmd(text, h, open0) {
       if (from && to) { staffSay(doTransfer(from, to, p.h + h)); return true; } } }
   { const r = recruitVoice(h); if (r) { staffSay(r); return true; } }
   { const r = cultVoice(h); if (r) { staffSay(r); return true; } }
+  { const before = EV.length; const r = storyMoreVoice(h); if (r) { staffSay(r); return true; } if (EV.length > before) return true; }
   if (/(이번달|이달)(처음|첫)(으로|부터)/.test(h)) { const pre = localStorage.getItem(KEY + '_pre'); if (!pre) { staffSay('장군님, 돌아갈 이번 달 처음 판이 없습니다.'); return true; } try { saveBackup('이번 달 처음으로 가기 전'); load(JSON.parse(pre)); autosave(); refresh(); draw(); staffSay(`장군님, ${S.year}년 ${S.month}월 처음으로 돌아왔습니다.`); } catch (e) { staffSay('되돌리지 못했습니다.'); } return true; }
   // 등용: 「김유신 등용해」 「설인귀 데려와」
   if (/(등용|데려와|데려오|영입|모셔|포섭|스카우트|빼와|빼 와)/.test(h)) {

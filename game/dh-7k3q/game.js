@@ -850,7 +850,7 @@ function economy() {
     o.done = false; o.hurt = 0;
     if (o.st === 'pris') { o.pm = (o.pm || 0) + 1; }
   }
-  prisonMonth(); recruitMonth(); envoyMonth(); techMonth(); try { cultMonth(); } catch (e) { logErr('cultMonth', e); } try { gwanMonth(); } catch (e) { logErr('gwanMonth', e); } try { spyMonth(); templeMonth(); refugeeMonth(); } catch (e) { logErr('spyMonth', e); } try { hongMonth(); } catch (e) { logErr('hongMonth', e); } try { baksaMonth(); } catch (e) { logErr('baksaMonth', e); }
+  prisonMonth(); recruitMonth(); envoyMonth(); techMonth(); try { cultMonth(); } catch (e) { logErr('cultMonth', e); } try { gwanMonth(); } catch (e) { logErr('gwanMonth', e); } try { spyMonth(); templeMonth(); refugeeMonth(); } catch (e) { logErr('spyMonth', e); } try { hongMonth(); } catch (e) { logErr('hongMonth', e); } try { baksaMonth(); } catch (e) { logErr('baksaMonth', e); } try { dojoMonth(); } catch (e) { logErr('dojoMonth', e); }
   for (const [k, r] of Object.entries(S.rel)) if (r.s === 'peace' && r.t) { r.t--; if (r.t <= 0) { r.s = 'war'; const [a, b] = k.split('|'); if (a === S.player || b === S.player) news(`${gwa(F(a === S.player ? b : a).n)}의 휴전이 끝났습니다.`); } }
 }
 
@@ -1668,6 +1668,7 @@ function storyJoin(x, how) {
   const note = x.rec ? `역사 기록이 있는 인물입니다. 기록: ${esc(x.rec)}. 합류 장면은 게임 속 이야기입니다.` : x.fict ? '기록에 없는, 게임이 지어낸 인물입니다(상상). 그 고을에 이런 이가 있었으리라 그려 본 것입니다.' : x.legend ? '역사 속 실제 인물입니다. 다만 시대를 건너 백제에 합류하는 이 만남은 게임의 상상입니다.' : `역사 기록이 있는 인물입니다. ${how ? how + '하는' : '이 합류'} 장면은 게임 속 이야기입니다.`;
   const say = JOIN_SAY[x.sk] || '장군과 함께 이 나라를 키우겠습니다.';
   evq(`인물 합류 — ${x.name}`, `<div style="display:flex;gap:14px;align-items:center"><div class="oface" data-name="${esc(x.name)}" data-face="${x.f}" data-col="${fc}" style="flex:none;width:84px;height:84px;border-radius:50%;background:${fc};border:3px solid #ffd56a;display:flex;align-items:center;justify-content:center;font:800 40px 'Nanum Myeongjo',serif;color:#fff;text-shadow:0 2px 4px #0008">${esc(x.name[0])}</div><div><b style="font-size:22px">${esc(x.name)}</b><div class="sc">통솔 ${x.lead} · 무력 ${x.war} · 지력 ${x.int} · 정치 ${x.pol} · ${esc(x.sk)}</div><span class="chip" style="border-color:${era === '기록' ? '#7fd17f' : '#e0b020'}">${era === '기록' ? '기록 있는 인물' : '시대를 건넌 만남(상상)'}</span></div></div><div class="quote">「${esc(say)}」</div><p class="sc">${note}</p>`);
+  if (window.SealDoc && SealDoc.has(x.name)) EV[EV.length - 1].html += `<div class="sealHost" data-g="${esc(x.name)}"></div>`; /* 1229c 성씨 줄 아래 봉인 문서 */
   EV[EV.length - 1].say = `${x.name} 장군이 합류했습니다. ${say}`; EV[EV.length - 1].fx = 'small';
   if (x.legend && S.sid === 's660') evq('선열의 혼', `<p><b>${esc(x.name)}</b> — 천 년의 시간을 건너 선열의 혼이 백제의 깃발 아래 섰습니다.</p><p class="sc">「후손들이 스스로 뜻을 세우는 모습을 보고 싶었노라.」</p>`);
 }
@@ -1770,6 +1771,113 @@ function milestones() {
   const check = (k, ok) => { if (!ms[k] && ok) { ms[k] = 1; (S.ev.queue = S.ev.queue || []).push('ms:' + k); } };
   check('k', area('k')); check('c', area('c') && area('m')); check('j', S.cities.filter(c => c.area === 'j').every(c => friendly(c.owner)));
   check('all', S.cities.every(c => friendly(c.owner)));
+}
+/* ───── 1229c 2막 「이순신검도 문명」 (총재 12/27 13:24~13:33) ─────
+   1막 천하평정이 끝나면(S.unified) 2막이 열린다(S.act2). 시대는 햇수가 아니라 관원 수로 넘어간다: 백가제해 → 고려 → 조선 → 근대 → 오늘.
+   도장은 수준 높은 성에만: 스승(문화센터) + 문화 카드 3장 + 민심 75 + 금 800. 첫 관원 한 명에서 시작해 100명까지.
+   관원은 저절로 늘지 않고 미션(수련계획표의 다섯 프로그램)을 두 달 해내면 는다. 패치 순서 정본: 노랑→초록→파랑→태극→밤색→빨강→검빨→검정→회색메탈(유단자).
+   단계마다의 실제 수련 내용은 총재님 자료 대기 — 지어내지 않음. 이순신검도는 오늘의 도장: 「실제 역사」 줄에 넣지 않고 「오늘 이어 가는 정신」으로 적음. 수련생은 병력이 아님. */
+const PATCH = [{ n: '노랑', c: '#f2c230' }, { n: '초록', c: '#3aa655' }, { n: '파랑', c: '#2f7bff' }, { n: '태극', c: '#d33a3a', c2: '#2f7bff' }, { n: '밤색', c: '#7a4a26' }, { n: '빨강', c: '#d33a3a' }, { n: '검빨', c: '#161616', c2: '#d33a3a' }, { n: '검정', c: '#1c1c1c' }, { n: '유단자 1단', c: '#9aa3ad', gold: 1 }, { n: '유단자 2단', c: '#9aa3ad', gold: 2 }, { n: '유단자 3단', c: '#9aa3ad', gold: 3 }, { n: '유단자 4단', c: '#9aa3ad', gold: 4 }];
+const PROG = [{ k: '검', n: '검법 및 검형' }, { k: '명', n: '명상·단전호흡' }, { k: '문', n: '문식법' }, { k: '줄', n: '음악줄넘기' }, { k: '경', n: '경기' }];
+const ERAS = [{ n: '백가제해', need: 0 }, { n: '고려', need: 600 }, { n: '조선', need: 1500 }, { n: '근대', need: 2800 }, { n: '오늘', need: 4000 }];
+/* 도장 이름 = 독립투사·의병 이름(총재 12/27 13:34·13:35 「의병들 좋지」). 출처: 역사 조사 10묶음, 국가보훈부 독립유공자 명단(공공데이터)과 훈격·계열·연도 대조.
+   한 줄 약력은 공훈록 본문 대조 전이라 넣지 않고, 이름·생몰·계열·훈격·포상 연도만 씀. 성 id → { n, w(생몰), h(계열·훈격·연도) } */
+const DOJO_NAMES = {"hanseong": {"n": "허위", "w": "허위(1855~1908)", "h": "의병·대한민국장·1962"}, "ungjin": {"n": "유관순", "w": "유관순(1902~1920), 여", "h": "3.1운동·대한민국장·2019"}, "wansan": {"n": "이석용", "w": "이석용(1877~1914)", "h": "의병·독립장·1962"}, "yeosu": {"n": "안규홍", "w": "안규홍(1879~1910)", "h": "의병·독립장·1963"}, "tamna": {"n": "부춘화", "w": "부춘화(1908~1995), 여", "h": "국내항일·건국포장·2003"}, "seorabeol": {"n": "신돌석", "w": "신돌석(1878~1908)", "h": "의병·대통령장·1962"}, "geumgwan": {"n": "박재혁", "w": "박재혁(1895~1921)", "h": "중국방면·독립장·1962"}, "gangneung": {"n": "민긍호", "w": "민긍호(1865~1908)", "h": "의병·대통령장·1962"}, "pyeongyang": {"n": "안창호", "w": "안창호(1878~1938)", "h": "임시정부·대한민국장·1962"}, "seoanpyeong": {"n": "오동진", "w": "오동진(1889~1944)", "h": "만주방면·대한민국장·1962"}, "okjeo": {"n": "홍범도", "w": "홍범도(1868~1943)", "h": "만주방면·대한민국장·2021"}, "gungnae": {"n": "이상룡", "w": "이상룡(1858~1932)", "h": "임시정부·독립장·1962"}, "hyeondo": {"n": "이회영", "w": "이회영(1867~1932)", "h": "만주방면·독립장·1962"}, "buyeo": {"n": "남자현", "w": "남자현(1872~1933), 여", "h": "만주방면·대통령장·1962"}, "yangpyeong": {"n": "양세봉", "w": "양세봉(1896~1934)", "h": "만주방면·독립장·1962"}, "solbin": {"n": "최재형", "w": "최재형(1860~1920)", "h": "임시정부·독립장·1962"}, "heishui": {"n": "문창범", "w": "문창범(1870~1934)", "h": "만주방면·대통령장·1990"}, "orkhon": {"n": "이태준", "w": "이태준(1883~1921)", "h": "중국방면·애족장·1990"}, "ji": {"n": "신채호", "w": "신채호(1880~1936)", "h": "계몽운동·대통령장·1962"}, "changan": {"n": "지청천", "w": "지청천(1888~1957)", "h": "광복군·대통령장·1962"}, "wu": {"n": "윤봉길", "w": "윤봉길(1908~1932)", "h": "의열투쟁·대한민국장·1962"}, "kuaiji": {"n": "이동녕", "w": "이동녕(1869~1940)", "h": "임시정부·대통령장·1962"}, "changsha": {"n": "정정화", "w": "정정화(1900~1991), 여", "h": "중국방면·애족장·1990"}, "jiangzhou": {"n": "김구", "w": "김구(1876~1949)", "h": "임시정부·대한민국장·1962"}, "jiangxia": {"n": "박차정", "w": "박차정(1910~1944), 여", "h": "중국방면·독립장·1995"}, "jianning": {"n": "권기옥", "w": "권기옥(1903~1988), 여", "h": "중국방면·독립장·1977"}, "moling": {"n": "신규식", "w": "신규식(1880~1922)", "h": "임시정부·대통령장·1962"}, "nanhai": {"n": "오광심", "w": "오광심(1910~1976), 여", "h": "광복군·독립장·1977"}, "tsushima": {"n": "최익현", "w": "최익현(1833~1907)", "h": "의병·대한민국장·1962"}, "musashi": {"n": "이봉창", "w": "이봉창(1901~1932)", "h": "의열투쟁·대통령장·1962"}, "hakata": {"n": "윤동주", "w": "윤동주(1917~1945)", "h": "학생운동·독립장·1990"}, "yamato": {"n": "송몽규", "w": "송몽규(1917~1945)", "h": "일본방면·애국장·1995"}, "naniwa": {"n": "박열", "w": "박열(1902~1974)", "h": "일본방면·대통령장·1989"}};
+const dojoName = d => d.nm ? `${d.nm} 도장` : '도장';
+const DOJO_COST = 800, DOJO_MIN = 75, DOJO_CC = 3, DOJO_FULL = 100, ERA_OPEN = 1; /* ERA_OPEN: 이 판에서 열린 시대 수(첫 시대만) */
+const patchOf = s => PATCH[Math.min(PATCH.length - 1, s)];
+const dojoList = () => Object.entries(S.dojo || {}).map(([id, d]) => ({ c: S.cities.find(c => String(c.id) === id), d })).filter(x => x.c);
+const dojoTotal = () => dojoList().reduce((a, x) => a + x.d.n, 0);
+const eraIdx = () => { const t = dojoTotal(); let k = 0; ERAS.forEach((e, i) => { if (t >= e.need) k = i; }); return Math.min(k, ERA_OPEN - 1); };
+const hasTeacher = c => c === capital(S.player) || (S.baksa || []).some(x => x.city === c.id && x.abroad == null);
+function dojoWhyNot(c) {
+  const w = [];
+  if (!c || c.owner !== S.player) return ['우리 성이 아닙니다'];
+  if ((S.dojo || {})[c.id]) return ['이미 도장이 있습니다'];
+  if (!hasTeacher(c)) w.push('스승(문화센터)을 모셔야 합니다');
+  if (c !== capital(S.player) && ccN(c) < DOJO_CC) w.push(`문화 카드 ${DOJO_CC}장(지금 ${ccN(c)}장)`);
+  if (minOf(c) < DOJO_MIN) w.push(`민심 ${DOJO_MIN}(지금 ${minOf(c)})`);
+  if (F(S.player).gold < DOJO_COST) w.push(`금 ${fmt(DOJO_COST)}`);
+  return w;
+}
+function dojoOpen(c, quiet) {
+  const w = dojoWhyNot(c); if (w.length) return `장군님, ${cname(c)}에는 아직 도장을 열 수 없습니다. ${w.join(', ')}.`;
+  F(S.player).gold -= DOJO_COST; const first = !Object.keys(S.dojo || {}).length;
+  const nmx = DOJO_NAMES[c.id];
+  (S.dojo ||= {})[c.id] = { n: 1, s: 0, p: 0, t0: S.turn, nm: nmx ? nmx.n : null };
+  if (nmx && !quiet) evq(`현판 — ${nmx.n} 도장`, `<div class="jeonggi" style="font-size:26px">${esc(nmx.n)} 도장</div><p style="text-align:center">${esc(cname(c))}에 <b>${esc(nmx.n)}</b> 선생의 이름으로 도장 현판을 걸었습니다.</p><p class="sc" style="text-align:center">${esc(nmx.n)} (${esc(nmx.w)}) · ${esc(nmx.h.replace(/·/g, ' · '))} — 국가보훈부 독립유공자 명단</p><p class="sc" style="text-align:center">오늘 이어 가는 정신: 나라를 지킨 분의 이름으로 사람을 기릅니다(게임 속 상상의 장면).</p>`, [{ t: '충성!', kw: 'ok' }]);
+  if (first) evq('첫 도장', `<p><b>${esc(cname(c))}</b>에 첫 도장이 문을 열었습니다. 오늘, <b>관원 한 사람</b>이 입관했습니다.</p><p>한 사람이 바르게 서면 백 사람이 따라 섭니다. 미션을 하나씩 해내며 관원을 백 명까지 기르십시오.</p><p class="sc">오늘 이어 가는 정신: 이순신검도는 오늘의 도장입니다. 백제 때의 것이 아니라, 그 얼을 오늘 잇는 상상의 장면입니다. 패치 순서는 오늘 도장의 순서를 빌렸습니다.</p>`, [{ t: '시작한다', kw: 'ok' }]);
+  news(`${cname(c)}에 ${nmx ? nmx.n + ' ' : ''}도장이 문을 열고 첫 관원이 입관했습니다. (금 ${fmt(DOJO_COST)})`);
+  try { refresh(); draw(); } catch (e) {} showEventsSoon();
+  return `장군님, ${cname(c)}에 ${nmx ? nmx.n + ' ' : ''}도장을 열었습니다. 첫 관원 한 명입니다. 첫 미션은 ${PROG[0].n}입니다.`;
+}
+function dojoNeed(c, d) { /* 지금 미션을 막는 까닭, 없으면 null */
+  const k = PROG[d.s % PROG.length].k;
+  if (k === '검') return c === capital(S.player) || S.offs.some(o => o.st === 'serve' && o.f === S.player && o.city === c.id && o.army == null && o.war >= 60) ? null : '사범이 될 장수(무력 60 이상)를 이 성에 두십시오';
+  if (k === '명') return (S.temple || {})[c.id] || minOf(c) >= 85 ? null : '절을 짓거나 민심을 85까지 올리십시오';
+  if (k === '문') return c === capital(S.player) || (ccOf(c) >> 3 & 1) || (S.baksa || []).some(x => x.city === c.id && x.abroad == null && x.r === 'ogyeong') ? null : '「글 — 책과 배움」 카드가 퍼지거나 오경박사가 있어야 합니다';
+  if (k === '줄') return F(S.player).gold >= 100 ? null : '수련 도구를 장만할 금 100이 필요합니다';
+  if (k === '경') return dojoList().some(x => x.c !== c && hdist(CITY_HEX[x.c.id], CITY_HEX[c.id]) <= 8) ? null : '가까운 성(8칸 안)에 도장이 하나 더 있어야 시합을 합니다';
+  return null;
+}
+function act2Intro() {
+  S.act2 = S.turn;
+  evq('2막 — 이순신검도 문명', `<div class="jeonggi" style="font-size:24px">민족정기(民族精氣)</div><p>검으로 얻은 천하를 이제 <b>사람으로</b> 꽃피울 때입니다.</p><p>스승을 모시고 문화가 무르익은 성에만 도장을 엽니다. 첫 관원 <b>한 사람</b>에서 시작해, 미션을 해내며 성마다 <b>백 명</b>을 기릅니다. 관원이 늘면 시대가 흐릅니다 — 백가제해, 고려, 조선, 근대, 그리고 오늘.</p><p class="sc">도장 여는 기준: 스승(문화센터) · 문화 카드 ${DOJO_CC}장 · 민심 ${DOJO_MIN} · 금 ${fmt(DOJO_COST)}. 수련생은 병력으로 쓰지 않습니다. 사람을 기르는 것이 뜻입니다.<br>말로: 「도장 열어」, 「관원 몇 명이야」. 메뉴: 「🥋 도장」.</p>`, [{ t: '시작한다', kw: 'ok' }]);
+}
+function dojoMonth() {
+  if (!S.unified) return;
+  if (!S.act2) { act2Intro(); return; }
+  const done = [];
+  for (const { c, d } of dojoList()) {
+    if (c.owner !== S.player || d.n >= DOJO_FULL) continue;
+    if (dojoNeed(c, d)) { d.p = 0; continue; }
+    if (++d.p < 3) continue;
+    const pg = PROG[d.s % PROG.length]; if (pg.k === '줄') F(S.player).gold -= 100;
+    const add = Math.max(1, Math.round((3 + d.s * 1.5) * minMul(c)));
+    d.n = Math.min(DOJO_FULL, d.n + add); d.s++; d.p = 0;
+    done.push(`${cname(c)} ${pg.n} → ${patchOf(d.s - 1).n} 단계 마침, 관원 ${d.n}명`);
+    if (d.n >= DOJO_FULL) news(`${cname(c)} 도장의 관원이 백 명이 되었습니다! 🥋`);
+  }
+  if (done.length) news(`도장 소식: ${done.slice(0, 4).join(' · ')}${done.length > 4 ? ` 외 ${done.length - 4}곳` : ''}.`);
+  const t = dojoTotal(), nx = ERAS[ERA_OPEN];
+  if (nx && t >= nx.need && !S.ev.eraTease) { S.ev.eraTease = 1; evq(`${nx.n} 시대가 다가옵니다`, `<p>관원이 모두 ${fmt(t)}명이 되었습니다. 사람이 자라 새 시대의 문이 보입니다.</p><p class="sc">${nx.n} 시대는 다음 판에서 열립니다. 그동안 도장을 더 열고 관원을 기르십시오.</p>`); }
+  if (S.turn % 3 === 0) { const can = fCities(S.player).filter(c => !dojoWhyNot(c).length); if (can.length) news(`장군님, 도장을 열 수 있는 성이 ${can.length}곳입니다: ${can.slice(0, 4).map(cname).join(', ')}. 「도장 열어」라고 하십시오.`); }
+  const mine = fCities(S.player); if (mine.length && !S.ev.worldCup && mine.every(c => (S.dojo || {})[c.id]?.n >= DOJO_FULL)) { S.ev.worldCup = S.turn; dojoWorld(); }
+}
+function dojoWorld() {
+  play(); setTimeout(play, 1600); setTimeout(play, 3200);
+  evq('🌏 이순신검도 세계대회', `<p class="sc">꿈의 장면(상상)</p><p>모든 성의 관원이 백 명씩 찼습니다. 성마다 자란 유단자들이 뱃길로 모여듭니다. 그들의 제자, 또 그 제자들까지 — <b>100만 명</b>이 한자리에 섰습니다.</p><p>푸른 깃발 아래, 한 사람의 구령에 100만 자루의 검이 함께 오릅니다. 하늘에 「얼」 한 글자가 떠오릅니다.</p><div class="quote">단일 종목으로 올림픽을 넘어서다.<br>이기려고 모인 것이 아니라, 문무(文武)를 함께 닦아 오천년간 조선의 얼로 하나 되려고 모였다.</div><div class="jeonggi">인류정기(人類精氣)</div><p class="sc" style="text-align:center">민족정기로 시작하여, 인류정기로 맺는다.</p>`, [{ t: '충성!', kw: 'ok' }]);
+}
+function drawPatch(g, x, y, s, st) {
+  const p = patchOf(st); g.save(); g.translate(x, y);
+  const oct = () => { g.beginPath(); for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + k * Math.PI / 4; g.lineTo(Math.cos(a) * s, Math.sin(a) * s); } g.closePath(); };
+  oct(); g.fillStyle = p.c; g.fill();
+  if (p.c2) { g.save(); oct(); g.clip(); g.fillStyle = p.c2; g.fillRect(-s, 0, 2 * s, s); g.restore(); }
+  oct(); g.lineWidth = Math.max(1, s * .18); g.strokeStyle = p.gold ? '#ffd56a' : 'rgba(255,240,200,.8)'; g.stroke();
+  g.restore();
+}
+function dojoUI() {
+  if (!S) return;
+  if (!S.act2) { staffSay(S.unified ? '장군님, 다음 달에 2막이 열립니다.' : '장군님, 도장은 천하평정 뒤 2막에서 엽니다.'); return; }
+  const L = dojoList(), era = ERAS[eraIdx()];
+  const rows = L.map(({ c, d }) => { const why = d.n >= DOJO_FULL ? '' : dojoNeed(c, d); return `<li><b>${esc(cname(c))}</b> ${d.nm ? `「${esc(dojoName(d))}」 ` : ''}— 관원 <b>${d.n}</b>/${DOJO_FULL} · ${patchOf(d.s).n} 단계 · 미션 「${PROG[d.s % PROG.length].n}」 ${d.n >= DOJO_FULL ? '✅' : why ? `<span class="sc">— ${esc(why)}</span>` : `<span class="sc">— 수련 중(${d.p}/3달)</span>`}</li>`; }).join('') || '<li class="sc">아직 도장이 없습니다.</li>';
+  const can = fCities(S.player).filter(c => !(S.dojo || {})[c.id]).map(c => ({ c, w: dojoWhyNot(c) })).sort((a, b) => a.w.length - b.w.length).slice(0, 8);
+  modal(`<h2>🥋 도장 — ${era.n} 시대</h2><p>도장 ${L.length}곳 · 관원 모두 <b>${fmt(dojoTotal())}</b>명${ERAS[ERA_OPEN] ? ` <span class="sc">(다음 시대 ${ERAS[ERA_OPEN].n}: ${fmt(ERAS[ERA_OPEN].need)}명)</span>` : ''}</p><ul style="max-height:30vh;overflow:auto">${rows}</ul><p><b>도장을 열 성</b> <span class="sc">— 스승 · 문화 카드 ${DOJO_CC}장 · 민심 ${DOJO_MIN} · 금 ${fmt(DOJO_COST)}</span></p><div class="pick">${can.map(({ c, w }) => `<button class="pk" data-m="dj:${c.id}"${w.length ? ' disabled style="opacity:.55"' : ''}><b>${esc(cname(c))}</b><span>${w.length ? esc(w.join(', ')) : '열 수 있음'}</span></button>`).join('')}</div><p class="sc">미션은 수련계획표의 다섯 가지(검법 및 검형 · 명상·단전호흡 · 문식법 · 음악줄넘기 · 경기)를 차례로, 석 달씩 해냅니다. 패치: ${PATCH.slice(0, 9).map(p => p.n).join(' → ')}.<br>오늘 이어 가는 정신: 이순신검도는 오늘의 도장이며, 이 장면은 상상입니다.</p><div class="row"><button class="act" data-m="x">닫기</button></div>`).then(v => {
+    if (!v || !String(v).startsWith('dj:')) return; staffSay(dojoOpen(S.cities.find(c => String(c.id) === v.slice(3))));
+  });
+}
+function dojoVoice(h) {
+  if (!/(도장|관원|수련생)/.test(h)) return null;
+  if (!S.act2) return S.unified ? '장군님, 다음 달에 2막이 열리고 그때부터 도장을 엽니다.' : '장군님, 도장은 천하평정 뒤 2막에서 엽니다.';
+  if (/(열어|열자|개관|세워|차려)/.test(h)) {
+    if (/(모든|모두|다 |전부)/.test(h)) { const can = fCities(S.player).filter(c => !dojoWhyNot(c).length); if (!can.length) return '장군님, 지금 도장을 열 수 있는 성이 없습니다. 메뉴의 「도장」에서 모자란 것을 보십시오.'; const ok = []; for (const c of can) { if (dojoWhyNot(c).length) break; dojoOpen(c, true); ok.push(cname(c)); } return `장군님, ${ok.length}곳에 도장을 열었습니다: ${ok.join(', ')}.`; }
+    const c = cityHits(h, fCities(S.player))[0]?.c || (V.sel?.city != null && cityById(V.sel.city)?.owner === S.player ? cityById(V.sel.city) : null) || fCities(S.player).find(m => !dojoWhyNot(m).length);
+    if (!c) return '장군님, 지금 도장을 열 수 있는 성이 없습니다. 메뉴의 「도장」에서 모자란 것을 보십시오.';
+    return dojoOpen(c);
+  }
+  const L = dojoList(); if (!L.length) return '장군님, 아직 도장이 없습니다. 「도장 열어」라고 하십시오.';
+  const full = L.filter(x => x.d.n >= DOJO_FULL).length;
+  return `장군님, 도장 ${L.length}곳, 관원 모두 ${fmt(dojoTotal())}명입니다. 백 명이 찬 곳 ${full}곳. 가장 큰 곳은 ${cname(L.sort((a, b) => b.d.n - a.d.n)[0].c)}입니다.`;
 }
 function milestoneEvent(k) {
   play();
@@ -1995,6 +2103,7 @@ function draw() {
     const i = CITY_HEX[c.id]; if (!EXP[i] || !V.lay[2]) continue;
     const [x, y] = w2s(cx(i), cy(i)); if (x < -60 || y < -60 || x > cv.width + 60 || y > cv.height + 60) continue;
     drawCastle(x, y, sc, c, V.vis[i]);
+    { const dj = (S.dojo || {})[c.id]; if (dj && V.vis[i]) { try { ctx.save(); ctx.globalAlpha = .92; drawPatch(ctx, x - 19 * sc, y - 14 * sc, 6 * sc, dj.s); if (V.cam.z >= 1.4) { ctx.font = `bold ${Math.round(9 * sc)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 3; ctx.strokeText(dj.n, x - 19 * sc, y - 23 * sc); ctx.fillText(dj.n, x - 19 * sc, y - 23 * sc); } ctx.restore(); } catch (e) {} } } /* 1229c 도장 = 그 단계 패치 + 관원 수 */
     if (V.vis[i] && (S.baksa || []).some(b => (b.abroad ?? b.city) === c.id)) { try { ctx.save(); ctx.globalAlpha = .9; geumgwan(ctx, x + 19 * sc, y - 14 * sc, 15 * sc); ctx.restore(); } catch (e) {} } /* 1229b 스승의 제자가 자리 잡은 성 = 백제 왕관 같은 금꽃 */
     { const n = ccN(c); if (n && V.vis[i]) { ctx.save(); for (let k = 0; k < n; k++) { const lx = x + (k - (n - 1) / 2) * 7 * sc, ly = y + 15 * sc; ctx.globalAlpha = .55; ctx.fillStyle = '#ffcf7a'; ctx.beginPath(); ctx.arc(lx, ly, 2.2 * sc, 0, 7); ctx.fill(); ctx.globalAlpha = .18; ctx.beginPath(); ctx.arc(lx, ly, 5 * sc, 0, 7); ctx.fill(); } ctx.restore(); } } /* 1229b 문화 등불: 퍼진 문화 수만큼 작은 등불(바탕 어둡기는 그대로) */
   }
@@ -2445,6 +2554,7 @@ $('bMenu').onclick = () => {
   <button class="pk" data-m="imp"><b>📂 저장 파일·예전 판 불러오기</b><span>파일 또는 자동 백업</span></button>
   <button class="pk" data-m="story"><b>📖 이야기 다시 보기</b><span>관창과 계백</span></button>
   <button class="pk" data-m="baksa"><b>🎓 백가제해 스승들</b><span>박사 ${(S.baksa || []).length}분</span></button>
+  ${S.act2 ? `<button class="pk" data-m="dojo"><b>🥋 도장 — ${ERAS[eraIdx()].n} 시대</b><span>도장 ${dojoList().length}곳 · 관원 ${fmt(dojoTotal())}</span></button>` : ''}
   <button class="pk" data-m="dogam"><b>📜 인물 도감</b><span>${S.dogam ? Object.keys(S.dogam).length : 0}명</span></button>
   <button class="pk" data-m="news"><b>소식 보기</b><span>${S.news.length}</span></button>
   <button class="pk" data-m="fast"><b>전투 보고</b><span>${V.fast ? '끔' : '켬'}</span></button>
@@ -2462,6 +2572,7 @@ $('bMenu').onclick = () => {
     if (m === 'dogam') dogamUI();
     if (m === 'story') gwanReplay();
     if (m === 'baksa') baksaUI();
+    if (m === 'dojo') dojoUI();
     if (m === 'imp') loadPicker();
     if (m === 'news') modal(`<h2>소식</h2><ul class="log">${S.news.slice(0, 40).map(x => `<li>${esc(x)}</li>`).join('')}</ul><div class="row"><button class="act" data-m="x">닫기</button></div>`);
     if (m === 'oldmap') { setOldMap(!GFX.old); toast(GFX.old ? '옛 지도로 바꿉니다' : '새 지도로 바꿉니다'); }
@@ -3631,6 +3742,7 @@ function heardFinal(text, alts) {
   if (isEcho(text)) { const r = residual(text); if (!r || r === text || isEcho(r)) return; if (!CUTIN.test(nrm(r)) && r.split(/\s+/).length * 2 <= String(text).split(/\s+/).length + 1) return; text = r; } // 녹화7: 참모 말이 반 넘게 섞였으면 끊는 말(오케이·노·그만…)만 살림
   if (/(막혔|먹통|멈췄어|안넘어가|안 넘어가|진행이안돼|진행안돼|아무것도안돼|풀어줘라?$)/.test(nrm(text)) && (V.busy || /(막혔|먹통|멈췄)/.test(nrm(text)))) { unstick(); staffSay('장군님, 막힌 것을 풀었습니다. 다시 명을 내려 주십시오.'); return; }
   if (V.busy && !$('modal').classList.contains('on') && Date.now() - (V.busyAt || 0) > 15000) { logErr('busy-voice', 'stuck'); unstick(); }
+  { const h0 = nrm(text); if (S && !V.busy && /(도장|관원|수련생)/.test(h0) && !$('modal').classList.contains('on')) { const r = dojoVoice(h0); if (r) { staffSay(r, { full: true }); return; } } }
   { const h0 = nrm(text); if (!V.busy && /관창|이야기다시/.test(h0) && /(이야기|보여|다시|장면|틀어)/.test(h0) && !/약력/.test(h0)) { gwanReplay(); staffSay('관창 이야기를 다시 보여 드립니다.'); return; } }
   const wasTalking = STAFF.speaking, n0 = modalN, open0 = $('modal').classList.contains('on');
   if (wasTalking) hush('말로 명령');
@@ -3948,6 +4060,7 @@ function voiceCmd(text, h, open0) {
       if (hits.length >= 2) { from = hits[0].c; to = hits[1].c; } else if (from) to = hits[0].c; else from = hits[0].c;
       if (from && to) { staffSay(doTransfer(from, to, p.h + h)); return true; } } }
   { const r = recruitVoice(h); if (r) { staffSay(r); return true; } }
+  { const r = dojoVoice(h); if (r) { staffSay(r); return true; } }
   { const r = baksaVoice(h); if (r) { staffSay(r); return true; } }
   { const r = hongVoice(h); if (r) { staffSay(r, /(남은|남았|통일까지)/.test(h) ? { full: true } : undefined); return true; } }
   { const r = cultVoice(h); if (r) { staffSay(r); return true; } }
@@ -5186,6 +5299,7 @@ window.HD_CMD = {
   next: () => { endTurn(); return '다음 달로 넘깁니다.'; },
 };
 window.__hd = { reports, EVQ: () => EV, MC: { T, atWar, cityById, fCities, myQ, CITY_HEX, hdist }, showBattle, recruitAsk, staffCard, setCtx, ctxSay, staffFight, explainScreen, addFarm, farmCount, buildRoad, ruinFarm, navalMod, narrowAt, NBS, hdist, utOf, utA, utMod, rangedFire, devAsk, deploySiege, formation, utChange, unitHelp, techOf, UT, tactics, tacOf, brOf, tacReady, tacOrder, iganAsk, iganDo, iganChance, skillFlash, ibuScene, battle, sideOf, ransomAsk, envoyAsk, envoyMonth, offVal, kNum, parseOffer, kingsCard, KINGS, capture, recruitAsk, recruitMonth, offLoy, recruitChance, staffCard, showEvents, prisonMonth, releasePris, prisLoy, doTransfer, makePlan, staffPlan, nextMoveAsk, talentOnCapture, captureCity, fight, makeArmy, findPath, drawSieges, goLevel, staffSay, genList, setLay, showBattle, parseDomestic, voiceCmd, councilAll, showHints, focusHex, miniDraw, ST, stAC, stSay, stPlayUrl,  heardFinal, isEcho, get S() { return S; }, scr: i => { const [x, y] = w2s(cx(i), cy(i)); return [x / DPR, y / DPR]; }, STAFF, voiceKick, staffHear, battle, offById, newGame, endTurn, V, findPath, CITY_HEX, T, begin, staffOpen, draw, centerOn };
+window.__hd.storyJoin = storyJoin; window.__hd.dojoOpen = dojoOpen;
 /* 첫 장면 군가 깔기 (소리 스레드, 총사령관 「군가를 살짝 띄워서 분위기를」): 말할 땐 -18dB, 말 사이 -8dB, 첫 달 지도가 뜨면 4초에 걸쳐 사라짐. Suno 무료판이라 시험판용 — vo/gunga_bed.mp3 하나만 바꿔 끼우면 됨 */
 const BED = { on: false, done: false, g: null, src: null };
 function bedStart() {
@@ -5901,8 +6015,10 @@ function bioHtml(c) {
   return `<div class="bio"><p style="margin:0 0 6px"><b style="font-size:1.25em">${esc(c.name)}</b> · ${esc(c.nation)} · ${esc(c.years)} ${tag}<br><span style="color:#f2c23a">${esc(c.title)}</span></p>
 <ul style="margin:4px 0 8px;padding-left:18px">${c.bio.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
 <div class="quote" style="border-color:#f2c23a;text-align:center"><div style="font-size:1.35em;letter-spacing:.06em;margin:4px 0">${esc(c.orig)}</div><div>${esc(c.orig_ko)}</div><div class="sc" style="margin-top:4px">— 『${esc(c.source.replace(/^(\S+)/, '$1』'))}</div></div>
-<p class="sc" style="margin-top:6px">본관·계보: ${esc(c.bongwan)}${c.lineage ? ' · ' + esc(c.lineage) : ''}</p></div>`.replace('』』', '』');
+<p class="sc" style="margin-top:6px">본관·계보: ${esc(c.bongwan)}${c.lineage ? ' · ' + esc(c.lineage) : ''}</p>${window.SealDoc && SealDoc.has(c.name) ? `<div class="sealHost" data-g="${esc(c.name)}"></div>` : ''}</div>`.replace('』』', '』');
 }
+/* 1229c 봉인 문서(역사 조사 스레드 sealdoc.js, 총재 A안): 본관이 같다고 기록으로 확인된 장수만, 성씨·본관 줄 아래. 긁어야 보임 */
+(() => { try { const mb = document.getElementById('mbox'); if (!mb) return; new MutationObserver(() => { for (const h of mb.querySelectorAll('.sealHost:not([data-done])')) { h.dataset.done = 1; try { window.SealDoc && SealDoc.mount(h, h.dataset.g); } catch (e) { logErr('seal', e); } } }).observe(mb, { childList: true, subtree: true }); } catch (e) {} })();
 function bioCard(name, now) {
   const c = HC_[name]; if (!c) return;
   evq(`인물 — ${c.name}`, bioHtml(c), [{ t: '넘기기', kw: 'ok' }]);

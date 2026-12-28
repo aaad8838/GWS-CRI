@@ -2912,13 +2912,14 @@ async function showBattle(r) {
   { const me0 = youA ? r.a0 : r.d0, me1 = youA ? r.a1 : r.d1, e0 = youA ? r.d0 : r.a0, e1 = youA ? r.d1 : r.a1, mine = youA || r.df === S.player;
     V.fieldSay = mine ? `장군님께 보고합니다! ${r.where ? r.where + ' 싸움, ' : ''}${win ? '우리가 이겼습니다' : '우리가 밀렸습니다'}! 우리 ${fmt(me0)}에서 ${fmt(me1)}, 적 ${fmt(e0)}에서 ${fmt(e1)}. ${win ? '사기 드높습니다! 충성!' : '군을 추슬러 다시 싸우겠습니다. 충성!'}` : `장군님께 보고합니다! ${r.where ? r.where + '에서 ' : ''}${af.n}과 ${df.n}이 싸워 ${r.aWin || r.captured ? af.n : df.n}이 이겼습니다. 충성!`; }
   { const ms = (r.skills || []).filter(x => x.f === S.player); if (ms.length && V.fieldSay) V.fieldSay = `${ms[0].who}의 ${ms[0].say || ms[0].name}이다! ` + V.fieldSay; }
-  V.mHex = r.q; V.mHexOk = r.q != null; const p = modal(h); if (r.q != null) focusHex(r.q, bTitle(r)); (r.skills || []).forEach((sk, k) => skillFlash(sk, k, r)); if (typeof battleSfx === 'function') battleSfx(r); if (typeof battleScene === 'function') battleScene(r, win);
+  if (r.captured) r.shown = true; V.mHex = r.q; V.mHexOk = r.q != null; const p = modal(h); if (r.q != null) focusHex(r.q, bTitle(r)); (r.skills || []).forEach((sk, k) => skillFlash(sk, k, r)); if (typeof battleSfx === 'function') battleSfx(r); if (typeof battleScene === 'function') battleScene(r, win);
   setTimeout(() => { const ba = $('ba'), bd = $('bd'); if (ba) ba.style.width = pct(r.a1, r.a0) + '%'; if (bd) bd.style.width = pct(r.d1, r.d0) + '%'; }, 60);
   const m = await p; if (m === 'fast') { V.fast = true; toast('전투 보고를 끕니다 (메뉴에서 다시 켬)'); }
   if (m === 'reinf' || m === 'cav') { const ar = myArmyOf(r); if (ar) staffSay(sendReinf(ar, m === 'cav', r.cityId && !r.captured ? cityById(r.cityId) : null)); }
 }
 async function showEvents() {
   while (EV.length) {
+    if (EV[0].capRep && EV[0].capRep.shown || EV[0].cityQ && cityById(EV[0].cityQ)?.owner === S?.player || EV[0].armyId != null && EV[0].title === '참모 보고 — 전황' && S && !S.armies.some(x => x.id === EV[0].armyId)) { EV.shift(); continue; } // 1229n 총재 「형주 함락 장면 뒤에 참모가 또 함락 보고」 → 본 함락은 되풀이 안 함
     let e = EV.shift(); e = bundleNews(e); V.curEv = e; STAFF.opPick = null; V.mHex = e.focus ?? (e.cityId ? CITY_HEX[e.cityId] : null); V.mHexOk = V.mHex != null;
     if (e.focus != null && (!V.focus || performance.now() - V.focus.t > 1500)) { try { focusHex(e.focus, ''); } catch (x) {} }
     if (/사신/.test(e.title || '') && !e.kings) { const q = ((e.html || '').match(/「([^」]{4,220})」/) || [])[1]; if (q) { e.kings = [{ t: q.replace(/<[^>]+>/g, ''), v: 'M4' }]; if (!e.say) { const p0 = ((e.html || '').match(/<p>(.*?)<\/p>/) || [])[1]; e.say = p0 ? p0.replace(/<[^>]+>/g, '') : e.title + '입니다.'; } } } /* 사신 말은 사신 목소리(M4)로 */
@@ -5179,7 +5180,7 @@ function staffTurn() {
     if (a.cut && !a.cutRep && !(a.cutAt > S.turn - 4)) { a.cutRep = 1; a.cutAt = S.turn; focusHex(a.q, '보급 끊김'); staffCard('보급선', `장군님, <b>${esc(a.label || '우리 부대')}</b>의 보급선이 끊겼습니다. 이대로면 달마다 병사가 흩어지고 사기가 꺾입니다. 뒤쪽 땅을 되찾거나 물러나십시오.`, `장군님, ${a.label || '우리 부대'}의 보급선이 끊겼습니다. 뒤쪽 땅을 되찾거나 물러나십시오.`, [{ t: '가까운 성으로 물러나라', kw: 'no', f: () => { const c = nearestCity(S.player, a.q); if (c) { a.dest = CITY_HEX[c.id]; a.path = findPath(a.q, a.dest) || []; } } }, { t: '그대로 간다', kw: 'ok' }]); }
     else if (!a.cut) a.cutRep = 0;
   }
-  for (const l of STAFF.lines.splice(0)) staffCard(l.title, l.html, l.say, l.choices, l.fx, l.focus);
+  for (const l of STAFF.lines.splice(0)) { staffCard(l.title, l.html, l.say, l.choices, l.fx, l.focus); if (l.capRep) EV[EV.length - 1].capRep = l.capRep; if (l.cityQ || l.armyId != null) { EV[EV.length - 1].cityQ = l.cityQ; EV[EV.length - 1].armyId = l.armyId; } }
   if (!S.staff?.armies?.length) staffReport(false);
 }
 // 싸움이 끝날 때마다: 실황 보고, 증원 건의, 함락 축하
@@ -5233,7 +5234,7 @@ function staffFight(rep, a) {
   const st = S.staff, mineStaff = st && (st.armies || []).includes(a.id);
   if (rep.captured) {
     const big = mineStaff || !!st?.tCity && rep.cityId === st.tCity;
-    STAFF.lines.push({ fx: 'big', title: '함락', html: `<b>장군님, ${esc(eul(rep.where))} 함락시켰습니다!</b> 장군님의 전략이 먹혔습니다. 축하드립니다. 충성!`, say: `장군님, ${eul(rep.where)} 함락시켰습니다. 장군님의 전략이 먹혔습니다. 축하드립니다. 충성!` });
+    STAFF.lines.push({ capRep: rep, fx: 'big', title: '함락', html: `<b>장군님, ${esc(eul(rep.where))} 함락시켰습니다!</b> 장군님의 전략이 먹혔습니다. 축하드립니다. 충성!`, say: `장군님, ${eul(rep.where)} 함락시켰습니다. 장군님의 전략이 먹혔습니다. 축하드립니다. 충성!` });
     if (big && st) { st.tCity = null; if (st.reserve) st.reserve = null; }
     if (STAFF.dispo) { STAFF.lines.push(STAFF.dispo); STAFF.dispo = null; }
     const cc = rep.cityId && cityById(rep.cityId); if (cc && cc.owner === S.player) nextMoveAsk(null, cc, rep.df);
@@ -5251,7 +5252,7 @@ function staffFight(rep, a) {
   const fire = rep.log.some(x => x.includes('화계') && rep.an.some(n => x.includes(n)));
   const lines = [];
   if (fire) lines.push('저희 화공이 먹혀서 적들이 지금 혼란에 빠졌습니다.');
-  if (rep.where) lines.push(rep.aWin ? `지금 ${eul(rep.where)} 맹렬하게 공격하고 있습니다. 적 수비가 ${fmt(rep.d1)}명 남았습니다.` : `${rep.where} 공격이 막혔습니다. 우리 병력 ${fmt(rep.a1)}이 남았습니다.`);
+  if (rep.where) lines.push(rep.aWin ? `${rep.where} 싸움은 이겼지만 성은 아직입니다. 적 수비 ${fmt(rep.d1)}명이 남아 있습니다.` : `${rep.where} 공격이 막혔습니다. 우리 병력 ${fmt(rep.a1)}이 남았습니다.`);
   else lines.push(rep.aWin ? `들판에서 적을 밀어붙였습니다. 적 ${fmt(rep.d1)}이 남았습니다.` : `적의 저항이 거셉니다. 우리 병력 ${fmt(rep.a1)}이 남았습니다.`);
   let choices = null;
   if (st.reserve && rep.d1 > 0) {
@@ -5266,7 +5267,7 @@ function staffFight(rep, a) {
     else { lines.push(`다음 싸움 승산 ${p0}%, 증원해도 ${p1}%입니다. 물러나겠습니다.`); choices = [{ t: '물러나라', kw: 'ok', f: back }, { t: '그래도 친다', kw: 'no' }]; }
   }
   // 싸움터 소식은 현장 지휘관이 이미 말함 → 참모는 되풀이하지 않고 할 일 한마디만 (1227r)
-  STAFF.lines.push({ fx: rep.aWin ? 'small' : null, title: '전황', html: lines.map(esc).join('<br>'), say: choices ? lines[lines.length - 1] : '', quiet: !choices, choices });
+  STAFF.lines.push({ cityQ: rep.cityId, armyId: a.id, fx: rep.aWin ? 'small' : null, title: '전황', html: lines.map(esc).join('<br>'), say: choices ? lines[lines.length - 1] : '', quiet: !choices, choices });
 }
 
 /* ───── 축하: 함성·빵빠레·꽃가루 ───── */

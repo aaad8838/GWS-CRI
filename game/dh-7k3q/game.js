@@ -6715,6 +6715,7 @@ async function hzShow(name, o, c) {
     staffSay(`${tie || ''} 위키백과는 「원문」으로 보십시오.`.trim(), { full: true }); return;
   }
   if (!w) { const busy = HZ.busy && Date.now() - HZ.busy < 5000; if (busy) HZ.cache.clear(); B.querySelector('.st').textContent = busy ? '위키백과가 지금 바쁩니다. 잠시 뒤 다시 물어 주십시오.' : '위키백과에서 맞는 글을 찾지 못했습니다.'; staffSay(`${busy ? '위키백과가 지금 바빠 글을 못 받았습니다.' : `${title}에 대한 위키백과 글은 찾지 못했습니다.`} ${tie}`.trim(), { full: true }); return; }
+  if (!o && !c && !nrm(w.title).includes(nrm(title)) && !nrm(title).includes(nrm(String(w.title).replace(/\(.*$/, '')))) { hzClose(); staffSay(`장군님, ${title}에 맞는 글을 찾지 못했습니다.`); return; } /* 물은 이름과 다른 글은 띄우지 않음 */
   HZ.cur = w; B.querySelector('.st').outerHTML = `<p>${esc(w.text)}</p>`;
   Sx.innerHTML = `출처: <a href="${esc(w.url)}" target="_blank" rel="noopener">한국어 위키백과 「${esc(w.title)}」</a> · 글은 CC BY-SA 4.0`;
   const ss = hzSent(w.text); let s = ''; for (const x of ss) { if ((s + x).length > 130 && s) break; s += (s ? ' ' : '') + x; HZ.pos++; }
@@ -6728,7 +6729,9 @@ function hzAsk(text) { // 물음이면 true (처리함)
     if (/^(닫아|창닫|역사창닫|그만읽|됐어|알았어)/.test(h)) { hzClose(); staffSay('예, 닫았습니다.'); return true; }
   }
   if (/^(너|넌|니|당신|참모)(는|가)?(누구|뭐야|누군)/.test(h)) { staffSay('장군님의 참모입니다. 묻는 말에 답하고, 명령은 바로 받들고, 모르는 인물은 위키백과에서 찾아 드립니다. 다음 할 일은 「뭐 하면 돼」라고 물으십시오.', { full: true }); return true; }
+  if ($('modal')?.classList.contains('on') || $('title')?.classList.contains('on')) return false; /* 1229k: 이야기 장면·창이 떠 있을 땐 묻지 않음(낭독을 잘못 들어 역사 창이 장면을 가리던 일) */
   if (!HQ_W.test(raw) || HQ_NOT.test(raw)) return false;
+  if (!/(누구|누군|알려\s*줘|알려\s*주|찾아\s*(봐|줘)|검색|위키|어떤\s*(사람|인물|장수|장군|왕|분)|뭐\s*하던|뭐\s*한\s*사람)/.test(raw)) return false; /* 분명히 물을 때만 */
   const n = hzName(raw); if (!n) return false;
   if (typeof HC_ !== 'undefined' && HC_[n] && /(누구|약력|이야기|소개)/.test(raw)) { hzClose(); bioCard(n, 1); return true; } // 약력 카드가 있는 인물은 본판 카드로
   const o = S ? hzOff(n) : null, c = !o && S ? hzCity(n) : null;

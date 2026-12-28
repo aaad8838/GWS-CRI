@@ -325,7 +325,7 @@ footer a{color:var(--gold)}
 <button aria-pressed="false" data-f="kid">어린이</button>
 <button aria-pressed="false" data-f="hw">화담서원</button>
 <button aria-pressed="false" data-f="demo">시범영상화보집</button>
-<button aria-pressed="false" data-f="art">서예·문인화 화보집</button><button aria-pressed="false" data-f="trip">북간도 기행 사진첩</button>
+<button aria-pressed="false" data-f="art">서예·문인화 화보집</button><button aria-pressed="false" data-f="trip">북간도 여행 이야기</button>
 <input id="q" type="search" placeholder="책 제목·지은이로 찾기" aria-label="책 찾기">
 </div>
 </header>
@@ -341,7 +341,7 @@ footer a{color:var(--gold)}
 <div class="hwcase" id="shHw"></div></section>
 <section id="sDemo"><div class="plate"><h2>武 이순신검도 시범영상화보집</h2><p>화보 표지를 눌러 보세요. 시범·북 시범단·검형·수련과 심사</p></div><div class="chaek kidc democ" id="shDemo"></div></section>
 <section id="sArt"><div class="plate"><h2>墨 서예·문인화 화보집</h2><p>화보 표지를 눌러 보세요. 문인화·부채그림·서예 휘호·전시회·5·18 휘호대회</p></div><div class="chaek kidc democ" id="shArt"></div></section>
-<section id="sTrip"><div class="plate"><h2>山 북간도 기행 사진첩</h2><p>오천년간 조선의 얼 · 윤동주 시인 탄신 100주년 기념 북간도 기행 (2017년 여름, 용정에서 백두산 천지까지)</p></div><div class="chaek kidc democ" id="shTrip"></div></section>
+<section id="sTrip"><div class="plate"><h2>山 북간도 여행 이야기</h2><p>오천년간 조선의 얼 · 윤동주 시인 탄신 100주년 기념 북간도 여행 이야기 (2017년 여름, 용정에서 백두산 천지까지)</p></div><div class="chaek kidc democ" id="shTrip"></div></section>
 
 </main>
 <footer>책은 매일 한 권씩 늘어납니다 · <a href="https://www.youtube.com/@eastseasword/videos">유튜브 채널 전체 보기</a></footer>
@@ -635,7 +635,7 @@ function albShow(n,j,from){
   const a=TRIP[n]; if(!a) return; acur=n; ai=Math.max(0,Math.min(j||0,a.p.length-1)); hcur=null; cur=null; dcur=null;
   const p=a.p[ai], src=PBASE+a.k+'/'+p.f, poem=a.poem&&a.poem[p.cap];
   op.innerHTML=`<div class="pg l"><div class="screen tall"><div class="alb"><img src="${src}" alt="${esc(p.cap||a.t)}"><button class="ab p" data-aj="${ai-1}" aria-label="앞 사진" ${ai?'':'hidden'}>‹</button><button class="ab n" data-aj="${ai+1}" aria-label="다음 사진" ${ai<a.p.length-1?'':'hidden'}>›</button><span class="cnt">${ai+1} / ${a.p.length}</span></div></div><p class="quote">「${esc(a.q)}」</p></div>
-  <div class="pg r"><div class="rib" aria-hidden="true"></div><span class="cat" style="background:${a.col}">북간도 기행 사진첩</span><div class="ttl"><h3>${esc(a.t)}<small style="display:block;font:400 16px 'Noto Sans KR',sans-serif;color:#7a1f12;margin-top:6px">${esc(a.d)}</small></h3><div class="seal" aria-hidden="true">얼</div></div>
+  <div class="pg r"><div class="rib" aria-hidden="true"></div><span class="cat" style="background:${a.col}">북간도 여행 이야기</span><div class="ttl"><h3>${esc(a.t)}<small style="display:block;font:400 16px 'Noto Sans KR',sans-serif;color:#7a1f12;margin-top:6px">${esc(a.d)}</small></h3><div class="seal" aria-hidden="true">얼</div></div>
   <p class="acap">${esc(p.cap||'')}${p.time?` <small style="font:400 13px 'Noto Sans KR',sans-serif;color:#7a5a32">${esc(p.time)}</small>`:''}</p>${poem?`<div class="apoem">${esc(poem)}</div>`:''}
   ${a.v?`<button class="avid" data-av="${n}">▶ ${esc(a.vt||'영상 보기')}</button>`:''}
   <div class="athumbs">${a.p.map((q,k)=>`<button data-aj="${k}" aria-label="${k+1}번 사진" aria-current="${k===ai}"><img src="${PBASE+a.k+'/'+q.f.replace(/\.jpg$/,'_t.jpg')}" alt="" loading="lazy"></button>`).join('')}</div>

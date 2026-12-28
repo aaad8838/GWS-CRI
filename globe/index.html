@@ -1,14 +1,15 @@
 <!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>이순신검도 세계 지부 · 보석 지구본</title>
+<title>이순신검도 지구 명상판 · 세계 지부 현황</title>
 <link rel="canonical" href="https://eastseasword.com/globe/"><link rel="icon" href="/favicon.svg">
 <meta name="description" content="이순신검도 세계 지부 현황. 지구 위에 빛나는 보석이 지부입니다. 지부가 하나 늘 때마다 보석이 하나 늘어납니다.">
-<meta property="og:title" content="이순신검도 세계 지부 · 보석 지구본"><meta property="og:description" content="지부가 하나 늘 때마다 보석이 하나. 빛이 많아질수록 세계대회가 가까워집니다."><meta property="og:image" content="https://eastseasword.com/img/branch/globe-og.jpg"><meta property="og:url" content="https://eastseasword.com/globe/"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="이순신검도 지구 명상판 · 세계 지부 현황"><meta property="og:description" content="지부가 하나 늘 때마다 보석이 하나. 빛이 많아질수록 세계대회가 가까워집니다."><meta property="og:image" content="https://eastseasword.com/img/branch/globe-og.jpg"><meta property="og:url" content="https://eastseasword.com/globe/"><meta name="twitter:card" content="summary_large_image">
 <style>
 html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 45%,#16203a,#05070e 75%);color:#f4f1e8;font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 #sky,#g{position:fixed;inset:0;width:100%;height:100%}#sky{pointer-events:none}#g{touch-action:none;cursor:grab}#g.drag{cursor:grabbing}
 .top{position:fixed;top:0;left:0;right:0;text-align:center;padding:16px 12px 0;pointer-events:none}
 .top b{font-family:"Noto Serif KR",serif;font-size:22px;color:#f2c14e;letter-spacing:.04em}
+.top .sub{margin:3px 0 0;font-size:13px;letter-spacing:.08em;color:#d9c48a}
 .top .cnt{margin:8px 0 0;font-size:15px;color:#e9e4d6}.top .cnt em{font-style:normal;font-size:26px;font-weight:800;color:#fff;text-shadow:0 0 16px #f2c14e99;vertical-align:-2px;margin:0 3px}
 .top p.m{margin:6px 0 0;font-size:13px;color:#bdbbb4;line-height:1.5}
 .bot{position:fixed;left:0;right:0;bottom:0;padding:0 10px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
@@ -38,7 +39,7 @@ html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 45%,#16
 <canvas id="sky" aria-hidden="true"></canvas><canvas id="g" aria-label="이순신검도 지부가 보석으로 표시된 회전 지구본"></canvas>
 <a class="home" id="homeA" href="/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h5v-5h3v5h5V10" fill="none" stroke="#f2c14e" stroke-width="1.8" stroke-linejoin="round"/></svg><span id="home">홈페이지</span></a>
 <nav class="sr" id="orgs" aria-label="함께하는 곳"></nav>
-<a class="book" id="bookA" href="https://www.youtube.com/@eastseasword/videos" target="_blank" rel="noopener"><span class="bk"><small id="bk1">이순신검도</small><b id="bk2">오디오북</b><i>🎧</i></span></a><div class="top"><b id="tt">이순신검도 세계 지부</b>
+<a class="book" id="bookA" href="https://www.youtube.com/@eastseasword/videos" target="_blank" rel="noopener"><span class="bk"><small id="bk1">이순신검도</small><b id="bk2">오디오북</b><i>🎧</i></span></a><div class="top"><b id="tt">이순신검도 지구 명상판</b><div class="sub" id="sub">세계 지부 현황</div>
 <div class="cnt" id="cnt">지금 지구 위에 빛나는 보석 <em id="n">0</em>개</div>
 <p class="m"><span id="m1">지부가 하나 늘 때마다 보석이 하나 늘어납니다.</span><br><span id="m2">빛이 많아질수록 세계대회가 가까워집니다.</span></p></div>
 <div class="bot"><div class="card" id="card"><h3 id="ct"></h3><div class="c" id="cc"></div><div class="n" id="cn"></div><a id="cl" target="_blank" rel="noopener"></a></div>
@@ -80,7 +81,8 @@ var LINKS = [["용두도장","워싱턴 DC 지부",{ko:"민족정기에서 인�
 var LANG=(function(){var ok=/^(ko|en|ja|zh|es|ru)$/,q=(location.search.match(/lang=(\w+)/)||[])[1];if(ok.test(q||''))return q;try{var s=localStorage.getItem('lang');if(ok.test(s||''))return s}catch(e){}var n=((navigator.languages&&navigator.languages[0])||navigator.language||'ko').slice(0,2).toLowerCase();return ok.test(n)?n:'en'})();
 function tx(v){return v&&typeof v==='object'?(v[LANG]||v.ko):v}
 var T={
- title:{ko:"이순신검도 세계 지부",en:"Yi Sun-sin Gumdo World Branches",ja:"李舜臣剣道 世界の支部",zh:"李舜臣劍道 世界分館",es:"Sedes de Yi Sun-sin Gumdo en el mundo",ru:"Филиалы Ли Сун Син Гумдо в мире"},
+ title:{ko:"이순신검도 지구 명상판",en:"Yi Sun-sin Gumdo Earth Meditation",ja:"李舜臣剣道 地球瞑想盤",zh:"李舜臣劍道 地球冥想盤",es:"Meditación Tierra de Yi Sun-sin Gumdo",ru:"Медитация «Земля» Ли Сун Син Гумдо"},
+ sub:{ko:"세계 지부 현황",en:"Our branches around the world",ja:"世界の支部",zh:"世界分館現況",es:"Nuestras sedes en el mundo",ru:"Наши филиалы в мире"},
  cnt:{ko:"지금 지구 위에 빛나는 보석 {n}개",en:"Jewels shining on Earth now: {n}",ja:"いま地球に輝く宝石 {n}個",zh:"此刻在地球上閃耀的寶石 {n} 顆",es:"Joyas que brillan hoy en la Tierra: {n}",ru:"Сейчас на Земле сияет драгоценностей: {n}"},
  m1:{ko:"지부가 하나 늘 때마다 보석이 하나 늘어납니다.",en:"Each new branch adds one more jewel.",ja:"支部が一つ増えるたびに、宝石が一つ増えます。",zh:"每多一個分館，就多一顆寶石。",es:"Cada nueva sede añade una joya más.",ru:"С каждым новым филиалом появляется ещё одна драгоценность."},
  m2:{ko:"빛이 많아질수록 세계대회가 가까워집니다.",en:"The more lights, the closer the World Championship.",ja:"光が増えるほど、世界大会が近づきます。",zh:"光越多，世界大會就越近。",es:"Cuantas más luces, más cerca el Campeonato Mundial.",ru:"Чем больше огней, тем ближе чемпионат мира."},
@@ -341,7 +343,7 @@ var hits=[];
 var GL={s:-1,v:0,next:null},ARC={t:0,a:[]},SPN={on:false,n:0,best:0,show:0,res:0,rec:false,mile:0,flash:0};try{SPN.best=+localStorage.getItem('globeBest')||0}catch(e){}
 // 보석 태어나기 (차례로)
 (function(){document.title=t_('title')+' · 💎';document.getElementById('tt').textContent=t_('title');var c=document.getElementById('cnt'),parts=t_('cnt',{n:'\u0001'}).split('\u0001');c.textContent='';c.appendChild(document.createTextNode(parts[0]));var em=document.createElement('em');em.id='n';em.textContent='0';c.appendChild(em);c.appendChild(document.createTextNode(parts[1]||''));
- ['m1','m2','hint','inv','home','bk1','bk2'].forEach(function(k){document.getElementById(k).textContent=t_(k)});document.getElementById('inv').href=LP+'#branch';document.getElementById('homeA').href=LP;document.getElementById('bookA').setAttribute('aria-label',t_('bk1')+' '+t_('bk2'))})();
+ ['sub','m1','m2','hint','inv','home','bk1','bk2'].forEach(function(k){document.getElementById(k).textContent=t_(k)});document.getElementById('inv').href=LP+'#branch';document.getElementById('homeA').href=LP;document.getElementById('bookA').setAttribute('aria-label',t_('bk1')+' '+t_('bk2'))})();
 (function(){var box=document.getElementById('orgs');box.setAttribute('aria-label',t_('orgT'));
  ORGS.forEach(function(o){var el;if(o.link){el=document.createElement('a');el.href=orgUrl(o)}else el=document.createElement('span');el.textContent=tx(o.name);box.appendChild(el)})})();
 var nEl=document.getElementById('n');

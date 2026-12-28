@@ -249,7 +249,7 @@ function newGame(sid, pick, cameo) {
   const sc = SCEN[sid];
   S = { sid, era: sc.era, year: sc.year, month: sc.month, turn: 0, player: pick || sc.player, fac: {}, order: [], cities: [], offs: [], armies: [], grid: GRID_V, tOwn: new Array(N).fill(null), exp: '', rel: {}, met: {}, news: [], ev: { giri: 0, wsin: 0, queue: [] }, nid: 1, over: false };
   CITIES.forEach((ct, k) => {
-    S.cities.push({ id: ct[0], name: ct[1][sc.era], owner: null, troops: Math.round(rnd(1500, 3500) / 100) * 100, agri: Math.round(rnd(250, 450)), comm: Math.round(rnd(200, 420)), def: 400, port: ct[4], area: ct[5], k });
+    S.cities.push({ id: ct[0], name: cityNameFor(ct, sc.era, sid), n660: sid === 's660' && ct[5] === 'c' && ct[0] !== 'lhasa' ? ct[1][1] : undefined, owner: null, troops: Math.round(rnd(1500, 3500) / 100) * 100, agri: Math.round(rnd(250, 450)), comm: Math.round(rnd(200, 420)), def: 400, port: ct[4], area: ct[5], k });
   });
   for (const fd of sc.factions) {
     S.fac[fd.id] = { id: fd.id, n: fd.n, c: fd.c, title: fd.title, gold: fd.gold, food: fd.food, ruler: -1, alive: true };
@@ -1015,7 +1015,7 @@ function storyCapture(c, old) {
   }
   milestones();
 }
-const JOIN_SAY = { 결사: '목숨을 걸 자리라면 제가 먼저 서겠습니다.', 기마: '말발굽 소리로 적의 간담을 서늘하게 하겠습니다.', 신산: '싸움은 칼보다 먼저 머리로 이기는 것입니다.', 수군: '바다는 우리의 길입니다. 배를 맡겨 주십시오.', 수성: '제가 지키는 성은 쉽게 떨어지지 않습니다.', 내정: '백성이 배부르면 군사는 저절로 강해집니다.', 인덕: '사람을 얻는 것이 땅을 얻는 것보다 먼저입니다.', 등용: '숨은 인재를 찾아 장군께 모셔 오겠습니다.', 돌격: '선봉을 맡겨 주십시오. 앞장서겠습니다.', 매복: '적이 지나갈 길목은 제가 압니다.', 궁술: '백 걸음 밖에서도 적장의 투구를 맞히겠습니다.', 일기: '적장과 맞서는 일은 저에게 맡기십시오.', 학익: '바다 위에 학의 날개를 펼치겠습니다.' };
+const JOIN_SAY = { 결사: '목숨을 걸 자리라면 제가 먼저 서겠습니다.', 기마: '말발굽 소리로 적의 간담을 서늘하게 하겠습니다.', 신산: '싸움은 검보다 먼저 머리로 이기는 것입니다.', 수군: '바다는 우리의 길입니다. 배를 맡겨 주십시오.', 수성: '제가 지키는 성은 쉽게 떨어지지 않습니다.', 내정: '백성이 배부르면 군사는 저절로 강해집니다.', 인덕: '사람을 얻는 것이 땅을 얻는 것보다 먼저입니다.', 등용: '숨은 인재를 찾아 장군께 모셔 오겠습니다.', 돌격: '선봉을 맡겨 주십시오. 앞장서겠습니다.', 매복: '적이 지나갈 길목은 제가 압니다.', 궁술: '백 걸음 밖에서도 적장의 투구를 맞히겠습니다.', 일기: '적장과 맞서는 일은 저에게 맡기십시오.', 학익: '바다 위에 학의 날개를 펼치겠습니다.' };
 /* ───── 성을 얻을 때마다 인재 한 명 이상 (1227e) ───── */
 /* 1229b 총사령관 「번호 말고 실제 이름으로 — 장수야」: 성을 얻어 나오는 인물은 그 고을의 실제 인물(08_660_680_실제장수_보충.md, 원문 대조) 먼저,
    없으면 지어낸 이름(「상상」 표시), 번호는 쓰지 않음. 형식: 이름|문무|성 id들|한 줄|출전|마지막 해 */
@@ -1325,7 +1325,7 @@ function hongMonth() {
     if ((S.hongAsk || {})[f] && S.turn < S.hongAsk[f]) continue;
     (S.hongAsk ||= {})[f] = S.turn + 6;
     const fn = F(f).n, r = rel(S.player, f);
-    staffCard('손잡기를 청함 — ' + fn, `장군님, ${esc(fn)}의 사신이 왔습니다. 「백제의 문화와 마음을 우리 백성이 좋아합니다. 칼을 거두고 손을 잡읍시다.」 <span class="sc">(상상 대사)</span><br>호감 ${hogOf(f)}.`, `장군님, ${fn}이 손을 잡자고 청합니다. 받아들일까요?`,
+    staffCard('손잡기를 청함 — ' + fn, `장군님, ${esc(fn)}의 사신이 왔습니다. 「백제의 문화와 마음을 우리 백성이 좋아합니다. 검을 거두고 손을 잡읍시다.」 <span class="sc">(상상 대사)</span><br>호감 ${hogOf(f)}.<br><span class="sc">손을 잡아도 그 나라 성은 천하통일에 셉니다. 나중에 동맹을 깨고 치거나, 80%를 넘긴 뒤 위임으로 얻습니다.</span>`, `장군님, ${fn}이 손을 잡자고 청합니다. 받아들일까요?`,
       [{ t: '손을 잡는다', kw: 'ok', f: () => { (S.hongAlly ||= {})[f] = 1; if (r !== 'blood' && r !== 'son') setRel(S.player, f, 'ally'); addCult(S.player, 3); news(`${fn}과 손을 잡았습니다. 문화로 맺은 벗이 ${hongFriends().length}나라입니다.`); } },
        { t: '다음에', kw: 'no' }]);
     break;
@@ -1766,6 +1766,8 @@ function runQueue() {
     else if (k === 'ally:liaoxi') { for (const c of fCities('baekje')) if (c.area === 'c' || c.area === 'm') c.troops += 1000; evq('요서의 옛 이야기', `<p>요서 땅에 들어서자, 늙은 뱃사람들이 할아버지의 할아버지 때 바다 건너온 백제 사람들 이야기를 들려줍니다. 고을 사람들이 스스로 백제군에 들어옵니다.</p><p class="sc">대륙의 백제 성마다 병사 1,000</p><div class="hist">${HISTORY.liaoxi}</div>`); }
     else if (k === 'ally:jikgong') { const m = cityById('moling'); if (m) m.comm = Math.min(999, m.comm + 150); evq('양직공도의 기억', `<p>옛 남조의 서울 건강(말릉)에 들었습니다. 오래된 화첩 속에서 백제 사신의 그림이 나왔습니다. 바닷길로 오가던 옛 인연이 되살아나 상인들이 몰려듭니다.</p><p class="sc">말릉 상업 +150</p><div class="hist">${HISTORY.jikgong}</div>`); }
     else if (k.startsWith('fall:')) { const f = k.slice(5); evq(`${F(f).n} 멸망`, `<p>${iga(esc(F(f).n))} 역사 속으로 사라졌습니다.</p>`); }
+    else if (k === 'ms:mid') uniMidEvent();
+    else if (k === 'ms:fix') uniFixEvent();
     else if (k.startsWith('ms:')) milestoneEvent(k.slice(3));
   }
 }
@@ -1814,7 +1816,44 @@ function milestones() {
   const area = a => S.cities.filter(c => c.area === a).every(c => cityOk(c));
   const check = (k, ok) => { if (!ms[k] && ok) { ms[k] = 1; (S.ev.queue = S.ev.queue || []).push('ms:' + k); } };
   check('k', area('k')); check('c', area('c') && area('m')); check('j', S.cities.filter(c => c.area === 'j').every(c => cityOk(c)));
-  check('all', S.cities.every(c => cityOk(c)));
+  const u = uniState(); // 1229p 총재 결정(12/28 04:11): 80% 점령 → 중간 엔딩 → (가) 나머지 위임해 자동 통일 / (나) 끝까지 직접. 2막은 늘 통일이 다 된 채로
+  if ((S.unified || S.act2) && !u.full && !ms.fix1229p) { ms.fix1229p = 1; (S.ev.queue = S.ev.queue || []).push('ms:fix'); return; } // 옛 기준(동맹 땅도 통일로 침)으로 넘어간 판
+  check('mid', u.pct >= UNI_MID && !u.full);
+  check('all', u.full);
+}
+const UNI_MID = .8;
+const palF = f => f === S.player || ['blood', 'son'].includes(rel(S.player, f)); // 끝까지 함께하는 나라(혈맹·아들 나라) — 이 나라 땅은 통일에서 뺌
+function uniState() { // 통일에 셀 성 = 혈맹·아들 나라 성을 뺀 모든 성(동맹국 성도 셈). 주인 없는 성은 우리·혈맹·아들 나라 땅에 둘러싸이면 셈
+  const pool = S.cities.filter(c => !(c.owner && c.owner !== S.player && palF(c.owner)));
+  const ok = c => c.owner === S.player || !c.owner && encl(c) && (() => { const h = CITY_HEX[c.id]; for (let i = 0; i < N; i++) { if (hdist(i, h) > 3) continue; const o = S.tOwn[i]; if (o && !palF(o)) return false; } return true; })();
+  const mine = pool.filter(ok).length, left = pool.filter(c => !ok(c));
+  return { pool: pool.length, mine, left, pct: pool.length ? mine / pool.length : 1, full: !left.length };
+}
+function uniDelegate(quiet, skipEnd) { // (가) 나머지 위임: 남은 나라들이 귀순 → 천하통일
+  const u = uniState(); if (u.full) return '장군님, 이미 천하가 하나입니다.';
+  const byF = new Map(); for (const c of u.left) { const k = c.owner || ''; if (!byF.has(k)) byF.set(k, []); byF.get(k).push(c); }
+  const names = [];
+  for (const [f, cs] of byF) {
+    if (f) { for (const a of fArmies(f)) { const c = nearestCity(f, a.q) || cs[0]; if (c) c.troops += a.troops; } S.armies = S.armies.filter(a => a.f !== f);
+      for (const o of S.offs.filter(o => o.f === f && o.st === 'serve')) { if (Math.random() < .6) { o.f = S.player; o.army = null; } else { o.st = 'free'; o.f = null; o.army = null; } }
+      if (!S.cities.some(c => c.owner === f && !cs.includes(c))) F(f).alive = false; names.push(F(f).n); }
+    for (const c of cs) { c.owner = S.player; c.capT = S.turn; for (let i = 0; i < N; i++) if (REG[i] === c.k) S.tOwn[i] = S.player; }
+  }
+  if (skipEnd) { S.ev.ms.all = 1; S.unified = S.unified || S.turn + 1; } // 중간 엔딩을 이미 보셨으면 천하통일 장면을 되풀이하지 않음
+  V.dirtyT = true; S.ev.mid = 'deleg'; news(`🕊 남은 ${names.length ? names.join('·') : '성'}이(가) 장군님의 뜻을 따라 귀순했습니다. (${u.left.length}곳)`);
+  milestones(); autosave(); req(); if (!quiet) showEventsSoon();
+  return `장군님, 남은 ${u.left.length}곳이 싸우지 않고 귀순했습니다. 천하통일입니다!`;
+}
+function uniMidEvent() {
+  const u = uniState(), rest = new Map(); for (const c of u.left) { const n = c.owner ? F(c.owner).n : '주인 없는 땅'; rest.set(n, (rest.get(n) || 0) + 1); }
+  evq('중간 엔딩 — 천하의 대세', `<div class="jeonggi" style="font-size:22px">천하의 대세가 정해졌습니다</div><p>${S.year}년 ${S.month}월, 통일에 셀 성 ${u.pool}곳 가운데 <b>${u.mine}곳(${Math.round(u.pct * 100)}%)</b>에 우리 깃발이 올랐습니다. 남은 곳: ${[...rest].map(([n, k]) => `${esc(n)} ${k}곳`).join(', ')}.</p><p>어떻게 마무리하시겠습니까?</p><ul><li><b>중간 엔딩 보기</b> — 엔딩을 모두 보신 뒤 「다음 게임을 진행하겠습니까?」를 여쭙습니다. 진행하시면 남은 곳은 귀순하여 통일이 다 된 채로 2차 미션에 들어갑니다.</li><li><b>계속 정복</b> — 남은 성을 직접 얻어 천하통일을 완벽하게 매듭짓습니다. 마음이 바뀌면 언제든 「나머지 위임해」라고 하십시오.</li></ul><p class="sc">혈맹 고구려·아들 나라 왜의 땅은 통일에서 뺍니다(우리 편). 동맹국 땅은 셉니다.</p>`,
+    [{ t: '중간 엔딩 보기', kw: 'ok', f: () => { evq('천하통일 — 중간 엔딩', ending() + `<p style="margin-top:12px"><b>다음 게임을 진행하겠습니까?</b> 「진행」을 고르시면 남은 ${u.left.length}곳이 귀순하여 천하통일을 마치고, 2차 미션 「이순신검도 문명」(도장을 열어 성마다 금관 깃발을 꽂는 길)으로 갑니다.</p>`, [{ t: '진행', kw: 'ok', f: () => staffSay(uniDelegate(false, true)) }, { t: '계속 정복', kw: 'no', f: () => { S.ev.mid = 'self'; staffSay('명 받았습니다. 남은 성을 직접 치겠습니다. 마음이 바뀌시면 「나머지 위임해」라고 하십시오.'); } }]); showEventsSoon(); } }, { t: '계속 정복', kw: 'no', f: () => { S.ev.mid = 'self'; staffSay(`명 받았습니다. 남은 ${u.left.length}곳을 직접 치겠습니다. 「공략 안내」로 다음 성을 보시고, 마음이 바뀌시면 「나머지 위임해」라고 하십시오.`); } }]);
+}
+function uniFixEvent() { // 옛 기준으로 2막에 넘어간 판
+  const u = uniState();
+  evq('천하통일 기준이 바뀌었습니다', `<p>총재님 하명대로, 이제 천하통일은 <b>혈맹·아들 나라 땅을 뺀 모든 성</b>을 얻어야 합니다. 이 판은 아직 <b>${u.left.length}곳</b>이 남아 있습니다(${Math.round(u.pct * 100)}%).</p><ul><li><b>나머지 위임</b> — 남은 곳이 귀순하여 통일을 마치고, 2막을 그대로 이어 갑니다.</li><li><b>1막으로 돌아가기</b> — 남은 성을 직접 정복합니다. 연 도장과 관원은 그대로 남고, 통일하면 2막이 다시 이어집니다.</li></ul>`,
+    [{ t: '나머지 위임', kw: 'ok', f: () => { S.ev.ms.all = 1; staffSay(uniDelegate(true).replace('천하통일입니다!', '천하통일을 마치고 2막을 이어 갑니다.')); } },
+     { t: '1막으로 돌아가기', kw: 'no', f: () => { S.act2Was = S.act2 || S.act2Was; S.act2 = null; S.unified = null; S.ev.ms.all = 0; S.ev.ms.mid = 1; S.ev.mid = 'self'; autosave(); try { refresh(); } catch (e) {} staffSay(`명 받았습니다. 1막으로 돌아갑니다. 남은 ${u.left.length}곳을 직접 치겠습니다. 도장과 관원은 그대로 둡니다.`); } }]);
 }
 /* ───── 1229c 2막 「이순신검도 문명」 (총재 12/27 13:24~13:33) ─────
    1막 천하평정이 끝나면(S.unified) 2막이 열린다(S.act2). 시대는 햇수가 아니라 관원 수로 넘어간다: 백가제해 → 고려 → 조선 → 근대 → 오늘.
@@ -1828,7 +1867,8 @@ const ERAS = [{ n: '백가제해', need: 0 }, { n: '고려', need: 600 }, { n: '
    한 줄 약력은 공훈전자사료관 공적개요와 대조됨(1229d). 홍범도는 논란으로 예비, 함흥은 이준. 성 id → { n, w(생몰), h(계열·훈격·연도), l(한 줄) } */
 const DOJO_NAMES = {"hanseong": {"n": "허위", "w": "허위(1855~1908)", "h": "의병·대한민국장·1962", "l": "13도 창의군 서울 진공 작전을 이끈 의병장"}, "ungjin": {"n": "유관순", "w": "유관순(1902~1920), 여", "h": "3.1운동·대한민국장·2019", "l": "천안 아우내 만세, 옥중에서도 만세"}, "wansan": {"n": "이석용", "w": "이석용(1877~1914)", "h": "의병·독립장·1962", "l": "임실·진안 일대 호남 의병장"}, "yeosu": {"n": "안규홍", "w": "안규홍(1879~1910)", "h": "의병·독립장·1963", "l": "보성의 머슴 출신 의병장 「담살이 의병」"}, "tamna": {"n": "부춘화", "w": "부춘화(1908~1995), 여", "h": "국내항일·건국포장·2003", "l": "1932 제주 해녀 항일"}, "seorabeol": {"n": "신돌석", "w": "신돌석(1878~1908)", "h": "의병·대통령장·1962", "l": "영덕·영해의 평민 의병장 「태백산 호랑이」"}, "geumgwan": {"n": "박재혁", "w": "박재혁(1895~1921)", "h": "중국방면·독립장·1962", "l": "부산경찰서에 폭탄을 던짐"}, "gangneung": {"n": "민긍호", "w": "민긍호(1865~1908)", "h": "의병·대통령장·1962", "l": "원주 진위대 출신, 강원 의병"}, "pyeongyang": {"n": "안창호", "w": "안창호(1878~1938)", "h": "임시정부·대한민국장·1962", "l": "평양 대성학교, 「힘을 기르소서」"}, "seoanpyeong": {"n": "오동진", "w": "오동진(1889~1944)", "h": "만주방면·대한민국장·1962", "l": "의주 사람, 광정단·정의부"}, "okjeo": {"n": "이준", "w": "이준(1859~1907), 함경남도 북청", "h": "계몽운동·대한민국장·1962", "l": "1907 헤이그 만국평화회의 특사"}, "gungnae": {"n": "이상룡", "w": "이상룡(1858~1932)", "h": "임시정부·독립장·1962", "l": "서간도 경학사, 임시정부 국무령"}, "hyeondo": {"n": "이회영", "w": "이회영(1867~1932)", "h": "만주방면·독립장·1962", "l": "여섯 형제가 재산을 바쳐 신흥무관학교"}, "buyeo": {"n": "남자현", "w": "남자현(1872~1933), 여", "h": "만주방면·대통령장·1962", "l": "만주의 「여자 안중근」, 단지혈서"}, "yangpyeong": {"n": "양세봉", "w": "양세봉(1896~1934)", "h": "만주방면·독립장·1962", "l": "조선혁명군 총사령, 영릉가 전투"}, "solbin": {"n": "최재형", "w": "최재형(1860~1920)", "h": "임시정부·독립장·1962", "l": "연해주 한인의 아버지, 안중근 의거 뒷받침"}, "heishui": {"n": "문창범", "w": "문창범(1870~1934)", "h": "만주방면·대통령장·1990", "l": "연해주 대한국민의회"}, "orkhon": {"n": "이태준", "w": "이태준(1883~1921)", "h": "중국방면·애족장·1990", "l": "파리평화회의 대표 파견에 독립자금 2천 달러를 김규식에게 전함(공적개요). 몽골에서 의사로 일함(널리 알려진 사실)"}, "ji": {"n": "신채호", "w": "신채호(1880~1936)", "h": "계몽운동·대통령장·1962", "l": "「역사를 잊은 민족」 사학자, 북경 활동"}, "changan": {"n": "지청천", "w": "지청천(1888~1957)", "h": "광복군·대통령장·1962", "l": "한국광복군 총사령(시안에 광복군 2지대)"}, "wu": {"n": "윤봉길", "w": "윤봉길(1908~1932)", "h": "의열투쟁·대한민국장·1962", "l": "1932 상해 훙커우 공원 의거"}, "kuaiji": {"n": "이동녕", "w": "이동녕(1869~1940)", "h": "임시정부·대통령장·1962", "l": "임시정부 주석, 항저우·자싱 피란 시기"}, "changsha": {"n": "정정화", "w": "정정화(1900~1991), 여", "h": "중국방면·애족장·1990", "l": "임시정부 살림을 맡은 「임정의 안주인」"}, "jiangzhou": {"n": "김구", "w": "김구(1876~1949)", "h": "임시정부·대한민국장·1962", "l": "충칭 임시정부 주석 (2막 스승으로도 등장)"}, "jiangxia": {"n": "박차정", "w": "박차정(1910~1944), 여", "h": "중국방면·독립장·1995", "l": "조선의용대 부녀복무단"}, "jianning": {"n": "권기옥", "w": "권기옥(1903~1988), 여", "h": "중국방면·독립장·1977", "l": "윈난 항공학교 출신 첫 여성 비행사"}, "moling": {"n": "신규식", "w": "신규식(1880~1922)", "h": "임시정부·대통령장·1962", "l": "동제사, 중국 혁명가들과 연대"}, "nanhai": {"n": "오광심", "w": "오광심(1910~1976), 여", "h": "광복군·독립장·1977", "l": "광복군 여성 대원"}, "tsushima": {"n": "최익현", "w": "최익현(1833~1907)", "h": "의병·대한민국장·1962", "l": "태인 의병, 대마도에서 순국"}, "musashi": {"n": "이봉창", "w": "이봉창(1901~1932)", "h": "의열투쟁·대통령장·1962", "l": "1932 도쿄 의거"}, "hakata": {"n": "윤동주", "w": "윤동주(1917~1945)", "h": "학생운동·독립장·1990", "l": "시인, 후쿠오카 형무소에서 순국"}, "yamato": {"n": "송몽규", "w": "송몽규(1917~1945)", "h": "일본방면·애국장·1995", "l": "윤동주의 벗, 교토 유학 중 체포"}, "naniwa": {"n": "박열", "w": "박열(1902~1974)", "h": "일본방면·대통령장·1989", "l": "도쿄에서 항일, 22년 옥살이"}};
 const dojoName = d => d.nm ? `${d.nm} 도장` : '도장';
-const DOJO_COST = 800, DOJO_MIN = 75, DOJO_CC = 3, DOJO_FULL = 100, ERA_OPEN = 1; /* ERA_OPEN: 이 판에서 열린 시대 수(첫 시대만) */
+const DOJO_MO = 2; /* 1229p: 미션 석 달→두 달, 관원 5+단계×2 (시뮬로 맞춤) */
+const DOJO_COST = 800, DOJO_MIN = 70, DOJO_CC = 1, DOJO_FULL = 100, ERA_OPEN = 1; /* ERA_OPEN: 이 판에서 열린 시대 수(첫 시대만) */
 const patchOf = s => PATCH[Math.min(PATCH.length - 1, s)];
 const dojoList = () => Object.entries(S.dojo || {}).map(([id, d]) => ({ c: S.cities.find(c => String(c.id) === id), d })).filter(x => x.c);
 const dojoTotal = () => dojoList().reduce((a, x) => a + x.d.n, 0);
@@ -1839,7 +1879,7 @@ function dojoWhyNot(c) {
   if (!c || c.owner !== S.player) return ['우리 성이 아닙니다'];
   if ((S.dojo || {})[c.id]) return ['이미 도장이 있습니다'];
   if (!hasTeacher(c)) w.push('스승(문화센터)을 모셔야 합니다');
-  if (c !== capital(S.player) && ccN(c) < DOJO_CC) w.push(`문화 카드 ${DOJO_CC}장(지금 ${ccN(c)}장)`);
+  if (!S.act2 && c !== capital(S.player) && ccN(c) < DOJO_CC) w.push(`문화 카드 ${DOJO_CC}장(지금 ${ccN(c)}장)`);
   if (minOf(c) < DOJO_MIN) w.push(`민심 ${DOJO_MIN}(지금 ${minOf(c)})`);
   if (F(S.player).gold < DOJO_COST) w.push(`금 ${fmt(DOJO_COST)}`);
   return w;
@@ -1865,7 +1905,9 @@ function dojoNeed(c, d) { /* 지금 미션을 막는 까닭, 없으면 null */
   return null;
 }
 /* 1229j 밤 시험: 2막에서 둘째 도장이 「스승(문화센터)」에 막혀 60달 동안 한 곳뿐 → 「도장 준비 맡기기」: 참모가 달마다 가장 가까운 후보 성에 스승을 모시고(금 300), 갖춰지면 도장을 엽니다(금 800). 문화 카드·민심은 내정으로만 오릅니다. */
-function dojoAutoPrep() {
+function dojoAutoPrep() { for (let k = 0; k < DOJO_AUTO_N; k++) dojoAutoPrep1(); } /* 1229p 시뮬: 156달에 깃발 3/67 → 한 달에 세 가지까지 */
+const DOJO_AUTO_N = 3;
+function dojoAutoPrep1() {
   if (!S.dojoAuto) return; const fa = F(S.player);
   const C = fCities(S.player).filter(c => !(S.dojo || {})[c.id]).map(c => ({ c, w: dojoWhyNot(c) })).sort((a, b) => a.w.length - b.w.length);
   const ready = C.find(x => !x.w.length); if (ready && fa.gold >= DOJO_COST + 300) { const r = dojoOpen(ready.c, true); news('🥋 (맡김) ' + String(r || '').replace(/^장군님, /, '').slice(0, 80)); return; }
@@ -1873,27 +1915,28 @@ function dojoAutoPrep() {
     if (/절을/.test(need) && fa.gold >= TEMPLE_COST + 500) { const r = buildTemple(c, 'min'); if (/^명 받았습니다/.test(r)) { news('🥋 (맡김) ' + r.replace(/^명 받았습니다\. /, '')); return; } }
     if (/사범/.test(need)) { const mine = fCities(S.player); const o = S.offs.filter(o => o.st === 'serve' && o.f === S.player && o.army == null && o.war >= 60 && o.city !== c.id && !o.road && S.offs.filter(q => q.st === 'serve' && q.f === S.player && q.city === o.city && q.army == null).length >= 2).sort((a, b) => hdist(CITY_HEX[a.city] ?? 0, CITY_HEX[c.id]) - hdist(CITY_HEX[b.city] ?? 0, CITY_HEX[c.id]) || b.war - a.war)[0];
       if (o && mine.some(m => m.id === o.city)) { o.city = c.id; o.done = true; news(`🥋 (맡김) ${o.name} 장군이 ${cname(c)} 도장 사범으로 갔습니다.`); return; } } }
+  { const m = C.find(x => x.w.length && x.w.every(w => /민심|스승|금/.test(w)) && x.w.some(w => /민심/.test(w)) && !(S.temple || {})[x.c.id]); if (m && fa.gold >= TEMPLE_COST + 500) { const r = buildTemple(m.c, 'min'); if (/^명 받았습니다/.test(r)) { news('🥋 (맡김) ' + r.replace(/^명 받았습니다\. /, '')); return; } } } /* 1229p 시뮬: 민심이 도장 길목 → 절 */
   const t = C.find(x => x.w.length && x.w.every(w => /스승/.test(w) || /민심/.test(w)) && !hasTeacher(x.c)) || C.find(x => !hasTeacher(x.c));
   if (t && fa.gold >= BAKSA_COST + 500) { const r = baksaHire('ogyeong', t.c); if (/^명 받았습니다/.test(r)) news('🥋 (맡김) ' + r.replace(/^명 받았습니다\. /, '')); }
 }
 function act2Intro() {
-  S.act2 = S.turn;
+  S.act2 = Math.max(1, S.turn);
   evq('2막 — 이순신검도 문명', `<div class="jeonggi" style="font-size:24px">민족정기(民族精氣)</div><p>검으로 얻은 천하를 이제 <b>사람으로</b> 꽃피울 때입니다.</p><p>스승을 모시고 문화가 무르익은 성에만 도장을 엽니다. 첫 관원 <b>한 사람</b>에서 시작해, 미션을 해내며 성마다 <b>백 명</b>을 기릅니다. 관원이 늘면 시대가 흐릅니다 — 백가제해, 고려, 조선, 근대, 그리고 오늘.</p><p class="sc">도장 여는 기준: 스승(문화센터) · 문화 카드 ${DOJO_CC}장 · 민심 ${DOJO_MIN} · 금 ${fmt(DOJO_COST)}. 수련생은 병력으로 쓰지 않습니다. 사람을 기르는 것이 뜻입니다.<br>말로: 「도장 열어」, 「관원 몇 명이야」. 메뉴: 「🥋 도장」.</p>`, [{ t: '시작한다', kw: 'ok' }]);
 }
 function dojoMonth() {
-  if (!S.unified) { const n = S.cities.filter(c => !cityOk(c)).length; if (n && n <= 10 && S.turn - (S.ev.campT ?? -99) >= 6) { S.ev.campT = S.turn; campaignGuide(); } return; }
+  if (!S.unified) { const n = uniState().left.length; if (n && n <= 10 && S.turn - (S.ev.campT ?? -99) >= 6) { S.ev.campT = S.turn; campaignGuide(); } return; }
   if (!S.act2) { act2Intro(); return; }
   try { dojoAutoPrep(); } catch (e) { logErr('dojoAuto', e); }
   const done = [];
   for (const { c, d } of dojoList()) {
     if (c.owner !== S.player || d.n >= DOJO_FULL) continue;
     if (dojoNeed(c, d)) { d.p = 0; continue; }
-    if (++d.p < 3) continue;
+    if (++d.p < DOJO_MO) continue;
     const pg = PROG[d.s % PROG.length]; if (pg.k === '줄') F(S.player).gold -= 100; if (pg.k === '경' && !dojoList().some(x => x.c !== c)) F(S.player).gold -= 300;
-    const add = Math.max(1, Math.round((3 + d.s * 1.5) * minMul(c)));
+    const add = Math.max(1, Math.round((5 + d.s * 2) * minMul(c)));
     d.n = Math.min(DOJO_FULL, d.n + add); d.s++; d.p = 0;
     done.push(`${cname(c)} ${pg.n} → ${patchOf(d.s - 1).n} 단계 마침, 관원 ${d.n}명`);
-    if (d.n >= DOJO_FULL) news(`${cname(c)} 도장의 관원이 백 명이 되었습니다! 🥋`);
+    if (d.n >= DOJO_FULL) news(`${cname(c)} 도장의 관원이 백 명이 되어 금관 깃발을 꽂았습니다! 🥋 (${flagN()}/${fCities(S.player).length})`);
   }
   if (done.length) news(`도장 소식: ${done.slice(0, 4).join(' · ')}${done.length > 4 ? ` 외 ${done.length - 4}곳` : ''}.`);
   const t = dojoTotal(), nx = ERAS[ERA_OPEN];
@@ -1901,6 +1944,7 @@ function dojoMonth() {
   if (S.turn % 3 === 0) { const can = fCities(S.player).filter(c => !dojoWhyNot(c).length); if (can.length) news(`장군님, 도장을 열 수 있는 성이 ${can.length}곳입니다: ${can.slice(0, 4).map(cname).join(', ')}. 「도장 열어」라고 하십시오.`); }
   const mine = fCities(S.player); if (mine.length && !S.ev.worldCup && mine.every(c => (S.dojo || {})[c.id]?.n >= DOJO_FULL)) { S.ev.worldCup = S.turn; dojoWorld(); }
 }
+const flagN = () => fCities(S.player).filter(c => (S.dojo || {})[c.id]?.n >= DOJO_FULL).length;
 function dojoWorld() {
   play(); setTimeout(play, 1600); setTimeout(play, 3200);
   evq('🌏 이순신검도 세계대회', `<p class="sc">꿈의 장면(상상)</p><p>모든 성의 관원이 백 명씩 찼습니다. 성마다 자란 유단자들이 뱃길로 모여듭니다. 그들의 제자, 또 그 제자들까지 — <b>100만 명</b>이 한자리에 섰습니다.</p><p>푸른 깃발 아래, 한 사람의 구령에 100만 자루의 검이 함께 오릅니다. 하늘에 「얼」 한 글자가 떠오릅니다.</p><div class="quote">단일 종목으로 올림픽을 넘어서다.<br>이기려고 모인 것이 아니라, 문무(文武)를 함께 닦아 오천년간 조선의 얼로 하나 되려고 모였다.</div><div class="jeonggi">인류정기(人類精氣)</div><p class="sc" style="text-align:center">민족정기로 시작하여, 인류정기로 맺는다.</p>`, [{ t: '충성!', kw: 'ok' }]);
@@ -2351,7 +2395,7 @@ function draw() {
     const i = CITY_HEX[c.id]; if (!EXP[i] || !V.lay[2]) continue;
     const [x, y] = w2s(cx(i), cy(i)); if (x < -60 || y < -60 || x > cv.width + 60 || y > cv.height + 60) continue;
     drawCastle(x, y, sc, c, V.vis[i]);
-    { const dj = (S.dojo || {})[c.id]; if (dj && V.vis[i]) { try { ctx.save(); ctx.globalAlpha = .92; drawPatch(ctx, x - 19 * sc, y - 14 * sc, 6 * sc, dj.s); if (V.cam.z >= 1.4) { ctx.font = `bold ${Math.round(9 * sc)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 3; ctx.strokeText(dj.n, x - 19 * sc, y - 23 * sc); ctx.fillText(dj.n, x - 19 * sc, y - 23 * sc); } ctx.restore(); } catch (e) {} } } /* 1229c 도장 = 그 단계 패치 + 관원 수 */
+    { const dj = (S.dojo || {})[c.id]; if (dj && V.vis[i]) { try { ctx.save(); ctx.globalAlpha = .92; drawPatch(ctx, x - 19 * sc, y - 14 * sc, 6 * sc, dj.s); if (dj.n >= DOJO_FULL) { ctx.strokeStyle = '#ffd56a'; ctx.lineWidth = 1.5 * sc; ctx.beginPath(); ctx.moveTo(x - 4 * sc, y - 10 * sc); ctx.lineTo(x - 4 * sc, y - 38 * sc); ctx.stroke(); geumgwan(ctx, x - 4 * sc, y - 34 * sc, 14 * sc); } /* 1229p 2차 미션: 관원 100명 = 금관 깃발 */ if (V.cam.z >= 1.4) { ctx.font = `bold ${Math.round(9 * sc)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 3; ctx.strokeText(dj.n, x - 19 * sc, y - 23 * sc); ctx.fillText(dj.n, x - 19 * sc, y - 23 * sc); } ctx.restore(); } catch (e) {} } } /* 1229c 도장 = 그 단계 패치 + 관원 수 */
     if (V.vis[i] && (S.baksa || []).some(b => (b.abroad ?? b.city) === c.id)) { try { ctx.save(); ctx.globalAlpha = .9; geumgwan(ctx, x + 19 * sc, y - 14 * sc, 15 * sc); ctx.restore(); } catch (e) {} } /* 1229b 스승의 제자가 자리 잡은 성 = 백제 왕관 같은 금꽃 */
     { const n = ccN(c); if (n && V.vis[i]) { ctx.save(); for (let k = 0; k < n; k++) { const lx = x + (k - (n - 1) / 2) * 7 * sc, ly = y + 15 * sc; ctx.globalAlpha = .55; ctx.fillStyle = '#ffcf7a'; ctx.beginPath(); ctx.arc(lx, ly, 2.2 * sc, 0, 7); ctx.fill(); ctx.globalAlpha = .18; ctx.beginPath(); ctx.arc(lx, ly, 5 * sc, 0, 7); ctx.fill(); } ctx.restore(); } } /* 1229b 문화 등불: 퍼진 문화 수만큼 작은 등불(바탕 어둡기는 그대로) */
   }
@@ -2726,7 +2770,7 @@ function showPanel() {
     const pris = S.offs.filter(o => o.st === 'pris' && o.city === c.id && o.f === S.player);
     const free = S.offs.filter(o => o.st === 'free' && o.city === c.id && (o.fd || []).includes(S.player));
     const own = c.owner ? F(c.owner) : null;
-    h = `<h3>${esc(c.name)} <span class="chip" style="border-color:${own ? own.c : '#777'}">${own ? esc(own.n) : '주인 없음'}</span>${!own && S.sid === 's660' && (c.id === 'usan' || c.id === 'tsushima') ? `<span class="chip" title="게임 설정">상상: ${c.id === 'usan' ? '기록상 512년 신라에 복속' : '기록상 왜에 속함'}, 이 판에선 빈 땅</span>` : ''}${own && c.owner !== S.player ? `<span class="chip">${REL_NAME[rel(S.player, c.owner)]}</span>` : ''}</h3>`;
+    h = `<h3>${esc(c.name)}${c.n660 ? ` <span class="chip" title="660년 당시 이름" style="opacity:.8">660년: ${esc(c.n660)}</span>` : ''} <span class="chip" style="border-color:${own ? own.c : '#777'}">${own ? esc(own.n) : '주인 없음'}</span>${!own && S.sid === 's660' && (c.id === 'usan' || c.id === 'tsushima') ? `<span class="chip" title="게임 설정">상상: ${c.id === 'usan' ? '기록상 512년 신라에 복속' : '기록상 왜에 속함'}, 이 판에선 빈 땅</span>` : ''}${own && c.owner !== S.player ? `<span class="chip">${REL_NAME[rel(S.player, c.owner)]}</span>` : ''}</h3>`;
     if (mine || vis) h += `<div class="stats"><div>병력<b>${c.troops.toLocaleString()}</b></div><div>농업<b>${c.agri}</b>${farmCount(c) ? `<span class="sc" style="font-size:.7em">밭 ${farmCount(c)}칸</span>` : ''}</div><div>상업<b>${c.comm}</b></div><div>성벽<b style="${c.def < 200 ? 'color:#ff7a6a' : c.def < 350 ? 'color:#ffd56a' : ''}">${c.def}${c.def < 200 ? ' 무너짐' : c.def < 350 ? ' 금 감' : ''}</b></div><div>영토<b>${Math.round(terrRatio(c) * 100)}%</b></div><div>민심<b style="${minOf(c) < 35 ? 'color:#ff7a6a' : minOf(c) >= 70 ? 'color:#ffd56a' : ''}">${minOf(c)}</b>${ccN(c) ? `<span class="sc" style="font-size:.7em">${CCARD.filter((x, i) => ccOf(c) >> i & 1).map(x => x.k).join('·')}</span>` : ''}</div></div>`;
     else h += `<p class="sc">멀어서 자세한 사정을 알 수 없습니다. 부대를 가까이 보내 정찰하십시오.</p>`;
     const offH = offs.length && (mine || vis) ? `<div class="offs">${offs.map(offChip).join('')}</div>` : '';
@@ -3048,7 +3092,7 @@ function badges() { if (!S) return; const set = (id, n, t) => { const b = $(id);
 function refresh() { try { badges(); } catch (e) {} try { dogamWatch(); } catch (e) {} try { pactUI(); } catch (e) {} try { opsUI(); } catch (e) {} try { royalUI(); } catch (e) {}
   if (!S) return;
   const me = F(S.player);
-  $('date').textContent = `${S.year}년 ${S.month}월 · ${me.n}${typeof stageOf === 'function' ? ' · ' + STAGES[stageOf(fCities(S.player).length)][1] : ''}`;
+  $('date').textContent = `${S.year}년 ${S.month}월 · ${me.n}${S.act2 ? ` · 금관 깃발 ${flagN()}/${fCities(S.player).length}` : typeof stageOf === 'function' ? ' · ' + STAGES[stageOf(fCities(S.player).length)][1] : ''}`;
   $('rg').textContent = me.gold.toLocaleString(); $('rf').textContent = fmt(me.food); $('rt').textContent = fmt(strength(S.player)); $('rc').textContent = fCities(S.player).length;
   const e = $('emb'); e.textContent = me.n[0]; e.style.background = me.c;
   if (V.sel) showPanel(); else hint();
@@ -3060,7 +3104,7 @@ function refresh() { try { badges(); } catch (e) {} try { dogamWatch(); } catch 
 const KEY = window.HD_GIFT ? 'donghae_gift_v1' : 'haedong_cheonha_v1'; // 선물판은 저장을 따로 (시험판 고침이 손님 저장을 깨지 않게)
 function snap() { if (!S) return null; return Object.assign({}, S, { exp: packExp(EXP) }); }
 function autosave() { try { localStorage.setItem(KEY, JSON.stringify(snap())); V.saveFail = 0; } catch (e) { logErr('autosave', e); if (!V.saveFail || Date.now() - V.saveFail > 60000) { V.saveFail = Date.now(); try { localStorage.removeItem(KEY + '_bak'); localStorage.removeItem('donghae_memo'); localStorage.setItem(KEY, JSON.stringify(snap())); V.saveFail = 0; toast('저장 공간이 모자라 옛 백업을 지우고 저장했습니다'); return; } catch (x) {} toast('⚠ 자동 저장이 되지 않습니다! 「저장해」로 파일에 저장해 주십시오'); try { staffSay('장군님, 자동 저장이 되지 않습니다. 「저장해」라고 하시면 파일로 저장하겠습니다.'); } catch (x) {} } } }
-function load(d) { if (d && d.over === 'win') { d.over = null; d.unified = d.unified || 1; } const mig = (d.grid || 1) !== GRID_V; if (mig) migrateGrid(d); S = d; addNewCities(); if (mig) for (let i = 0; i < N; i++) if (T[i] >= 2 && S.tOwn[i] == null && REG[i] >= 0 && S.cities[REG[i]]?.owner) S.tOwn[i] = S.cities[REG[i]].owner; EXP = null; addNewOffs(); try { renameNumbered(); } catch (e) { logErr('rename', e); } updateVision(true); V.dirtyT = true; V.dirtyF = true; V.sel = null; }
+function load(d) { if (d && d.over === 'win') { d.over = null; d.unified = d.unified || 1; } const mig = (d.grid || 1) !== GRID_V; if (mig) migrateGrid(d); S = d; addNewCities(); try { rename189(); } catch (e) {} if (mig) for (let i = 0; i < N; i++) if (T[i] >= 2 && S.tOwn[i] == null && REG[i] >= 0 && S.cities[REG[i]]?.owner) S.tOwn[i] = S.cities[REG[i]].owner; EXP = null; addNewOffs(); try { renameNumbered(); } catch (e) { logErr('rename', e); } updateVision(true); V.dirtyT = true; V.dirtyF = true; V.sel = null; }
 /* 판이 바뀌어 새로 들어온 장수: 하던 판에는 「찾아온 인재」로 합류 (1227g) */
 function addNewOffs() {
   const sc = SCEN[S.sid]; if (!sc) return; const have = new Set(S.offs.map(o => o.name)), mine = [];
@@ -4302,7 +4346,7 @@ const DACT = [
 ];
 const DSHORT = { agri: '농사', comm: '시장', wall: '성벽', recruit: '징병' };
 function dActOf(s) { for (const [k, re] of DACT) if (re.test(s)) return k; return null; }
-const CITY_EXTRA = { usan: ['울릉도', '우상국', '우산도'], tsushima: ['대마도', '쓰시마섬'], tamna: ['제주도', '탐라국'], solbin: ['솔빈부'] }; /* 1229l 총재 「우산국·울릉 누구 땅이냐고 물어봐도 못 알아먹네」 */
+const CITY_EXTRA = { ji: ['계', '북평', '북경', '탁군'], ye: ['업', '업도'], wan: ['완', '남양'], wu: ['오', '오현', '오성'], usan: ['울릉도', '우상국', '우산도'], tsushima: ['대마도', '쓰시마섬'], tamna: ['제주도', '탐라국'], solbin: ['솔빈부'] }; /* 1229l 총재 「우산국·울릉 누구 땅이냐고 물어봐도 못 알아먹네」 */
 let CITY_AL = null;
 const BI_ATK = /^(쳐|처|쳐라|처라|쳐요|철아|철라|처아|쳐아|치라|치어라|치자|쳐라고|치라고|카라|캐라|까라|차라|채라|체라|최라|첨아|청아|쳐버려|처버려|쳐부숴|쳐부셔|들이쳐|들이처|박아|박아라|밀어|밀어붙여|붙어|붙어라|붙여|붙여라|배붙여|배붙여라|배붙이기|돌격|돌격해|돌격하라|공격|공격해|공격하라|진격|진격해|싸워|싸워라|계속쳐|계속처|계속쳐라|계속처라|계속철아|그래도쳐|그래도친다)$/;
 const BI_RET = /^(물러|물러나|물러나라|물러나요|물러가|물러가라|무러나|무러나라|물러서|물러서라|물러와|물러와라|후퇴|후퇴해|후퇴하라|후태|휴퇴|퇴각|퇴각해|퇴각하라|철수|철수해|철수하라|빠져|빠져라|빼라|도망|도망가|도망쳐)$/;
@@ -6505,12 +6549,16 @@ function migrateGrid(d) {
   d.grid = GRID_V;
 }
 /* 판이 바뀌어 새로 생긴 성(넓힌 지도)을 하던 판에 덧붙임: 시나리오 주인이 살아 있으면 그 나라, 아니면 빈 성 */
+/* 1229p 총재 「중국에 있는 각 성은 삼국지에 나온 그 성 이름으로」 — 660판 중원 성은 189년(삼국지) 이름, 660년 당시 이름은 성 창에 함께. 한 글자 이름은 말로 잘 안 들려 「업성」처럼. 라싸(토번)는 중원 밖이라 그대로 */
+const NM189_FIX = { ji: '계성', ye: '업성', wan: '완성', wu: '오군' };
+function cityNameFor(ct, era, sid) { if (sid === 's660' && ct[5] === 'c' && ct[0] !== 'lhasa') return NM189_FIX[ct[0]] || ct[1][0]; return ct[1][era]; }
+function rename189() { if (S.sid !== 's660' || S.nm189) return; S.nm189 = 1; for (const c of S.cities) { const ct = CITIES.find(x => x[0] === c.id); if (!ct || ct[5] !== 'c' || ct[0] === 'lhasa') continue; c.n660 = ct[1][1]; c.name = cityNameFor(ct, 1, 's660'); } CITY_AL = null; }
 function addNewCities() {
   const sc = SCEN[S.sid]; if (S.cities.length >= CITIES.length) return;
   for (let k = S.cities.length; k < CITIES.length; k++) {
     const ct = CITIES[k], fd = sc?.factions.find(x => x.cities.includes(ct[0]));
     const owner = fd && S.fac[fd.id]?.alive ? fd.id : null;
-    S.cities.push({ id: ct[0], name: ct[1][S.era], owner, troops: sc?.troops?.[ct[0]] || Math.round(rnd(1500, 3500) / 100) * 100, agri: Math.round(rnd(250, 450)), comm: Math.round(rnd(200, 420)), def: owner ? 600 : 400, port: ct[4], area: ct[5], k });
+    S.cities.push({ id: ct[0], name: cityNameFor(ct, S.era, S.sid), n660: S.sid === 's660' && ct[5] === 'c' && ct[0] !== 'lhasa' ? ct[1][1] : undefined, owner, troops: sc?.troops?.[ct[0]] || Math.round(rnd(1500, 3500) / 100) * 100, agri: Math.round(rnd(250, 450)), comm: Math.round(rnd(200, 420)), def: owner ? 600 : 400, port: ct[4], area: ct[5], k });
     if (owner) for (let i = 0; i < N; i++) if (REG[i] === k && T[i] >= 2 && S.tOwn[i] == null) S.tOwn[i] = owner;
   }
   news('지도가 넓어졌습니다: 몽골 초원·바이칼·아무르강·연해주·돈황·교주·하이난·울릉도 등이 새로 보입니다.');
@@ -6934,7 +6982,10 @@ function cultureCouncil() {
           if (cH && cH.owner !== S.player && /(상업|시장|개간|농사|징병|성벽|내정)/.test(h0) && !/(보내|공격|쳐|증원|에서|으로)/.test(h0)) { staffSay(`장군님, ${eun(cH.name)} ${cH.owner ? F(cH.owner).n + ' 땅' : '주인 없는 땅'}이라 내정을 할 수 없습니다. 내정은 우리 성에서만 합니다.`); return; } }
         if (/(문화|문화시설|문화센터|스승|절|도장)(시설)?(회의|안건)/.test(h0)) { cultureCouncil(); return; }
         { const r = shipVoice(h0); if (r) { staffSay(r, { full: true }); return; } }
+        if (/유주/.test(h0) && !/(유주성|계성|강주)/.test(h0) && S.sid === 's660' && S.nm189) { const a1 = cityById('ji'), a2 = cityById('jiangzhou'); if (a1 && a2) { staffCard('어느 유주입니까', `장군님, 옛 이름 「유주」는 두 곳입니다. 북쪽 <b>${esc(a1.name)}</b>(지금의 북경)과 남쪽 <b>${esc(a2.name)}</b>(지금의 중경, 渝州)입니다. 어느 성입니까?`, '장군님, 유주는 두 곳입니다. 북쪽 계성과 남쪽 강주 가운데 어느 성입니까?', [{ t: `북쪽 ${a1.name}`, f: () => window.__hdHear(raw.replace(/유주/g, a1.name)) }, { t: `남쪽 ${a2.name}`, f: () => window.__hdHear(raw.replace(/유주/g, a2.name)) }, { t: '그만두자', kw: 'no' }]); showEventsSoon(); return; } } /* 1229p 유주 둘 */
+        { const cq = cityHits(h0, S.cities)[0]?.c; if (cq && /(누구|어느나라|어떤나라|어디나라|누구네|주인)/.test(h0) && /(땅|영토|소유|차지|꺼|거|것|나라|주인)/.test(h0) && !/(배|함선|수군|함대|장수|장군|사람|인물)/.test(h0)) { staffSay(landReport(cq), { full: true }); focusHex(CITY_HEX[cq.id], cq.name); return; } } /* 「계성은 누구 거야」가 역사 창으로 새던 것 */
         { const r = idleVoice(h0); if (r) { staffSay(r, { full: true }); return; } }
+        if (/(나머지|남은|남은땅|남은성).*(위임|맡겨|맡길|귀순)|천하통일.*(마무리|선언|해|하자)|통일(마무리|마쳐)/.test(h0) && !/(내정|무역|도장|전투|외교)/.test(h0)) { const u = uniState(); if (u.full) staffSay('장군님, 이미 천하가 하나입니다.'); else if (S.ev.ms?.mid || u.pct >= UNI_MID) staffSay(uniDelegate(), { full: true }); else staffSay(`장군님, 아직 ${Math.round(u.pct * 100)}%입니다. ${Math.round(UNI_MID * 100)}%를 넘으면 나머지를 위임할 수 있습니다. 남은 곳 ${u.left.length}곳입니다.`); return; }
         { const r = offMoveVoice(raw); if (r != null) { if (r) staffSay(r, { full: true }); return; } }
         if (/(항복|투항)/.test(h0) && /(권|받아|하라|시켜|요구)/.test(h0)) { const f = S.order.find(x => x !== S.player && h0.includes(nrm(F(x).n))) || surSmall()[0]; staffSay(f ? surrender(f) : '장군님, 항복을 권할 작은 나라가 없습니다.', { full: true }); return; }
         if (/(회유|달래|설득해|구슬려)/.test(h0) && !/(장수|등용)/.test(h0)) { const c = S.cities.filter(x => !x.owner && h0.includes(nrm(x.name)))[0]; staffSay(c ? wooCity(c) : wooAll(), { full: true }); return; }
@@ -7069,5 +7120,5 @@ window.HD_FIX = t => tyFix(t).t;
     return _tyHeard(text, alts);
   };
 }
-window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
+window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
 }

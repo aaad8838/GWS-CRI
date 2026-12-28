@@ -93,6 +93,9 @@ var T={
  clus:{ko:"광주 · 보석 {n}개",en:"Gwangju · {n} jewels",ja:"クァンジュ · 宝石{n}個",zh:"光州 · {n} 顆寶石",es:"Gwangju · {n} joyas",ru:"Кванджу · {n} драгоценности"},
  chord:{ko:"지구 속 직선 {d}km",en:"Straight through Earth: {d} km",ja:"地球の中の直線 {d}km",zh:"穿越地球直線 {d} 公里",es:"En línea recta por la Tierra: {d} km",ru:"Прямая сквозь Землю: {d} км"},
  home:{ko:"홈페이지",en:"Website",ja:"ホーム",zh:"網站",es:"Inicio",ru:"Сайт"},
+ turns:{ko:"{n} 바퀴",en:"{n} turns",ja:"{n} 回転",zh:"{n} 圈",es:"{n} vueltas",ru:"{n} об."},
+ best:{ko:"내 최고 {n}바퀴",en:"My best: {n}",ja:"自己最高 {n}回転",zh:"最佳 {n} 圈",es:"Mi récord: {n}",ru:"Мой рекорд: {n}"},
+ rec:{ko:"새 기록!",en:"New record!",ja:"新記録！",zh:"新紀錄！",es:"¡Nuevo récord!",ru:"Новый рекорд!"},
  orgT:{ko:"함께하는 곳",en:"With us",ja:"共に歩む団体",zh:"同行團體",es:"Con nosotros",ru:"Вместе с нами"},
  bk1:{ko:"이순신검도",en:"Yi Sun-sin",ja:"李舜臣剣道",zh:"李舜臣劍道",es:"Yi Sun-sin",ru:"Ли Сун Син"},
  bk2:{ko:"오디오북",en:"Audio­book",ja:"オーディオブック",zh:"有聲書",es:"Audio­libro",ru:"Аудио­книга"}
@@ -192,7 +195,7 @@ function proj(v,o){var l=lam*RAD,p=phi*RAD,sl=Math.sin(l),cl=Math.cos(l),sp=Math
   var NB=[[.22,.3,'70,90,200',.16],[.8,.68,'150,60,170',.12],[.6,.15,'40,140,190',.10]];for(var q=0;q<NB.length;q++){var b=NB[q],bx=(b[0]+.05*Math.sin(ts*.021+q*2))*s.width+par*.15,by=(b[1]+.04*Math.cos(ts*.017+q))*s.height,br=Math.max(s.width,s.height)*(.33+.05*Math.sin(ts*.03+q));
    var gg=c.createRadialGradient(bx,by,0,bx,by,br);gg.addColorStop(0,'rgba('+b[2]+','+(b[3]*(.8+.2*Math.sin(ts*.05+q)))+')');gg.addColorStop(1,'rgba('+b[2]+',0)');c.globalAlpha=1;c.fillStyle=gg;c.fillRect(0,0,s.width,s.height)}
   for(var i=0;i<S.length;i++){var o=S[i],X=o.x+par*o.z;X=((X+Q/2)%Q+Q)%Q-Q/2;var px=cx+X*ca-o.y*sa,py=cy+X*sa+o.y*ca;if(px<-4||py<-4||px>s.width+4||py>s.height+4)continue;
-   c.globalAlpha=RM?.7:.4+.45*Math.sin(o.p+ts*o.s);c.fillStyle=o.g?'#ffe7a8':'#dfe6ff';c.beginPath();c.arc(px,py,o.r,0,6.283);c.fill()}
+   c.globalAlpha=RM?.7:.4+.45*Math.sin(o.p+ts*o.s);var sl=dl*.6*d*o.z*5;if(Math.abs(sl)>2){c.strokeStyle=o.g?'#ffe7a8':'#dfe6ff';c.lineWidth=o.r;c.beginPath();c.moveTo(px,py);c.lineTo(px-sl*ca,py-sl*sa);c.stroke()}else{c.fillStyle=o.g?'#ffe7a8':'#dfe6ff';c.beginPath();c.arc(px,py,o.r,0,6.283);c.fill()}}
   // 별똥별
   if(!RM&&ts>nextSh){nextSh=ts+5+Math.random()*9;var ang=.35+Math.random()*.5;sh.push({x:Math.random()*s.width*.8,y:Math.random()*s.height*.4,vx:Math.cos(ang)*900*d,vy:Math.sin(ang)*900*d,l:0})}
   for(var k=sh.length-1;k>=0;k--){var m=sh[k];m.l+=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;var al=Math.max(0,1-m.l/.9);if(al<=0){sh.splice(k,1);continue}
@@ -225,6 +228,10 @@ function draw(now){var t=(now-t0)/1000,dt=Math.min(.05,(now-(lastT||now))/1000);
  var dl=((lam-(draw.pl==null?lam:draw.pl)+540)%360)-180,dp=phi-(draw.pp==null?phi:draw.pp);draw.pl=lam;draw.pp=phi;
  var spd=dt>0?Math.hypot(dl*Math.cos(phi*RAD),dp)/dt/Math.max(1,Math.sqrt(zoom)):0;SND.sp+=(Math.min(400,spd)-SND.sp)*Math.min(1,dt*6);
  if(SND.ac&&(!draw.st||now-draw.st>90)){draw.st=now;sndTick(SND.sp/220,now)}
+ // 우주 명상처럼: 바퀴 세기·기록
+ if(!fly){if(!SPN.on&&SND.sp>70&&(drag||Math.abs(vl)>40)){SPN.on=true;SPN.n=0;SPN.mile=0;SPN.rec=false}
+  if(SPN.on){SPN.n+=Math.abs(dl)/360;if(Math.floor(SPN.n/10)>SPN.mile){SPN.mile=Math.floor(SPN.n/10);SPN.flash=now;chime(523*Math.pow(1.12246,SPN.mile%5))}
+   if(!drag&&SND.sp<9){SPN.on=false;if(SPN.n>=1){SPN.res=SPN.n;SPN.show=now;if(SPN.n>SPN.best){SPN.best=SPN.n;SPN.rec=true;try{localStorage.setItem('globeBest',SPN.best.toFixed(1))}catch(e){}chime(784)}}}}}
  // 유리 지구: 가끔 투명해져 속을 보여 줌
  if(GL.next==null)GL.next=t+7;
  if(t>=GL.next&&GL.s<0){GL.s=t;glassSnd()}
@@ -235,6 +242,9 @@ function draw(now){var t=(now-t0)/1000,dt=Math.min(.05,(now-(lastT||now))/1000);
  var c=C(),cx=c[0],cy=c[1],r=R();
  // 대기 빛
  var ag=x.createRadialGradient(cx,cy,r*.92,cx,cy,r*1.22);ag.addColorStop(0,'rgba(90,170,255,.55)');ag.addColorStop(.35,'rgba(70,130,255,.18)');ag.addColorStop(1,'rgba(40,80,200,0)');x.fillStyle=ag;x.beginPath();x.arc(cx,cy,r*1.22,0,6.283);x.fill();
+ var kk=Math.min(1,SND.sp/220);
+ if(kk>.05){var ag2=x.createRadialGradient(cx,cy,r*.98,cx,cy,r*(1.25+.25*kk));ag2.addColorStop(0,'rgba(255,215,120,'+(.45*kk)+')');ag2.addColorStop(.4,'rgba(200,120,255,'+(.18*kk)+')');ag2.addColorStop(1,'rgba(120,80,255,0)');x.fillStyle=ag2;x.beginPath();x.arc(cx,cy,r*1.5,0,6.283);x.fill();
+  x.save();x.lineCap='round';for(var ai=0;ai<4;ai++){var rr=r*(1.06+ai*.05),a0=-lam*RAD*(1.2+ai*.3)+ai*1.6,len=.35+1.4*kk;x.globalAlpha=kk*(.55-ai*.1);x.strokeStyle=ai%2?'#c9a8ff':'#ffe3a0';x.lineWidth=1.5+kk*2;x.beginPath();x.arc(cx,cy,rr,a0,a0+len);x.stroke()}x.restore()}
  // 바다
  var og=x.createRadialGradient(cx-r*.35,cy-r*.4,r*.1,cx,cy,r);og.addColorStop(0,'#1d4f86');og.addColorStop(.6,'#0d2a52');og.addColorStop(1,'#061430');x.fillStyle=og;x.globalAlpha=1-.72*gl;x.beginPath();x.arc(cx,cy,r,0,6.283);x.fill();x.globalAlpha=1;
  var sl0=Math.sin(lam*RAD),cl0=Math.cos(lam*RAD),sp0=Math.sin(phi*RAD),cp0=Math.cos(phi*RAD);
@@ -322,9 +332,13 @@ function draw(now){var t=(now-t0)/1000,dt=Math.min(.05,(now-(lastT||now))/1000);
     hits.push({x:ex,y:ey,r:S*1.5,g:e.g})});
   }
  });
+ if(SPN.flash&&now-SPN.flash<260){x.fillStyle='rgba(255,230,160,'+(.16*(1-(now-SPN.flash)/260))+')';x.fillRect(0,0,W,H)}
+ var sv=SPN.on&&SPN.n>=.3?1:(SPN.show&&now-SPN.show<4500?Math.min(1,(4500-(now-SPN.show))/800):0);
+ if(sv>0){var nn=SPN.on?SPN.n:SPN.res;x.save();x.globalAlpha=sv;x.textAlign='center';x.font='800 26px "Noto Sans KR",sans-serif';x.lineWidth=5;x.strokeStyle='rgba(5,8,18,.8)';var ty=cy+r+30;if(ty>H-150)ty=cy+r*.82;var s1=t_('turns',{n:nn.toFixed(1)});x.strokeText(s1,cx,ty);x.shadowColor='#f2c14e';x.shadowBlur=16;x.fillStyle='#fff';x.fillText(s1,cx,ty);x.shadowBlur=0;
+  if(!SPN.on){x.font='600 14px "Noto Sans KR",sans-serif';var s2=t_('best',{n:SPN.best.toFixed(1)})+(SPN.rec?' · '+t_('rec'):'');x.strokeText(s2,cx,ty+22);x.fillStyle=SPN.rec?'#fff3c4':'#f2c14e';x.fillText(s2,cx,ty+22)}x.restore()}
  requestAnimationFrame(draw)}
 var hits=[];
-var GL={s:-1,v:0,next:null},ARC={t:0,a:[]};
+var GL={s:-1,v:0,next:null},ARC={t:0,a:[]},SPN={on:false,n:0,best:0,show:0,res:0,rec:false,mile:0,flash:0};try{SPN.best=+localStorage.getItem('globeBest')||0}catch(e){}
 // 보석 태어나기 (차례로)
 (function(){document.title=t_('title')+' · 💎';document.getElementById('tt').textContent=t_('title');var c=document.getElementById('cnt'),parts=t_('cnt',{n:'\u0001'}).split('\u0001');c.textContent='';c.appendChild(document.createTextNode(parts[0]));var em=document.createElement('em');em.id='n';em.textContent='0';c.appendChild(em);c.appendChild(document.createTextNode(parts[1]||''));
  ['m1','m2','hint','inv','home','bk1','bk2'].forEach(function(k){document.getElementById(k).textContent=t_(k)});document.getElementById('inv').href=LP+'#branch';document.getElementById('homeA').href=LP;document.getElementById('bookA').setAttribute('aria-label',t_('bk1')+' '+t_('bk2'))})();

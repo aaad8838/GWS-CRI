@@ -168,6 +168,7 @@ def main():
         sm.append(f'<url><loc>{loc}</loc><lastmod>{today}</lastmod>{alts}</url>')
     sm.append(f'<url><loc>{SITE}hwadam/</loc><lastmod>{today}</lastmod></url>')  # 화담서원 대문 방
     sm.append(f'<url><loc>{SITE}xmas/</loc><lastmod>{today}</lastmod></url>')  # 크리스마스 앨범(?lang= 으로 언어 전환)
+    sm.append(f'<url><loc>{SITE}library/</loc><lastmod>{today}</lastmod></url>')  # 오디오북 서재
     sm.append('</urlset>')
     open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write('\n'.join(sm) + '\n')
     for c, m in allmiss.items():

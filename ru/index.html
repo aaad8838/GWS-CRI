@@ -63,6 +63,18 @@ header{position:relative;border-bottom:1px solid var(--line);overflow:hidden}
 .hero h1{font-size:clamp(34px,4.6vw,54px);font-weight:900;margin-top:clamp(120px,16vw,170px)}
 .hero p{color:#bdbbb4;max-width:28em;margin:18px 0 28px}
 .doors{display:flex;gap:12px;flex-wrap:wrap}
+.libdoor{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:10px;color:inherit;text-decoration:none}
+.libpic{grid-column:1/-1;position:relative;display:block;overflow:hidden;border:3px solid #c9a045;box-shadow:0 0 0 1px #000,0 0 0 6px #3a2a12,0 24px 50px rgba(0,0,0,.6);border-radius:4px}
+.libpic img{display:block;width:100%;height:auto;transition:transform .8s cubic-bezier(.2,.8,.3,1)}
+.libpic:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 60%,rgba(0,0,0,.55));pointer-events:none}
+.libgo{position:absolute;right:20px;bottom:18px;z-index:1;background:var(--red);color:#fff;font-weight:700;padding:12px 22px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.libdoor:hover .libpic img,.libdoor:focus-visible .libpic img{transform:scale(1.04)}
+.libdoor:focus-visible{outline:2px solid var(--yel);outline-offset:6px}
+.libstat{display:block;background:#141619;border-top:3px solid #c9a045;padding:14px 16px}
+.libstat b{display:block;font-size:30px;line-height:1.1;color:#e9c46a}.libstat b small{font-size:15px;margin-left:3px;color:#cdbb95}
+.libstat i{display:block;font-style:normal;color:#bdbbb4;font-size:14px;margin-top:4px}
+@media(max-width:860px){.libdoor{grid-template-columns:1fr 1fr}.libgo{right:10px;bottom:10px;padding:9px 16px;font-size:14px}}
+
 .door{display:flex;align-items:center;gap:14px;border:1px solid #3a3d43;border-radius:999px;padding:10px 20px 10px 16px;min-height:56px;background:#141619}
 .door:hover,.door:focus-visible{border-color:#fff}
 .door i{width:9px;height:9px;border-radius:50%;flex:none}
@@ -206,7 +218,7 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
 <body>
 <nav><div class="wrap">
  <a class="logo" href="#"><span class="coin" data-auto style="--w:62px" aria-hidden="true"><span class="c3"><span class="fa"></span><span class="fb"></span></span></span><span><b>Ли Сун Син Гумдо</b><small>EAST SEA SWORD</small></span></a>
- <a class="m" href="#way">Тренировки</a><a class="m" href="#hyeong">Формы</a><a class="m" href="#history">История</a><a class="m" href="#coach">Мастер</a><a class="m" href="#dojo">Доджаны</a><a class="m" href="#faq">Вопросы</a><a class="m" href="#saingeom">Сайнгом</a><a class="m" href="#branch">Зарубежные филиалы</a><a class="m" href="#channel">Новости</a><a class="m" href="#audiobook">Аудиокниги</a><a class="m" href="#reels">Рилсы</a><a class="m" href="#game">Игры</a>
+ <a class="m" href="#way">Тренировки</a><a class="m" href="#hyeong">Формы</a><a class="m" href="#history">История</a><a class="m" href="#coach">Мастер</a><a class="m" href="#dojo">Доджаны</a><a class="m" href="#faq">Вопросы</a><a class="m" href="#saingeom">Сайнгом</a><a class="m" href="#branch">Зарубежные филиалы</a><a class="m" href="#channel">Новости</a><a class="m" href="#audiobook">Аудиокниги</a><a class="m" href="/library/">📚 Библиотека</a><a class="m" href="#reels">Рилсы</a><a class="m" href="#game">Игры</a>
  <!--i18n--><span class="lng" translate="no"><button type="button" aria-label="Language" onclick="this.parentNode.classList.toggle('open')">🌐 RU ▾</button><a href="../" hreflang="ko" data-l="ko">한국어</a><a href="../en/" hreflang="en" data-l="en">EN</a><a href="../ja/" hreflang="ja" data-l="ja">日本語</a><a href="../zh/" hreflang="zh-Hant" data-l="zh">中文</a><a href="../es/" hreflang="es" data-l="es">ES</a><a class="on" href="../ru/" hreflang="ru" data-l="ru">RU</a></span>
  <!--i18n--><a class="pill" href="tel:+82626818838">Первое занятие бесплатно</a>
 </div></nav>
@@ -534,6 +546,8 @@ a:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:3
  <div><div class="kicker mono" translate="no">ТРЕНИРОВКА ДУШИ · AUDIOBOOK</div><h2>Каждый день —<br>в море души</h2></div>
  <div><p style="color:#bdbbb4">Меч держат рукой, но путь проходят душой. Каждый день мы читаем по одной книге — «Искусство войны» Сунь-цзы, «Теорию нравственных чувств» и другую классику — на корейском и английском. Слушайте по дороге на работу или перед сном.</p>
  <div class="doors"><a class="btn" href="/library/">Войти в библиотеку аудиокниг →</a> <a class="btn" href="https://www.youtube.com/watch?v=5MprrVfT8sI" data-today-audio>Слушать сегодняшнюю аудиокнигу →</a></div></div>
+<a class="libdoor" href="/library/"><span class="libpic"><img src="/img/library/door.jpg" alt="Библиотека аудиокниг Ли Сун Син Гумдо: вывеска и книжные полки" loading="lazy" width="1400" height="673"><span class="libgo">Открыть библиотеку →</span></span>
+<span class="libstat"><b>28<small>книг</small></b><i>Классика Востока и Запада, современность</i></span><span class="libstat"><b>335<small>лекций</small></b><i>Лекции советника Чон Хван Дама (Хвадам Совон)</i></span><span class="libstat"><b>20<small>видео</small></b><i>Альбом показательных выступлений</i></span><span class="libstat"><b>35<small>видео</small></b><i>Альбом каллиграфии и живописи</i></span></a>
 </div></section>
 
 <section id="reels" class="band" style="padding-top:0"><div class="wrap" style="display:grid;grid-template-columns:1fr 1.4fr;gap:40px">

@@ -220,6 +220,7 @@ dialog::backdrop{background:#050302d9;backdrop-filter:blur(4px)}
 .lang button{font:inherit;font-size:16px;min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #5a3519;background:transparent;color:#2a1a0d;cursor:pointer}
 .lang [aria-pressed=true]{background:#5a3519;color:#f4e9d4}
 .more{margin-top:14px;font-size:14px}
+.duo{all:unset;cursor:pointer;display:inline-block;background:#7a1f12;color:#f4e3c0;font:700 15px "Gowun Batang",serif;padding:9px 16px;border-radius:999px;box-shadow:0 3px 8px #0005}.duo:hover,.duo:focus-visible{background:#9a2a18}.duo:focus-visible{outline:2px solid #e9c46a;outline-offset:3px}.duo[aria-pressed=true]{background:#2f7a5a}.duon{display:block;margin-top:6px;color:#6a5a44;font-size:12.5px}
 .more a{color:#8a3b14}
 .nav{display:flex;justify-content:space-between;gap:8px;margin-top:22px;padding-top:14px;border-top:1px dashed #b79c70}
 .nav button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #b79c70;background:#efe0c0;color:#4a2e14;cursor:pointer;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -460,7 +461,7 @@ const list=()=>order.filter(k=>F==="all"||F===k).flatMap(k=>all.filter(b=>b.k===
 function show(id,lang,from){
   const b=all.find(x=>x.id===id); if(!b) return; cur=b;
   const v=lang==="en"&&b.en?b.en:b.ko, ea=b.k==="east";
-  const pl=b.x&&b.x.startsWith("PL")?`<p class="more">한글판이 끝나면 영문판으로 이어지는 <a href="https://www.youtube.com/playlist?list=${esc(b.x)}" target="_blank" rel="noopener">연속 듣기 재생목록</a></p>`:"";
+  const pl=b.en?(canEmbed?`<p class="more"><button class="duo" id="duo">▶ 한글판 → 영문판 이어 듣기</button><small class="duon">두 편이 끝나면 저절로 멈춥니다. 잠들기 전에 좋습니다.</small></p>`:(b.x&&b.x.startsWith("PL")?`<p class="more">한글판이 끝나면 영문판으로 이어지는 <a href="https://www.youtube.com/playlist?list=${esc(b.x)}" target="_blank" rel="noopener">연속 듣기 재생목록</a></p>`:"")):"";
   const extra=b.x&&b.x.startsWith("그림판")?`<p class="more"><a href="https://youtu.be/${esc(b.x.split(' ')[1])}" target="_blank" rel="noopener">장별 그림판도 있습니다</a></p>`:"";
   const L=list(), i=L.findIndex(x=>x.id===id), pv=L[i-1], nx=L[i+1];
   const lab={east:"동양 고전",west:"서양 고전",modern:"현대",kid:"어린이 "+b.d}[b.k];
@@ -477,6 +478,7 @@ function show(id,lang,from){
 document.addEventListener('click',e=>{
   const bk=e.target.closest(SEL); if(bk){show(bk.dataset.id,"ko",bk);return}
   const lb=e.target.closest('.lang button'); if(lb&&cur){show(cur.id,lb.dataset.l);return}
+  if(e.target.closest('#duo')&&cur&&cur.en){const s=$('scr');if(s)s.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(cur.ko)}?playlist=${esc(cur.en)}&autoplay=1&rel=0&loop=0" title="한글판에 이어 영문판" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;document.querySelectorAll('.lang button').forEach(x=>x.setAttribute('aria-pressed','false'));const d=$('duo');d.textContent='▶ 한글판 → 영문판 재생 중';d.setAttribute('aria-pressed','true');return}
   if(e.target.closest('#liebtn')&&cur){lie(cur);return}
   const gb=e.target.closest('.nav button'); if(gb&&gb.dataset.go){show(gb.dataset.go,"ko");return}
   const fb=e.target.closest('.bar button'); if(fb){F=fb.dataset.f;document.querySelectorAll('.bar button').forEach(x=>x.setAttribute('aria-pressed',x===fb));draw()}

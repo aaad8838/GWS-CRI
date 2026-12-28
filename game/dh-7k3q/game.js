@@ -719,7 +719,7 @@ function fight(a, target) { // a 부대가 target(부대 또는 성)을 침
   storyBattle(rep);
   if (typeof staffFight === 'function') staffFight(rep, a);
   if (window.__hdLog) window.__hdLog.push({ af: rep.af, df: rep.df, an: rep.an.join(','), dn: rep.dn.join(','), a0: rep.a0, d0: rep.d0, a1: rep.a1, d1: rep.d1, aWin: rep.aWin, turn: S.turn });
-  if (rep.af === S.player || rep.df === S.player) reports.push(rep);
+  if (rep.af === S.player || rep.df === S.player) { reports.push(rep); if (rep.q != null) { V.lastWarQ = S.lastWarQ = rep.q; V.lastWarN = S.lastWarN = rep.where || ''; } }
   else if (rep.where && (met(S.player, rep.af) || met(S.player, rep.df))) news(`${F(rep.af).n} → ${rep.where}: ${rep.captured ? '함락' : '공방'}`);
   if (V.sound && (rep.af === S.player || rep.df === S.player)) drum();
   return rep;
@@ -2797,7 +2797,7 @@ function boxHome() { try { localStorage.removeItem('donghae_boxpos'); } catch (e
 function boxPlace() { const b = $('mbox'); let p = null; if (LAY.mode !== 'holo') { b.style.position = ''; b.style.left = ''; b.style.top = ''; return; } try { p = JSON.parse(localStorage.getItem('donghae_boxpos') || 'null'); } catch (e) {}
   if (wide() && p) { b.style.position = 'fixed'; const bw = b.offsetWidth || 500, bh = Math.min(b.offsetHeight || 300, innerHeight - 20); b.style.left = Math.max(0, Math.min(innerWidth - bw - 10, p.x)) + 'px'; b.style.top = Math.max(0, Math.min(innerHeight - bh - 10, p.y)) + 'px'; b.style.maxHeight = (innerHeight - 20) + 'px'; } else { b.style.position = ''; b.style.left = ''; b.style.top = ''; } }
 (() => { const b = $('mbox'); let d = null;
-  b.addEventListener('pointerdown', e => { if (!wide() || LAY.mode !== 'holo' || e.target.closest('.laybtn') || !(e.target.closest('.grip') || e.target.closest('h2'))) return; const r = b.getBoundingClientRect(); d = { dx: e.clientX - r.left, dy: e.clientY - r.top }; b.setPointerCapture(e.pointerId); e.preventDefault(); });
+  b.addEventListener('pointerdown', e => { if (!wide() || LAY.mode !== 'holo' || e.target.closest('.laybtn') || e.target.closest('.goSite') || !(e.target.closest('.grip') || e.target.closest('h2'))) return; const r = b.getBoundingClientRect(); d = { dx: e.clientX - r.left, dy: e.clientY - r.top }; b.setPointerCapture(e.pointerId); e.preventDefault(); });
   b.addEventListener('pointermove', e => { if (!d) return; const x = Math.max(0, Math.min(innerWidth - 120, e.clientX - d.dx)), y = Math.max(0, Math.min(innerHeight - 80, e.clientY - d.dy)); b.style.position = 'fixed'; b.style.left = x + 'px'; b.style.top = y + 'px'; });
   b.addEventListener('pointerup', () => { if (!d) return; d = null; try { localStorage.setItem('donghae_boxpos', JSON.stringify({ x: parseFloat(b.style.left), y: parseFloat(b.style.top) })); } catch (e) {} });
   b.addEventListener('dblclick', e => { if (!(e.target.closest('.grip') || e.target.closest('h2'))) return; try { localStorage.removeItem('donghae_boxpos'); } catch (x) {} boxPlace(); });
@@ -2842,6 +2842,7 @@ function layWinOff() { if (LAY.mode !== 'win') return; LAY.mode = 'holo'; layApp
 function modal(html, onClick) {
   V.busyAt = Date.now();
   $('mbox').innerHTML = '<div class="grip">⠿ 끌어서 옮기기 · 두 번 누르면 제자리 · <u class="laybtn" style="cursor:pointer">⚙ 화면 배치</u></div>' + html; $('modal').classList.add('on'); document.body.classList.toggle('mdim', wide()); modalN++; boxPlace();
+  if (V.mHexOk && V.mHex != null) { const q = V.mHex, g = $('mbox').querySelector('.grip'), bt = document.createElement('button'); bt.className = 'goSite'; bt.textContent = '📍 현장 보기'; bt.title = '지도를 이 일이 난 자리로 옮깁니다 (말: 「현장 보여 줘」)'; bt.style.cssText = 'float:right;margin:-2px 0 0 8px;padding:3px 10px;border-radius:12px;border:1px solid #e8c25a;background:#3a2c08;color:#ffe08a;font-size:.85em;cursor:pointer'; bt.addEventListener('click', ev => { ev.stopPropagation(); focusHex(q, ''); }); const wr = document.createElement('div'); wr.style.cssText = 'text-align:right;margin:-4px 0 2px'; bt.style.float = 'none'; wr.appendChild(bt); if (g) g.after(wr); else $('mbox').prepend(wr); } V.mHexOk = false; /* 1229m 총재 「그 전장 위치로 바로 이동할 수 있는 버튼」 */
   { const bs = [...$('mbox').querySelectorAll('[data-m]')].filter(b => !b.classList.contains('micIn')); if (bs.length >= 2) bs.forEach((b, i) => { b.dataset.n = i + 1; }); } // 단추 앞 1·2·3 (화면에만, 말로 「1번」 가능)
   if (typeof voiceModal === 'function') { setTimeout(voiceModal, 30 + (V.callDelay || 0)); V.callDelay = 0; }
   return new Promise(res => { modalRes = v => { $('modal').classList.remove('on'); document.body.classList.remove('mdim'); res(v); }; $('mbox').onclick = e => { const b = e.target.closest('[data-m]'); if (b) onClick ? onClick(b, modalRes) : modalRes(b.dataset.m); }; });
@@ -2911,14 +2912,14 @@ async function showBattle(r) {
   { const me0 = youA ? r.a0 : r.d0, me1 = youA ? r.a1 : r.d1, e0 = youA ? r.d0 : r.a0, e1 = youA ? r.d1 : r.a1, mine = youA || r.df === S.player;
     V.fieldSay = mine ? `장군님께 보고합니다! ${r.where ? r.where + ' 싸움, ' : ''}${win ? '우리가 이겼습니다' : '우리가 밀렸습니다'}! 우리 ${fmt(me0)}에서 ${fmt(me1)}, 적 ${fmt(e0)}에서 ${fmt(e1)}. ${win ? '사기 드높습니다! 충성!' : '군을 추슬러 다시 싸우겠습니다. 충성!'}` : `장군님께 보고합니다! ${r.where ? r.where + '에서 ' : ''}${af.n}과 ${df.n}이 싸워 ${r.aWin || r.captured ? af.n : df.n}이 이겼습니다. 충성!`; }
   { const ms = (r.skills || []).filter(x => x.f === S.player); if (ms.length && V.fieldSay) V.fieldSay = `${ms[0].who}의 ${ms[0].say || ms[0].name}이다! ` + V.fieldSay; }
-  V.mHex = r.q; const p = modal(h); if (r.q != null) focusHex(r.q, bTitle(r)); (r.skills || []).forEach((sk, k) => skillFlash(sk, k, r)); if (typeof battleSfx === 'function') battleSfx(r); if (typeof battleScene === 'function') battleScene(r, win);
+  V.mHex = r.q; V.mHexOk = r.q != null; const p = modal(h); if (r.q != null) focusHex(r.q, bTitle(r)); (r.skills || []).forEach((sk, k) => skillFlash(sk, k, r)); if (typeof battleSfx === 'function') battleSfx(r); if (typeof battleScene === 'function') battleScene(r, win);
   setTimeout(() => { const ba = $('ba'), bd = $('bd'); if (ba) ba.style.width = pct(r.a1, r.a0) + '%'; if (bd) bd.style.width = pct(r.d1, r.d0) + '%'; }, 60);
   const m = await p; if (m === 'fast') { V.fast = true; toast('전투 보고를 끕니다 (메뉴에서 다시 켬)'); }
   if (m === 'reinf' || m === 'cav') { const ar = myArmyOf(r); if (ar) staffSay(sendReinf(ar, m === 'cav', r.cityId && !r.captured ? cityById(r.cityId) : null)); }
 }
 async function showEvents() {
   while (EV.length) {
-    let e = EV.shift(); e = bundleNews(e); V.curEv = e; STAFF.opPick = null; V.mHex = e.focus ?? (e.cityId ? CITY_HEX[e.cityId] : null);
+    let e = EV.shift(); e = bundleNews(e); V.curEv = e; STAFF.opPick = null; V.mHex = e.focus ?? (e.cityId ? CITY_HEX[e.cityId] : null); V.mHexOk = V.mHex != null;
     if (e.focus != null && (!V.focus || performance.now() - V.focus.t > 1500)) { try { focusHex(e.focus, ''); } catch (x) {} }
     if (/사신/.test(e.title || '') && !e.kings) { const q = ((e.html || '').match(/「([^」]{4,220})」/) || [])[1]; if (q) { e.kings = [{ t: q.replace(/<[^>]+>/g, ''), v: 'M4' }]; if (!e.say) { const p0 = ((e.html || '').match(/<p>(.*?)<\/p>/) || [])[1]; e.say = p0 ? p0.replace(/<[^>]+>/g, '') : e.title + '입니다.'; } } } /* 사신 말은 사신 목소리(M4)로 */
     const ask = e.say && e.choices.some(c => c.kw);
@@ -4191,7 +4192,9 @@ function heardFinal(text, alts) {
   const wasTalking = STAFF.speaking, n0 = modalN, open0 = $('modal').classList.contains('on');
   if (wasTalking) hush('말로 명령');
   if (document.body.classList.contains('tacfx-cine') && window.HDTacFX?.skip && /^(오케이|오케|ok|넘겨|넘어가|스킵|패스|계속|고|고고)/i.test(nrm(text))) { HDTacFX.skip(); return; } // 큰 연출 건너뛰기
+  { const bi = battleIntent(nrm(text)); if (bi) { if (open0) { const bt = battleBtn(bi); if (bt) { bt.click(); return; } } if (bi === 'atk') text = '쳐라'; } } /* 1229m 총재 「철아·치라·카라·캐라 비슷한 말 다 알아먹게」 */
   const h = fixHeard(nrm(text)); STAFF.lastAct = Date.now(); V.voiceT = Date.now(); V.voiceH = h; V.voiceSnapT = 0;
+  if (S && (/(현장|전장|싸움터|싸운곳|싸운데|위치|거기|그곳|그자리|저기)(를|을|로|좀|으로)?(보여|비춰|띄워|찍어)/.test(h) || /(현장|전장|싸움터)(으로|로)?(가|가자|가봐|이동)/.test(h) || /^(현장|전장|위치)(보기|봐|로|으로)?$/.test(h)) && !cityHits(h, S.cities).length && !S.offs.some(o => o.name.length >= 2 && h.includes(o.name.replace(/\s+/g, '')))) { const q = open0 && V.mHex != null ? V.mHex : V.lastWarQ ?? S?.lastWarQ; if (V.lastWarN == null && S?.lastWarN) V.lastWarN = S.lastWarN; if (q != null) { focusHex(q, ''); staffSay(open0 && V.mHex != null ? '예, 여기입니다.' : `예, 가장 최근 싸움터${V.lastWarN ? ' ' + V.lastWarN : ''}입니다.`); } else staffSay('장군님, 아직 보여 드릴 싸움터가 없습니다.'); return; } /* 1229m 「위치 보여줘·현장을 보여줘」 */
   if (open0 && V.mHex != null && /^(어디|어디야|어디냐|어디지|어딘데|어디서|여기어디|거기어디|어디에서)(야|요|냐|지)?$/.test(h)) { focusHex(V.mHex, ''); staffSay('예, 여기입니다.'); return; }
   if (STAFF.rptAsk && Date.now() - STAFF.rptAsk < 30000 && !open0) { const yes = /^(오케이|오케|오키|ok|콜|고|고고|예|네|응|그래|좋아|올려|해|해봐|가자)(요|이|야|해|하자|예|라|봐)?$/i.test(h), no = /^(아니|됐어|노|괜찮)/.test(h); STAFF.rptAsk = 0; if (yes) { staffOpen('rep'); return; } if (no) { staffSay('예.'); return; } }
   if (open0 && h.length <= 8) { const head = h.replace(/^\d+번?/, '').replace(/(해라|해|써라|써|쓰라|쓰자|보내라|보내|하자|시켜|해봐|가자|나라|나)$/, ''); if (head.length >= 2 && !/^(오케|다시|자세|그만|아직|계속|진행|확인)/.test(head)) { const bs = [...$('mbox').querySelectorAll('[data-m]')].filter(b => b.offsetParent && b.textContent.replace(/^\s*\d+[.)]?\s*/, '').trim().startsWith(head)); if (bs.length === 1) { bs[0].click(); return; } } } // 녹화6: 「증원」「기병」「돌격」「등용」「물러나」 머리말 한마디
@@ -4300,6 +4303,17 @@ const DSHORT = { agri: '농사', comm: '시장', wall: '성벽', recruit: '징�
 function dActOf(s) { for (const [k, re] of DACT) if (re.test(s)) return k; return null; }
 const CITY_EXTRA = { usan: ['울릉도', '우상국', '우산도'], tsushima: ['대마도', '쓰시마섬'], tamna: ['제주도', '탐라국'], solbin: ['솔빈부'] }; /* 1229l 총재 「우산국·울릉 누구 땅이냐고 물어봐도 못 알아먹네」 */
 let CITY_AL = null;
+const BI_ATK = /^(쳐|처|쳐라|처라|쳐요|철아|철라|처아|쳐아|치라|치어라|치자|쳐라고|치라고|카라|캐라|까라|차라|채라|체라|최라|첨아|청아|쳐버려|처버려|쳐부숴|쳐부셔|들이쳐|들이처|박아|박아라|밀어|밀어붙여|붙어|붙어라|붙여|붙여라|배붙여|배붙여라|배붙이기|돌격|돌격해|돌격하라|공격|공격해|공격하라|진격|진격해|싸워|싸워라|계속쳐|계속처|계속쳐라|계속처라|계속철아|그래도쳐|그래도친다)$/;
+const BI_RET = /^(물러|물러나|물러나라|물러나요|물러가|물러가라|무러나|무러나라|물러서|물러서라|물러와|물러와라|후퇴|후퇴해|후퇴하라|후태|휴퇴|퇴각|퇴각해|퇴각하라|철수|철수해|철수하라|빠져|빠져라|빼라|도망|도망가|도망쳐)$/;
+const BI_DEF = /^(막아|막아라|마가|마가라|막어|막어라|막자|마카|마카라|버텨|버텨라|버터|버터라|버티|지켜|지켜라|수비|수비해|방어|방어해)$/;
+function battleIntent(h0) { const h = String(h0 || '').replace(/[!.~?]+/g, '').replace(/(요|용)$/, m => h0.length > 3 ? '' : m); if (h.length > 8) return null; return BI_ATK.test(h) || BI_ATK.test(h0) ? 'atk' : BI_RET.test(h) || BI_RET.test(h0) ? 'ret' : BI_DEF.test(h) || BI_DEF.test(h0) ? 'def' : null; }
+function battleBtn(bi) { // 창 단추 중 그 뜻에 가장 가까운 것
+  const bs = [...$('mbox').querySelectorAll('[data-m]')].filter(b => b.offsetParent !== null || b.getClientRects().length); const tx = b => b.textContent.replace(/^\s*\d+[.)]?\s*/, '').trim();
+  const by = re => bs.find(b => re.test(tx(b)));
+  if (bi === 'atk') return by(/쳐|친다|싸워|돌격|배 붙|공격|진격|출진|무쌍|일기당천|불화살|연노|혼란/) || by(/계속|투입|간다|그대로/) || bs.find(b => b.dataset.kw === 'ok' && !/물러|후퇴|퇴각|철수|버텨/.test(tx(b)));
+  if (bi === 'ret') return by(/물러|후퇴|퇴각|철수|돌아가|성으로/);
+  return by(/버텨|막|지켜|수비|방어/);
+}
 function cityAliases() { // 성마다 부르는 이름들: 이름 전체·괄호 앞·괄호 안·옛 이름·흔한 이름(…도)
   if (CITY_AL && CITY_AL.n === S.cities.length) return CITY_AL.m;
   const cnt = new Map(), per = new Map();

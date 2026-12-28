@@ -1956,7 +1956,7 @@ function dojoAutoPrep1() {
 }
 function act2Intro() {
   S.act2 = Math.max(1, S.turn);
-  evq('2막 — 이순신검도 문명', `<div class="jeonggi" style="font-size:24px">민족정기(民族精氣)</div><p>검으로 얻은 천하를 이제 <b>사람으로</b> 꽃피울 때입니다.</p><p>스승을 모시고 문화가 무르익은 성에만 도장을 엽니다. 첫 관원 <b>한 사람</b>에서 시작해, 미션을 해내며 성마다 <b>백 명</b>을 기릅니다. 관원이 늘면 시대가 흐릅니다 — 백가제해, 고려, 조선, 근대, 그리고 오늘.</p><p class="sc">도장 여는 기준: 스승(문화센터) · 민심 ${DOJO_MIN} · 금 ${fmt(DOJO_COST)}. 전쟁이 없어 민심이 절로 오릅니다. 관원이 백 명 찬 성에는 금관 깃발이 꽂히고, 모든 성에 꽂히면 인류정기가 실현됩니다. 수련생은 병력으로 쓰지 않습니다. 사람을 기르는 것이 뜻입니다.<br>말로: 「도장 열어」, 「관원 몇 명이야」. 메뉴: 「🥋 도장」.</p>`, [{ t: '시작한다', kw: 'ok' }]);
+  evq('2막 — 이순신검도 문명', `<div class="jeonggi" style="font-size:24px">민족정기(民族精氣)</div><p style="text-align:center;font-size:19px;color:#ffd56a"><b>우리는 우리 무예를 보급하고 경영한다.</b></p><p>검으로 얻은 천하를 이제 <b>사람으로</b> 꽃피울 때입니다.</p><p>스승을 모시고 문화가 무르익은 성에만 도장을 엽니다. 첫 관원 <b>한 사람</b>에서 시작해, 미션을 해내며 성마다 <b>백 명</b>을 기릅니다. 관원이 늘면 시대가 흐릅니다 — 백가제해, 고려, 조선, 근대, 그리고 오늘.</p><p class="sc">도장 여는 기준: 스승(문화센터) · 민심 ${DOJO_MIN} · 금 ${fmt(DOJO_COST)}. 전쟁이 없어 민심이 절로 오릅니다. 관원이 백 명 찬 성에는 금관 깃발이 꽂히고, 모든 성에 꽂히면 인류정기가 실현됩니다. 수련생은 병력으로 쓰지 않습니다. 사람을 기르는 것이 뜻입니다.<br>말로: 「도장 열어」, 「관원 몇 명이야」. 메뉴: 「🥋 도장」.</p>`, [{ t: '시작한다', kw: 'ok' }]);
 }
 function dojoMonth() {
   if (!S.unified) { try { if (endEnvoy()) return; } catch (e) { logErr('envoy', e); } const n = uniState().left.length; if (n && n <= 10 && S.turn - (S.ev.campT ?? -99) >= 6) { S.ev.campT = S.turn; campaignGuide(); } return; }

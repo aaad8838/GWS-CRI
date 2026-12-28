@@ -1969,10 +1969,11 @@ const patchOf = s => PATCH[Math.min(PATCH.length - 1, s)];
 const dojoList = () => Object.entries(S.dojo || {}).map(([id, d]) => ({ c: S.cities.find(c => String(c.id) === id), d })).filter(x => x.c);
 const dojoTotal = () => dojoList().reduce((a, x) => a + x.d.n, 0);
 const eraIdx = () => { const t = dojoTotal(); let k = 0; ERAS.forEach((e, i) => { if (t >= e.need) k = i; }); return Math.min(k, ERA_OPEN - 1); };
-const hasTeacher = c => c === capital(S.player) || (S.baksa || []).some(x => x.city === c.id && x.abroad == null);
+const hasTeacher = c => c === capital(S.player) || (S.baksa || []).some(x => x.city === c.id && x.abroad == null) || P2 && dojoList().some(x => x.c !== c && x.d.n >= 50 && hdist(CITY_HEX[x.c.id], CITY_HEX[c.id]) <= 14); /* 1229t 2편: 가까운 도장(관원 50+)이 사범을 보냄 */
+const lgCities = () => S.cities.filter(c => c.owner === S.player || P2 && c.owner && friendly(c.owner)); /* 2편: 국경 상관없이 지부 */
 function dojoWhyNot(c) {
   const w = [];
-  if (!c || c.owner !== S.player) return ['우리 성이 아닙니다'];
+  if (!c || !(c.owner === S.player || P2 && c.owner && friendly(c.owner))) return [P2 ? '함께하는 나라의 성이 아닙니다' : '우리 성이 아닙니다'];
   if ((S.dojo || {})[c.id]) return ['이미 도장이 있습니다'];
   if (!hasTeacher(c)) w.push('스승(문화센터)을 모셔야 합니다');
   if (!S.act2 && c !== capital(S.player) && ccN(c) < DOJO_CC) w.push(`문화 카드 ${DOJO_CC}장(지금 ${ccN(c)}장)`);
@@ -2005,7 +2006,7 @@ function dojoAutoPrep() { for (let k = 0; k < DOJO_AUTO_N; k++) dojoAutoPrep1();
 const DOJO_AUTO_N = 3;
 function dojoAutoPrep1() {
   if (!S.dojoAuto) return; const fa = F(S.player);
-  const C = fCities(S.player).filter(c => !(S.dojo || {})[c.id]).map(c => ({ c, w: dojoWhyNot(c) })).sort((a, b) => a.w.length - b.w.length);
+  const C = (P2 ? lgCities() : fCities(S.player)).filter(c => !(S.dojo || {})[c.id]).map(c => ({ c, w: dojoWhyNot(c) })).sort((a, b) => a.w.length - b.w.length);
   const ready = C.find(x => !x.w.length); if (ready && fa.gold >= DOJO_COST + 300) { const r = dojoOpen(ready.c, true); news('🥋 (맡김) ' + String(r || '').replace(/^장군님, /, '').slice(0, 80)); return; }
   for (const { c, d } of dojoList()) { if (d.n >= DOJO_FULL) continue; const need = dojoNeed(c, d); if (!need) continue; // 미션 막힘도 참모가 풂
     if (/절을/.test(need) && fa.gold >= TEMPLE_COST + 500) { const r = buildTemple(c, 'min'); if (/^명 받았습니다/.test(r)) { news('🥋 (맡김) ' + r.replace(/^명 받았습니다\. /, '')); return; } }
@@ -2025,7 +2026,7 @@ function dojoMonth() {
   try { dojoAutoPrep(); } catch (e) { logErr('dojoAuto', e); }
   const done = [];
   for (const { c, d } of dojoList()) {
-    if (c.owner !== S.player || d.n >= DOJO_FULL) continue;
+    if (!(c.owner === S.player || P2 && c.owner && friendly(c.owner)) || d.n >= DOJO_FULL) continue;
     if (dojoNeed(c, d)) { d.p = 0; continue; }
     if (++d.p < DOJO_MO) continue;
     const pg = PROG[d.s % PROG.length]; if (pg.k === '줄') F(S.player).gold -= 100; if (pg.k === '경' && !dojoList().some(x => x.c !== c)) F(S.player).gold -= 300;
@@ -2038,9 +2039,99 @@ function dojoMonth() {
   const t = dojoTotal(), nx = ERAS[ERA_OPEN];
   if (nx && t >= nx.need && !S.ev.eraTease) { S.ev.eraTease = 1; evq(`${nx.n} 시대가 다가옵니다`, `<p>관원이 모두 ${fmt(t)}명이 되었습니다. 사람이 자라 새 시대의 문이 보입니다.</p><p class="sc">${nx.n} 시대는 다음 판에서 열립니다. 그동안 도장을 더 열고 관원을 기르십시오.</p>`); }
   if (S.turn % 3 === 0) { const can = fCities(S.player).filter(c => !dojoWhyNot(c).length); if (can.length) news(`장군님, 도장을 열 수 있는 성이 ${can.length}곳입니다: ${can.slice(0, 4).map(cname).join(', ')}. 「도장 열어」라고 하십시오.`); }
+  if (P2) { try { leagueMonth(); } catch (e) { logErr('league', e); } return; }
   const mine = fCities(S.player); if (mine.length && !S.ev.worldCup && mine.every(c => (S.dojo || {})[c.id]?.n >= DOJO_FULL)) { S.ev.worldCup = S.turn; dojoWorld(); }
 }
-const flagN = () => fCities(S.player).filter(c => (S.dojo || {})[c.id]?.n >= DOJO_FULL).length;
+/* ───── 1229t 2편 「이순신검도 — 무예를 경영하다」 연맹·경기 (총재 12/28 14:12~14:53) ─────
+   도장 = 이순신검도연맹 지부(나라·국경 상관없이). 한 지역 첫 도장 = 지부 개설, 도장 셋이면 그 지역 협회.
+   매달 연맹이 가까운 지부 네 팀(100×4=400명) 경기를 주관 → 이긴 팀이 진 팀 하나의 경기팀 깃발을 자기 깃발 아래로(도장·관원은 그대로).
+   본관 깃발 아래 도장 10곳 = 지역대회(1,000×4=4,000명) 자격. 2년마다 빛고을 광주 세계대회(10,000×4=40,000명: 한반도·중원·북방·열도).
+   종목(총재가 불러 주신 이름): 1대1·레벨업 경기·2대2·3대3·5대5·10대10·100대100 + 네 팀 단체전. 점수·승패 판정은 교본을 받기 전까지 「게임 설정」.
+   경기 규칙은 학습 노트(10m×10m, 헤드기어, 옐로·레드·블랙 카드, 시작과 끝의 경례, 악수)만 씀. 값은 모두 아래 표 하나(상상 값 — 나중에 실제 경험 값으로 바꿔 돌려 봄). */
+const LG = { teamMin: 20, near: 14, regionEvery: 6, regionNeed: 10, worldEvery: 24, worldPer: 10000, stageBonus: .08, rnd: .25, learnLose: 2, learnWin: 3, assocN: 3, eduP: .05, invP: .05, fameWin: 3, fameRegion: 10, fameWorld: 25, disc: 12 }; // 상상 값(게임 설정)
+const BLOC = { k: '한반도', c: '중원', m: '북방', j: '열도' };
+const blocOf = c => c.area === 'n' ? 'm' : c.area; // 초원(n)은 북방에 묶음
+const EVENTS7 = [['1대1', 1], ['레벨업 경기', 5], ['2대2', 2], ['3대3', 3], ['5대5', 5], ['10대10', 10], ['100대100', 100]]; // [종목, 열리는 관원 수(게임 설정)]
+const TACT = [{ k: 'ok', n: '옥포형으로', d: '기본기, 공수 균형 — 고르게', f: (me, op) => 1 }, { k: 'my', n: '명량형으로', d: '열세일 때 시간차로 끌어들임 — 약할수록 강함', f: (me, op) => me < op ? 1.22 : .92 }, { k: 'bs', n: '부산포형으로', d: '결정적 순간 — 크게 이기거나 크게 짐', f: () => .75 + Math.random() * .6 }];
+const lg = () => (S.lg ||= { flag: {}, hq: null, fame: 0, wins: 0, loss: 0, reg: 0, world: 0, assoc: {}, branch: {}, lastWorld: S.turn, lastReg: S.turn, tactic: null });
+const lgHq = () => { const L = lg(); if (!L.hq || !(S.dojo || {})[L.hq]) { const g = cityById('gwangju'); L.hq = g && (S.dojo || {}).gwangju ? 'gwangju' : (S.dojo || {})[capital(S.player)?.id] ? capital(S.player).id : Object.keys(S.dojo || {})[0] || null; } return L.hq; };
+const flagOf = id => { const L = lg(); return L.flag[id] || id; };
+const teamOf = f => dojoList().filter(x => flagOf(x.c.id) === f);
+const teamPow = f => teamOf(f).reduce((a, { d }) => a + d.n * (1 + LG.stageBonus * d.s), 0);
+const teamName = f => f === lgHq() ? `본관(${cname(cityById(f))}) 팀` : `${cname(cityById(f))} 지부팀`;
+const evOpen = () => { const mx = Math.max(0, ...dojoList().map(x => x.d.n)); return EVENTS7.filter(([, n]) => mx >= n).map(([e]) => e); };
+function leagueBranch() { // 지부 개설·협회
+  const L = lg(); const by = {}; for (const { c } of dojoList()) (by[blocOf(c)] ||= []).push(c);
+  for (const a in by) { if (L.branch[a] == null) { L.branch[a] = S.turn; evq(`${BLOC[a] || a} 지부 개설`, `<p>이순신검도연맹의 깃발이 <b>${esc(BLOC[a] || a)}</b>에 처음 섰습니다. ${esc(cname(by[a][0]))} 도장이 그 땅의 첫 지부입니다.</p><p class="sc">나라와 국경을 가리지 않고, 모든 지부는 연맹으로 이어집니다.</p>`, [{ t: '충성!', kw: 'ok' }]); }
+    if (L.assoc[a] == null && by[a].length >= LG.assocN) { L.assoc[a] = S.turn; evq(`${BLOC[a] || a} 협회 출범`, `<p><b>${esc(BLOC[a] || a)} 이순신검도 협회</b>가 생겼습니다(도장 ${by[a].length}곳). 이제 협회가 그 땅의 도장 일을 함께 맡습니다.</p><p class="sc">협회는 달마다 그 땅의 도장 준비를 한 가지 더 돕습니다. (게임 설정)</p>`, [{ t: '충성!', kw: 'ok' }]); } }
+}
+function leagueMonth() {
+  const L = lg(); for (const e of (L.edu || []).filter(e => e.t <= S.turn)) { const c = cityById(e.id); if (c && !(S.dojo || {})[c.id]) { const nmx = DOJO_NAMES[c.id]; (S.dojo ||= {})[c.id] = { n: 5, s: 0, p: 0, t0: S.turn, nm: nmx ? nmx.n : null }; news(`🎓 광주에서 배운 지도자가 돌아가 ${cname(c)}에 지부 도장을 열었습니다.`); } } L.edu = (L.edu || []).filter(e => e.t > S.turn);
+  const hq = lgHq(); if (!hq) return; leagueBranch();
+  for (const a in L.assoc) { try { dojoAutoPrep1(); } catch (e) {} } // 협회가 도장 준비를 돕는다
+  leagueOffer();
+  if (S.turn - L.lastWorld >= LG.worldEvery || L.final && !L.finalDone) { L.lastWorld = S.turn; return worldCup(); }
+  if (S.turn - L.lastReg >= LG.regionEvery) { L.lastReg = S.turn; return regionCup(); }
+  monthMatch();
+}
+function monthMatch() { // 매달 지부 경기 — 네 팀
+  const L = lg(), hq = lgHq(), mine = teamOf(hq); if (!mine.length || teamPow(hq) < LG.teamMin) return;
+  const flags = [...new Set(dojoList().map(x => flagOf(x.c.id)))].filter(f => f !== hq && teamPow(f) >= LG.teamMin);
+  const hqHex = CITY_HEX[hq], near = flags.map(f => ({ f, d: Math.min(...teamOf(hq).map(x => hdist(CITY_HEX[x.c.id], CITY_HEX[f]))) })).filter(x => x.d <= LG.near).sort((a, b) => a.d - b.d).slice(0, 3).map(x => x.f);
+  if (!near.length) { if (S.turn % 3 === 0) news(`🥋 이번 달은 가까운 지부팀이 없어 경기가 없습니다. 도장을 더 열면 이웃 지부와 겨룹니다.`); return; }
+  const teams = [hq, ...near];
+  const play1 = t => { const tk = TACT.find(x => x.k === t) || TACT[0]; const P = {}; const myP = teamPow(hq), opP = Math.max(...near.map(teamPow));
+    for (const f of teams) P[f] = teamPow(f) * (1 - LG.rnd + Math.random() * LG.rnd * 2) * (f === hq ? tk.f(myP, opP) : 1);
+    const order = teams.slice().sort((a, b) => P[b] - P[a]), win = order[0], last = order[order.length - 1];
+    let take = null; if (win === hq) { take = order[1]; } else if (last === hq || order.indexOf(hq) > 0) { const lose = teamOf(hq).filter(x => x.c.id !== hq).sort((a, b) => hdist(CITY_HEX[a.c.id], CITY_HEX[win]) - hdist(CITY_HEX[b.c.id], CITY_HEX[win]))[0]; take = lose ? lose.c.id : null; }
+    if (win === hq && take) { for (const x of teamOf(take)) L.flag[x.c.id] = hq; L.wins++; L.fame += LG.fameWin; for (const x of teamOf(hq)) x.d.n = Math.min(DOJO_FULL, x.d.n + (x.d.n >= DOJO_FULL ? 0 : LG.learnWin)); }
+    else { L.loss++; if (take) L.flag[take] = win; for (const x of teamOf(hq)) x.d.n = Math.min(DOJO_FULL, x.d.n + (x.d.n >= DOJO_FULL ? 0 : LG.learnLose)); }
+    const fl = teamOf(hq).length, rk = order.map((f, i) => `${i + 1}위 ${teamName(f)}`).join(' · ');
+    const msg = win === hq ? `우리 본관 팀이 이겼습니다! ${teamName(take)}의 깃발이 우리 깃발 아래로 합류했습니다. 깃발 ${fl}곳.` : `${teamName(win)}이(가) 이겼습니다.${take ? ` ${esc(cname(cityById(take)))} 도장의 경기팀 깃발이 그쪽으로 넘어갔습니다(도장·관원은 그대로).` : ''} 진 경기에서도 관원들이 배웠습니다. 깃발 ${fl}곳.`;
+    if (win === hq) try { celebrate(false); } catch (e) {}
+    evq(win === hq ? '🥋 지부 경기 — 승리!' : '🥋 지부 경기', `<p class="sc">이순신검도연맹 주관 · 네 팀 100×4 = 400명 · 10m×10m 경기장 · 시작과 끝에 경례, 끝나면 헤드기어를 벗고 악수</p><p>${rk}</p><p><b>${msg}</b></p><p class="sc">관중의 함성이 경기장에 퍼집니다. 지역대회(1,000×4)까지 깃발 ${Math.max(0, LG.regionNeed - fl)}곳 남았습니다. 승패 판정은 게임 설정입니다.</p>`, [{ t: '충성!', kw: 'ok' }]);
+    news(`🥋 지부 경기: ${win === hq ? '승리' : '패배'} — 본관 깃발 ${fl}곳`); showEventsSoon(); };
+  if (L.tactic) return play1(L.tactic);
+  staffCard('이번 달 지부 경기', `장군님, 연맹이 이번 달 지부 경기를 짰습니다: <b>${teams.map(teamName).map(esc).join(' · ')}</b>. 네 팀이 한 경기장에서 겨룹니다(100×4).<br>우리 힘 ${fmt(Math.round(teamPow(hq)))}, 가장 센 상대 ${fmt(Math.round(Math.max(...near.map(teamPow))))}. 어느 검형으로 나갈까요? <span class="sc">(게임 설정)</span>`, '장군님, 이번 달 지부 경기입니다. 어느 검형으로 나갈까요?',
+    [...TACT.map(t => ({ t: t.n, kw: t.k === 'ok' ? 'ok' : undefined, f: () => play1(t.k) })), { t: '앞으로 맡김', f: () => { L.tactic = 'ok'; play1('ok'); } }]);
+}
+function regionCup() {
+  const L = lg(), hq = lgHq(), fl = teamOf(hq).length;
+  if (fl < LG.regionNeed) { news(`🏅 지역대회가 열렸지만 본관 깃발이 ${fl}곳이라 자격(${LG.regionNeed}곳)에 못 미쳤습니다.`); return monthMatch(); }
+  const myP = teamPow(hq), ops = [0, 1, 2].map(() => myP * (.7 + Math.random() * .55));
+  const P = [myP * (1 - LG.rnd + Math.random() * LG.rnd * 2), ...ops], win = P[0] >= Math.max(...P.slice(1));
+  L.reg++; if (win) { L.fame += LG.fameRegion; try { celebrate(true); } catch (e) {} }
+  for (const x of teamOf(hq)) x.d.n = Math.min(DOJO_FULL, x.d.n + 5);
+  evq(win ? '🏅 지역대회 우승!' : '🏅 지역대회', `<p class="sc">1,000×4 = 4,000명 · 깃발 10곳을 모은 네 팀</p><p>${win ? '<b>우리 본관 팀이 지역대회에서 우승했습니다!</b> 함성이 고을마다 퍼졌습니다.' : '이번에는 다른 팀이 우승했습니다. 큰 무대에서 관원들이 많이 배웠습니다.'}</p><p>본관 깃발 ${fl}곳 · 깃발 아래 관원 ${fmt(teamOf(hq).reduce((a, x) => a + x.d.n, 0))}명 · 명성 ${L.fame}</p>`, [{ t: '충성!', kw: 'ok' }]);
+  showEventsSoon();
+}
+const worldSize = () => { const L = lg(), by = {}; for (const { c, d } of dojoList()) by[blocOf(c)] = (by[blocOf(c)] || 0) + d.n; return Object.keys(by).filter(a => BLOC[a]).reduce((t, a) => t + Math.min(LG.worldPer, Math.round(by[a] * LG.disc / 100) * 100), 0); }; // 관원과 그 제자들(×disc, 게임 설정), 지역마다 10,000명까지
+function worldCup() {
+  const L = lg(); L.world++; const sz = worldSize(), blocs = Object.keys(L.assoc), ev = evOpen();
+  const full = flagN() >= lgCities().length && blocs.length >= 4 && sz >= LG.worldPer * 4;
+  if (full) { L.finalDone = S.turn; return grandEnding(sz, ev); }
+  L.fame += LG.fameWorld;
+  evq(`🌏 제${L.world}회 이순신검도 세계대회 — 빛고을 광주`, `<p class="sc">2년마다 빛고을 광주에서 · 단일 종목 이순신검도</p><p>참가 <b>${fmt(sz)}명</b> · 협회 ${blocs.length}/4 (${blocs.map(a => BLOC[a]).join('·') || '없음'}) · 열린 종목 ${ev.length}/${EVENTS7.length + 1}: ${ev.join('·')}${ev.length ? '·' : ''}네 팀 단체전</p><p>대회가 끝나자 관원들이 헤드기어를 벗고 서로 악수했습니다. 다음 대회는 더 크게 열 수 있습니다.</p><p class="sc">가장 큰 대회(40,000명: 한반도·중원·북방·열도 네 협회, 모든 성 금관 깃발)를 이루면 해피엔딩입니다. 지금 금관 깃발 ${flagN()}/${lgCities().length}.</p>`, [{ t: '충성!', kw: 'ok' }]);
+  showEventsSoon();
+}
+function grandEnding(sz, ev) {
+  try { const a = $('shofar'); if (V.sound !== false) { a.currentTime = 0; a.play().catch(() => {}); setTimeout(() => { try { a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} }, 2600); setTimeout(() => { try { a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} }, 5200); } } catch (e) {}
+  try { celebrate(true); } catch (e) {}
+  S.ev.worldCup = S.turn;
+  evq('🌏 이순신검도 세계대회 — 빛고을 광주', `<p class="sc">꿈의 장면(상상)</p><p>빛고을 광주. 한반도·중원·북방·열도 네 협회가 각 <b>10,000명</b>씩, <b>${fmt(sz)}명</b>이 네 귀퉁이에서 한가운데로 모여듭니다. 1대1에서 100대100까지 ${ev.length}가지 종목과 네 팀 단체전이 열렸습니다.</p><p>쇼파르가 길게 울립니다. 시작과 끝에 서로, 심판에게, 관중에게 경례하고, 끝나면 헤드기어를 벗고 악수합니다. 세계인이 함께 울고 웃습니다. 경기가 전쟁보다 즐거우니, 누가 옆 나라에 쳐들어가겠습니까.</p><div class="quote" style="font-size:20px">우리는 드디어 이순신검도 세계대회를 통해<br>민족정기를 바탕으로 인류정기 실현에 이르렀다.</div><div class="jeonggi">인류정기(人類精氣) 실현</div><p class="sc" style="text-align:center">무진주에서 시작한 우리 무예가, 호남의 정신과 민족정기를 거쳐 인류정기로 맺었습니다.</p>`, [{ t: '충성!', kw: 'ok' }]);
+  showEventsSoon();
+}
+function leagueOffer() { // 교육 요청 · 지도자 초빙 (총재 14:53) — 명성이 높을수록 자주
+  const L = lg(), p = Math.min(.25, LG.eduP + L.fame / 1000); if (Math.random() > p || S.turn - (L.offerT ?? -9) < 3) return; L.offerT = S.turn;
+  const cand = S.cities.filter(c => c.owner && friendly(c.owner) && !(S.dojo || {})[c.id]); if (!cand.length) return;
+  const c = cand[(Math.random() * cand.length) | 0], b = BLOC[blocOf(c)] || '먼 땅';
+  if (Math.random() < .5) staffCard(`교육 요청 — ${b}`, `장군님, ${esc(b)} ${esc(cname(c))}에서 비용을 대어 지도자감을 보내왔습니다. 「빛고을 광주 본관에서 길러 주십시오.」 <span class="sc">(상상)</span><br>받으시면 금 500을 받고, 석 달 뒤 ${esc(cname(c))}에 지부 도장이 섭니다.`, `장군님, ${cname(c)}에서 지도자 교육을 청합니다. 받을까요?`,
+    [{ t: '받는다', kw: 'ok', f: () => { F(S.player).gold += 500; (L.edu ||= []).push({ id: c.id, t: S.turn + 3 }); news(`🎓 ${cname(c)}의 지도자감이 광주 본관에서 수련을 시작했습니다.`); } }, { t: '나중에', kw: 'no' }]);
+  else { const o = S.offs.filter(o => o.st === 'serve' && o.f === S.player && o.army == null && o.war >= 60).sort((a, b) => a.war - b.war)[0];
+    staffCard(`지도자 초빙 — ${b}`, `장군님, ${esc(b)} ${esc(cname(c))}에서 도장을 다 차려 놓고 사범을 청합니다. <span class="sc">(상상)</span><br>${o ? `${esc(o.name)} 사범을 보내면 곧바로 지부 도장이 섭니다(관원 10명으로 시작).` : '보낼 사범(무력 60 이상 장수)이 없습니다.'}`, `장군님, ${cname(c)}에서 사범을 청합니다. 보낼까요?`,
+      o ? [{ t: '보낸다', kw: 'ok', f: () => { o.city = c.id; o.done = true; o.lgTeacher = c.id; const nmx = DOJO_NAMES[c.id]; (S.dojo ||= {})[c.id] = { n: 10, s: 0, p: 0, t0: S.turn, nm: nmx ? nmx.n : null }; news(`🥋 ${o.name} 사범이 ${cname(c)}에 가서 지부 도장을 열었습니다.`); } }, { t: '나중에', kw: 'no' }] : [{ t: '알겠다', kw: 'ok' }]); }
+}
+const flagN = () => (P2 ? lgCities() : fCities(S.player)).filter(c => (S.dojo || {})[c.id]?.n >= DOJO_FULL).length;
 function dojoWorld() {
   play(); setTimeout(play, 1600); setTimeout(play, 3200);
   evq('🌏 이순신검도 세계대회', `<p class="sc">꿈의 장면(상상)</p><p>모든 성의 관원이 백 명씩 찼습니다. 성마다 자란 유단자들이 뱃길로 모여듭니다. 그들의 제자, 또 그 제자들까지 — <b>100만 명</b>이 한자리에 섰습니다.</p><p>푸른 깃발 아래, 한 사람의 구령에 100만 자루의 검이 함께 오릅니다. 하늘에 「얼」 한 글자가 떠오릅니다.</p><div class="quote">단일 종목으로 올림픽을 넘어서다.<br>이기려고 모인 것이 아니라, 문무(文武)를 함께 닦아 오천년간 조선의 얼로 하나 되려고 모였다.</div><div class="jeonggi">인류정기(人類精氣) 실현</div><p class="sc" style="text-align:center">민족정기로 시작하여, 인류정기로 맺는다.</p>`, [{ t: '충성!', kw: 'ok' }]);
@@ -3190,7 +3281,7 @@ function badges() { if (!S) return; const set = (id, n, t) => { const b = $(id);
 function refresh() { try { badges(); } catch (e) {} try { dogamWatch(); } catch (e) {} try { pactUI(); } catch (e) {} try { opsUI(); } catch (e) {} try { royalUI(); } catch (e) {}
   if (!S) return;
   const me = F(S.player);
-  $('date').textContent = `${S.year}년 ${S.month}월 · ${me.n}${S.act2 ? ` · 금관 깃발 ${flagN()}/${fCities(S.player).length}` : typeof stageOf === 'function' ? ' · ' + STAGES[stageOf(fCities(S.player).length)][1] : ''}`;
+  $('date').textContent = `${S.year}년 ${S.month}월 · ${me.n}${S.act2 ? ` · 금관 깃발 ${flagN()}/${P2 ? lgCities().length : fCities(S.player).length}` : typeof stageOf === 'function' ? ' · ' + STAGES[stageOf(fCities(S.player).length)][1] : ''}`;
   $('rg').textContent = me.gold.toLocaleString(); $('rf').textContent = fmt(me.food); $('rt').textContent = fmt(strength(S.player)); $('rc').textContent = fCities(S.player).length;
   const e = $('emb'); e.textContent = me.n[0]; e.style.background = me.c;
   if (V.sel) showPanel(); else hint();
@@ -6403,12 +6494,15 @@ function act2Test(n) {
   for (const c of S.cities) if (!c.owner) { c.owner = S.player; for (let i = 0; i < N; i++) if (REG[i] === c.k) S.tOwn[i] = S.player; }
   S.ev.ms = Object.assign(S.ev.ms || {}, { k: 1, c: 1, j: 1, mid: 1, all: 1, fix1229p: 1 }); S.ev.queue = []; S.ev.go2 = 1; S.unified = Math.max(1, S.turn); S.act2 = Math.max(1, S.turn); S.ev.mid = 'test';
   const fa = F(S.player); fa.gold = Math.max(fa.gold, 20000); fa.food = Math.max(fa.food, 60000); S.dojoAuto = 1;
-  const cap = capital(S.player), mine = fCities(S.player).sort((a, b) => hdist(CITY_HEX[a.id], CITY_HEX[cap.id]) - hdist(CITY_HEX[b.id], CITY_HEX[cap.id]));
+  const gj = cityById('gwangju'), cap = gj && gj.owner === S.player ? gj : capital(S.player), mine = (P2 ? lgCities() : fCities(S.player)).sort( /* 1229t: 2편 본관 = 무진주(빛고을 광주) */(a, b) => hdist(CITY_HEX[a.id], CITY_HEX[cap.id]) - hdist(CITY_HEX[b.id], CITY_HEX[cap.id]));
   for (const c of mine) setMin(c, 75);
   const put = (c, nn, st) => { const nmx = DOJO_NAMES[c.id]; (S.dojo ||= {})[c.id] = { n: nn, s: st, p: 0, t0: S.turn, nm: nmx ? nmx.n : null }; };
   if (n === 1 || n === 9 && !Object.keys(S.dojo || {}).length) put(cap, 1, 0);
   if (n === 2) mine.slice(0, 10).forEach(c => put(c, DOJO_FULL, 8));
   if (n === 3) { mine.forEach(c => put(c, DOJO_FULL, 8)); const last = mine[mine.length - 1]; S.dojo[last.id] = { n: DOJO_FULL - 5, s: 8, p: DOJO_MO - 1, t0: S.turn, nm: S.dojo[last.id].nm }; S.ev.eraTease = 1; }
+  if (P2) { const G = lg(); G.hq = cap.id; G.lastWorld = S.turn; G.lastReg = S.turn;
+    if (n === 2) { for (const c of mine.slice(0, 10)) if (c.id !== cap.id) G.flag[c.id] = cap.id; G.lastReg = S.turn - LG.regionEvery + 1; }
+    if (n === 3) { for (const c of mine) if (c.id !== cap.id) G.flag[c.id] = cap.id; for (const a of ['k', 'c', 'm', 'j']) { G.branch[a] = S.turn; G.assoc[a] = S.turn; } G.lastWorld = S.turn - LG.worldEvery + 1; } }
   V.dirtyT = true; autosave(); refresh(); draw();
   const L = { 1: `첫 도장(${cname(cap)})부터`, 2: '도장 10곳(지역대회 직전)', 3: '세계대회 직전(다음 달 엔딩)', 9: '1편에서 이룬 천하를 이어받아' }[n];
   evq('이순신검도 — 무예를 경영하다', `<div class="jeonggi" style="font-size:22px">우리는 우리 무예를 보급하고 경영한다.</div><p>천하를 얻었습니다. 이제 무엇을 할 것인가. ${n === 9 ? '' : '<span class="sc">(시험판: 가상으로 천하통일을 마친 상태)</span>'}</p><p>시작: <b>${L}</b>.</p><p><b>되는 것:</b> 도장 열기, 관원 미션, 금관 깃발, 도장 준비 맡기기(켜 둠), 모든 성 깃발 → 세계대회 엔딩.<br><b>준비 중:</b> 연맹 지부·나라 협회, 매달 네 팀 지부 경기, 지역대회(4,000명), 빛고을 광주 세계대회(40,000명)와 경기 장면, 쇼파르 선언 엔딩.</p>`, [{ t: '시작한다', kw: 'ok' }]);
@@ -7322,5 +7416,5 @@ window.HD_FIX = t => tyFix(t).t;
     return _tyHeard(text, alts);
   };
 }
-window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
+window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
 }

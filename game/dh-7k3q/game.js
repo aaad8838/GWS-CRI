@@ -156,6 +156,7 @@ for (let i = 0; i < N; i++) {
 }
 for (const [lo, la] of ISLES) { const i = hexAt(lo, la); if (T[i] < 2) T[i] = 3; } /* 작은 섬 */
 for (let i = 0; i < N; i++) { const lo = lonOf(i), la = latOf(i); if (T[i] >= 2 && WATER.some(p => inPoly(lo, la, p))) T[i] = 0; }
+{ const ht = hexAt(129.3, 34.45); if (T[ht] < 2) T[ht] = 3; for (const j of NBS[ht]) if (T[j] >= 2) T[j] = 0; } /* 1229l 총재 「대마도도 섬으로」: 규슈에 붙어 있던 칸을 바다로 떼어 냄 */
 // 해안선과 바다 길
 {
   const q = []; LDIST.fill(255);
@@ -2725,7 +2726,7 @@ function showPanel() {
     const pris = S.offs.filter(o => o.st === 'pris' && o.city === c.id && o.f === S.player);
     const free = S.offs.filter(o => o.st === 'free' && o.city === c.id && (o.fd || []).includes(S.player));
     const own = c.owner ? F(c.owner) : null;
-    h = `<h3>${esc(c.name)} <span class="chip" style="border-color:${own ? own.c : '#777'}">${own ? esc(own.n) : '주인 없음'}</span>${own && c.owner !== S.player ? `<span class="chip">${REL_NAME[rel(S.player, c.owner)]}</span>` : ''}</h3>`;
+    h = `<h3>${esc(c.name)} <span class="chip" style="border-color:${own ? own.c : '#777'}">${own ? esc(own.n) : '주인 없음'}</span>${!own && S.sid === 's660' && (c.id === 'usan' || c.id === 'tsushima') ? `<span class="chip" title="게임 설정">상상: ${c.id === 'usan' ? '기록상 512년 신라에 복속' : '기록상 왜에 속함'}, 이 판에선 빈 땅</span>` : ''}${own && c.owner !== S.player ? `<span class="chip">${REL_NAME[rel(S.player, c.owner)]}</span>` : ''}</h3>`;
     if (mine || vis) h += `<div class="stats"><div>병력<b>${c.troops.toLocaleString()}</b></div><div>농업<b>${c.agri}</b>${farmCount(c) ? `<span class="sc" style="font-size:.7em">밭 ${farmCount(c)}칸</span>` : ''}</div><div>상업<b>${c.comm}</b></div><div>성벽<b style="${c.def < 200 ? 'color:#ff7a6a' : c.def < 350 ? 'color:#ffd56a' : ''}">${c.def}${c.def < 200 ? ' 무너짐' : c.def < 350 ? ' 금 감' : ''}</b></div><div>영토<b>${Math.round(terrRatio(c) * 100)}%</b></div><div>민심<b style="${minOf(c) < 35 ? 'color:#ff7a6a' : minOf(c) >= 70 ? 'color:#ffd56a' : ''}">${minOf(c)}</b>${ccN(c) ? `<span class="sc" style="font-size:.7em">${CCARD.filter((x, i) => ccOf(c) >> i & 1).map(x => x.k).join('·')}</span>` : ''}</div></div>`;
     else h += `<p class="sc">멀어서 자세한 사정을 알 수 없습니다. 부대를 가까이 보내 정찰하십시오.</p>`;
     const offH = offs.length && (mine || vis) ? `<div class="offs">${offs.map(offChip).join('')}</div>` : '';
@@ -4297,11 +4298,26 @@ const DACT = [
 ];
 const DSHORT = { agri: '농사', comm: '시장', wall: '성벽', recruit: '징병' };
 function dActOf(s) { for (const [k, re] of DACT) if (re.test(s)) return k; return null; }
+const CITY_EXTRA = { usan: ['울릉도', '우상국', '우산도'], tsushima: ['대마도', '쓰시마섬'], tamna: ['제주도', '탐라국'], solbin: ['솔빈부'] }; /* 1229l 총재 「우산국·울릉 누구 땅이냐고 물어봐도 못 알아먹네」 */
+let CITY_AL = null;
+function cityAliases() { // 성마다 부르는 이름들: 이름 전체·괄호 앞·괄호 안·옛 이름·흔한 이름(…도)
+  if (CITY_AL && CITY_AL.n === S.cities.length) return CITY_AL.m;
+  const cnt = new Map(), per = new Map();
+  for (const c of S.cities) { const ct = CITIES.find(x => x[0] === c.id), set = new Set();
+    const add = w => { const k = nrm(w); if (k.length >= 2) set.add(k); };
+    const full = c.name; add(full); add(full.replace(/\(.*?\)/g, '')); for (const m of full.matchAll(/\(([^)]*)\)/g)) add(m[1]);
+    for (const a of (ct && ct[1]) || []) { add(a); add(String(a).replace(/\(.*?\)/g, '')); for (const m of String(a).matchAll(/\(([^)]*)\)/g)) add(m[1]); }
+    for (const a of CITY_EXTRA[c.id] || []) add(a);
+    per.set(c, set); for (const k of set) cnt.set(k, (cnt.get(k) || 0) + 1); }
+  const m = new Map(); for (const [c, set] of per) m.set(c, [...set].filter(k => cnt.get(k) === 1 || k === nrm(c.name)));
+  CITY_AL = { n: S.cities.length, m }; return m;
+}
 function cityHits(h, pool) { // 말 속 성 이름의 자리 (긴 이름부터, 겹치면 앞의 것)
-  const hits = []; const taken = new Array(h.length).fill(false);
-  for (const c of pool.slice().sort((x, y) => y.name.length - x.name.length)) {
-    const nm = c.name.replace(/\s+/g, ''); let i = h.indexOf(nm);
-    while (i >= 0) { if (!taken[i]) { hits.push({ c, i, e: i + nm.length }); for (let k = i; k < i + nm.length; k++) taken[k] = true; break; } i = h.indexOf(nm, i + 1); }
+  const hits = []; const taken = new Array(h.length).fill(false), AL = cityAliases(), seen = new Set();
+  const L = []; for (const c of pool) for (const nm of AL.get(c) || [nrm(c.name)]) L.push({ c, nm });
+  L.sort((x, y) => y.nm.length - x.nm.length);
+  for (const { c, nm } of L) { if (seen.has(c)) continue; let i = h.indexOf(nm);
+    while (i >= 0) { let free = true; for (let k = i; k < i + nm.length; k++) if (taken[k]) { free = false; break; } if (free) { hits.push({ c, i, e: i + nm.length }); seen.add(c); for (let k = i; k < i + nm.length; k++) taken[k] = true; break; } i = h.indexOf(nm, i + 1); }
   }
   return hits.sort((a, b) => a.i - b.i);
 }
@@ -6266,12 +6282,13 @@ function idleFleetAsk() {
 /* 「○○ 누구 땅이야」: 나라·우리와의 사이·지키는 장수·병력·성벽, 적이면 칠 만한지 (총사령관 1227 「물어보면 답변을 해 줘야지」) */
 function landReport(c) {
   const nm = c.name;
-  if (!c.owner) return `장군님, ${eun(nm)} 주인 없는 빈 성입니다. 수비 ${fmt(c.troops)}입니다.`;
+  if (!c.owner) { const pl = (() => { try { return campaignPlan().find(x => x.t === c); } catch (e) { return null; } })();
+    return `장군님, ${eun(nm)} 주인 없는 빈 성입니다. 수비 ${fmt(c.troops)}입니다.${encl(c) ? ' 우방 땅에 둘러싸여 통일에는 이미 들어갑니다.' : ''} 싸우지 않고 회유하면 ${Math.round(wooChance(c) * 100)}%(금 ${fmt(wooCost(c))})${pl && pl.c ? `, 치면 ${pl.c.name}에서 함락 승산 ${pl.ch}%` : ''}입니다.`; }
   const fa = F(c.owner), offs = S.offs.filter(o => o.st === 'serve' && o.city === c.id && o.f === c.owner).sort((a, b) => b.lead - a.lead);
   const who = offs.length ? `${offs.slice(0, 2).map(o => o.name).join('·')}${offs.length > 2 ? ` 등 ${offs.length}명` : ''}이 지키고` : '장수 없이 부장이 지키고';
   const wall = c.def < 200 ? '성벽이 무너져 있습니다' : c.def < 350 ? `성벽 ${c.def}로 약합니다` : `성벽 ${c.def}입니다`;
-  if (c.owner === S.player) return `장군님, ${eun(nm)} 우리 백제 땅입니다. ${who} 있고, 병력 ${fmt(c.troops)}, ${wall}.`;
-  const r = rel(S.player, c.owner), relT = r === 'war' ? '우리와 전쟁 중' : r === 'ally' || r === 'blood' ? '우리와 혈맹' : r === 'son' ? '우리와 맹세한 아들 나라' : r === 'truce' || r === 'peace' ? '우리와 휴전 중' : '우리와 싸우지 않는 사이';
+  if (c.owner === S.player) return `장군님, ${eun(nm)} 우리 ${F(S.player).n} 땅입니다. ${who} 있고, 병력 ${fmt(c.troops)}, ${wall}.`;
+  const r = rel(S.player, c.owner), relT = r === 'war' ? '우리와 전쟁 중' : r === 'blood' ? '우리와 혈맹' : r === 'ally' ? '우리와 동맹' : r === 'son' ? '우리와 맹세한 아들 나라' : r === 'truce' || r === 'peace' ? '우리와 휴전 중' : '우리와 싸우지 않는 사이';
   const kn = typeof fa.ruler === 'number' ? offById(fa.ruler)?.name : fa.ruler, king = kn ? `${kn}의 ` : '';
   let tail = '';
   if (r === 'war') {

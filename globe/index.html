@@ -220,7 +220,7 @@ var o3=[0,0,0];
 function draw(now){var t=(now-t0)/1000,dt=Math.min(.05,(now-(lastT||now))/1000);lastT=now;
  // 움직임
  if(fly){var k=Math.min(1,(now-fly.s)/fly.d),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;lam=fly.l0+fly.dl*e;phi=fly.p0+(fly.p1-fly.p0)*e;zoom=Math.exp(Math.log(fly.z0)+(Math.log(fly.z1)-Math.log(fly.z0))*e);if(k>=1)fly=null}
- else if(!drag){lam+=vl*dt;phi+=vp*dt;var f=Math.pow(.12,dt);vl*=f;vp*=f;idle+=dt;if(!RM&&idle>3&&zoom<1.6&&sel<0)lam+=dt*6*Math.min(1,(idle-3)/2)}
+ else if(!drag){lam+=vl*dt;phi+=vp*dt;var f=Math.pow(.8,dt);vl*=f;vp*=f;idle+=dt;if(!RM&&idle>3&&zoom<1.6&&sel<0)lam+=dt*6*Math.min(1,(idle-3)/2)}
  phi=Math.max(-75,Math.min(75,phi));lam=((lam+540)%360)-180;
  var dl=((lam-(draw.pl==null?lam:draw.pl)+540)%360)-180,dp=phi-(draw.pp==null?phi:draw.pp);draw.pl=lam;draw.pp=phi;
  var spd=dt>0?Math.hypot(dl*Math.cos(phi*RAD),dp)/dt/Math.max(1,Math.sqrt(zoom)):0;SND.sp+=(Math.min(400,spd)-SND.sp)*Math.min(1,dt*6);

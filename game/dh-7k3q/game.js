@@ -27,21 +27,42 @@ function koSpeak(t) { return String(t).replace(/백가제해/g, '백까, 제해'
 /* 지도 넓히기 (1228t, 총사령관 「삼국지 지도 정도 + 몽골·러시아 땅 + 섬은 다」): 칸 크기는 그대로, 옛 지도(72×52, 동경 100~146·북위 20~45)를
    서쪽 16칸·북쪽 18칸·남쪽 4칸 늘림. 옛 칸 (r,c) = 새 칸 (r+18, c+16) — 줄 홀짝이 같아 옛 저장을 그대로 옮길 수 있다 (migrateGrid). */
 const DX = 46 / 71.5, DY = 25 / 51, OLDG = { cols: 72, dr: 18, dc: 16 };
-const COLS = 88, ROWS = 74, LON0 = 100 - 16 * DX, LAT0 = 45 + 18 * DY, LON1 = LON0 + DX * (COLS - 0.5), LAT1 = LAT0 - DY * (ROWS - 1);
-const GRID_V = 2;
+/* ── 새 지도 (proto-map, 12/28 총사령관 「지형도 다시, 중국은 삼국지 11~14 지형 비율로」) ──
+   위경도를 칸으로 옮길 때 고르게 늘인다: 중원·한반도(동경 103~131, 북위 22~42)는 1.4배, 일본 1.2배,
+   서역·초원·남방은 줄임. 늘이는 배율은 가로·세로 같아서 중원·한반도 모양은 그대로 커진다(한반도 안 줄임).
+   서울→낙양 행군은 약 1.45배(게임 스레드 조건 1.5배). 칸 계산은 아래 WX·WY 두 표 하나로 끝난다. */
+const MAPV = { core: 1.4, jp: 1.2, west: .55, north: .7, south: .7 };
+const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const SCX = lon => MAPV.west + (MAPV.core - MAPV.west) * sstep(99, 103, lon) - (MAPV.core - MAPV.jp) * sstep(130.6, 132.6, lon);
+const SCY = lat => MAPV.south + (MAPV.core - MAPV.south) * sstep(19.5, 22.5, lat) - (MAPV.core - MAPV.north) * sstep(42, 45, lat);
+function mkWarp(a, b, sc) { const st = .01, n = Math.round((b - a) / st), F = new Float64Array(n + 1);
+  for (let k = 1; k <= n; k++) F[k] = F[k - 1] + sc(a + (k - .5) * st) * st;
+  return { f: v => { const t = (v - a) / st, k = Math.max(0, Math.min(n - 1, Math.floor(t))); return F[k] + (F[k + 1] - F[k]) * (t - k); },
+    inv: w => { let lo = 0, hi = n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (F[m] <= w) lo = m; else hi = m; } return a + (lo + (w - F[lo]) / ((F[hi] - F[lo]) || 1)) * st; } }; }
+const WX = mkWarp(70, 170, SCX), WY = mkWarp(0, 70, SCY);
+const LON0 = 89.5, LAT0 = 54.2, GX0 = WX.f(LON0), GY0 = WY.f(LAT0);
+const COLS = Math.ceil((WX.f(146.8) - GX0) / DX), ROWS = Math.ceil((GY0 - WY.f(17.3)) / DY) + 1;
+const LON1 = 146.8, LAT1 = 17.3;
+const GRID_V = 3;
 const N = COLS * ROWS, R = 12, HW = Math.sqrt(3) * R, PAD = 4;
 const WW = HW * (COLS + 0.5) + PAD * 2, WH = R * 1.5 * (ROWS - 1) + R * 2 + PAD * 2;
 const cx = i => { const r = (i / COLS) | 0, c = i % COLS; return HW * (c + 0.5 * (r & 1)) + HW / 2 + PAD; };
 const cy = i => ((i / COLS) | 0) * 1.5 * R + R + PAD;
-const lonOf = i => { const r = (i / COLS) | 0, c = i % COLS; return LON0 + (c + 0.5 * (r & 1)) * DX; };
-const latOf = i => LAT0 - ((i / COLS) | 0) * DY;
-const lx = lon => HW * ((lon - LON0) / DX) + HW / 2 + PAD;
-const ly = lat => ((LAT0 - lat) / DY) * 1.5 * R + R + PAD;
+const LONA = new Float32Array(N), LATA = new Float32Array(N);
+for (let i = 0; i < N; i++) { const r = (i / COLS) | 0, c = i % COLS; LONA[i] = WX.inv(GX0 + (c + 0.5 * (r & 1)) * DX); LATA[i] = WY.inv(GY0 - r * DY); }
+const lonOf = i => LONA[i];
+const latOf = i => LATA[i];
+const DXL = lon => DX / SCX(lon), DYL = lat => DY / SCY(lat); /* 그 자리 한 칸이 실제 몇 도인가 */
+const lx = lon => HW * ((WX.f(lon) - GX0) / DX) + HW / 2 + PAD;
+const ly = lat => ((GY0 - WY.f(lat)) / DY) * 1.5 * R + R + PAD;
 function hexAt(lon, lat) {
-  let r = Math.round((LAT0 - lat) / DY); r = Math.max(0, Math.min(ROWS - 1, r));
-  let c = Math.round((lon - LON0) / DX - 0.5 * (r & 1)); c = Math.max(0, Math.min(COLS - 1, c));
+  let r = Math.round((GY0 - WY.f(lat)) / DY); r = Math.max(0, Math.min(ROWS - 1, r));
+  let c = Math.round((WX.f(lon) - GX0) / DX - 0.5 * (r & 1)); c = Math.max(0, Math.min(COLS - 1, c));
   return r * COLS + c;
 }
+/* 옛 칸(88×74, 판 v2) → 새 칸: 옛 칸 가운데 위경도를 새 칸으로 */
+const OLDG2 = { cols: 88, rows: 74, lon0: 100 - 16 * DX, lat0: 45 + 18 * DY };
+const oldHex2New = i => { if (i == null || i < 0) return i; const r = (i / OLDG2.cols) | 0, c = i % OLDG2.cols; return hexAt(OLDG2.lon0 + (c + 0.5 * (r & 1)) * DX, OLDG2.lat0 - r * DY); };
 function hexAtXY(x, y) {
   // 가장 가까운 칸 (근처 칸 중 거리 최소)
   let r = Math.round((y - R - PAD) / (1.5 * R)); r = Math.max(0, Math.min(ROWS - 1, r));
@@ -98,6 +119,13 @@ const MOUNT = [
   [[[126.5, 40.6], [127.8, 41.5], [128.8, 42.2]], .55], [[[127.6, 40.5], [127.8, 39.4], [128.3, 38.4], [128.7, 37.4], [128.5, 36.6], [128.0, 35.8]], .42], [[[127.9, 36.6], [127.7, 35.9], [127.5, 35.35]], .3],
   [[[137.3, 35.3], [137.7, 36.3], [138.0, 37.0]], .5], [[[135.6, 34.0], [136.1, 34.2]], .3], [[[131.5, 34.6], [133.5, 35.1], [134.5, 35.2]], .3], [[[140.7, 37.5], [140.8, 39], [140.9, 40.4]], .3], [[[132.8, 33.6], [134, 33.8]], .3], [[[130.9, 32.5], [131.2, 33.3]], .3],
 ];
+/* 새 지도 산줄기 더함 (실제 지형): 용문산(촉 서쪽 벽)·대루산·무릉·복우산·무산(삼협)·육반산·기련 동쪽·천산 끝·장백 */
+MOUNT.push(
+  [[[103.3, 30.6], [103.8, 31.6], [104.6, 32.6], [105.3, 33.0]], .4], [[[105.8, 28.2], [107.0, 28.5], [108.2, 28.9]], .32],
+  [[[108.6, 28.4], [109.6, 29.2], [110.4, 29.7]], .3], [[[111.0, 33.7], [112.0, 33.55], [113.0, 33.6]], .3],
+  [[[109.4, 31.3], [110.1, 31.1], [110.9, 30.95]], .32], [[[106.2, 35.3], [106.3, 36.3], [106.0, 37.0]], .3],
+  [[[105.0, 32.3], [106.0, 32.6], [107.5, 32.5], [109.0, 32.2]], .35], [[[118.0, 29.6], [118.8, 30.2]], .28]
+);
 const RIVERS = [
   [[101.5, 28.2], [104.6, 28.8], [106.5, 29.6], [108.4, 30.8], [110.5, 31], [111.3, 30.6], [112.2, 30.2], [113, 29.5], [114.3, 30.6], [115.9, 29.7], [117, 30.5], [118.4, 31.5], [118.8, 32.1], [119.9, 32.3], [121.3, 31.7]],
   [[101.8, 36], [103.8, 36.1], [105.5, 37.5], [106.5, 39.5], [107.5, 40.8], [109.5, 40.6], [111, 40.2], [111.3, 38], [110.5, 35.6], [111.5, 34.7], [112.5, 34.8], [114.5, 34.9], [116, 35.9], [117, 36.7], [118.6, 37.7]],
@@ -105,7 +133,16 @@ const RIVERS = [
   [[123.8, 43.5], [123, 42], [122.3, 41.0], [122.1, 40.7]], [[128, 41.8], [126.5, 41.4], [125.2, 40.6], [124.4, 39.95]], [[126.8, 39.7], [125.8, 39.05], [125.2, 38.7]],
   [[128.6, 37.4], [127.6, 37.55], [126.8, 37.6], [126.5, 37.75]], [[127.5, 36.0], [127.4, 36.5], [127.0, 36.35], [126.7, 36.0]], [[128.7, 36.7], [128.45, 35.9], [128.6, 35.4], [128.95, 35.1]],
   [[106, 23.5], [109.5, 23.5], [112, 23.1], [113.5, 22.8]],
+  /* 새 지도 물길: 위수(관중)·분수·가릉강·민강·상강·감강·회수 위쪽·한수 위쪽·전당강 */
+  [[104.4, 34.7], [106.0, 34.55], [107.5, 34.3], [108.9, 34.4], [110.3, 34.6]], [[111.9, 38.7], [112.5, 37.6], [111.8, 36.4], [110.6, 35.6]],
+  [[106.2, 33.1], [105.9, 31.8], [106.3, 30.6], [106.55, 29.56]], [[103.6, 31.9], [103.75, 30.6], [104.2, 29.6], [104.6, 28.8]],
+  [[111.0, 25.6], [112.0, 26.6], [112.7, 27.4], [112.95, 28.3], [112.9, 29.1]], [[115.0, 25.9], [115.2, 27.2], [115.85, 28.5], [116.1, 29.0]],
+  [[119.0, 29.4], [119.8, 29.9], [120.5, 30.3]],
 ];
+/* 호수: 동정호(운몽)·파양호(팽려택)·태호 — 배가 다님 */
+WATER.push([[111.9, 29.45], [112.6, 29.55], [113.1, 29.2], [112.8, 28.85], [112.2, 28.95]],
+  [[116.05, 29.55], [116.6, 29.45], [116.8, 29.0], [116.4, 28.75], [116.1, 29.0]],
+  [[119.95, 31.5], [120.45, 31.45], [120.5, 31.05], [120.05, 30.95]]);
 function inPoly(x, y, p) {
   let ins = false;
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
@@ -134,22 +171,32 @@ const T = new Uint8Array(N), RIV = new Uint8Array(N), LDIST = new Uint8Array(N),
 for (let i = 0; i < N; i++) {
   const lon = lonOf(i), lat = latOf(i);
   let cnt = isLand(lon, lat) ? 3 : 0;
-  for (const [a, b] of [[.33, 0], [-.33, 0], [.17, .3], [-.17, .3], [.17, -.3], [-.17, -.3]]) if (isLand(lon + a * DX, lat + b * DY)) cnt++;
+  for (const [a, b] of [[.33, 0], [-.33, 0], [.17, .3], [-.17, .3], [.17, -.3], [-.17, -.3]]) if (isLand(lon + a * DXL(lon), lat + b * DYL(lat))) cnt++;
   if (cnt < 4) { T[i] = 0; continue; }
   let t = 2;
   const n = vnoise(lon * 1.3, lat * 1.3), n2 = vnoise(lon * 3.1 + 40, lat * 3.1);
   let md = 9; for (const [pts, w] of MOUNT) md = Math.min(md, lineDist(lon, lat, pts) / w);
-  if (lon < 103.6 && lat > 26 && lat < 37) t = 4;
-  else if (lat > 37 && lat < 41.5 && lon < 105.5) t = 6;
-  else if (lat >= 41.5 && lat < 46.5 && lon >= 93 && lon < 112.5 && n > .3 && md >= 1) t = 6; /* 고비 */
-  else if (lat > 44.5 && (md < 1 || (md < 1.5 && n2 > .6))) t = 4; /* 알타이·사얀·대흥안령·시호테알린 */
-  else if (lat > 49.5 && lon > 99) t = n * .6 + n2 * .4 < .62 ? 3 : 5; /* 타이가 숲 */
-  else if (lat > 41.6 && lon < 121.5) t = 5;
-  else if (lat > 43.5) t = n * .6 + n2 * .4 < .4 ? 3 : 5;
+  const LO = lon + (vnoise(lon * .8 + 7.3, lat * .8) - .5) * 2.4, LA = lat + (vnoise(lon * .8, lat * .8 + 13.1) - .5) * 1.9; /* 새 지도: 경계 흔들기 */
+  const SB = LO > 103.7 && LO < 108.3 && LA > 28.9 && LA < 31.9 && md >= .7, /* 촉(사천) 분지 */
+    GZ = LO > 106.9 && LO < 110.2 && LA > 34.1 && LA < 34.85, /* 관중 평야(위수) */
+    HZ = LO > 106.4 && LO < 107.7 && LA > 32.85 && LA < 33.3, /* 한중 분지 */
+    FEN = LO > 111.3 && LO < 112.9 && LA > 35.3 && LA < 38.2 && md >= .8, /* 분수 골짜기 */
+    NCP = LO > 113.6 && LO < 119.2 && LA > 32.6 && LA < 40.1 && md >= 1 && !(LO > 116.6 && LO < 118.8 && LA > 35.6 && LA < 36.6), /* 화북 대평원 */
+    JH = LO > 111.4 && LO < 114.6 && LA > 29.4 && LA < 31.3 && md >= .9; /* 강한(형주) 물가 평야 */
+  if (SB || GZ || HZ || FEN || NCP || JH) t = (SB && n2 > .72) || (JH && n2 > .78) ? 3 : 2;
+  else if (LO < 103.2 && LA > 25.5 && LA < 37.3) t = LO < 101.4 ? (n2 > .64 ? 4 : 6) : (n2 > .38 ? 4 : 6); /* 티베트 고원과 동쪽 벽(횡단산맥) */
+  else if (LO > 104.2 && LO < 111.2 && LA > 35.1 && LA < 39.6 && md >= 1) t = n > .78 ? 3 : 6; /* 황토 고원 */
+  else if (LO > 103.2 && LO < 108.6 && LA > 24.3 && LA < 28.4 && md >= 1) t = n2 > .66 ? 4 : n > .55 ? 3 : 6; /* 운귀 고원 */
+  else if (LA > 37 && LA < 41.5 && LO < 104.2) t = 6;
+  else if (LA >= 41.5 && LA < 46.5 && LO >= 93 && LO < 112.5 && n > .3 && md >= 1) t = 6; /* 고비 */
+  else if (LA > 44.5 && (md < 1 || (md < 1.5 && n2 > .6))) t = 4; /* 알타이·사얀·대흥안령·시호테알린 */
+  else if (LA > 49.5 && LO > 99) t = n * .6 + n2 * .4 < .62 ? 3 : 5; /* 타이가 숲 */
+  else if (LA > 41.6 && LO < 121.5) t = 5;
+  else if (LA > 43.5) t = n * .6 + n2 * .4 < .4 ? 3 : 5;
   else if (md < 1) t = 4;
   else if (md < 1.5 && n2 > .55) t = 4;
   else {
-    const fp = lat < 28 ? .55 : lon > 129.5 ? .5 : lon > 124 ? .38 : .2;
+    const fp = LA < 28 ? .55 : LO > 129.5 ? .5 : LO > 124 ? .38 : .2;
     if (n * .6 + n2 * .4 < fp) t = 3;
   }
   T[i] = t;
@@ -2168,7 +2215,7 @@ function tradeVoice(h) {
   if (/(얼마|수입|벌었|어때)/.test(h)) return T0.routes.length ? `장군님, 상단 ${T0.routes.length}곳에서 지난달 ${fmt(T0.last || 0)}금, 모두 ${fmt(T0.sum || 0)}금을 벌었습니다.` : '장군님, 아직 상단이 없습니다. 「뱃길 열어」라고 하시면 이문 큰 길을 엽니다.';
   setTimeout(tradeUI, 30); return '장군님, 무역 창을 엽니다.';
 }
-const trXY = r => { if (r.to.startsWith('c:')) { const h = CITY_HEX[r.to.slice(2)]; return h == null ? null : [cx(h), cy(h)]; } const x = TR_FAR.find(q => 'x:' + q.id === r.to); return x ? [HW * ((x.lon - LON0) / DX) + HW / 2 + PAD, R * 1.5 * ((LAT0 - x.lat) / DY) + R + PAD] : null; };
+const trXY = r => { if (r.to.startsWith('c:')) { const h = CITY_HEX[r.to.slice(2)]; return h == null ? null : [cx(h), cy(h)]; } const x = TR_FAR.find(q => 'x:' + q.id === r.to); return x ? [lx(x.lon), ly(x.lat)] : null; };
 function drawTrade() {
   const T0 = S?.trade; if (!T0?.routes?.length) return;
   ctx.save(); ctx.lineWidth = Math.max(1.5, 2 * DPR);
@@ -2820,7 +2867,7 @@ function showPanel() {
     const pris = S.offs.filter(o => o.st === 'pris' && o.city === c.id && o.f === S.player);
     const free = S.offs.filter(o => o.st === 'free' && o.city === c.id && (o.fd || []).includes(S.player));
     const own = c.owner ? F(c.owner) : null;
-    h = `<h3>${esc(c.name)}${c.n660 ? ` <span class="chip" title="660년 당시 이름" style="opacity:.8">660년: ${esc(c.n660)}</span>` : ''} <span class="chip" style="border-color:${own ? own.c : '#777'}">${own ? esc(own.n) : '주인 없음'}</span>${!own && S.sid === 's660' && (c.id === 'usan' || c.id === 'tsushima') ? `<span class="chip" title="게임 설정">상상: ${c.id === 'usan' ? '기록상 512년 신라에 복속' : '기록상 왜에 속함'}, 이 판에선 빈 땅</span>` : ''}${own && c.owner !== S.player ? `<span class="chip">${REL_NAME[rel(S.player, c.owner)]}</span>` : ''}</h3>`;
+    h = `<h3>${esc(c.name)}${c.n660 ? ` <span class="chip" title="660년 당시 이름" style="opacity:.8">660년: ${esc(c.n660)}</span>` : ''}${c.id === 'gwangju' && S.sid !== 's1592' ? ' <span class="chip" style="opacity:.85">지금의 빛고을 광주</span>' : ''} <span class="chip" style="border-color:${own ? own.c : '#777'}">${own ? esc(own.n) : '주인 없음'}</span>${!own && S.sid === 's660' && (c.id === 'usan' || c.id === 'tsushima') ? `<span class="chip" title="게임 설정">상상: ${c.id === 'usan' ? '기록상 512년 신라에 복속' : '기록상 왜에 속함'}, 이 판에선 빈 땅</span>` : ''}${own && c.owner !== S.player ? `<span class="chip">${REL_NAME[rel(S.player, c.owner)]}</span>` : ''}</h3>`;
     if (mine || vis) h += `<div class="stats"><div>병력<b>${c.troops.toLocaleString()}</b></div><div>농업<b>${c.agri}</b>${farmCount(c) ? `<span class="sc" style="font-size:.7em">밭 ${farmCount(c)}칸</span>` : ''}</div><div>상업<b>${c.comm}</b></div><div>성벽<b style="${c.def < 200 ? 'color:#ff7a6a' : c.def < 350 ? 'color:#ffd56a' : ''}">${c.def}${c.def < 200 ? ' 무너짐' : c.def < 350 ? ' 금 감' : ''}</b></div><div>영토<b>${Math.round(terrRatio(c) * 100)}%</b></div><div>민심<b style="${minOf(c) < 35 ? 'color:#ff7a6a' : minOf(c) >= 70 ? 'color:#ffd56a' : ''}">${minOf(c)}</b>${ccN(c) ? `<span class="sc" style="font-size:.7em">${CCARD.filter((x, i) => ccOf(c) >> i & 1).map(x => x.k).join('·')}</span>` : ''}</div></div>`;
     else h += `<p class="sc">멀어서 자세한 사정을 알 수 없습니다. 부대를 가까이 보내 정찰하십시오.</p>`;
     const offH = offs.length && (mine || vis) ? `<div class="offs">${offs.map(offChip).join('')}</div>` : '';
@@ -4083,6 +4130,72 @@ ${box('body.ui2:not(.lay-holo)')}
   apply(); /* 바꿀 땐 setOldMap 이 같이 바꿈 */
 })();
 
+/* 견본 시험 손잡이: 지도 전체 한 장 (지형 + 성 자리) */
+window.MAPDUMP = (sc = 1, names = true) => { if (!TER) renderTerrain(); const c = document.createElement('canvas'); c.width = Math.round(WW * sc); c.height = Math.round(WH * sc); const x = c.getContext('2d');
+  x.fillStyle = 'rgb(40,50,64)'; x.fillRect(0, 0, c.width, c.height); x.drawImage(TER, 0, 0, c.width, c.height);
+  x.font = `bold ${Math.round(11 * Math.max(1, sc))}px sans-serif`; x.textAlign = 'center';
+  CITIES.forEach(ct => { const i = CITY_HEX[ct[0]]; const px = cx(i) * sc, py = cy(i) * sc; x.fillStyle = '#ffd56a'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.arc(px, py, 4 * Math.max(1, sc), 0, 7); x.fill(); x.stroke();
+    if (names) { const nm = (typeof cityName === 'function' ? cityName(ct[0]) : null) || ct[1][0]; x.lineWidth = 3; x.strokeText(nm, px, py - 7 * Math.max(1, sc)); x.fillStyle = '#fff'; x.fillText(nm, px, py - 7 * Math.max(1, sc)); } });
+  return { t: Array.from(T).join(""), riv: Array.from(RIV).join(""), url: c.toDataURL('image/jpeg', .86), cols: COLS, rows: ROWS, ww: WW, wh: WH, cities: Object.fromEntries(CITIES.map(ct => { const i = CITY_HEX[ct[0]]; return [ct[0], [i % COLS, (i / COLS) | 0]]; })) }; };
+window.MAPCOST = (a, b) => { const p = findPath(CITY_HEX[a], CITY_HEX[b]); return p ? Math.round(p.reduce((s, i) => s + tcost(i), 0) * 10) / 10 : null; };
+/* 팔도: 칸마다 도 번호 (가까운 고을 씨앗, 땅 위 거리). 1592판 경계·도 이름에 씀 */
+const PROV8 = [
+  ['경기도', [[127.0, 37.55], [127.0, 37.26], [126.55, 37.97], [127.45, 37.75]]],
+  ['강원도', [[128.9, 37.75], [127.95, 37.34], [127.73, 37.88], [127.3, 38.25], [128.6, 38.2], [129.15, 37.2]]],
+  ['충청도', [[126.95, 36.4], [127.49, 36.64], [127.93, 36.99], [126.66, 36.6], [127.4, 36.0]]],
+  ['전라도', [[127.15, 35.75], [126.85, 35.16], [126.7, 34.8], [127.39, 35.41], [127.49, 34.95], [126.53, 33.45], [126.5, 35.6]]],
+  ['경상도', [[129.21, 35.84], [128.16, 36.41], [128.6, 35.87], [128.08, 35.18], [128.73, 36.57], [128.95, 35.15], [129.3, 36.6]]],
+  ['황해도', [[125.72, 38.04], [125.75, 38.6], [126.4, 38.33], [125.2, 38.3]]],
+  ['평안도', [[125.75, 39.02], [124.4, 40.1], [125.66, 39.6], [126.6, 40.97], [125.8, 39.9], [126.3, 39.4]]],
+  ['함경도', [[127.53, 39.92], [129.2, 40.95], [129.7, 41.6], [129.75, 42.45], [127.44, 39.15], [128.3, 40.4], [128.5, 41.4]]],
+];
+const PROV = new Int8Array(N).fill(-1);
+{ const q = []; const dist = new Float32Array(N).fill(1e9);
+  const CP = { hanseong: 0, gangneung: 1, usan: 1, ungjin: 2, wansan: 3, gwangju: 3, yeosu: 3, tamna: 3, seorabeol: 4, geumgwan: 4, jinju: 4, haeju: 5, pyeongyang: 6, seoanpyeong: 6, gungnae: 6, okjeo: 7 };
+  for (const id in CP) { const i = CITY_HEX[id]; if (i != null && PROV[i] < 0) { dist[i] = 0; PROV[i] = CP[id]; q.push(i); } } /* 성 칸은 제 도에 먼저 */
+  PROV8.forEach(([nm, pts], k) => pts.forEach(([lo, la]) => { const i = hexAt(lo, la); if (T[i] >= 2 && dist[i] > 0) { dist[i] = 0; PROV[i] = k; q.push(i); } }));
+  /* 한반도 안(압록·두만 남쪽)만 */
+  const inK = i => { const lo = lonOf(i), la = latOf(i); return lo > 124.1 && la < 43.1 && la > 33 && !(la > 41.6 && lo < 128.2) && !(lo < 125.2 && la > 40.3) && !(la > 42.2 && lo > 130.6); };
+  for (let h = 0; h < q.length; h++) { const i = q[h]; for (const j of NBS[i]) if (T[j] >= 2 && PROV[j] < 0 && inK(j)) { PROV[j] = PROV[i]; q.push(j); } }
+}
+window.MAPKOREA = (era = 2, sc = 2.2) => {
+  if (!TER) renderTerrain();
+  const L = lx(123.6), Tp = ly(43.3), Rr = lx(131.2), B = ly(33.0), W = Math.round((Rr - L) * sc), H = Math.round((B - Tp) * sc);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.fillStyle = 'rgb(40,50,64)'; x.fillRect(0, 0, W, H); x.drawImage(TER, L * (TER.width / WW), Tp * (TER.height / WH), (Rr - L) * (TER.width / WW), (B - Tp) * (TER.height / WH), 0, 0, W, H);
+  const P = i => [(cx(i) - L) * sc, (cy(i) - Tp) * sc];
+  /* 나눔: 1592 = 팔도, 660 = 그해 세 나라(성 주인 → 그 성 영역) */
+  const sc660 = SCEN.s660, own660 = {}; sc660.factions.forEach(f => f.cities.forEach(id => own660[id] = f.id));
+  const key = i => era === 2 ? PROV[i] : (PROV[i] >= 0 || T[i] >= 2 ? (own660[CITIES[REG[i]]?.[0]] || '-') : null);
+  const COL660 = { baekje: '#2f7bff', silla: '#e0b020', goguryeo: '#c8372d' };
+  const PCOL = ['#7fd1ff', '#9be27a', '#ffd56a', '#ff9a6a', '#d79bff', '#6ae2c8', '#ff7aa8', '#c8c8ff'];
+  x.globalAlpha = .22;
+  for (let i = 0; i < N; i++) { if (T[i] < 2 || PROV[i] < 0) continue; const k = key(i); const col = era === 2 ? PCOL[k] : COL660[k]; if (!col) continue;
+    const [px, py] = P(i); x.fillStyle = col; x.beginPath(); for (let a = 0; a < 6; a++) { const t = Math.PI / 6 + a * Math.PI / 3; x.lineTo(px + Math.cos(t) * R * sc, py + Math.sin(t) * R * sc); } x.fill(); }
+  x.globalAlpha = 1; x.lineCap = 'round';
+  /* 경계선: 이웃 칸과 나눔이 다르면 그 변을 그림 */
+  for (let i = 0; i < N; i++) { if (T[i] < 2 || PROV[i] < 0) continue; const k = key(i); const [px, py] = P(i);
+    for (const j of NBS[i]) { if (j < i || T[j] < 2 || PROV[j] < 0) continue; if (key(j) === k) continue; const [qx, qy] = P(j);
+      const mx = (px + qx) / 2, my = (py + qy) / 2, dx = qy - py, dy = -(qx - px), l = Math.hypot(dx, dy) || 1, h = R * sc * .58;
+      x.strokeStyle = 'rgba(0,0,0,.55)'; x.lineWidth = 5; x.beginPath(); x.moveTo(mx - dx / l * h, my - dy / l * h); x.lineTo(mx + dx / l * h, my + dy / l * h); x.stroke();
+      x.strokeStyle = era === 2 ? '#fff0c0' : '#ffffff'; x.lineWidth = 2.2; x.setLineDash([6, 4]); x.stroke(); x.setLineDash([]); } }
+  /* 도 이름 */
+  x.textAlign = 'center'; x.font = 'bold 30px "Nanum Myeongjo", serif';
+  const ANC = [[126.75, 37.15], [128.35, 37.5], [127.55, 36.6], [126.55, 34.75], [128.5, 36.1], [125.55, 38.42], [125.95, 40.25], [128.7, 41.1]];
+  if (era === 2) PROV8.forEach(([nm], k) => { const px = (lx(ANC[k][0]) - L) * sc, py = (ly(ANC[k][1]) - Tp) * sc;
+    x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,.7)'; x.strokeText(nm, px, py); x.fillStyle = '#fff6d8'; x.fillText(nm, px, py); });
+  if (era === 1) [['고구려', 126.3, 40.2, '#ff9a8a'], ['신라', 128.55, 36.3, '#ffe28a'], ['백제', 126.55, 36.05, '#9ac4ff']].forEach(([nm, lo, la, col]) => { const px = (lx(lo) - L) * sc, py = (ly(la) - Tp) * sc;
+    x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,.7)'; x.strokeText(nm, px, py); x.fillStyle = col; x.fillText(nm, px, py); });
+  /* 성 */
+  x.font = 'bold 19px sans-serif';
+  CITIES.forEach(ct => { if (ct[5] !== 'k' && !['tsushima'].includes(ct[0])) return; const i = CITY_HEX[ct[0]]; const [px, py] = P(i); if (px < 0 || py < 0 || px > W || py > H) return;
+    const isNew = ['haeju', 'gwangju', 'jinju'].includes(ct[0]);
+    x.fillStyle = isNew ? '#ff5a3c' : '#ffd56a'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.arc(px, py, isNew ? 9 : 7, 0, 7); x.fill(); x.stroke();
+    let nm = ct[1][era]; if (ct[0] === 'gwangju' && era === 2) nm = '빛고을 광주';
+    x.lineWidth = 4; x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText(nm, px, py - 14); x.fillStyle = isNew ? '#ffd0c0' : '#fff'; x.fillText(nm, px, py - 14);
+    if (ct[0] === 'gwangju' && era === 1) { x.font = 'bold 15px sans-serif'; const sub = '지금의 빛고을 광주'; x.textAlign = 'right'; x.lineWidth = 4; x.strokeText(sub, px - 4, py + 26); x.fillStyle = '#ffe9a0'; x.fillText(sub, px - 4, py + 26); x.textAlign = 'center'; x.font = 'bold 19px sans-serif'; } });
+  return c.toDataURL('image/jpeg', .88);
+};
 /* ───────── 시작 ───────── */
 renderTerrain();
 resize();
@@ -4400,7 +4513,8 @@ const DACT = [
 ];
 const DSHORT = { agri: '농사', comm: '시장', wall: '성벽', recruit: '징병' };
 function dActOf(s) { for (const [k, re] of DACT) if (re.test(s)) return k; return null; }
-const CITY_EXTRA = { ji: ['계', '북평', '북경', '탁군'], ye: ['업', '업도'], wan: ['완', '남양'], wu: ['오', '오현', '오성'], usan: ['울릉도', '우상국', '우산도'], tsushima: ['대마도', '쓰시마섬'], tamna: ['제주도', '탐라국'], solbin: ['솔빈부'] }; /* 1229l 총재 「우산국·울릉 누구 땅이냐고 물어봐도 못 알아먹네」 */
+const CITY_EXTRA = { ji: ['계', '북평', '북경', '탁군'], ye: ['업', '업도'], wan: ['완', '남양'], wu: ['오', '오현', '오성'], usan: ['울릉도', '우상국', '우산도'], tsushima: ['대마도', '쓰시마섬'], tamna: ['제주도', '탐라국'], solbin: ['솔빈부'], gwangju: ['광주', '빛고을', '빛고을광주', '무진'], haeju: ['해주'], jinju: ['진주'] };
+const CITY_PRI = { 광주: 'gwangju', 진주: 'jinju' }; /* 1229s 새 지도: 「광주」는 빛고을 광주(지도의 남해=廣州와 구별) */ /* 1229l 총재 「우산국·울릉 누구 땅이냐고 물어봐도 못 알아먹네」 */
 let CITY_AL = null;
 const BI_ATK = /^(쳐|처|쳐라|처라|쳐요|철아|철라|처아|쳐아|치라|치어라|치자|쳐라고|치라고|카라|캐라|까라|차라|채라|체라|최라|첨아|청아|쳐버려|처버려|쳐부숴|쳐부셔|들이쳐|들이처|박아|박아라|밀어|밀어붙여|붙어|붙어라|붙여|붙여라|배붙여|배붙여라|배붙이기|돌격|돌격해|돌격하라|공격|공격해|공격하라|진격|진격해|싸워|싸워라|계속쳐|계속처|계속쳐라|계속처라|계속철아|그래도쳐|그래도친다)$/;
 const BI_RET = /^(물러|물러나|물러나라|물러나요|물러가|물러가라|무러나|무러나라|물러서|물러서라|물러와|물러와라|후퇴|후퇴해|후퇴하라|후태|휴퇴|퇴각|퇴각해|퇴각하라|철수|철수해|철수하라|빠져|빠져라|빼라|도망|도망가|도망쳐)$/;
@@ -4422,7 +4536,7 @@ function cityAliases() { // 성마다 부르는 이름들: 이름 전체·괄호
     for (const a of (ct && ct[1]) || []) { add(a); add(String(a).replace(/\(.*?\)/g, '')); for (const m of String(a).matchAll(/\(([^)]*)\)/g)) add(m[1]); }
     for (const a of CITY_EXTRA[c.id] || []) add(a);
     per.set(c, set); for (const k of set) cnt.set(k, (cnt.get(k) || 0) + 1); }
-  const m = new Map(); for (const [c, set] of per) m.set(c, [...set].filter(k => cnt.get(k) === 1 || k === nrm(c.name)));
+  const m = new Map(); for (const [c, set] of per) m.set(c, [...set].filter(k => (cnt.get(k) === 1 && !(CITY_PRI[k] && CITY_PRI[k] !== c.id)) || k === nrm(c.name) || CITY_PRI[k] === c.id));
   CITY_AL = { n: S.cities.length, m }; return m;
 }
 function cityHits(h, pool) { // 말 속 성 이름의 자리 (긴 이름부터, 겹치면 앞의 것)
@@ -6621,9 +6735,10 @@ function saveVoice(h) {
 
 /* 옛 지도(1228s까지, 72×52) 저장 → 넓힌 지도. 칸 번호만 옮김: 옛 (r,c) → 새 (r+18, c+16) */
 function migrateGrid(d) {
-  const oc = OLDG.cols, f = i => (i == null || i < 0) ? i : (((i / oc) | 0) + OLDG.dr) * COLS + (i % oc) + OLDG.dc;
-  const own = new Array(N).fill(null); (d.tOwn || []).forEach((v, i) => { if (v != null) own[f(i)] = v; }); d.tOwn = own;
-  if (d.exp != null) { const oN = oc * 52, ex = new Uint8Array(N);
+  const oc = OLDG.cols, f1 = i => (i == null || i < 0) ? i : (((i / oc) | 0) + OLDG.dr) * OLDG2.cols + (i % oc) + OLDG.dc;
+  const f = (d.grid || 1) === 1 ? (i => oldHex2New(f1(i))) : oldHex2New;
+  const own = new Array(N).fill(null); (d.tOwn || []).forEach((v, i) => { if (v != null) own[f(i)] = v; }); d.tOwn = own; /* 늘인 곳 빈 칸은 load()가 REG로 채움 */
+  if (d.exp != null) { const oN = (d.grid || 1) === 1 ? oc * 52 : OLDG2.cols * OLDG2.rows, ex = new Uint8Array(N);
     if (typeof d.exp === 'string') { for (let i = 0; i < oN; i += 6) { const v = d.exp.charCodeAt(i / 6) - 48; for (let k = 0; k < 6; k++) if (v & (1 << k) && i + k < oN) ex[f(i + k)] = 1; } }
     else { for (const k in d.exp) if (d.exp[k]) ex[f(+k)] = 1; }
     d.exp = packExp(ex); }
@@ -6637,14 +6752,15 @@ const NM189_FIX = { ji: '계성', ye: '업성', wan: '완성', wu: '오군' };
 function cityNameFor(ct, era, sid) { if (sid === 's660' && ct[5] === 'c' && ct[0] !== 'lhasa') return NM189_FIX[ct[0]] || ct[1][0]; return ct[1][era]; }
 function rename189() { if (S.sid !== 's660' || S.nm189) return; S.nm189 = 1; for (const c of S.cities) { const ct = CITIES.find(x => x[0] === c.id); if (!ct || ct[5] !== 'c' || ct[0] === 'lhasa') continue; c.n660 = ct[1][1]; c.name = cityNameFor(ct, 1, 's660'); } CITY_AL = null; }
 function addNewCities() {
-  const sc = SCEN[S.sid]; if (S.cities.length >= CITIES.length) return;
+  const sc = SCEN[S.sid]; if (S.cities.length >= CITIES.length) return; const n0 = S.cities.length;
   for (let k = S.cities.length; k < CITIES.length; k++) {
     const ct = CITIES[k], fd = sc?.factions.find(x => x.cities.includes(ct[0]));
-    const owner = fd && S.fac[fd.id]?.alive ? fd.id : null;
+    const landO = S.tOwn?.[CITY_HEX[ct[0]]]; /* 1229s: 하던 판에 새 성이 생기면 그 땅 주인이 가짐 */
+    const owner = landO && S.fac[landO]?.alive !== false ? landO : fd && S.fac[fd.id]?.alive ? fd.id : null;
     S.cities.push({ id: ct[0], name: cityNameFor(ct, S.era, S.sid), n660: S.sid === 's660' && ct[5] === 'c' && ct[0] !== 'lhasa' ? ct[1][1] : undefined, owner, troops: sc?.troops?.[ct[0]] || Math.round(rnd(1500, 3500) / 100) * 100, agri: Math.round(rnd(250, 450)), comm: Math.round(rnd(200, 420)), def: owner ? 600 : 400, port: ct[4], area: ct[5], k });
     if (owner) for (let i = 0; i < N; i++) if (REG[i] === k && T[i] >= 2 && S.tOwn[i] == null) S.tOwn[i] = owner;
   }
-  news('지도가 넓어졌습니다: 몽골 초원·바이칼·아무르강·연해주·돈황·교주·하이난·울릉도 등이 새로 보입니다.');
+  news(`지도가 넓어졌습니다: ${S.cities.slice(-Math.max(1, CITIES.length - n0)).map(c => c.name).join('·')} 등이 새로 보입니다.`);
 }
 
 /* ───── 인물 약력 카드·인물 도감 (총사령관 12/27 「그 인물이 영입될 때마다 약력을 띄워 주면… 아이들이 재미있게, 가슴 뛰게」) ─────

@@ -5054,6 +5054,23 @@ function staffAdvise() {
   showEvents();
 }
 /* ───── 듣기 ───── */
+/* 1229u 안드로이드: 크롬 말 알아듣기는 마이크를 혼자 써야 함 → 마이크 잡아 두기(VAD)·트랙 넘기기를 하지 않는다.
+   앱 안 창(웹뷰, Claude·카톡 앱 등)은 말 알아듣기가 없거나 먹통 → 크롬으로 열기 안내 */
+const IS_AND = /Android/i.test(navigator.userAgent), IS_WV = IS_AND && /; wv\)|KAKAOTALK|NAVER|Instagram|FBAN|FB_IAB|Line\//i.test(navigator.userAgent);
+function chromeURL() { const u = location.href.replace(/^https?:\/\//, ''); return 'intent://' + u + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(location.href) + ';end'; }
+function wvBanner() { if (!IS_WV || document.getElementById('wvBan')) return; const d = document.createElement('div'); d.id = 'wvBan';
+  d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#7a5a10;color:#fff;font:15px sans-serif;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap';
+  const t = document.createElement('span'); t.textContent = '앱 안 창에서는 말 알아듣기가 안 됩니다.'; const a = document.createElement('a'); a.href = /KAKAOTALK/i.test(navigator.userAgent) ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href) : chromeURL(); a.textContent = '크롬으로 열기 ▶'; a.style.cssText = 'background:#fff;color:#7a5a10;padding:6px 12px;border-radius:8px;font-weight:bold;text-decoration:none';
+  const x = document.createElement('button'); x.textContent = '✕'; x.style.cssText = 'background:none;border:0;color:#fff;font-size:18px'; x.addEventListener('click', () => d.remove());
+  d.append(t, a, x); document.body.appendChild(d); }
+if (IS_WV) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wvBanner); else setTimeout(wvBanner, 0); }
+/* 1229u 말 듣기 점검 줄: 안드로이드는 마이크를 켜면 화면 아래에 무엇이 막혔는지 보인다 */
+const MD = { st: '', aud: 0, sp: 0, res: 0, err: '', perm: '?' };
+function mdShow() { if (!(IS_AND || /diag=1/.test(location.search))) return; let d = document.getElementById('micDiag');
+  if (!d) { d = document.createElement('div'); d.id = 'micDiag'; d.style.cssText = 'position:fixed;left:6px;bottom:64px;z-index:9999;background:rgba(0,0,0,.72);color:#ffe9a8;font:12px sans-serif;padding:4px 8px;border-radius:6px;max-width:94vw;pointer-events:none'; document.body.appendChild(d); }
+  const y = v => v ? '✓' : '✗';
+  d.textContent = `말 듣기 점검 · ${IS_WV ? '앱 안 창 ✗' : '크롬'} · 인식 기능 ${y(hasWebSpeech())} · 마이크 권한 ${MD.perm} · 듣기 시작 ${y(MD.st)} · 소리 들어옴 ${y(MD.aud)} · 말소리 ${y(MD.sp)} · 알아들음 ${MD.res}회${MD.err ? ' · 오류 ' + MD.err : ''}`; }
+function mdPerm() { try { navigator.permissions?.query({ name: 'microphone' }).then(r => { MD.perm = { granted: '허용', denied: '막힘 ✗', prompt: '묻는 중' }[r.state] || r.state; mdShow(); }).catch(() => {}); } catch (e) {} }
 function hasWebSpeech() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
 function micUI() {
   setTimeout(padPanel, 0);
@@ -5067,7 +5084,7 @@ function micUI() {
   for (const m of document.querySelectorAll('.micIn')) { m.classList.toggle('on', on); m.textContent = on ? '● 듣는 중… 말씀하십시오' : '🎙 말로 답하기'; }
 }
 function listenShow(t, fin) { t = String(t || ''); if (t.length > 46) t = '…' + t.slice(-45); /* 긴 말씀은 끝부분만 (녹화 1227: 글자가 「듣는 중」을 덮음) */ const e = $('listenTxt'); if (e) e.textContent = fin ? `「${t}」` : t; const h = $('micTxt'); if (h) h.textContent = fin ? `「${t}」` : t; }
-function micWhy(msg) { micHold(false); STAFF.listening = false; STAFF.keep = false; micUI(); const h = $('micTxt'); if (h) h.textContent = msg;
+function micWhy(msg) { MD.err = MD.err || msg.slice(0, 30); mdShow(); micHold(false); STAFF.listening = false; STAFF.keep = false; micUI(); const h = $('micTxt'); if (h) h.textContent = msg;
   if (STAFF.auto) { STAFF.auto = false; toast('마이크 없이 단추로 하십니다 (🎙 마이크를 누르면 말로)'); return; } toast(msg); }
 // 시작하자마자 말하기(기본): 첫 화면 단추를 누르는 그 순간 마이크·참모 목소리를 함께 켠다. 직접 끈 분은 기억해 다시 켜지 않음
 function micAutoOK() { try { return localStorage.getItem('donghae_micauto') !== '0'; } catch (e) { return true; } }
@@ -5109,7 +5126,7 @@ function vadStart(st) { try {
   }, 60);
 } catch (e) {} }
 function vadStop() { clearInterval(STAFF.vadT); try { STAFF.vsrc?.disconnect(); } catch (e) {} STAFF.vsrc = null; }
-function holdOK() { try { return localStorage.getItem('donghae_hold') !== '0'; } catch (e) { return true; } }
+function holdOK() { try { const v = localStorage.getItem('donghae_hold'); return IS_AND ? v === '1' : v !== '0'; } catch (e) { return !IS_AND; } }
 function micHold(on) { if (on && (btOn() || !holdOK())) return; // 마이크를 켜 둔 동안 한 줄기로 잡아 둔다: 블루투스 헤드셋이 매번 모드를 바꾸며 소리가 끊기는 것을 막음
   if (on && !STAFF.hold && navigator.mediaDevices?.getUserMedia) navigator.mediaDevices.getUserMedia({ audio: Object.assign({ echoCancellation: true, noiseSuppression: true }, (() => { try { const d = localStorage.getItem('donghae_mic_dev'); return d ? { deviceId: { exact: d } } : {}; } catch (e) { return {}; } })()) }).then(st => { if (STAFF.keep && !STAFF.hold) { STAFF.hold = st; vadStart(st); } else st.getTracks().forEach(t => t.stop()); }).catch(() => {});
   if (!on && STAFF.hold) { STAFF.hold.getTracks().forEach(t => t.stop()); STAFF.hold = null; vadStop(); }
@@ -5122,9 +5139,9 @@ function micClick(auto) {
   STAFF.auto = !!auto; STAFF.keep = true; btDetect().then(() => micHold(true)); micUI();
   try { speechSynthesis.cancel(); STAFF.tts?.stop(); } catch (e) {}
   if (STAFF.dict) { setTimeout(voiceKick, 300); STAFF.dict.start().catch(e => micWhy(e?.code === 'not_granted' ? '마이크가 허락되지 않았습니다. 단추로 명령하십시오' : '말 듣기를 시작하지 못했습니다')); return; }
-  if (!hasWebSpeech()) { micWhy('이 화면에서는 말 듣기가 안 됩니다. 크롬에서 여시거나 단추로 명령하십시오'); return; }
+  if (!hasWebSpeech() || IS_WV) { wvBanner(); micWhy('이 화면(앱 안 창)에서는 말 듣기가 안 됩니다. 위 「크롬으로 열기」를 누르시거나 단추로 명령하십시오'); return; }
   if (STAFF.granted || !navigator.mediaDevices?.getUserMedia) { micListen(); setTimeout(voiceKick, 200); return; }
-  navigator.mediaDevices.getUserMedia({ audio: true }).then(s => { s.getTracks().forEach(t => t.stop()); STAFF.granted = true; micListen(); setTimeout(voiceKick, 200); }).catch(e => {
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(s => { s.getTracks().forEach(t => t.stop()); STAFF.granted = true; setTimeout(() => micListen(), IS_AND ? 450 : 0); setTimeout(voiceKick, IS_AND ? 650 : 200); }).catch(e => {
     const n = e && e.name;
     micWhy(n === 'NotAllowedError' ? '마이크가 막혀 있습니다. 주소창 왼쪽 표시 → 권한 → 마이크 허용을 눌러 주십시오'
       : n === 'NotReadableError' ? '다른 앱(통화·녹음 등)이 마이크를 쓰고 있습니다. 통화를 끊고 다시 누르십시오'
@@ -5135,8 +5152,9 @@ function micListen(auto) {
   if (!hasWebSpeech() || STAFF.listening || (STAFF.speaking && (!STAFF.keep || btOn()))) return;
   try {
     const R = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); STAFF.rec = R;
+    R.onstart = () => { MD.st = 1; mdPerm(); mdShow(); }; R.onaudiostart = () => { MD.aud = 1; mdShow(); }; R.onspeechstart = () => { MD.sp = 1; mdShow(); };
     R.lang = 'ko-KR'; R.interimResults = true; R.maxAlternatives = 3; R.continuous = !!STAFF.keep; let got = false;
-    R.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i], t = r[0].transcript; listenShow(t, r.isFinal);
+    R.onresult = e => { MD.res++; MD.err = ''; mdShow(); for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i], t = r[0].transcript; listenShow(t, r.isFinal);
       const key = R.sid + ':' + i;
       if (r.isFinal) { got = true; if (STAFF.doneKey === key) continue; const alts = [...r].map(x => x.transcript); heardFinal(alts[0], alts); continue; }
       // 통화하듯: 말소리가 들어오는 순간 참모가 말을 멈추고, 짧은 명령은 끝말을 기다리지 않고 바로 실행
@@ -5150,7 +5168,7 @@ function micListen(auto) {
       if (STAFF.keep) { // 금방 끊기면(장치 바뀜 등) 점점 늦게 다시 켬 → 헤드셋이 통화·음악 모드를 왔다 갔다 하지 않게
         STAFF.fails = Date.now() - t0 < 2500 ? Math.min(6, (STAFF.fails || 0) + 1) : 0;
         clearTimeout(STAFF.reT); STAFF.reT = setTimeout(() => micListen(), [150, 300, 500, 800, 1200, 1500, 1500][STAFF.fails]); return; } if (!got && auto && $('modal').classList.contains('on')) { const h = $('micTxt'); if (h) h.textContent = '말씀이 들리지 않았습니다. 마이크를 눌러 주십시오'; } };
-    R.onerror = e => {
+    R.onerror = e => { MD.err = e.error; mdShow();
       const m = { 'not-allowed': '마이크가 막혀 있습니다. 주소창 왼쪽 표시 → 권한 → 마이크 허용', 'audio-capture': '다른 앱(통화 등)이 마이크를 쓰고 있습니다', 'no-speech': '말씀이 들리지 않았습니다. 다시 누르십시오', 'network': '음성 인식 서버에 닿지 않습니다. 인터넷을 확인하십시오', 'service-not-allowed': '이 브라우저는 음성 인식을 막았습니다. 크롬에서 여십시오' }[e.error];
       if (e.error === 'aborted' || (STAFF.keep && e.error === 'no-speech')) return;
       // 켜 둔 마이크가 장치 바뀜·잠깐 끊김으로 실패하면 끄지 않고 조금 뒤 다시 듣는다
@@ -5158,7 +5176,7 @@ function micListen(auto) {
       micWhy(m || '말 듣기 오류: ' + e.error);
     };
     const tr = STAFF.hold?.getAudioTracks?.()[0]; let fed = false;
-    if (tr && tr.readyState === 'live' && !STAFF.noTrack) { try { R.start(tr); fed = true; } catch (e) { STAFF.noTrack = true; } }
+    if (tr && tr.readyState === 'live' && !STAFF.noTrack && !IS_AND) { try { R.start(tr); fed = true; } catch (e) { STAFF.noTrack = true; } }
     if (!fed) R.start(); STAFF.fedTrack = fed; STAFF.listening = true; micUI();
   } catch (e) { micWhy('말 듣기를 시작하지 못했습니다'); }
 }

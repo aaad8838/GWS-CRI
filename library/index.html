@@ -137,9 +137,23 @@ section{margin-top:34px}
 @media(max-width:620px){.modrow{grid-template-columns:minmax(0,1fr)}.moon canvas{width:180px;height:180px}}
 .lie{position:fixed;inset:0;z-index:8;display:grid;place-items:end center;padding:0 16px 13vh}
 .lie[hidden]{display:none}
-.lsky{position:absolute;top:10vh;left:50%;transform:translateX(-50%)}
+.lstar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.skyremo{position:absolute;top:12px;left:12px;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:min(560px,calc(100% - 24px));padding:6px 8px;border-radius:14px;background:#0b1430cc;box-shadow:0 6px 18px #000a;opacity:.6;transition:opacity .3s}
+.skyremo:hover,.skyremo:focus-within{opacity:1}
+.skyremo span{color:#8fb1d9;font-size:12px;margin:0 2px 0 6px}
+.skyremo button{all:unset;cursor:pointer;min-height:30px;padding:0 9px;border-radius:999px;color:#cfd6e0;font-size:13px;background:#ffffff10;display:grid;place-items:center}
+.skyremo button:hover{background:#ffffff25}.skyremo button:focus-visible{outline:2px solid #6fb7ff}.skyremo button[aria-pressed=true]{background:#6fb7ff;color:#0b1430}
+.lie[data-e="0"] .lsky{display:none}
+.lie[data-e=s] .lsky canvas{width:min(20vh,140px);height:min(20vh,140px)}
+.lie[data-e=l] .lsky canvas{width:min(42vh,340px);height:min(42vh,340px)}
+.talk{position:absolute;z-index:3;max-width:min(320px,80vw);padding:10px 14px;border-radius:14px 14px 14px 4px;background:#0b1430b8;border:1px solid #6fb7ff55;color:#e8f0ff;font:400 15px/1.6 "Gowun Batang",serif;box-shadow:0 0 24px #6fb7ff33;opacity:0;transition:opacity 1.2s;pointer-events:none}
+.talk b{display:block;color:#ffe9a8;font:400 17px "Song Myung",serif;margin-bottom:2px}
+.talk.on{opacity:1}
+.lie[data-sz=f] .talk,.lie[data-sz=f] .lstar{display:none}
+@media(max-width:560px){.skyremo{top:6px;left:6px;padding:4px 6px}.skyremo button{min-height:28px;padding:0 7px;font-size:12px}.talk{font-size:14px}}
+.lsky{position:absolute;z-index:1;top:10vh;left:50%;transform:translateX(-50%)}
 .lsky canvas{width:min(34vh,240px);height:min(34vh,240px);border-radius:50%;box-shadow:0 0 60px 10px #6fb7ff55;opacity:.95}
-.lcard{position:relative;text-align:center;color:#f3ead2;max-width:520px;width:100%}
+.lcard{position:relative;z-index:2;text-align:center;color:#f3ead2;max-width:520px;width:100%}
 .lt{font:400 clamp(20px,3vw,28px)/1.4 "Song Myung",serif;text-shadow:0 2px 10px #000;margin:0 0 14px}
 .mini{width:min(360px,100%);margin:0 auto 14px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;opacity:.55;transition:opacity .3s;box-shadow:0 8px 24px #000a}
 .remo{display:inline-flex;gap:4px;margin:0 0 14px;padding:5px;border-radius:999px;background:linear-gradient(#2a2a2e,#111114);box-shadow:inset 0 1px 0 #fff2,0 6px 16px #000a;position:relative;z-index:3}
@@ -316,7 +330,7 @@ footer a{color:var(--gold)}
 </main>
 <footer>책은 매일 한 권씩 늘어납니다 · <a href="https://www.youtube.com/@eastseasword/videos">유튜브 채널 전체 보기</a></footer>
 <div class="tip" id="tip"></div>
-<div class="lie" id="lie" hidden><div class="shoot"></div><div class="shoot s2"></div><div class="lsky" id="lsky"></div>
+<div class="lie" id="lie" hidden><canvas class="lstar" id="lstar" aria-hidden="true"></canvas><div class="talk" id="talk" aria-live="polite"></div><div class="skyremo" id="skyremo" role="group" aria-label="하늘 리모컨"><span>지구</span><button data-e="s">작게</button><button data-e="m">보통</button><button data-e="l">크게</button><button data-e="0">숨김</button><span>별</span><button data-st="1">적게</button><button data-st="2">보통</button><button data-st="3">많게</button><span>별자리</span><button data-cs="1">이야기</button><button data-cs="0">끔</button></div><div class="shoot"></div><div class="shoot s2"></div><div class="lsky" id="lsky"></div>
 <div class="lcard"><p class="lt" id="lt"></p><div class="mini" id="mini"></div><div class="remo" id="remo" role="group" aria-label="재생창 크기"><button data-sz="s">작게</button><button data-sz="m">중간</button><button data-sz="l">크게</button><button data-sz="f">전체</button></div><button class="back" id="back">서재로 돌아가기</button></div></div>
 <button class="snd" id="snd" aria-pressed="true">책장 소리 켬</button>
 <dialog id="dlg" aria-label="펼친 책"><button class="x" id="close" aria-label="닫기">×</button><div class="open" id="open"></div></dialog>
@@ -513,6 +527,67 @@ function lie(b){
 const setSz=z=>{$('lie').dataset.sz=z;document.querySelectorAll('#remo button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.sz===z));try{localStorage.libSz=z}catch(e){}};
 setSz((()=>{try{return localStorage.libSz||'m'}catch(e){return 'm'}})());
 $('remo').addEventListener('click',e=>{const x=e.target.closest('button');if(x)setSz(x.dataset.sz)});
+
+/* 초원 하늘: 별 많게·적게, 흘러가는 별자리 이야기 */
+{
+const LS=(()=>{try{localStorage.getItem('x');return localStorage}catch(e){return {}}})();
+const sc=$('lstar'), g=sc.getContext('2d'), lieEl=$('lie'), talk=$('talk');
+const CONS=[
+ {n:"북두칠성",p:[[.78,.3],[.8,.55],[.6,.62],[.56,.42],[.4,.4],[.25,.35],[.08,.45]],l:[[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]],
+  s:["나는 북두칠성이야. 국자 모양 일곱 별이지.","옛사람들은 나를 보고 길을 찾고, 장독대에 정화수를 떠 놓고 칠성님께 빌었어.","국자 끝 두 별을 다섯 번 이어 가면 북극성이 나와. 길을 잃으면 나를 찾아."]},
+ {n:"견우와 직녀",p:[[.15,.15],[.85,.05],[.55,.9],[.12,.3],[.6,.78],[.5,1]],l:[[0,2],[1,2],[0,1],[0,3],[2,4],[2,5]],
+  s:["나는 직녀별, 저 아래는 견우별이야.","은하수를 사이에 두고 한 해에 한 번, 칠월칠석에만 만나.","까치와 까마귀가 다리를 놓아 주지. 그날 비가 오면 우리가 우는 거래."]},
+ {n:"오리온",p:[[.25,.12],[.72,.18],[.4,.5],[.5,.48],[.6,.46],[.32,.88],[.76,.82]],l:[[0,1],[0,2],[1,4],[2,3],[3,4],[2,5],[4,6]],
+  s:["나는 오리온, 겨울 하늘의 사냥꾼이야.","허리띠 세 별이 나란히 빛나지? 우리 옛사람들은 이 셋을 삼태성이라 불렀어.","붉은 어깨별은 아주 늙은 별이야. 언젠가 크게 터지며 마지막 빛을 낼 거야."]},
+ {n:"카시오페이아",p:[[0,.3],[.25,.72],[.5,.45],[.75,.78],[1,.25]],l:[[0,1],[1,2],[2,3],[3,4]],
+  s:["나는 카시오페이아, W 모양 다섯 별이야.","북두칠성 맞은편에서 북극성을 함께 지키지.","한쪽이 지면 다른 쪽이 떠올라. 밤새 누군가는 길을 비추고 있어."]},
+ {n:"좀생이별",p:[[.3,.3],[.42,.22],[.5,.36],[.62,.28],[.45,.5],[.58,.52],[.36,.44]],l:[],
+  s:["우리는 좀생이별, 작은 별 일곱이 모여 살아.","옛 농부들은 우리가 달과 얼마나 떨어졌는지 보고 그해 농사를 점쳤어.","작아도 함께 있으면 눈에 띄지. 사람도 그래."]},
+ {n:"백조자리",p:[[.5,0],[.5,.4],[.5,1],[.08,.32],[.92,.48]],l:[[0,1],[1,2],[3,1],[1,4]],
+  s:["나는 은하수 위를 나는 백조야. 십자가 모양이라 북십자라고도 해.","내 꼬리별 데네브는 견우·직녀와 여름 큰 세모를 만들어.","날개를 펴고 은하수를 따라 날아. 너도 오늘 밤 마음껏 날아 봐."]},
+ {n:"남두육성",p:[[0,.55],[.2,.32],[.4,.38],[.55,.58],[.75,.46],[.96,.62]],l:[[0,1],[1,2],[2,3],[3,4],[4,5]],
+  s:["나는 남두육성, 남쪽 하늘의 여섯 별 국자야.","옛이야기에서 북두는 죽음을, 남두는 삶을 맡는다고 했어.","그러니 오늘 하루 잘 살았다고, 내가 너에게 말해 줄게."]},
+ {n:"전갈자리",p:[[.05,.05],[.12,.2],[.22,.28],[.32,.38],[.4,.55],[.44,.74],[.55,.88],[.7,.92],[.84,.82],[.88,.66],[0,.25]],l:[[0,1],[10,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9]],
+  s:["나는 여름 하늘의 전갈, 붉은 심장별 안타레스를 품었어.","우리 옛사람들은 이 붉은 별을 대화(大火)라 불렀어.","나와 오리온은 같은 하늘에 함께 뜨지 않아. 하나가 지면 하나가 떠."]}
+];
+let stars=[], lvl=+(LS.libStars||2), csOn=LS.libCs!=='0', W=0,H=0, raf=0, cur=null, ci=Math.floor(Math.random()*CONS.length), t0=0, typed=0;
+const still2=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;sc.width=W*d;sc.height=H*d;g.setTransform(d,0,0,d,0,0);seed()}
+function seed(){const n=[0,140,420,1100][lvl];stars=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H*.85,r:Math.random()<.08?1.6:Math.random()*1.1+.3,p:Math.random()*6.3,s:.5+Math.random()*1.5}))}
+function next(){cur=CONS[ci%CONS.length];ci++;t0=performance.now();typed=-1;talk.classList.remove('on')}
+function say(i){talk.innerHTML='<b></b><span></span>';talk.firstChild.textContent=cur.n;talk.lastChild.textContent=cur.s[i];talk.classList.add('on')}
+function draw(now){
+  g.clearRect(0,0,W,H);
+  for(const s of stars){const a=still2?.8:.45+.55*Math.abs(Math.sin(now/1000*s.s+s.p));g.globalAlpha=a;g.fillStyle='#fff';g.beginPath();g.arc(s.x,s.y,s.r,0,6.3);g.fill()}
+  g.globalAlpha=1;
+  if(csOn&&cur){
+    const D=42000, k=(now-t0)/D;
+    if(k>1.15){next()}else{
+      const sz=Math.min(W*.36,300), x=W*(1.02-k*1.2)-sz*.1, y=H*.12+Math.sin(k*3)*12;
+      const fade=Math.min(1,k*5,(1.15-k)*5);
+      const P=cur.p.map(([a,b])=>[x+a*sz,y+b*sz*.8]);
+      g.strokeStyle=`rgba(140,190,255,${.45*fade})`;g.lineWidth=1.2;g.beginPath();for(const [i,j] of cur.l){g.moveTo(...P[i]);g.lineTo(...P[j])}g.stroke();
+      for(const [px,py] of P){g.fillStyle=`rgba(255,240,200,${fade})`;g.shadowColor='#ffe9a8';g.shadowBlur=12;g.beginPath();g.arc(px,py,2.6,0,6.3);g.fill()}
+      g.shadowBlur=0;
+      const step=k<.12?-1:k<.42?0:k<.72?1:k<1?2:-2;
+      if(step!==typed){typed=step;if(step>=0)say(step);else talk.classList.remove('on')}
+      const tx=Math.max(8,Math.min(W-330,x)), ty=Math.min(H*.55,y+sz*.82+10);
+      talk.style.left=tx+'px';talk.style.top=ty+'px';
+    }
+  }
+  if(!still2||csOn) raf=requestAnimationFrame(draw);
+}
+const mark=()=>{document.querySelectorAll('#skyremo [data-st]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.st===lvl));document.querySelectorAll('#skyremo [data-cs]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.cs==='1')===csOn));document.querySelectorAll('#skyremo [data-e]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.e===lieEl.dataset.e))};
+lieEl.dataset.e=LS.libEarth||'m';
+$('skyremo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.e){lieEl.dataset.e=b.dataset.e;LS.libEarth=b.dataset.e}
+  if(b.dataset.st){lvl=+b.dataset.st;LS.libStars=lvl;seed()}
+  if(b.dataset.cs){csOn=b.dataset.cs==='1';LS.libCs=csOn?'1':'0';if(csOn)next();else talk.classList.remove('on')}
+  mark()});
+mark();
+new MutationObserver(()=>{cancelAnimationFrame(raf);if(!lieEl.hidden){size();next();raf=requestAnimationFrame(draw)}else{talk.classList.remove('on')}}).observe(lieEl,{attributes:true,attributeFilter:['hidden']});
+addEventListener('resize',()=>{if(!lieEl.hidden)size()});
+}
 $('back').addEventListener('click',()=>{document.body.classList.remove('lying');$('lie').hidden=true;$('mini').innerHTML='';$('moon').prepend(cv)});
 /* 달창 지구 */
 const cv=$('earth'), cx=cv.getContext('2d'), N=cv.width, img=new Image();

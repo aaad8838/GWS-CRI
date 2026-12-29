@@ -3432,7 +3432,7 @@ addEventListener('resize', resize);
    - 성 둘레: 개간 세 단계(빈 들 → 논밭 → 황금 들판), 초가 마을, 성과 성을 잇는 길, 땅 높이에서 일하는 백성
    - 병종 그림: 검병·창병·궁병·기병 (그림만, 규칙은 그대로)
    그림은 모두 이 파일에서 직접 그린 도형입니다. 다른 게임의 그림·모델·소리를 가져오지 않았습니다. */
-const GFX = { old: (() => { try { return localStorage.getItem('donghae_oldmap') === '1'; } catch (e) { return false; } })(), KT: innerWidth >= 1100 ? 2.4 : 1.5, B: innerWidth >= 1100 ? 2 : 1.2, base: null, dev: null, ground: null, ver: 0, gTimer: 0, ms: {} };
+const GFX = { old: (() => { try { return localStorage.getItem('donghae_oldmap') === '1'; } catch (e) { return false; } })(), KT: innerWidth >= 1100 ? 1.7 : 1.3, B: innerWidth >= 1100 ? 1.4 : 1.1, /* 1229x 새 지도(105×86)는 옛 판보다 커서 큰 그림판이 PC 그래픽 메모리를 넘겨 하늘·중간 높이 지도·작은 지도가 까맣게 됨 → 그림판 크기를 줄임 */ base: null, dev: null, ground: null, ver: 0, gTimer: 0, ms: {} };
 const KT = GFX.KT;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 function rgbOf(c) { if (c[0] === '#') { const n = parseInt(c.length === 4 ? c.slice(1).replace(/./g, '$&$&') : c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; } const m = c.match(/\d+/g); return m ? m.slice(0, 3).map(Number) : [128, 128, 128]; }
@@ -3566,7 +3566,13 @@ function renderTerrain() {
   paintRivers(g, 1);
   for (let i = 0; i < N; i++) if (T[i] >= 2) paintHex(g, i, 1);
   TER = c; GFX.ms.ter = Math.round(performance.now() - t0);
+  try { c.addEventListener('contextrestored', terRedo); } catch (e) {}
 }
+/* 1229x 그림판이 지워졌으면(그래픽 메모리 부족·절전 뒤) 다시 그린다: 30초마다 한 점만 확인 */
+function terRedo() { try { GFX.small = null; renderTerrain(); if (typeof renderDev === 'function') renderDev(); if (typeof MINI !== 'undefined') MINI.dirty = true; req(); } catch (e) {} }
+function terLost(cv) { try { if (!cv) return false; const g = cv.getContext('2d'); if (g.isContextLost && g.isContextLost()) return true; const d = g.getImageData(cv.width >> 1, cv.height >> 1, 1, 1).data; return d[3] === 0; } catch (e) { return false; } }
+setInterval(() => { if (document.hidden || !TER || GFX.old) return; if (terLost(TER) || terLost(GFX.small)) { GFX.lostN = (GFX.lostN || 0) + 1; terRedo(); } }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && TER && !GFX.old && (terLost(TER) || terLost(GFX.small))) terRedo(); });
 /* ── 개간: 성 둘레 칸의 논밭·마을·길·백성 ── */
 function devStage(c) { return c.agri < 380 ? 0 : c.agri < 560 ? 1 : 2; } // 0 빈 들(개간 중) 1 논밭 2 황금 들판
 function devHexes(c) {
@@ -3659,7 +3665,7 @@ function renderDev() {
   const g = c.getContext('2d'); g.setTransform(KT, 0, 0, KT, 0, 0); g.clearRect(0, 0, WW, WH); paintDev(g, null, 1);
   GFX.dev = c; GFX.ver++; GFX.ms.dev = Math.round(performance.now() - t0);
   // 하늘 높이용 작은 판(바탕+개간 합본): 큰 그림을 매번 줄여 그리지 않게
-  const sm = GFX.small || document.createElement('canvas'); sm.width = Math.ceil(WW * 1.6); sm.height = Math.ceil(WH * 1.6); const g2 = sm.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(TER, 0, 0, sm.width, sm.height); g2.drawImage(c, 0, 0, sm.width, sm.height); GFX.small = sm;
+  const sm = GFX.small || document.createElement('canvas'); sm.width = Math.ceil(WW * 1.1); sm.height = Math.ceil(WH * 1.1); const g2 = sm.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(TER, 0, 0, sm.width, sm.height); g2.drawImage(c, 0, 0, sm.width, sm.height); GFX.small = sm;
 }
 function drawTerrainLayer() { if (GFX.old) { ctx.drawImage(TER, 0, 0, WW, WH); return; } if (GFX.small && V.cam.z * DPR <= 1.8) ctx.drawImage(GFX.small, 0, 0, WW, WH); else { ctx.drawImage(TER, 0, 0, WW, WH); if (GFX.dev) ctx.drawImage(GFX.dev, 0, 0, WW, WH); } }
 /* ── 땅 높이: 보이는 곳만 화면 해상도로 새로 그려 두고 끌 때는 붙여 쓴다 ── */
@@ -4482,6 +4488,7 @@ function residual(heard) { // 참모 말이 섞여 들어왔으면 참모가 한
 /* 자주 잘못 들리는 이름·낱말 바로잡기 (녹화 2) */
 function fixHeard(h) {
   h = h.replace(/드용|등영|동용|등룡|든용|등뇽|딩용|덩용/g, '등용');
+  h = h.replace(/(무상|무생|무쌈|무싼|무산|무쌩|모쌍|무사|무장|문상)(?=\s*(을|를)?\s*(써|쓰|해|걸|날려|펼쳐|가자|발동|오케이|좋아|그래|콜|고|$))/g, '무쌍'); /* 1229x 총재 「무쌍을 써라」가 무상·무생 등으로 들림 */
   if (typeof $ === 'function' && $('modal')?.classList.contains('on')) { /* 1228v: 창이 떠 있으면 일본·일번·한번 = 1번 (창이 없으면 「일본」은 나라 이름) */
     h = h.replace(/^(일본|일번|일 번|1본|한번|한 번|일번째)(?!째|이|은|과|으로가|군|왕)/, '1번').replace(/^(이본|이번)(?=등용|으로|요|이요|$|\s|고르|선택|해|하|단추|오케이)/, '2번').replace(/^(삼본|삼번)/, '3번').replace(/^(사본|사번)(?!째)/, '4번');
     const ttl = $('mbox')?.querySelector('h2')?.textContent || '';
@@ -5207,10 +5214,10 @@ const KW = {
   no: /그만|취소|하지마|아니|됐다|놔둬|무시|버텨|버티|물러|후퇴|돌아와|싫어|안해|안할래|노노|빼자|말자/,
   ask: /몇명|몇이나|얼마나|어떻게|대책|막아|방어|보내면|좋겠/,
   atk: /공격|칠까|쳐라|어디를|목표/,
-  ok: /그렇게|좋아|좋다|좋지|실시|출동|승인|허가|그래|오케이|오케|오키|오캐|오께|ok|OK|Ok|okay|가자|알았|알겠|그대로|끝까지|^응|^어$|^네|^예|콜|고고|하자|해봐|해라|진행시켜|맞아|그거|당연|물론|ㅇㅋ|접수|가둬|가두어|옥에|^이렇게|^그렇게|^알겠|^알″|^그″/i,
+  ok: /그렇게|좋아|조아|좋습|좋네|굿|그래그래|콜콜|가즈아|렛츠고|그럼|됐어그렇게|그걸로|그거로|오키도키|좋다|좋지|실시|출동|승인|허가|그래|오케이|오케|오키|오캐|오께|ok|OK|Ok|okay|가자|알았|알겠|그대로|끝까지|^응|^어$|^네|^예|콜|고고|하자|해봐|해라|진행시켜|맞아|그거|당연|물론|ㅇㅋ|접수|가둬|가두어|옥에|^이렇게|^그렇게|^알겠|^알″|^그″/i,
   rep: /보고|상황|현황/,
   next: /다음달|다음으로|^다음$|진행|넘겨|한달|넘어가|스킵|패스|됐고|빨리|계속/,
-  auto: /알아서|맡길게|맡긴다|맡기겠|네가해|너가해|니가해|대충|적당히|센스있게|잘해봐|니맘대로|네맘대로/,
+  auto: /알아서|알아 서|아라서|아랏어|알어서|네가알아서|니가알아서|맡길게|맡긴다|맡기겠|네가해|너가해|니가해|대충|적당히|센스있게|잘해봐|니맘대로|네맘대로/,
   council: /회의|할일|뭐할까|무엇을할|뭘할까|건의해/,
 };
 const KW_ORDER = ['auto', 'next', 'reinf', 'cav', 'more', 'no', 'ask', 'atk', 'ok'];
@@ -5220,6 +5227,7 @@ function staffHear(text, alts) {
   if ($('modal').classList.contains('on')) {
     const btns = [...$('mbox').querySelectorAll('[data-m]')];
     for (const k of KW_ORDER) { if (!KW[k].test(t)) continue; const b = btns.find(x => x.dataset.kw === k); if (b) { b.click(); return; } }
+    if (KW.auto.test(t)) { const b = btns.find(x => x.dataset.kw === 'ok') || $('mbox').querySelector('.main[data-m]') || btns[0]; if (b) { b.click(); return; } } /* 1229x 총재 「알아서 해」 = 권하는 선택 */
     const opts = voiceOpts($('mbox'), '[data-m]'), hit = pickByVoice(t, opts);
     if (hit && hit !== 'amb') { hit.b.click(); return; }
     if (KW.next.test(t) && (/^참모/.test($('mbox').querySelector('h2')?.textContent || '') || $('mbox').querySelector('.bt'))) { EV.length = 0; STAFF.council = null; modalRes && modalRes('x'); setTimeout(() => endTurn(), 500); return; }

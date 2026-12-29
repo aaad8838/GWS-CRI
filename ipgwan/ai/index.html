@@ -150,7 +150,7 @@ const V={},P={},PQ={};let i=0,back=null;
 const steps=()=>S.filter(s=>!s.when||s.when());
 
 // 새 판이 올라왔으면 시작 전에 한 번만 새로 받습니다(핸드폰에 남은 옛 화면 방지). 고칠 때마다 VER를 바꿉니다.
-const VER='20261229-1430';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
+const VER='20261229-1500';if(!/[?&]v=/.test(location.search)&&window.fetch)fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([\d-]+)'/);if(m&&m[1]!==VER&&!ready){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u)}}).catch(()=>{});
 
 /* ---------- 음성 인식 ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;// 인사말·끝인사는 여기 두 줄만 고치면 화면과 소리가 함께 바뀝니다.
@@ -474,14 +474,16 @@ function rvListen(echo){const b=$('#rvM'),ta=$('#rvT');if(!SR||!b||!ta)return;if
 function rvAsk(){if(!$('#rvM'))return;$('#rvBox').scrollIntoView({behavior:'smooth',block:'center'});say(RVQ,()=>rvListen(null))}
 // 수련비 입금 계좌(총사령관 12/25 확인: 일곡·용두 같은 계좌)
 const ACCT={bank:'농협',no:'1072-02-001205',who:'정덕규'};
-function done(R){R=R||{};$('#bar i').style.width='100%';const msg=BYE.join(' ')+' '+(ACCT?'수련비는 화면에 보이는 계좌로 입금해 주세요. '+ACCT.bank+', '+ACCT.no.split('-').map(x=>x.split('').join(' ')).join(', ')+', 예금주 '+ACCT.who+'입니다. ':'')+INVITE;
- $('#app').innerHTML=`<div style="text-align:center;padding:40px 0 20px"><div style="font-size:64px">🫡</div><h2 style="font-size:30px">${esc(BYE[0])}</h2><p style="font-size:22px;font-weight:700;margin:6px 0">${BYE.slice(1).map(esc).join('<br>')}</p><p class="box" style="text-align:left;font-size:18px">${R.no?'서류 번호 <b>'+esc(R.no)+'</b><br>접수되었습니다. 도장에서 확인한 뒤 보호자 휴대전화로 문자를 보내 드립니다.':''}</p>${ACCT?`<div class="box" style="text-align:left;margin-top:12px;border:2px solid #c9a227;background:#fffbea"><b style="font-size:20px">💳 수련비 입금 계좌</b><p style="font-size:26px;font-weight:800;margin:8px 0 2px">${ACCT.bank} ${ACCT.no}</p><p style="font-size:18px;margin:0 0 10px">예금주 ${ACCT.who}</p><button type="button" class="btn" id="acB">계좌번호 복사</button> <span id="acS" class="note" role="status"></span></div>`:''}</div>
- <section class="box" id="rvBox" style="margin:16px 0;border:2px solid #2f6fd0;background:#f2f7ff"><h2 style="font-size:23px;margin:0 0 6px">⭐ 한 달 수련 후기 <span style="font-size:16px;font-weight:600">(원하시는 분만)</span></h2>
+// 12/29 총사령관 하명: 끝에 무엇을 해야 할지 모르니 끝 멘트를 넣는다.
+const ENDMSG='입관원서 접수 끝났습니다. 수고하셨습니다. 창을 닫아주셔도 됩니다.';
+function done(R){R=R||{};$('#bar i').style.width='100%';const msg=BYE.join(' ')+' '+(ACCT?'수련비는 화면에 보이는 계좌로 입금해 주세요. '+ACCT.bank+', '+ACCT.no.split('-').map(x=>x.split('').join(' ')).join(', ')+', 예금주 '+ACCT.who+'입니다. ':'')+INVITE+' '+ENDMSG;
+ $('#app').innerHTML=`<div style="text-align:center;padding:40px 0 20px"><div style="font-size:64px">🫡</div><h2 style="font-size:30px">${esc(BYE[0])}</h2><p style="font-size:22px;font-weight:700;margin:6px 0">${BYE.slice(1).map(esc).join('<br>')}</p><p class="box" style="text-align:left;font-size:18px">${R.no?'서류 번호 <b>'+esc(R.no)+'</b><br>접수되었습니다. 도장에서 확인한 뒤 보호자 휴대전화로 문자를 보내 드립니다.':''}</p>${ACCT?`<div class="box" style="text-align:left;margin-top:12px;border:2px solid #c9a227;background:#fffbea"><b style="font-size:20px">💳 수련비 입금 계좌</b><p style="font-size:26px;font-weight:800;margin:8px 0 2px">${ACCT.bank} ${ACCT.no}</p><p style="font-size:18px;margin:0 0 10px">예금주 ${ACCT.who}</p><button type="button" class="btn" id="acB">계좌번호 복사</button> <span id="acS" class="note" role="status"></span></div>`:''}<p class="box" style="margin-top:14px;font-size:22px;font-weight:800;border:2px solid #2e7d32;background:#eef8ee;color:#1b4d1e">✅ ${esc(ENDMSG)}</p></div>
+ <details class="box" id="rvBox" style="margin:16px 0;border:2px solid #2f6fd0;background:#f2f7ff"><summary style="font-size:20px;font-weight:800;cursor:pointer">⭐ 이미 한 달 넘게 수련하신 분만: 후기 남기기 ›</summary>
  <p style="font-size:18px;margin:0 0 8px">한 달 동안 아이가 수련하면서 달라진 점이나 좋았던 점이 있으셨나요? 말씀해 주시면 그대로 글로 적어 드립니다. 안 하셔도 접수는 이미 끝났습니다.</p>
  ${SR?'<button type="button" class="mic" id="rvM">🎤 말로 후기 남기기</button><button type="button" class="btn go" id="rvE" hidden style="width:100%;margin-top:8px">✓ 다 말했습니다</button>':''}
  <label class="l" for="rvT" style="display:block;margin:10px 0 4px">후기 (손으로 적으셔도 됩니다)</label><textarea id="rvT" rows="5" style="width:100%"></textarea>
  <p class="note" id="rvS" role="status"></p>
- <div id="rvG" hidden>${RVURL?`<button type="button" class="mic" id="rvN" style="margin-top:6px">📋 후기 복사하고 네이버 후기로 가기</button><p class="note">네이버 쪽에서 「리뷰 쓰기」를 누르고 붙여 넣기만 하시면 됩니다. 네이버 방문자 후기는 카드 영수증이나 네이버 예약 내역으로 인증해야 쓸 수 있습니다.</p>`:''}</div></section>
+ <div id="rvG" hidden>${RVURL?`<button type="button" class="mic" id="rvN" style="margin-top:6px">📋 후기 복사하고 네이버 후기로 가기</button><p class="note">네이버 쪽에서 「리뷰 쓰기」를 누르고 붙여 넣기만 하시면 됩니다. 네이버 방문자 후기는 카드 영수증이나 네이버 예약 내역으로 인증해야 쓸 수 있습니다.</p>`:''}</div></details>
  <section class="share"><h2 style="font-size:25px">든든하게 함께 다닐 수 있는 친구가 있으면 바로 소개해 주세요. 아래 버튼으로 바로 소개할 수 있습니다.</h2>
  <p style="margin:8px 0 0;font-size:18px">게다가 그 친구에게 한 달 수련비 선물까지 베푸시는 것이니, 최고의 선행입니다.</p>
  <label class="l" for="shT" style="font-weight:700;display:block;margin:14px 0 6px">보낼 글 (고치셔도 됩니다)</label><textarea id="shT" rows="7"></textarea>
@@ -501,7 +503,7 @@ function done(R){R=R||{};$('#bar i').style.width='100%';const msg=BYE.join(' ')+
  if(ACCT)$('#acB').onclick=async()=>{const t=ACCT.no.replace(/-/g,'');try{await navigator.clipboard.writeText(t);$('#acS').textContent='복사했습니다: '+t}catch(_){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');$('#acS').textContent='복사했습니다: '+t}catch(e){$('#acS').textContent='길게 눌러 복사해 주십시오.'}x.remove()}};
  $('#shB').onclick=async()=>{const t=$('#shT').value.trim(),st=$('#shS');const cp=async()=>{try{await navigator.clipboard.writeText(t+'\n'+url);st.textContent='글과 주소를 복사했습니다. 카톡 대화방에 붙여 넣어 보내 주십시오.'}catch(_){st.textContent='복사가 안 되어 글을 골라 두었습니다. 길게 눌러 복사해 주십시오.';$('#shT').value=t+'\n'+url;$('#shT').select()}};
   if(!navigator.share)return cp();try{await navigator.share({text:t,url})}catch(e){if(e.name!=='AbortError')cp()}};
- scrollTo(0,0);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.lang='ko-KR';if(VOICED&&SR)u.onend=()=>setTimeout(rvAsk,600);speechSynthesis.speak(u)}catch(_){}}
+ scrollTo(0,0);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.lang='ko-KR';speechSynthesis.speak(u)}catch(_){}}
 let VOICED=false;
 function review(){LONG=false;if(AUTO){VOICED=true;stopAuto();say(CHECK())}$('#bar i').style.width='100%';const L=steps();
  const val=k=>k==='birth'&&V.birth?V.birth.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1년 $2월 $3일'):Array.isArray(V[k])?V[k].join('·'):(k==='on'||k==='off')&&P[k]?(P[k].desc&&P[k].desc.includes(P[k].n.replace(/\s*\(버스 정류장\)$/,''))?P[k].desc:P[k].n+(P[k].desc&&P[k].desc!==P[k].n?' ('+P[k].desc+')':'')):V[k];

@@ -4349,7 +4349,7 @@ function vdShow() { if (!(IS_IOS || /diag=1/.test(location.search))) return; let
     document.body.appendChild(d); }
   let n = 0; try { n = speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang)).length; } catch (e) {}
   const y = v => v ? '✓' : '✗';
-  d.textContent = `🔊 목소리 점검(누르면 시험) · ${IS_IOS ? '애플' : '기기'} · 말하기 기능 ${y(window.speechSynthesis)} · 한국어 목소리 ${n}개 · 소리 깨움 ${y(VD.unlock)} · 말 시작 ${VD.start}회 · 끝 ${VD.end}회${VD.err ? ' · 오류 ' + VD.err : ''}${STAFF && STAFF.listening ? ' · 듣는 중' : ''}`; }
+  d.textContent = `🔊 목소리 점검(누르면 시험) · ${IS_IOS ? '애플' : '기기'} · 말하기 기능 ${y(window.speechSynthesis)} · 한국어 목소리 ${n}개 · 소리 깨움 ${y(VD.unlock)} · 말 시작 ${VD.start}회 · 끝 ${VD.end}회${VD.err ? ' · 오류 ' + VD.err : ''}${STAFF && STAFF.listening ? ' · 듣는 중' : ''}`; diagFold(d, !!VD.err); }
 function voUnlock() { if (VD.unlock) return; try { for (const c of [typeof AC !== 'undefined' && AC, V && V.ac, ST && ST.ac]) if (c && c.state !== 'running') c.resume();
     if (window.AudioContext || window.webkitAudioContext) { const ac = stAC(); const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); }
     const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ko-KR'; speechSynthesis.speak(u); VD.unlock = 1; } catch (e) { VD.err = 'unlock ' + (e.name || ''); } vdShow(); }
@@ -5081,10 +5081,12 @@ function wvBanner() { if (!IS_WV || document.getElementById('wvBan')) return; co
 if (IS_WV) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wvBanner); else setTimeout(wvBanner, 0); }
 /* 1229u 말 듣기 점검 줄: 안드로이드는 마이크를 켜면 화면 아래에 무엇이 막혔는지 보인다 */
 const MD = { st: '', aud: 0, sp: 0, res: 0, err: '', perm: '?' };
+const SMALL = () => matchMedia('(max-width:600px),(max-height:500px)').matches;
+function diagFold(d, bad) { if (!SMALL()) return; d.style.display = ''; clearTimeout(d._t); if (!bad) d._t = setTimeout(() => { d.style.display = 'none'; }, 8000); } /* 1229w 핸드폰: 점검 줄은 잠깐 보이고 접힘(오류면 남음) */
 function mdShow() { if (!(IS_AND || /diag=1/.test(location.search))) return; let d = document.getElementById('micDiag');
   if (!d) { d = document.createElement('div'); d.id = 'micDiag'; d.style.cssText = 'position:fixed;left:6px;bottom:64px;z-index:9999;background:rgba(0,0,0,.72);color:#ffe9a8;font:12px sans-serif;padding:4px 8px;border-radius:6px;max-width:94vw;pointer-events:none'; document.body.appendChild(d); }
   const y = v => v ? '✓' : '✗';
-  d.textContent = `말 듣기 점검 · ${IS_WV ? '앱 안 창 ✗' : '크롬'} · 인식 기능 ${y(hasWebSpeech())} · 마이크 권한 ${MD.perm} · 듣기 시작 ${y(MD.st)} · 소리 들어옴 ${y(MD.aud)} · 말소리 ${y(MD.sp)} · 알아들음 ${MD.res}회${MD.err ? ' · 오류 ' + MD.err : ''}`; }
+  d.textContent = `말 듣기 점검 · ${IS_WV ? '앱 안 창 ✗' : '크롬'} · 인식 기능 ${y(hasWebSpeech())} · 마이크 권한 ${MD.perm} · 듣기 시작 ${y(MD.st)} · 소리 들어옴 ${y(MD.aud)} · 말소리 ${y(MD.sp)} · 알아들음 ${MD.res}회${MD.err ? ' · 오류 ' + MD.err : ''}`; diagFold(d, !!MD.err); }
 function mdPerm() { try { navigator.permissions?.query({ name: 'microphone' }).then(r => { MD.perm = { granted: '허용', denied: '막힘 ✗', prompt: '묻는 중' }[r.state] || r.state; mdShow(); }).catch(() => {}); } catch (e) {} }
 function hasWebSpeech() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
 function micUI() {

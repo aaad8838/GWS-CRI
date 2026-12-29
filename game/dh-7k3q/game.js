@@ -4339,9 +4339,24 @@ let VO = null; fetch('vo/vo.json?v=3').then(r => r.ok ? r.json() : null).then(j 
 function voPlay(key, id) { return stPlayUrl('vo/' + key + '.mp3?v=st1', id).then(ok => ok, () => false); }
 // ── 참모 목소리 (Supertonic 3 여성 F1: 컴퓨터 안에서 바로 만듦 → 효과음과 같은 스피커 길로 나감) ──
 // 모델 Supertone/supertonic-3 (OpenRAIL-M), Hugging Face 공개 파일에서 한 번 받아 브라우저에 보관. 핸드폰·받는 동안은 예전 길(브라우저 음성)
+/* 1229v 애플(아이패드·아이폰): 아이패드 사파리는 맥처럼 자기를 알려 와서 컴퓨터로 잘못 알았음 → 큰 목소리 모델·소리판이 잠긴 채 소리가 안 났음.
+   손가락으로 처음 누르는 순간 소리를 깨우고, 참모가 말할 때는 말 듣기를 잠깐 쉰다(애플은 듣는 동안 말소리가 막힘). */
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const VD = { unlock: 0, start: 0, end: 0, err: '', last: '' };
+function vdShow() { if (!(IS_IOS || /diag=1/.test(location.search))) return; let d = document.getElementById('voDiag');
+  if (!d) { d = document.createElement('button'); d.id = 'voDiag'; d.style.cssText = 'position:fixed;left:6px;bottom:92px;z-index:9999;background:rgba(0,0,0,.75);color:#bfe3ff;font:12px sans-serif;padding:5px 9px;border-radius:6px;border:1px solid #4a7aa0;max-width:94vw;text-align:left';
+    d.addEventListener('click', e => { e.stopPropagation(); voUnlock(); VD.last = '시험'; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance('참모 목소리 시험입니다. 충성!'); u.lang = 'ko-KR'; const v = bestVoice(); if (v) u.voice = v; u.onstart = () => { VD.start++; vdShow(); }; u.onend = () => { VD.end++; vdShow(); }; u.onerror = ev => { VD.err = ev.error || '오류'; vdShow(); }; speechSynthesis.speak(u); } catch (er) { VD.err = String(er.message || er).slice(0, 30); } vdShow(); });
+    document.body.appendChild(d); }
+  let n = 0; try { n = speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang)).length; } catch (e) {}
+  const y = v => v ? '✓' : '✗';
+  d.textContent = `🔊 목소리 점검(누르면 시험) · ${IS_IOS ? '애플' : '기기'} · 말하기 기능 ${y(window.speechSynthesis)} · 한국어 목소리 ${n}개 · 소리 깨움 ${y(VD.unlock)} · 말 시작 ${VD.start}회 · 끝 ${VD.end}회${VD.err ? ' · 오류 ' + VD.err : ''}${STAFF && STAFF.listening ? ' · 듣는 중' : ''}`; }
+function voUnlock() { if (VD.unlock) return; try { for (const c of [typeof AC !== 'undefined' && AC, V && V.ac, ST && ST.ac]) if (c && c.state !== 'running') c.resume();
+    if (window.AudioContext || window.webkitAudioContext) { const ac = stAC(); const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); }
+    const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ko-KR'; speechSynthesis.speak(u); VD.unlock = 1; } catch (e) { VD.err = 'unlock ' + (e.name || ''); } vdShow(); }
+if (IS_IOS) { for (const ev of ['touchend', 'pointerup', 'click']) document.addEventListener(ev, voUnlock, { capture: true, passive: true }); setTimeout(vdShow, 1500); try { speechSynthesis.onvoiceschanged = () => vdShow(); } catch (e) {} }
 const ST = { w: null, state: 'off', got: 0, total: 0, ep: '', n: 0, q: new Map(), ac: null, an: null, src: null, lev: 0, firstMs: 0 };
 function stWanted() { try { if (localStorage.getItem('donghae_st') === '0') return false; } catch (e) {} if (!window.Worker || !window.caches || !window.AudioContext) return false;
-  if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || navigator.userAgentData?.mobile) return false; if (navigator.deviceMemory && navigator.deviceMemory < 4) return false; return true; }
+  if (IS_IOS || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || navigator.userAgentData?.mobile) return false; if (navigator.deviceMemory && navigator.deviceMemory < 4) return false; return true; }
 function stBadge() { let b = $('stBadge'); if (!b) { b = document.createElement('div'); b.id = 'stBadge'; document.body.appendChild(b); }
   const pct = ST.total ? Math.min(100, Math.round(ST.got / ST.total * 100)) : 0;
   b.textContent = ST.state === 'downloading' ? `참모 목소리 받는 중 ${pct}% (처음 한 번만)` : ST.state === 'loading' ? '참모 목소리 준비 중…' : ST.state === 'ready' ? '참모 목소리 준비 완료' : '';
@@ -4403,15 +4418,15 @@ function bestVoice() {
   const rank = v => /Natural|Online/i.test(v.name) && v.localService ? 0 : v.localService ? 1 : /Natural|Online/i.test(v.name) ? 2 : 3; // 컴퓨터에 깔린 목소리(Heami 등)가 가장 확실
   return vs.slice().sort((a, b) => rank(a) - rank(b))[0];
 }
-try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; } catch (e) {}
+try { speechSynthesis.getVoices(); if (!IS_IOS) speechSynthesis.onvoiceschanged = () => {}; } catch (e) {}
 function fallbackSay(t) {
   return new Promise(res => {
     try {
       const mk = voice => { const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 1.05; if (STAFF.voiceKind && STAFF.voiceKind !== 'F1') { u.pitch = .7; u.rate = 1.12; } if (voice) u.voice = voice; return u; };
       let started = false; const v = bestVoice(); const u = mk(v);
       const done = () => { clearTimeout(to); clearTimeout(chk); res(); }; const to = setTimeout(res, 4000 + t.length * 160);
-      u.onstart = () => { started = true; STAFF.sayStart = Date.now(); STAFF.voiceOK = v?.name || 'default'; };
-      u.onend = done; u.onerror = e => { if (!started) retry(); else done(); };
+      u.onstart = () => { started = true; STAFF.sayStart = Date.now(); STAFF.voiceOK = v?.name || 'default'; VD.start++; vdShow(); };
+      u.onend = () => { VD.end++; vdShow(); done(); }; u.onerror = e => { VD.err = e.error || '오류'; vdShow(); if (!started) retry(); else done(); };
       // 2.5초 안에 말이 시작되지 않으면 컴퓨터에 깔린 다른 한국어 목소리로 다시
       const retry = () => { if (started) return; let vs = []; try { vs = speechSynthesis.getVoices().filter(x => /^ko/i.test(x.lang) && x.localService && x !== v); } catch (e) {}
         const u2 = mk(vs[0] || null); u2.onstart = () => { started = true; STAFF.sayStart = Date.now(); STAFF.voiceOK = vs[0]?.name || 'default'; try { localStorage.setItem('donghae_voice', vs[0]?.name || ''); } catch (e) {} }; u2.onend = done; u2.onerror = done;
@@ -5095,7 +5110,7 @@ setTimeout(async () => { try { if (!micAutoOK() || STAFF.keep || !hasWebSpeech()
 // 그래서 이 모드에서는 참모가 말할 때 마이크를 잠깐 내려놓고, 말이 끝나면 다시 듣는다 (말 끊고 명령은 쉼).
 function btPref() { try { return localStorage.getItem('donghae_bt2') === '1' ? '1' : '0'; } catch (e) { return '0'; } }
 // 기본은 동시 대화(총사령관 하명). 번갈아 말하기는 메뉴에서 직접 켤 때만
-function btOn() { return btPref() === '1'; }
+function btOn() { if (IS_IOS) { try { return localStorage.getItem('donghae_bt2') !== '0'; } catch (e) { return true; } } return btPref() === '1'; } /* 1229v 애플은 번갈아 말하기(듣는 동안 말소리 막힘) */
 async function btDetect() { try { const ds = await navigator.mediaDevices.enumerateDevices(); const ins = ds.filter(d => d.kind === 'audioinput'); const def = ins.find(d => d.deviceId === 'default') || ins[0];
   const was = !!STAFF.btSeen; STAFF.btSeen = !!def && /hands-?free|headset|bluetooth|buds|airpods|핸즈프리|헤드셋|블루투스/i.test(def.label || '');
   if (STAFF.btSeen && !was) { const hf = ds.find(d => d.kind === 'audiooutput' && /hands-?free|핸즈프리/i.test(d.label)); STAFF.hfOut = hf?.deviceId; for (const c of [AC, V.ac, STAFF.vac]) try { if (c && hf && c.setSinkId) c.setSinkId(hf.deviceId); } catch (e) {} }

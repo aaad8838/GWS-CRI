@@ -909,7 +909,7 @@ function economy() {
     o.done = false; o.hurt = 0;
     if (o.st === 'pris') { o.pm = (o.pm || 0) + 1; }
   }
-  prisonMonth(); recruitMonth(); envoyMonth(); try { DIP.month(); } catch (e) { logErr('dipMonth', e); } techMonth(); try { cultMonth(); } catch (e) { logErr('cultMonth', e); } try { gwanMonth(); } catch (e) { logErr('gwanMonth', e); } try { spyMonth(); templeMonth(); refugeeMonth(); } catch (e) { logErr('spyMonth', e); } try { hongMonth(); } catch (e) { logErr('hongMonth', e); } try { baksaMonth(); } catch (e) { logErr('baksaMonth', e); } try { dojoMonth(); } catch (e) { logErr('dojoMonth', e); } try { tradeMonth(); } catch (e) { logErr('tradeMonth', e); }
+  prisonMonth(); recruitMonth(); envoyMonth(); try { DIP.month(); } catch (e) { logErr('dipMonth', e); } try { sageMonth(); } catch (e) { logErr('sage', e); } techMonth(); try { cultMonth(); } catch (e) { logErr('cultMonth', e); } try { gwanMonth(); } catch (e) { logErr('gwanMonth', e); } try { spyMonth(); templeMonth(); refugeeMonth(); } catch (e) { logErr('spyMonth', e); } try { hongMonth(); } catch (e) { logErr('hongMonth', e); } try { baksaMonth(); } catch (e) { logErr('baksaMonth', e); } try { dojoMonth(); } catch (e) { logErr('dojoMonth', e); } try { tradeMonth(); } catch (e) { logErr('tradeMonth', e); }
   for (const [k, r] of Object.entries(S.rel)) if (r.s === 'peace' && r.t) { r.t--; if (r.t <= 0) { r.s = 'war'; const [a, b] = k.split('|'); if (a === S.player || b === S.player) news(`${gwa(F(a === S.player ? b : a).n)}의 휴전이 끝났습니다.`); } }
 }
 
@@ -1217,7 +1217,7 @@ function cultCapture(c, old, byF) {
   } else setMin(c, byF === 'tang' ? 25 : 40);
 }
 function cultMonth() {
-  for (const c of S.cities) { const m = minOf(c), goal = 55 + ccN(c) * 5 + (S.act2 && S.unified ? 15 : 0); /* 1229q: 천하가 하나 되어 전쟁이 없으면 민심이 더 오름(2막 시뮬 길목이 민심 61~66) */ if (m < goal) setMin(c, m + 2); else if (m > goal + 5) setMin(c, m - 1); }
+  for (const c of S.cities) { const m = minOf(c), goal = 55 + ccN(c) * 5 + (S.act2 && S.unified ? 15 : 0) + Math.min(6, Math.floor((S.inpum?.pts || 0) / 2)); /* 1229q: 천하가 하나 되어 전쟁이 없으면 민심이 더 오름(2막 시뮬 길목이 민심 61~66) */ if (m < goal) setMin(c, m + 2); else if (m > goal + 5) setMin(c, m - 1); }
   /* 억울한 일 풀기: 우리가 들어간 성마다 한 번 여쭘 */
   const q = (S.wrongQ || []).shift();
   if (q != null) { const c = cityById(q); if (c && c.owner === S.player) {
@@ -1555,7 +1555,7 @@ function baksaVoice(h) {
 const prisLoy = x => Math.max(0, 100 - (x.pm || 0) * (x.firm ? 4 : 14));
 /* ───── 평시 등용 임무 (1227h): 「○○ 등용해」 → 누구에게 맡길지 여쭙고, 다음 달 첫머리에 결과 ───── */
 const offLoy = o => { if (!o.f || o.st !== 'serve') return 0; if (F(o.f)?.ruler === o.id) return 100; const base = o.loy ?? Math.min(98, 55 + (o.id * 37) % 40 + (o.lead + o.war > 170 ? 10 : 0)); return Math.max(10, base - (fCities(o.f).length <= 2 ? 15 : 0)); };
-function recruitChance(ag, t) { const r0 = recruitChance0(ag, t); if (!r0) return 0; const hf = t.f && t.f !== S.player ? t.f : t.prev; return Math.max(.01, Math.min(.95, r0 + (hf ? (hogOf(hf) - 50) / 500 : 0) + Math.max(0, cultOf(S.player) - 50) / 1000)); }
+function recruitChance(ag, t) { const r0 = recruitChance0(ag, t); if (!r0) return 0; const hf = t.f && t.f !== S.player ? t.f : t.prev; return Math.max(.01, Math.min(.95, r0 + (hf ? (hogOf(hf) - 50) / 500 : 0) + Math.max(0, cultOf(S.player) - 50) / 1000 + inpumB())); }
 function recruitChance0(ag, t) {
   const pol = ag.pol + (ag.sk === '등용' ? 15 : 0) + (ag.sk === '인덕' ? 8 : 0);
   if (t.st === 'free') return Math.min(.92, .45 + pol / 400 + Math.min(.3, (t.rtry || 0) * .06));
@@ -1776,7 +1776,7 @@ function prisonMonth() {
   const gave = [];
   for (const x of S.offs.filter(o => o.st === 'pris' && o.f === S.player)) {
     const ruler0 = x.prev && F(x.prev)?.ruler === x.id;
-    const p = ruler0 ? 0 : (x.firm ? .02 : Math.min(.45, .05 + (100 - prisLoy(x)) / 220));
+    const p = ruler0 ? 0 : (x.firm ? .02 : Math.min(.5, .05 + (100 - prisLoy(x)) / 220 + inpumB() / 2));
     if (Math.random() < p) { x.st = 'serve'; x.prev = null; x.jail = null; x.done = true; const c = cityById(x.city); if (!c || c.owner !== S.player) x.city = capital(S.player).id; gave.push(x); }
   }
   if (gave.length) { news(`포로 ${gave.map(x => x.name).join('·')} 스스로 항복해 왔습니다.`); evq('포로 항복', `<p>옥에 갇혀 있던 <b>${gave.map(x => esc(x.name)).join(' · ')}</b> 마음을 바꾸어 우리 편이 되겠다고 청했습니다.</p>`); EV[EV.length - 1].say = `장군님, 포로 ${gave.map(x => x.name).join(', ')} 스스로 항복해 왔습니다.`; }
@@ -4377,6 +4377,7 @@ function paceUI() { const b = $('bPace'); if (b) b.textContent = innerWidth < 60
 function modalFull(noT) { const c = $('mbox').cloneNode(true); c.querySelectorAll('.grip,.row,button,canvas,.sc,.kq,.kface,script,style' + (noT ? ',h2' : '')).forEach(x => x.remove()); c.querySelectorAll('h1,h2,h3,p,div,li,br,.quote').forEach(x => x.append(' ')); return c.textContent.replace(/\s+/g, ' ').replace(/^참모 보고 — /, '').trim(); }
 function staffSay(text, opt) {
   if (!text || !String(text).trim()) return Promise.resolve();
+  if (V.bookOn && !opt?.book) return Promise.resolve(); // 1230m 오디오북 듣는 동안 참모는 조용히
   if (!V.voice) return Promise.resolve();
   STAFF.voiceKind = opt?.voice || (opt?.field ? fieldVoice() : 'F1'); // 현장 장수 보고는 다른 목소리 (겹치지 않음: 새 말이 앞 말을 끊음)
   let plain = String(text).replace(/<[^>]+>/g, '');
@@ -5466,6 +5467,34 @@ function staffOpen(kind) {
    ★ 대사 끼우는 자리: window.HD_RADIO (radio_lines.js, 없어도 됨)
      { chars: { '장수 이름': { voice:'M2', tag:'감초', open:[..], win:[..], lose:[..], enemy:[..] } }, narr: { open:[..], win:[..], lose:[..] } }
      글 안 {우리}{적}{성}{곳}{철}{우리군}{적군} 은 실제 값으로 바뀜. 장수 이름은 r.an/r.dn 첫 장수(「…장군」 꼬리 없이). */
+/* 감초 웃음 (1230m, 총재 12/30 12:31 「배꼽 잡고 웃는 캐릭터들이 곳곳에 숨어」, 12:43 「웃겨. 그게 50점, 점점 올려 보자」)
+   대사는 radio_lines.js(웃음 스레드가 쓰는 자료 파일)만 바꾸면 갈림. 「농담 꺼/켜」, 「방금 거 80점」 → hd_gag_score 기록.
+   막는 장면: 황산벌·계백 가족·관창·패배(우리 쪽)·패배 다음 달. 한 계절 1번, 직전 2달 안에 나왔으면 0, 기본 15%·함락/큰 싸움 50%. 같은 줄 다시 안 함(hd_gag_used). */
+function gagOn() { try { return localStorage.getItem('donghae_gag') !== '0'; } catch (e) { return true; } }
+function gagPick(r, win, youA, us, them, sub) {
+  const R = window.HD_RADIO; if (!R || !R.chars || !gagOn()) return null;
+  const blockW = /황산|관창|계백.*(아내|가족)/; if (blockW.test((r.where || '') + (r.an || []).join() + (r.dn || []).join() + (r.log || []).join())) return null;
+  if (!win) { S.gagLose = S.turn; return null; } if (S.gagLose != null && S.turn - S.gagLose <= 1) return null;
+  const G = (S.gag ||= {}); const sea = Math.floor((S.year * 12 + S.month - 3) / 3); if (G.sea === sea) return null; if (G.t != null && S.turn - G.t <= 2) return null;
+  if (Math.random() > (r.captured || Math.max(r.a0, r.d0) >= 15000 ? .5 : .15)) return null;
+  let used; try { used = JSON.parse(localStorage.getItem('hd_gag_used') || '[]'); } catch (e) { used = []; }
+  const m = S.month, okSeason = t => !(/동장군/.test(t) && !(m === 12 || m <= 2)) && !(/장마/.test(t) && !(m >= 6 && m <= 7)) && !(/봄/.test(t) && !(m >= 3 && m <= 5));
+  const C = Object.entries(R.chars).filter(([n, c]) => c.tag && c.gag && c.gag.some((t, i) => !used.includes(n + '#' + i) && okSeason(t)));
+  const cs = C.filter(([n]) => n !== '서진'); if (!cs.length) return null;
+  const [name, c] = cs[Math.floor(Math.random() * cs.length)], idx = c.gag.map((t, i) => i).filter(i => !used.includes(name + '#' + i) && okSeason(c.gag[i]));
+  const i = idx[Math.floor(Math.random() * idx.length)], line = sub(c.gag[i]); used.push(name + '#' + i); try { localStorage.setItem('hd_gag_used', JSON.stringify(used.slice(-400))); } catch (e) {}
+  G.sea = sea; G.t = S.turn; V.lastGag = { who: name, t: line };
+  let seen; try { seen = JSON.parse(localStorage.getItem('hd_gag_seen') || '[]'); } catch (e) { seen = []; }
+  if (!seen.includes(name)) { seen.push(name); try { localStorage.setItem('hd_gag_seen', JSON.stringify(seen)); } catch (e) {} const tot = Object.values(R.chars).filter(x => x.tag).length; setTimeout(() => toast(seen.length >= tot ? `🏅 배꼽 훈장! 숨은 감초 ${tot}명을 다 만났습니다` : `😆 숨은 감초 발견! ${name} (${seen.length}/${tot})`), 1500); }
+  const out = [{ v: c.voice || 'M3', t: line, who: name }];
+  if (name === '오덕') { if (us === '계백') out.push({ v: fieldVoice(), t: '…영감, 지금 그게 군령이오?', who: '계백' }); if (R.chars['서진']) out.push({ v: R.chars['서진'].voice || 'M4', t: '하아.', who: '서진' }); }
+  return out;
+}
+function gagScore(t) { const m = t.match(/(\d{1,3})\s*점/) || t.match(/(백|구십|팔십|칠십|육십|오십|사십|삼십|이십|십)\s*점/); if (!m) return false;
+  const K = { 백: 100, 구십: 90, 팔십: 80, 칠십: 70, 육십: 60, 오십: 50, 사십: 40, 삼십: 30, 이십: 20, 십: 10 }; const sc = K[m[1]] ?? +m[1];
+  const L = V.lastGag; if (!L) { staffSay('아직 점수를 매길 농담이 없었습니다.'); return true; }
+  let a; try { a = JSON.parse(localStorage.getItem('hd_gag_score') || '[]'); } catch (e) { a = []; } a.push({ who: L.who, t: L.t, sc, at: new Date().toISOString() }); try { localStorage.setItem('hd_gag_score', JSON.stringify(a.slice(-300))); } catch (e) {}
+  staffSay(`${L.who}의 농담, ${sc}점으로 적었습니다.`); return true; }
 function radioOn() { try { return localStorage.getItem('donghae_radio') !== '0'; } catch (e) { return true; } }
 function radioBattle(r, win, youA) {
   const R = window.HD_RADIO || {}, pick = L => L && L.length ? L[Math.floor(Math.random() * L.length)] : null;
@@ -5475,7 +5504,8 @@ function radioBattle(r, win, youA) {
   const m = S.month, season = m >= 3 && m <= 5 ? '봄' : m <= 8 ? '여름' : m <= 11 ? '가을' : '겨울';
   const place = r.where || (sea ? '거친 바다' : (() => { let b = null, bd = 1e9; if (r.q != null) for (const c of S.cities) { const d = hdist(CITY_HEX[c.id], r.q); if (d < bd) { bd = d; b = c; } } return b ? `${b.name} 들판` : '들판'; })());
   const sub = s => String(s).replace(/\{우리\}/g, us).replace(/\{적\}/g, them).replace(/\{성\}/g, r.where || place).replace(/\{곳\}/g, place).replace(/\{철\}/g, season).replace(/\{우리군\}/g, fmt(youA ? r.a0 : r.d0)).replace(/\{적군\}/g, fmt(youA ? r.d0 : r.a0));
-  const N = R.narr || {};
+  const N0 = gagOn() ? (R.narr || {}) : {}, okN = L => (L || []).filter(t => (r.where || !/\{성\}/.test(t)) && (r.captured || !/손에 들어|함락/.test(t)));
+  const N = { open: okN(N0.open), win: okN(N0.win), lose: okN(N0.lose) };
   const openN = pick(N.open) || pick(sea ? ['{철} 바다, 물마루가 뱃전을 때립니다.', '안개 낀 {곳}. 노 젓는 소리만 들립니다.', '{곳} 위로 갈매기가 흩어집니다. 돛이 마주 섭니다.']
     : r.where ? ['{철}의 {성}. 성벽 위 깃발이 바람에 찢어질 듯 펄럭입니다.', '해 질 녘 {성}. 성문 앞에 사다리가 세워집니다.', '{성} 성벽 아래, 북소리가 땅을 울립니다.']
     : ['{철}의 {곳}. 군사들이 숨을 죽였습니다.', '새벽 {곳}. 말들이 콧김을 뿜습니다.', '해 질 녘 {곳}. 두 깃발이 마주 섰습니다.']);
@@ -5487,9 +5517,11 @@ function radioBattle(r, win, youA) {
   const usEnd = pick(win ? cu.win : cu.lose) || (big ? pick(win ? ['하하! 보았느냐! 오늘 술은 내가 산다!', '다친 자부터 챙겨라. 잘 싸웠다!'] : ['분하다… 하지만 다시 온다!', '물러나라! 다음엔 반드시 갚는다!']) : null);
   const ourV = fieldVoice(), enV = ourV === 'M4' ? 'M2' : 'M4';
   const seq = [{ v: 'M5', t: sub(openN) }, { v: ourV, t: sub(usOpen), who: us }, { v: enV, t: sub(enLine), who: them }];
-  if (big && (cu.tag || ce.tag)) { const g2 = pick((cu.tag ? cu : ce).gag); if (g2) seq.push({ v: (cu.tag ? ourV : enV), t: sub(g2) }); }
+  const gag = gagPick(r, win, youA, us, them, sub);
   seq.push({ v: 'M5', t: sub(endN) }); if (usEnd) seq.push({ v: ourV, t: sub(usEnd), who: us });
-  return big ? seq : [seq[0], seq[1], seq[seq.length - (usEnd ? 2 : 1)]]; // 평소엔 세 마디
+  const out = big ? seq : [seq[0], seq[1], seq[seq.length - (usEnd ? 2 : 1)]]; // 평소엔 세 마디
+  if (gag) out.splice(out.length - (big && usEnd ? 2 : 1), 0, ...gag); // 감초는 결과 해설 바로 앞
+  return out;
 }
 function radioPlay(seq, fs, box) {
   const L = [...seq]; const ev = V.curEv;
@@ -7837,7 +7869,7 @@ const DIP = (() => {
   const pend = f => (S.dipQ || []).find(x => x.f === f);
   const threat = f => { const mine = fCities(S.player); let n = 0; for (const a of fArmies(f)) if (mine.some(c => hdist(a.q, CITY_HEX[c.id]) <= 4)) n += a.troops; return n; };
   const near = f => { const mine = fCities(S.player); return Math.min(99, ...fCities(f).map(c => Math.min(...mine.map(m => hdist(CITY_HEX[m.id], CITY_HEX[c.id]))))); };
-  const chance = (f, k) => { const r = strength(S.player) / Math.max(1, strength(f)); let p = (k === 'truce' ? .35 : .2) + Math.min(.4, r * .15) + (k === 'ally' ? .1 : 0) + (hogOf(f) - 50) / 250; return Math.max(.05, Math.min(.92, p)); };
+  const chance = (f, k) => { const r = strength(S.player) / Math.max(1, strength(f)); let p = (k === 'truce' ? .35 : .2) + Math.min(.4, r * .15) + (k === 'ally' ? .1 : 0) + (hogOf(f) - 50) / 250 + inpumB(); return Math.max(.05, Math.min(.92, p)); };
   const pct = p => Math.round(p * 100);
   function intent(f) { const r = rel(S.player, f), th = threat(f);
     if (r === 'war') return th >= 3000 ? `우리 성 가까이 ${fmt(th)}을 보내 노리고 있음` : near(f) <= 6 ? '국경에서 틈을 엿봄' : '멀리서 형세를 봄';
@@ -7947,6 +7979,9 @@ const DIP = (() => {
       if (!open && /백가제해\s*회의/.test(t)) { cultureCouncil(); return; }
       if (/(장군|장수)\s*그림\s*(옛|예전|원래)|옛\s*(장군|장수)\s*그림/.test(t)) { try { localStorage.setItem('donghae_gen', '0'); } catch (e) {} staffSay('다음에 열 때부터 옛 장군 그림으로 돌아갑니다. 「새 장군 그림」 하시면 다시 바뀝니다.'); return; }
       if (/새\s*(장군|장수)\s*그림/.test(t)) { try { localStorage.setItem('donghae_gen', '1'); } catch (e) {} staffSay('다음에 열 때부터 나라별 새 장군 그림이 나옵니다.'); return; }
+      if (/(농담|감초|개그)\s*(꺼|끄|그만|빼)/.test(t)) { try { localStorage.setItem('donghae_gag', '0'); } catch (e) {} staffSay('농담을 끕니다. 감초들은 조용히 숨어 있겠습니다.'); return; }
+      if (/(농담|감초|개그)\s*(켜|틀|다시)/.test(t)) { try { localStorage.setItem('donghae_gag', '1'); } catch (e) {} staffSay('농담을 켭니다. 감초들이 곳곳에 숨어 있습니다.'); return; }
+      if (/(방금|아까|그)\s*(거|것|농담|개그)?\s*.{0,4}점/.test(t) && gagScore(t)) return;
       if (/라디오\s*(장면\s*)?(꺼|끄|그만|빼)/.test(t)) { try { localStorage.setItem('donghae_radio', '0'); } catch (e) {} staffSay('라디오 장면을 끕니다. 싸움은 짧은 보고만 드리겠습니다.'); return; }
       if (/라디오\s*(장면\s*)?(켜|틀|들려|다시)/.test(t)) { try { localStorage.setItem('donghae_radio', '1'); } catch (e) {} staffSay('라디오 장면을 켭니다. 싸움마다 해설과 장군들 목소리가 나옵니다.'); return; }
       if (!open && /(플레이\s*)?추천\s*(들려|다시|읽어|말해)|게임\s*플레이\s*추천/.test(t)) { playRec(); showEventsSoon(); return; }
@@ -7962,6 +7997,64 @@ const DIP = (() => {
         if (a) { V.sel = { army: a.id, hex: a.q }; V.lastArmy = a.id; } }
       if (!open) { const c = cmdVoice(t, true); if (c && /무역 참모|내정 한꺼번에|부대 모두 성으로/.test(c.n) && cmdCore(c.n).length >= nrm(t).length * .6) { cmdRun(c); return; } } } } catch (e) { logErr('dipHeard', e); }
     return _dH(text, alts); }; }
+/* ── 성현 만남·오디오북·인품 (1230m, 총재 12/30 12:33 「가다가 공자를 만나면 오디오북에 공자를 들을 수 있는 옵션」, 12:35 「독서를 많이 할수록 인품이 올라가는 걸로」)
+   만남은 상상 장면(시간을 넘은 만남). 원문은 확인된 구절만. 듣지 않아도 게임을 깨는 데 지장 없음.
+   인품 = 총사령관 능력치 S.inpum {pts, virt:{덕:n}, bk:{id:{met,sec,st}}}. 책마다 5분·15분·30분 들으면 한 번씩(같은 책 되풀이는 다시 안 오름).
+   효과: 외교 성사·장수 등용·포로 귀순 확률 + 성 민심 목표 (inpumB 최대 +12%p). 공격력은 안 올림. 혈맹에는 영향 없음. */
+const SAGES = { // 유튜브 = 우리 오디오북 한국어판(audiobook-library/src/books.py). 만남 문구가 있는 책만 길에서 만남
+  analects: { who: '공자', book: '논어', yt: 'URBdGFYZSXw', virt: '어짊(仁)', land: 'c', q: '學而時習之 不亦說乎 — 배우고 때때로 익히면 또한 기쁘지 아니한가.', src: '『논어』 학이편 첫 구절',
+    hi: '먼 길 오셨소. 싸움터에서도 배움을 잊지 않는 장수라면, 내 이야기를 들을 만하오.' },
+  sunzi: { who: '손자', book: '손자병법', yt: '6v2z-EkPadA', virt: '지혜(智)' },
+  mencius: { who: '맹자', book: '맹자', yt: '5MprrVfT8sI', virt: '의로움(義)' },
+  daodejing: { who: '노자', book: '도덕경', yt: 'ixYaBIH7AH4', virt: '겸손(謙)' },
+  nanjung: { who: '이순신', book: '난중일기', yt: 'X8vL6zLUE70', virt: '충의(忠義)' },
+  jingbi: { who: '류성룡', book: '징비록', yt: 'nGS3Vb5Dte8', virt: '성찰(省)' },
+};
+const INP_ST = [300, 900, 1800];
+const jo = (w, a, b) => { const k = String(w).replace(/\(.*?\)/g, '').trim(); return k + (bat(k) ? a : b); }; const vk = v => String(v).replace(/\(.*?\)/g, ''); // 5분·15분·30분
+function inpum() { return (S.inpum ||= { pts: 0, virt: {}, bk: {} }); }
+function inpumB() { return Math.min(.12, ((S && S.inpum && S.inpum.pts) || 0) * .012); }
+function sageMonth() {
+  if (window.HD_PART2 || !S || S.over) return; const I = inpum();
+  for (const [id, s] of Object.entries(SAGES)) { if (!s.q || I.bk[id]?.met) continue;
+    const near = fArmies(S.player).some(a => CITIES.some(ct => ct[5] === s.land && hdist(CITY_HEX[ct[0]], a.q) <= 2));
+    if (near && Math.random() < .05) { sageMeet(id); return; } }
+}
+function sageMeet(id) {
+  const s = SAGES[id], I = inpum(); (I.bk[id] ||= { sec: 0, st: 0 }).met = S.turn;
+  staffCard(`🕰 시간을 넘은 만남 — ${s.who} (상상 장면)`, `<p class="sc">${jo(s.who, '은', '는')} 이 시대보다 훨씬 앞선 분입니다. 게임 속 상상 장면입니다.</p><div class="quote">${esc(s.q)}</div><p class="sc">${esc(s.src)}</p><p>${esc(s.who)}: 「${esc(s.hi)}」 <small>(대사는 상상)</small></p><p>『${esc(s.book)}』 오디오북을 들으시겠습니까? 들을수록 총사령관의 <b>인품</b>(${esc(s.virt)})이 오릅니다. <small>5분·15분·30분마다 한 번씩, 같은 책은 한 번만</small></p>`,
+    `시간을 넘은 만남입니다. 길에서 ${jo(s.who, '을', '를')} 만났습니다. ${s.q.split(' — ')[1] || ''} ${s.book} 오디오북을 들으시겠습니까? 들려줘, 또는 나중에, 하고 말씀하십시오.`,
+    [{ t: '들려줘', kw: 'ok', f: () => setTimeout(() => bookOpen(id), 300) }, { t: '나중에 (서재에 꽂아 둠)', kw: 'no', f: () => staffSay(`${jo(s.book, '을', '를')} 서재에 꽂아 두었습니다. 「${s.book} 들려줘」 하시면 언제든 듣습니다.`) }]);
+  showEventsSoon();
+}
+function bookOpen(id) {
+  const s = SAGES[id]; if (!s) return; bookClose(true); const I = inpum(); I.bk[id] ||= { sec: 0, st: 0 };
+  const box = document.createElement('div'); box.id = 'bookBox';
+  box.style.cssText = 'position:fixed;right:14px;bottom:70px;z-index:80;width:min(420px,92vw);background:#111a;backdrop-filter:blur(4px);border:1px solid #c9a44a;border-radius:12px;padding:8px;color:#f3e6c4;font-size:14px';
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>📖 ${esc(s.book)} — ${esc(s.who)}</b><button class="act" id="bookX">그만</button></div><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(s.yt)}?autoplay=1&rel=0" style="width:100%;aspect-ratio:16/9;border:0;border-radius:8px" allow="autoplay; encrypted-media" allowfullscreen></iframe><div class="sc" id="bookT" style="margin-top:4px">듣는 동안 게임은 멈춥니다. 「그만」 하시면 돌아갑니다.</div>`;
+  document.body.appendChild(box); $('bookX').onclick = () => bookClose();
+  try { speechSynthesis.cancel(); } catch (e) {} V.bookOn = { id, t0: Date.now(), last: Date.now() };
+  V.bookT = setInterval(() => { if (!V.bookOn || document.hidden) { if (V.bookOn) V.bookOn.last = Date.now(); return; } const now = Date.now(), b = I.bk[id]; b.sec += Math.min(15, (now - V.bookOn.last) / 1000); V.bookOn.last = now;
+    while (b.st < INP_ST.length && b.sec >= INP_ST[b.st]) { b.st++; I.pts++; I.virt[s.virt] = (I.virt[s.virt] || 0) + 1; V.bookUp = (V.bookUp || 0) + 1; toast(`📖 인품이 올랐습니다 — ${s.virt} +1`); }
+    const el = $('bookT'); if (el) el.textContent = `들은 시간 ${Math.floor(b.sec / 60)}분 · 인품 ${I.pts}${b.st < INP_ST.length ? ` · 다음 오름까지 ${Math.ceil((INP_ST[b.st] - b.sec) / 60)}분` : ' · 이 책으로 오를 몫은 다 채움'}`; }, 5000);
+}
+function bookClose(quiet) {
+  const box = $('bookBox'); if (box) box.remove(); clearInterval(V.bookT); const was = V.bookOn; V.bookOn = null; if (!was || quiet) return;
+  const s = SAGES[was.id], b = inpum().bk[was.id], up = V.bookUp || 0; V.bookUp = 0;
+  staffSay(`${jo(s.book, '을', '를')} ${Math.max(1, Math.round((Date.now() - was.t0) / 60000))}분 들으셨습니다.${up ? ` 인품이 ${up}만큼 올라 ${jo(vk(s.virt), '이', '가')} 깊어졌습니다.` : ''} 싸움터로 돌아갑니다.`);
+}
+function inpumSay() { const I = inpum(), vs = Object.entries(I.virt).map(([k, n]) => `${k} ${n}`).join(', ');
+  const shelf = Object.entries(I.bk).filter(([, b]) => b.met != null || b.sec > 0).map(([id]) => SAGES[id].book);
+  staffSay(`총사령관님의 인품은 ${I.pts}입니다.${vs ? ` ${vs}.` : ''} ${shelf.length ? `서재에는 ${jo(shelf.join(', '), '이', '가')} 있습니다. 「책 이름 들려줘」 하시면 듣습니다.` : '아직 서재가 비어 있습니다. 길에서 성현을 만나면 책이 꽂힙니다.'} 인품은 외교, 장수 등용, 포로 귀순, 백성 마음에 도움이 됩니다.`, { full: true }); }
+{ const _sH = heardFinal; heardFinal = function (text, alts) {
+    const t = String(text || '');
+    if (V.bookOn) { if (/그만|닫아|멈춰|끝|돌아가|꺼/.test(t)) bookClose(); return; } // 듣는 동안은 「그만」만 받음 (오디오북 소리를 명령으로 듣지 않게)
+    if (S && !$('title').classList.contains('on') && !$('modal').classList.contains('on')) {
+      if (/인품|서재/.test(t) && !/들려|틀어/.test(t)) { inpumSay(); return; }
+      const bk = Object.entries(SAGES).find(([id, s]) => t.includes(s.book) && /들려|틀어|읽어|듣/.test(t));
+      if (bk) { const b = inpum().bk[bk[0]]; if (b && (b.met != null || b.sec > 0)) bookOpen(bk[0]); else staffSay(`${jo(bk[1].book, '은', '는')} 아직 서재에 없습니다. 길에서 ${jo(bk[1].who, '을', '를')} 만나면 꽂힙니다.`); return; }
+    }
+    return _sH(text, alts); }; }
 window.GUNGA = GUNGA; window.ggOpen = ggOpen; window.ggAdd = ggAdd; window.ggPlay = ggPlay; window.ggHide = ggHide; window.ggNext = ggNext; window.ggStop = ggStop;
-window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { aSweep, liveS: () => S, makeArmy, fight, winHome, staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
+window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { sageMeet, bookOpen, bookClose, inpum, inpumB, aSweep, liveS: () => S, makeArmy, fight, winHome, staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
 }

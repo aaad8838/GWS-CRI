@@ -2208,8 +2208,8 @@ function dojoVoice(h) {
    · 보고는 짐작만(「장안 근처 당군 두어 부대, 약 2만」): 장수 이름·정확한 수는 알리지 않음. 한 달 한 줄. */
 const SCOUT_POW = .5, SCOUT_MP = 6, SCOUT_EYE = 5;
 function scoutName(a) { return a.label || (a.offs.length ? offById(a.offs[0]).name + ' 부대' : '부장 부대'); }
-function scoutToggle(a) { a.scout = a.scout ? 0 : 1; if (!a.scout) a.auto = 0; updateVision(); autosave(); req(); return a.scout ? `${scoutName(a)}을 수색대로 바꿨습니다. 빠르고 멀리 보지만 싸움 힘은 절반입니다.` : `${scoutName(a)}을 본대로 되돌렸습니다.`; }
-function scoutAuto(a) { if (!a.scout) scoutToggle(a); a.auto = a.auto ? 0 : 1; if (a.auto) { a.path = []; a.dest = null; } autosave(); req(); return a.auto ? `${scoutName(a)}이 알아서 구름 낀 땅을 살피고 다닙니다. 적은 비켜 갑니다.` : `${scoutName(a)}의 자동 탐색을 껐습니다.`; }
+function scoutToggle(a) { a.scout = a.scout ? 0 : 1; if (!a.scout) a.auto = 0; updateVision(); autosave(); req(); return a.scout ? `${eul(scoutName(a))} 수색대로 바꿨습니다. 빠르고 멀리 보지만 싸움 힘은 절반입니다.` : `${eul(scoutName(a))} 본대로 되돌렸습니다.`; }
+function scoutAuto(a) { if (!a.scout) scoutToggle(a); a.auto = a.auto ? 0 : 1; if (a.auto) { a.path = []; a.dest = null; } autosave(); req(); return a.auto ? `${iga(scoutName(a))} 알아서 구름 낀 땅을 살피고 다닙니다. 적은 비켜 갑니다.` : `${scoutName(a)}의 자동 탐색을 껐습니다.`; }
 function scoutPlan() {
   const ex = EXP || []; const taken = new Set();
   for (const a of S.armies) {
@@ -2758,7 +2758,7 @@ function centerOn(i, z) { const box = innerWidth >= 1100 && (LAY.mode === 'holo'
 /* 1229e 우클릭 명령 창 (총재 12/27 22:03 「성을 클릭한 후 우클릭하면 그 성에 다양한 옵션 명령」, 「타일 하나에 여러 장수가 있을 경우도 우클릭해서 특정 장수를 골라 명령」)
    지도에서 오른쪽 단추 → 그 칸의 성·부대·장수마다 명령. 「…로」 명령은 다음에 지도에서 누르는 곳이 목표(V.pick, Esc 취소). */
 function ctxClose() { const m = $('ctxm'); if (m) m.remove(); }
-function ctxPick(msg, cb) { V.pick = { cb }; toast(msg + ' — 지도에서 누르십시오 (Esc 취소)'); }
+function ctxPick(msg, cb) { V.pick = { cb, msg, t: Date.now() }; toast(msg + ' — 성 이름을 말씀하시거나 지도에서 누르십시오 (Esc 취소)'); try { staffSay(`${msg}을 말씀하십시오. 성 이름을 부르시면 됩니다.`); } catch (e) {} }
 function ctxMenu(sx, sy) {
   if (!S || V.busy) return; ctxClose();
   const [wx, wy] = s2w(sx, sy); const i = hexAtXY(wx, wy); if (i < 0 || !EXP[i]) return;
@@ -5304,6 +5304,7 @@ function staffHear(text, alts) {
   if ($('panel').classList.contains('on')) { const opts = voiceOpts($('panel'), '[data-a]'), hit = pickByVoice(t, opts); if (hit && hit !== 'amb') { hit.b.click(); return; } }
   if (KW.atk.test(t)) { staffOpen('atk'); return; }
   if (KW.ask.test(t) || KW.rep.test(t)) { staffOpen('rep'); return; }
+  { const c = cmdVoice(t); if (c) { staffSay(`${c.n.replace(/^[^가-힣A-Za-z0-9]+/, '').replace(/\(.*?\)/g, '').replace(/→.*/, '').trim()}, 하겠습니다.`); cmdRun(c); return; } }
   STAFF.rptAsk = Date.now(); staffSay('장군님, 보고서를 올릴까요?'); // 녹화6: 되묻기 대신 보고를 권함
 }
 document.addEventListener('click', e => { if (e.target.closest('.micIn')) { e.stopPropagation(); micClick(); } }, true);
@@ -5760,6 +5761,17 @@ $('staffBtn').onclick = () => { boxHome(); staffOpen('rep'); };
 function btnLabel(b) {
   if (b.dataset.s) { const h = b.closest('.card')?.querySelector('h3')?.textContent || ''; return (h.replace(/\(시험판\)\s*/, '') + (b.dataset.f ? ' ' + b.textContent : '')).trim(); }
   const x = b.querySelector('b'); return (x ? x.textContent : b.textContent).replace(/[🎙●⚔🔥★👑]/g, '').replace(/\s+/g, ' ').trim();
+}
+/* 메뉴 명령을 말로 (1230f, 총재 「마우스에 손이 안 가게」): 명령 이름을 말하면 그 명령. exact=이름이 통째로 들어 있을 때만 */
+const cmdCore = n => nrm(String(n).replace(/^[^가-힣A-Za-z0-9]+/, '').replace(/\(.*?\)/g, '').replace(/→.*/, '').replace(/(하기|보기|켜기|끄기|부르기|들이기)$/, ''));
+function cmdVoice(t, exact) {
+  if (!S) return null; const h = nrm(t); let best = null, bs = 0;
+  for (const c of CMDS()) { const core = cmdCore(c.n); if (core.length < 2) continue;
+    if (h.includes(core) && core.length >= (exact ? 5 : 2)) { const s = 10 + core.length; if (s > bs) { bs = s; best = c; } continue; }
+    if (exact) continue;
+    const toks = String(c.n).replace(/^[^가-힣A-Za-z0-9]+/, '').replace(/\(.*?\)/g, '').replace(/→.*/, '').split(/[\s·,/]+/).map(x => nrm(x).replace(/(으로|에서|에게|을|를|이|가|은|는|의|기)$/, '')).filter(x => x.length >= 2);
+    const hit = toks.filter(k => h.includes(k)).length; if (toks.length && hit >= Math.max(2, Math.ceil(toks.length * .6))) { const s = hit * 2 + hit / toks.length; if (s > bs) { bs = s; best = c; } } }
+  return best;
 }
 function voiceOpts(root, sel) { return [...root.querySelectorAll(sel)].filter(b => !b.disabled && b.offsetParent !== null && !b.classList.contains('micIn')).map(b => ({ b, label: btnLabel(b) })).filter(x => x.label); }
 function titleOpts() { return voiceOpts($('title'), '[data-s], #bLoad, #bMy'); }
@@ -7828,7 +7840,17 @@ const DIP = (() => {
 })();
 { const _dH = heardFinal; heardFinal = function (text, alts) {
     try { if (S && !$('title').classList.contains('on')) { const t = fixHeard(String(text || '')); const open = $('modal').classList.contains('on');
-      if ((!open || /외교\s*회의/.test(t)) && DIP.heard(t)) return; } } catch (e) { logErr('dipHeard', e); }
+      if ((!open || /외교\s*회의/.test(t)) && DIP.heard(t)) return;
+      if (!open && V.pick) { /* 1230f: 지도에서 고르기 대신 성 이름을 말로 */
+        if (/^(취소|그만|됐어|아니)/.test(t.trim())) { V.pick = null; staffSay('고르기를 그만두었습니다.'); return; }
+        const hc = cityHits(nrm(t), S.cities)[0]; if (hc) { const pk = V.pick; V.pick = null; try { pk.cb(CITY_HEX[hc.c.id], hc.c); } catch (e) { logErr('pickV', e); } showEventsSoon(); req(); return; } }
+      if (!open && /수색/.test(t) && !(V.sel && V.sel.army != null)) { /* 「1번 부대 수색대로」「계백 부대 자동 탐색」 */
+        const L = fArmies(S.player); let a = null; const n = nrm(t);
+        for (const x of L) for (const id of x.offs) { const o = offById(id); if (o && n.includes(nrm(o.name))) a = a || x; }
+        if (!a) for (let i = 0; i < NUMW.length && i < L.length; i++) if (NUMW[i].test(t)) { a = L[i]; break; }
+        if (!a && L.length === 1) a = L[0];
+        if (a) { V.sel = { army: a.id, hex: a.q }; V.lastArmy = a.id; } }
+      if (!open) { const c = cmdVoice(t, true); if (c && /무역 참모|내정 한꺼번에|부대 모두 성으로/.test(c.n) && cmdCore(c.n).length >= nrm(t).length * .6) { cmdRun(c); return; } } } } catch (e) { logErr('dipHeard', e); }
     return _dH(text, alts); }; }
 window.GUNGA = GUNGA; window.ggOpen = ggOpen; window.ggAdd = ggAdd; window.ggPlay = ggPlay; window.ggHide = ggHide; window.ggNext = ggNext; window.ggStop = ggStop;
 window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { aSweep, liveS: () => S, makeArmy, fight, winHome, staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */

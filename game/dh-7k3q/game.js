@@ -4436,7 +4436,7 @@ function paceUI() { const b = $('bPace'); if (b) b.textContent = innerWidth < 60
 function modalFull(noT) { const c = $('mbox').cloneNode(true); c.querySelectorAll('.grip,.row,button,canvas,.sc,.kq,.kface,script,style' + (noT ? ',h2' : '')).forEach(x => x.remove()); c.querySelectorAll('h1,h2,h3,p,div,li,br,.quote').forEach(x => x.append(' ')); return c.textContent.replace(/\s+/g, ' ').replace(/^참모 보고 — /, '').trim(); }
 function staffSay(text, opt) {
   if (!text || !String(text).trim()) return Promise.resolve();
-  if (V.bookOn && !opt?.book) return Promise.resolve(); // 1230m 오디오북 듣는 동안 참모는 조용히
+  if (V.bookOn && !opt?.book && !$('modal').classList.contains('on')) return Promise.resolve(); /* 1230x 시험병: 책 듣는 중 남은 창이 뜨면 그 창은 읽고 답도 받음(말로만 하는 분이 갇혔음) */ // 1230m 오디오북 듣는 동안 참모는 조용히
   if (!V.voice) return Promise.resolve();
   STAFF.voiceKind = opt?.voice || (opt?.field ? fieldVoice() : 'F1'); // 현장 장수 보고는 다른 목소리 (겹치지 않음: 새 말이 앞 말을 끊음)
   let plain = String(text).replace(/<[^>]+>/g, '');
@@ -4621,6 +4621,7 @@ function fixHeard(h) {
   h = h.replace(/(m\s*\.?\s*e\s*\.?\s*c|엠\s*이\s*씨|엠\s*이\s*시|엠씨|에미씨|에미쉬|에밋시|애미시|에미스|에니시)(?![가-힣])|(m\s*e\s*c|엠이씨|에미씨|에미쉬|애미시)(?=(을|를|에|으로|로|는|은|이|가|쪽|성))/gi, '에미시'); /* 1230b 총재 「MEC를 공격하라」= 에미시(일본 지도) */
   h = h.replace(/(에조지|애조치|에저치|에조\s치|애조지|에죠치)/g, '에조치').replace(/(나노츠|나노스|나노수|나노쑤)(?![가-힣])/g, '나노쓰').replace(/(이즈머|이즈무|이주모|이즈모오)(?![가-힣])/g, '이즈모').replace(/(오아리|오와이|오화리)(?![가-힣])/g, '오와리').replace(/(아쓰카|아스까|아수카)(?![가-힣])/g, '아스카').replace(/(나니아|나이와|나니하)(?![가-힣])/g, '나니와');
   h = h.replace(/(서랍|서라브|서라볼|서라발|서나벌|서랑벌|설아벌)(?=\s*(을|를|으로|로|에|쪽|좀|성)?\s*(보여|보이|가|어디|비춰|띄워|찾아|이동|$))/g, '서라벌'); /* 1230a 총재 「서랍 보여줘」= 서라벌 */
+  h = h.replace(/일기\s*(당첨|당천|담천|당청)/g, '일기당천'); /* 1230x 말귀 사전 */
   h = h.replace(/(무상|무생|무쌈|무싼|무산|무쌩|모쌍|무사|무장|문상)(?=\s*(을|를)?\s*(써|쓰|해|걸|날려|펼쳐|가자|발동|오케이|좋아|그래|콜|고|$))/g, '무쌍'); /* 1229x 총재 「무쌍을 써라」가 무상·무생 등으로 들림 */
   if (typeof $ === 'function' && $('modal')?.classList.contains('on')) { /* 1228v: 창이 떠 있으면 일본·일번·한번 = 1번 (창이 없으면 「일본」은 나라 이름) */
     h = h.replace(/^(일본|일번|일 번|1본|한번|한 번|일번째)(?!째|이|은|과|으로가|군|왕)/, '1번').replace(/^(이본|이번)(?=등용|으로|요|이요|$|\s|고르|선택|해|하|단추|오케이)/, '2번').replace(/^(삼본|삼번)/, '3번').replace(/^(사본|사번)(?!째)/, '4번');
@@ -8264,7 +8265,7 @@ function inpumSay() { const I = inpum(), vs = Object.entries(I.virt).map(([k, n]
   staffSay(`총사령관님의 인품은 ${I.pts}입니다.${vs ? ` ${vs}.` : ''} ${shelf.length ? `서재에는 ${jo(shelf.join(', '), '이', '가')} 있습니다. 「책 이름 들려줘」 하시면 듣습니다.` : '아직 서재가 비어 있습니다. 길에서 성현을 만나면 책이 꽂힙니다.'} 인품은 외교, 장수 등용, 포로 귀순, 백성 마음에 도움이 됩니다.`, { full: true }); }
 { const _sH = heardFinal; heardFinal = function (text, alts) {
     const t = String(text || '');
-    if (V.bookOn) { if (/그만|닫아|멈춰|끝|돌아가|꺼/.test(t)) bookClose(); return; }
+    if (V.bookOn && !$('modal').classList.contains('on')) { if (/그만|닫아|멈춰|끝|돌아가|꺼/.test(t)) bookClose(); return; }
     if ($('modal').classList.contains('on') && /수수께끼 시험/.test($('mbox').querySelector('h2')?.textContent || '') && !/농담\s*꺼/.test(t)) { const M = window.HD_CONTE?.conte3?.ask?.match || {}; const br = (M.A || []).some(w => t.includes(w)) ? 0 : (M.C || []).some(w => t.includes(w)) ? 2 : 1; const bs = [...$('mbox').querySelectorAll('[data-m]')]; if (bs[br]) { bs[br].click(); return; } }
     if ($('modal').classList.contains('on') && /조심스레 여쭙니다/.test($('mbox').querySelector('h2')?.textContent || '') && /젖|울었|눈물/.test(t)) { const b = $('mbox').querySelector(/안\s*젖|아니|안\s*울/.test(t) ? '[data-kw="no"]' : '[data-kw="ok"]'); if (b) { b.click(); return; } } // 듣는 동안은 「그만」만 받음 (오디오북 소리를 명령으로 듣지 않게)
     if (S && !$('title').classList.contains('on') && !$('modal').classList.contains('on')) {

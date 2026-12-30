@@ -2579,6 +2579,7 @@ function draw() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const sc = (zoomLevel() === 'sky' ? Math.min(1, Math.max(.7, Math.sqrt(V.cam.z) * .6)) : Math.max(.8, Math.min(1.5, Math.sqrt(V.cam.z)), V.cam.z >= 4.5 ? R * V.cam.z / 26 : 0)) * DPR;
   // 성
+  V.labQ = [];
   for (const c of S.cities) {
     const i = CITY_HEX[c.id]; if (!EXP[i] || !V.lay[2]) continue;
     const [x, y] = w2s(cx(i), cy(i)); if (x < -60 || y < -60 || x > cv.width + 60 || y > cv.height + 60) continue;
@@ -2615,6 +2616,7 @@ function draw() {
   for (const p of items) { if (Math.hypot(p.x - p.x0, p.y - p.y0) > 10 * DPR) { ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2 * DPR; ctx.setLineDash([3 * DPR, 3 * DPR]); ctx.beginPath(); ctx.moveTo(p.x0, p.y0); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = F(p.a.f).c; ctx.beginPath(); ctx.arc(p.x0, p.y0, 3 * DPR, 0, 7); ctx.fill(); }
     drawArmy(p.x, p.y, sc, p.a, sa === p.a, p.u || u, p.L, p.fit); }
   drawSieges(hexR, sc); try { drawTrade(); } catch (e) {}
+  { const q = V.labQ || []; V.labQ = null; for (const fn of q) { try { ctx.save(); fn(); ctx.restore(); } catch (e) {} } } /* 1229z 성 글자는 부대·배 위에 */
   // 참모가 말하는 곳: 깜빡이는 금빛 고리
   if (V.focus && performance.now() - V.focus.t < 4500) { const [fx, fy] = w2s(cx(V.focus.hex), cy(V.focus.hex)); const ph = (performance.now() - V.focus.t) / 1000, k = .5 + .5 * Math.sin(ph * 7);
     ctx.strokeStyle = `rgba(255,213,106,${.5 + .5 * k})`; ctx.lineWidth = (3 + 3 * k) * DPR; ctx.beginPath(); ctx.arc(fx, fy, hexR * (1.5 + .25 * k), 0, 7); ctx.stroke();
@@ -3792,9 +3794,13 @@ function drawCastle(x, y, s, c, vis) {
   ctx.globalAlpha = 1; ctx.restore();
   const sky = zoomLevel() === 'sky';
   if ((!sky && (V.cam.z >= 1.8 || cap)) || c.owner === S.player) {
+    /* 1229z 총재 「금관에 장수 숫자가 안 보인다」: 성 이름·병력·장수 글자를 부대·배 그림 뒤에 그려 가려지지 않게, 뒤에 어두운 띠 */
+    const lab = () => {
     ctx.font = `700 ${Math.min(26 * DPR, 12 * s)}px 'Gowun Dodum',sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3 * s; ctx.strokeStyle = '#0a0f14'; ctx.fillStyle = '#fff';
     ctx.strokeText(c.name, x, y + 24 * s); ctx.fillText(c.name, x, y + 24 * s);
-    if (vis && V.cam.z >= 1.8 && !sky) { ctx.font = `${Math.min(22 * DPR, 10.5 * s)}px 'Gowun Dodum',sans-serif`; ctx.fillStyle = '#ffd56a'; { const tt = (!c.owner ? '주인 없음 · ' : '') + fmt(c.troops) + (c.owner === S.player ? ` · 장수 ${offsIn(c.id)}` : ''); ctx.strokeText(tt, x, y + 36 * s); ctx.fillText(tt, x, y + 36 * s); } }
+    if (vis && V.cam.z >= 1.8 && !sky) { ctx.font = `${Math.min(22 * DPR, 10.5 * s)}px 'Gowun Dodum',sans-serif`; { const tt = (!c.owner ? '주인 없음 · ' : '') + fmt(c.troops) + (c.owner === S.player ? ` · 장수 ${offsIn(c.id)}` : ''); const tw = ctx.measureText(tt).width, th = Math.min(22 * DPR, 10.5 * s); ctx.fillStyle = 'rgba(10,15,20,.55)'; ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(x - tw / 2 - 4 * s, y + 36 * s - th * .95, tw + 8 * s, th * 1.25, 4 * s) : ctx.rect(x - tw / 2 - 4 * s, y + 36 * s - th * .95, tw + 8 * s, th * 1.25)); ctx.fill(); ctx.fillStyle = '#ffd56a'; ctx.strokeText(tt, x, y + 36 * s); ctx.fillText(tt, x, y + 36 * s); } }
+    };
+    if (V.labQ) V.labQ.push(lab); else lab();
   }
 }
 // 초당 장면 수 재기 (견본 시험용): GFX_FPS(초) → 결과는 GFX.fps
@@ -5527,6 +5533,7 @@ function staffTurn() {
     else if (!a.cut) a.cutRep = 0;
   }
   try { idleAsk(); } catch (e) { logErr('idleAsk', e); }
+  try { staffAdvise(); } catch (e) { logErr('staffAdvise', e); }
   for (const l of STAFF.lines.splice(0)) { staffCard(l.title, l.html, l.say, l.choices, l.fx, l.focus); if (l.capRep) EV[EV.length - 1].capRep = l.capRep; if (l.cityQ || l.armyId != null) { EV[EV.length - 1].cityQ = l.cityQ; EV[EV.length - 1].armyId = l.armyId; } }
   if (!S.staff?.armies?.length) staffReport(false);
 }
@@ -5601,6 +5608,28 @@ function idleVoice(h) {
   IDLEQ.list = list; IDLEQ.t = Date.now(); focusHex(list[0].q, '쉬는 부대');
   const rows = list.slice(0, 4).map(a => `${a.label || offById(a.offs?.[0])?.name || '부대'} ${fmt(a.troops)}명(${placeOf(a.q)})`).join(', ');
   return `장군님, ${pre}놀고 있는 우리 부대 ${list.length}개입니다. ${rows}${list.length > 4 ? ' 등' : ''}. 가까운 성으로 들일까요? 「가까운 성으로 보내」라고 하십시오.`;
+}
+/* 1229z 총재 12/30 10:23 「들판에서 놀고 있는 병사들 파악해서 나한테 물어보는 거 아주 좋아. 참모가 스스로 판단해서 꼭 필요한 것들은 물어보고 허락받고」
+   → 꼭 필요한 것만, 한 달에 하나: ① 적 대군이 다가오는 우리 성(가까운 성에서 절반 보내기) ② 쓰지 않고 쌓인 금(성마다 알맞은 일). 같은 건은 4·6달 쉼. */
+function staffAdvise() {
+  if (!S || S.over || STAFF.lines.length >= 2) return; const me = S.player, mine = fCities(me); if (!mine.length) return;
+  const A = S.adv || (S.adv = {}), seen = q => !V.vis || V.vis[q];
+  const foesNear = (x, d) => S.armies.filter(a => a.f !== me && atWar(a.f, me) && hdist(a.q, CITY_HEX[x.id]) <= d && seen(a.q));
+  let worst = null;
+  for (const c of mine) { if (A['t' + c.id] > S.turn - 4) continue; const fs = foesNear(c, 3), n = fs.reduce((t, a) => t + a.troops, 0);
+    if (n >= 3000 && n > c.troops * 1.3) { const r = n / Math.max(1, c.troops); if (!worst || r > worst.r) worst = { c, n, r, q: fs.sort((p, q) => q.troops - p.troops)[0].q }; } }
+  if (worst) { const c = worst.c; A['t' + c.id] = S.turn;
+    const src = mine.filter(x => x !== c && x.troops >= 3000 && !foesNear(x, 3).length).sort((x, y) => hdist(CITY_HEX[x.id], CITY_HEX[c.id]) - hdist(CITY_HEX[y.id], CITY_HEX[c.id]))[0];
+    const head = `장군님, <b>${esc(cname(c))}</b> 가까이에 적군 약 ${fmt(worst.n)}명이 와 있습니다. 성 안 병력은 ${fmt(c.troops)}명뿐입니다.`;
+    if (src) { const amt = Math.max(1000, Math.floor(src.troops * .5 / 100) * 100);
+      STAFF.lines.push({ title: '성이 위태롭습니다', focus: worst.q, html: `${head}<br><b>${esc(cname(src))}</b>에서 ${fmt(amt)}명을 보내 지킬까요?`, say: `장군님, ${cname(c)} 가까이에 적군 ${fmt(worst.n)}명이 왔습니다. ${cname(src)}에서 ${fmt(amt)}명을 보내 지킬까요?`,
+        choices: [{ t: `${src.name}에서 ${fmt(amt)}명 보내라`, kw: 'ok', f: () => staffSay(window.HD_CMD.transfer(src.name, c.name, amt)) }, { t: '그대로 둬라', kw: 'no', f: () => {} }] }); }
+    else STAFF.lines.push({ title: '성이 위태롭습니다', focus: worst.q, html: `${head}<br>보낼 만한 이웃 성이 없습니다. 징병이나 성벽 보수를 생각해 주십시오.`, say: `장군님, ${cname(c)} 가까이에 적군 ${fmt(worst.n)}명이 왔습니다. 보낼 만한 이웃 성이 없습니다.`, choices: [{ t: '알았다', kw: 'ok', f: () => {} }] });
+    return; }
+  const fa = F(me);
+  if (fa.gold >= 4000 && !(A.g > S.turn - 6)) { A.g = S.turn;
+    STAFF.lines.push({ title: '쌓인 금', html: `장군님, 창고에 금 ${fmt(fa.gold)}이 쓰이지 않고 쌓여 있습니다. 성마다 알맞은 일(개간·시장·성벽·징병)을 맡길까요?`, say: `장군님, 금 ${fmt(fa.gold)}이 쌓여 있습니다. 성마다 알맞은 일을 맡길까요?`,
+      choices: [{ t: '성마다 알맞은 일을 하라', kw: 'ok', f: () => { const recs = new Map(); for (const c of fCities(me)) { const r = recFor(c); if (r) recs.set(c.id, r.a); } if (!recs.size) { staffSay('지금은 맡길 일이 없습니다.'); return; } const r = runDomestic(recs); staffSay('명 받았습니다. ' + ((r && r.ok) || []).join(', ') + '.'); } }, { t: '모아 두어라', kw: 'no', f: () => {} }] }); }
 }
 function idleAsk() {
   if (!S || S.over) return; const me = S.player, opIds = (S.staff?.armies) || [], mine = fCities(me); if (!mine.length) return;
@@ -7480,5 +7509,5 @@ window.HD_FIX = t => tyFix(t).t;
     return _tyHeard(text, alts);
   };
 }
-window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
+window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
 }

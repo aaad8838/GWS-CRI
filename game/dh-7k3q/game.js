@@ -933,7 +933,7 @@ function aiTurn(f) {
     // 포로
     for (const p of S.offs.filter(o => o.st === 'pris' && o.f === f && o.city === c.id)) {
       const ours = p.prev === S.player; // 우리 장수는 오래 버팀 → 되찾을 시간 (1227j)
-      if (Math.random() < (ours ? .06 : .3) + (ruler(f)?.sk === '인덕' ? .15 : 0) * (ours ? .3 : 1) && p.id !== F(p.prev)?.ruler) { p.st = 'serve'; p.prev = null; if (ours) news(`갇혀 있던 ${p.name} 장군이 끝내 ${F(f).n}에 몸을 맡겼습니다.`); }
+      if (Math.random() < (ours ? .06 : .3) + (ruler(f)?.sk === '인덕' ? .15 : 0) * (ours ? .3 : 1) && p.id !== F(p.prev)?.ruler) { p.st = 'serve'; p.prev = null; if (ours) adoptOff(p); if (ours) news(`갇혀 있던 ${p.name} 장군이 끝내 ${F(f).n}에 몸을 맡겼습니다.`); }
       else if (p.pm > (ours ? 10 : 3)) { if (ours) releasePris(p); else { p.st = 'free'; p.f = null; p.fd = []; } }
     }
     if (!idle.length) continue;
@@ -1177,10 +1177,10 @@ function talentOnCapture(c, old, caught, rep) {
     (Math.random() < p ? joined : refused).push(x);
   }
   if (!joined.length && pool.length) { const x = pool[0]; refused.splice(refused.indexOf(x), 1); joined.push(x); } // 성마다 적어도 한 명
-  for (const x of joined) { x.st = 'serve'; x.f = S.player; x.city = c.id; x.done = true; x.prev = null; x.army = null; x.how = '항복'; }
+  for (const x of joined) { x.st = 'serve'; x.f = S.player; x.city = c.id; x.done = true; x.prev = null; x.army = null; x.how = '항복'; adoptOff(x); }
   if (!joined.length) {
     let x = S.offs.find(o => o.st === 'free' && o.city === c.id);
-    if (x) { join(x, c); x.how = '재야에서 합류'; } else { x = fictOff(c, old); x.done = true; x.how = '찾아와 합류'; }
+    if (x) { join(x, c); x.how = '재야에서 합류'; } else { x = fictOff(c, old); x.done = true; x.how = '찾아와 합류'; } if (c.owner === S.player) adoptOff(x);
     joined.push(x);
   }
   for (const x of refused) { x.firm = x.firm ?? (kin(x) || Math.random() < .12 ? 1 : 0); x.jail = c.id; x.pm = 0; x.city = c.id; } // 거부 = 기본은 가둠
@@ -1250,7 +1250,7 @@ function cultMonth() {
   news(`${tgt === src ? '' : cname(src) + '에서 '}${cname(tgt)}에 백제 문화 「${cd.k} — ${cd.n}」${iga(cd.n).slice(cd.n.length)} 퍼졌습니다. 민심 ${minOf(tgt)}.${full ? ' 다섯 문화가 모두 퍼진 「백제 문화의 성」이 되었습니다.' : ''}`);
   if (!S.cultIntro) { S.cultIntro = 1; evq('문화의 확장', `<p><b>백제가 땅이 아니라 문화로 넓혔다면</b> — 이 게임은 그 물음에서 시작합니다.</p><p>민심이 좋은 우리 성에서 식·의·주·글·믿음 다섯 문화가 마을과 이웃 성으로 퍼집니다. 퍼질 때마다 그 성의 민심이 오르고 등불이 켜지며, 그 나라 사람들의 호감이 올라 인재가 더 잘 옵니다.</p><p class="sc">실제 역사: ${esc(cd.rec)}</p><p class="sc">「검이불루 화이불치 — 검소하되 누추하지 않고, 화려하되 사치하지 않다」(『삼국사기』 온조왕 15년)</p>`); }
   else if (tgt.owner !== S.player && Math.random() < .5) news(`실제 역사: ${cd.rec}`);
-  if (full && tgt.owner !== S.player) { const fr = S.offs.filter(o => o.st === 'free' && !o.noAsk).sort((a, b) => (b.lead + b.war + b.int + b.pol) - (a.lead + a.war + a.int + a.pol))[0]; if (fr && fr.city != null) { fr.st = 'serve'; fr.f = S.player; fr.city = src.id; news(`${cname(tgt)}의 문화 소식을 듣고 ${fr.name}이 찾아와 우리를 섬기겠다고 합니다.`); } }
+  if (full && tgt.owner !== S.player) { const fr = S.offs.filter(o => o.st === 'free' && !o.noAsk).sort((a, b) => (b.lead + b.war + b.int + b.pol) - (a.lead + a.war + a.int + a.pol))[0]; if (fr && fr.city != null) { fr.st = 'serve'; fr.f = S.player; fr.city = src.id; adoptOff(fr); news(`${cname(tgt)}의 문화 소식을 듣고 ${fr.name}이 찾아와 우리를 섬기겠다고 합니다.`); } }
 }
 function cultVoice(h) {
   if (/(민심|문화점수|문화어때|문화보고|호감)/.test(h)) {
@@ -1598,6 +1598,31 @@ function recruitAsk(t, skip = 0) {
   staffCard(king ? '등용 — 안 되는 사람' : '등용 임무', html, say, choices);
   showEvents();
 }
+/* 1230t 총재 12/30 15:00 「적용된(등용된) 장수들은 수도로 모여야지」「수도로 오든지 특정 지역으로 바로 파견할 수 있게」:
+   새로 우리 편이 된 장수는 수도로. 단, 그 성을 지킬 우리 장수가 한 명도 없으면 한 명은 남김. 도착은 소식 한 줄. */
+function idleOffAt(cid, but) { return S.offs.filter(x => x.st === 'serve' && x.f === S.player && x.city === cid && x.army == null && !(but && but.includes(x))); }
+function newOffsHome(list, quiet) {
+  const cap = capital(S.player); if (!cap) return []; const moved = [], kept = new Set();
+  for (const o of list.slice().sort((a, b) => (b.lead + b.war) - (a.lead + a.war))) {
+    const c = o.city != null ? cityById(o.city) : null;
+    if (c && c.owner === S.player && c !== cap && !kept.has(c.id) && !idleOffAt(c.id, list).length) { kept.add(c.id); continue; }
+    o.city = cap.id; moved.push(o);
+  }
+  if (moved.length && !quiet) news(`새 장수 ${moved.map(o => o.name).join('·')}, 수도 ${cap.name}에 도착했습니다.`);
+  return moved;
+}
+const NEWO = [];
+function adoptOff(o) { NEWO.push(o); if (!NEWO.t) NEWO.t = setTimeout(() => { NEWO.t = 0; try { newOffsHome(NEWO.splice(0).filter(x => x.f === S.player && x.st === 'serve')); } catch (e) {} }, 0); }
+function needyCities(n = 2) {
+  const en = S.cities.filter(c => c.owner && c.owner !== S.player && atWar(S.player, c.owner));
+  return fCities(S.player).filter(c => c !== capital(S.player) && !idleOffAt(c.id).length).map(c => ({ c, d: Math.min(99, ...en.map(e => hdist(CITY_HEX[c.id], CITY_HEX[e.id]))) })).sort((a, b) => a.d - b.d).slice(0, n).map(x => x.c);
+}
+function gatherToCap() {
+  const cap = capital(S.player); if (!cap) return '장군님, 수도가 없습니다.'; const moved = [];
+  for (const c of fCities(S.player)) { if (c === cap) continue; const l = idleOffAt(c.id).sort((a, b) => (b.lead + b.war) - (a.lead + a.war)); for (const o of l.slice(1)) { o.city = cap.id; moved.push(o); } }
+  refresh(); autosave();
+  return moved.length ? `명 받았습니다. 장수 ${moved.length}명을 수도 ${cap.name}로 불러 모았습니다. 성마다 지킬 장수 한 명씩과 싸움터의 장수는 그대로 둡니다.` : '장군님, 성마다 지킬 장수 한 명씩뿐이라 더 불러올 장수가 없습니다.';
+}
 function recruitMonth() {
   const ms = S.recruits || []; if (!ms.length) return; S.recruits = [];
   const lines = [], says = [];
@@ -1605,7 +1630,7 @@ function recruitMonth() {
     const ag = offById(m.a), t = offById(m.t); if (!ag || !t) continue;
     if (t.city !== m.city || t.army != null) { lines.push(`${eun(t.name)} 다른 곳으로 옮겨 ${ag.name}이(가) 만나지 못했습니다.`.replace(`${ag.name}이(가)`, iga(ag.name))); continue; }
     if (Math.random() < recruitChance(ag, t)) {
-      const home = ag.city && cityById(ag.city)?.owner === S.player ? cityById(ag.city) : capital(S.player);
+      const home = capital(S.player); (ms.joined ||= []).push(t.id); if (m.auto) ms.autoN = (ms.autoN || 0) + 1;
       const wasF = t.st === 'serve' ? t.f : null;
       t.st = 'serve'; t.f = S.player; t.city = home.id; t.prev = null; t.jail = null; t.army = null; t.done = true;
       if (wasF) checkRuler(wasF);
@@ -1613,7 +1638,12 @@ function recruitMonth() {
     } else { t.rtry = (t.rtry || 0) + 1; t.rAskT = S.turn + 2; lines.push(`${eun(t.name)} ${ag.name}의 설득을 물리쳤습니다. 등용에 실패했습니다. 마음은 조금 열렸습니다.`); says.push(`${t.name} 등용은 실패했습니다.`); }
   }
   if (lines.length && !says.some(x => /등용되었/.test(x))) { for (const x of lines) news(x); return; } /* 1229j 밤 시험: 실패만 있으면 창 대신 소식 한 줄(창이 너무 잦음) */
-  if (lines.length) { evq('등용 결과', `<ul class="log">${lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`); EV[EV.length - 1].say = '장군님, ' + (says.length ? says.join(' ') : lines.join(' ')); }
+  const J = (ms.joined || []).map(offById).filter(Boolean), cap = capital(S.player);
+  if (J.length && ms.autoN === J.length) { for (const x of lines) news(x); news(`새 장수 ${J.map(o => o.name).join('·')}, 수도 ${cap.name}에 도착했습니다.`); return; }
+  const need = J.length ? needyCities(2) : [];
+  const sendTo = c => { for (const o of J) if (o.st === 'serve' && o.f === S.player && o.army == null) o.city = c.id; refresh(); autosave(); staffSay(`명 받았습니다. ${J.map(o => o.name).join(', ')}${J.length > 1 ? ' 장군들을' : ' 장군을'} ${c.name}에 보냅니다.`); };
+  const ch = J.length ? [{ t: J.length > 1 ? '모두 수도로' : '수도로', kw: 'ok', f: () => news(`새 장수 ${J.map(o => o.name).join('·')}, 수도 ${cap.name}에 도착했습니다.`) }].concat(need.map(c => ({ t: `${c.name}에 보내 (장수 없음)`, f: () => sendTo(c) }))) : null;
+  if (lines.length) { evq('등용 결과', `<ul class="log">${lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` + (J.length ? `<p class="sc">새 장수는 수도 ${esc(cap.name)}에 모입니다. 다른 성으로 바로 보내려면 「○○에 보내」라고 말씀하십시오.${need.length ? ` 장수가 없는 성: ${esc(need.map(c => c.name).join(', '))}.` : ''}</p>` : ''), ch); const e = EV[EV.length - 1]; e.say = '장군님, ' + (says.length ? says.join(' ') : lines.join(' ')) + (J.length ? ` 새 장수는 수도 ${cap.name}에 모입니다.${need.length ? ` 장수가 없는 ${need[0].name}에 보낼까요?` : ''}` : ''); if (J.length) e.recJ = J.map(o => o.id); }
 }
 /* ───── 왕들의 한마디 + 포로 외교 (1227j) ─────
    대사는 모두 게임이 지어낸 「상상 대사」. 뼈 있지만 코믹하게, 다른 나라를 얕보는 말은 넣지 않음.
@@ -1786,7 +1816,7 @@ function prisonMonth() {
   for (const x of S.offs.filter(o => o.st === 'pris' && o.f === S.player)) {
     const ruler0 = x.prev && F(x.prev)?.ruler === x.id;
     const p = ruler0 ? 0 : (x.firm ? .02 : Math.min(.5, .05 + (100 - prisLoy(x)) / 220 + inpumB() / 2));
-    if (Math.random() < p) { x.st = 'serve'; x.prev = null; x.jail = null; x.done = true; const c = cityById(x.city); if (!c || c.owner !== S.player) x.city = capital(S.player).id; gave.push(x); }
+    if (Math.random() < p) { x.st = 'serve'; x.prev = null; x.jail = null; x.done = true; const c = cityById(x.city); if (!c || c.owner !== S.player) x.city = capital(S.player).id; gave.push(x); adoptOff(x); }
   }
   if (gave.length) { news(`포로 ${gave.map(x => x.name).join('·')} 스스로 항복해 왔습니다.`); evq('포로 항복', `<p>옥에 갇혀 있던 <b>${gave.map(x => esc(x.name)).join(' · ')}</b> 마음을 바꾸어 우리 편이 되겠다고 청했습니다.</p>`); EV[EV.length - 1].say = `장군님, 포로 ${gave.map(x => x.name).join(', ')} 스스로 항복해 왔습니다.`; }
 }
@@ -1925,7 +1955,7 @@ function uniDelegate(quiet, skipEnd) { // (가) 나머지 위임: 남은 나라�
   const names = [];
   for (const [f, cs] of byF) {
     if (f) { for (const a of fArmies(f)) { const c = nearestCity(f, a.q) || cs[0]; if (c) c.troops += a.troops; } S.armies = S.armies.filter(a => a.f !== f);
-      for (const o of S.offs.filter(o => o.f === f && o.st === 'serve')) { if (Math.random() < .6) { o.f = S.player; o.army = null; } else { o.st = 'free'; o.f = null; o.army = null; } }
+      for (const o of S.offs.filter(o => o.f === f && o.st === 'serve')) { if (Math.random() < .6) { o.f = S.player; o.army = null; adoptOff(o); } else { o.st = 'free'; o.f = null; o.army = null; } }
       if (!S.cities.some(c => c.owner === f && !cs.includes(c))) F(f).alive = false; names.push(F(f).n); }
     for (const c of cs) { c.owner = S.player; c.capT = S.turn; for (let i = 0; i < N; i++) if (REG[i] === c.k) S.tOwn[i] = S.player; }
   }
@@ -1956,7 +1986,7 @@ function uniEarlyEvent() {
 }
 function takeOver(f, keep) { // 싸움 없이 나라째 우리 땅으로(항복·귀순)
   const cs = fCities(f); for (const a of fArmies(f)) { const c = nearestCity(f, a.q) || cs[0]; if (c) c.troops += a.troops; } S.armies = S.armies.filter(a => a.f !== f);
-  for (const o of S.offs.filter(o => o.f === f && o.st === 'serve')) { if (Math.random() < keep) { o.f = S.player; o.army = null; } else { o.st = 'free'; o.f = null; o.army = null; } }
+  for (const o of S.offs.filter(o => o.f === f && o.st === 'serve')) { if (Math.random() < keep) { o.f = S.player; o.army = null; adoptOff(o); } else { o.st = 'free'; o.f = null; o.army = null; } }
   for (const c of cs) { c.owner = S.player; c.capT = S.turn; for (let i = 0; i < N; i++) if (REG[i] === c.k) S.tOwn[i] = S.player; }
   V.dirtyT = true; F(f).alive = false; return cs;
 }
@@ -1985,7 +2015,7 @@ function allyJoin() { // 1229q: 동맹국은 치지 않음 — 호감이 두터�
   const A = S.order.filter(f => f !== S.player && F(f)?.alive && rel(S.player, f) === 'ally' && fCities(f).length);
   const ok = A.filter(f => hogOf(f) >= 70), no = A.filter(f => hogOf(f) < 70);
   for (const f of ok) { for (const a of fArmies(f)) { const c = nearestCity(f, a.q); if (c) c.troops += a.troops; } S.armies = S.armies.filter(a => a.f !== f);
-    for (const o of S.offs.filter(o => o.f === f && o.st === 'serve')) { o.f = S.player; o.army = null; }
+    for (const o of S.offs.filter(o => o.f === f && o.st === 'serve')) { o.f = S.player; o.army = null; adoptOff(o); }
     for (const c of fCities(f)) { c.owner = S.player; c.capT = S.turn; for (let i = 0; i < N; i++) if (REG[i] === c.k) S.tOwn[i] = S.player; }
     F(f).alive = false; news(`🤝 ${iga(F(f).n)} 싸움 없이 한 집안이 되기로 했습니다.`); }
   V.dirtyT = true; milestones(); autosave(); req();
@@ -2391,7 +2421,7 @@ function surrender(f) {
   if (Math.random() >= p) { news(`${iga(n)} 항복 권유를 물리쳤습니다.`); autosave(); return `장군님, ${iga(n)} 아직 버팁니다. 석 달 뒤에 다시 권할 수 있습니다.`; }
   const cs = fCities(f);
   for (const a of fArmies(f)) { const c = nearestCity(f, a.q) || cs[0]; if (c) c.troops += a.troops; } S.armies = S.armies.filter(a => a.f !== f);
-  for (const o of S.offs.filter(o => o.f === f && o.st === 'serve')) { if (Math.random() < .5) { o.f = S.player; o.army = null; } else { o.st = 'free'; o.f = null; o.army = null; } }
+  for (const o of S.offs.filter(o => o.f === f && o.st === 'serve')) { if (Math.random() < .5) { o.f = S.player; o.army = null; adoptOff(o); } else { o.st = 'free'; o.f = null; o.army = null; } }
   for (const c of cs) { c.owner = S.player; c.capT = S.turn; for (let i = 0; i < N; i++) if (REG[i] === c.k) S.tOwn[i] = S.player; }
   V.dirtyT = true; F(f).alive = false; news(`🏳 ${iga(n)} 항복하여 ${cs.map(c => c.name).join('·')}이(가) 우리 땅이 되었습니다.`); milestones(); autosave(); req();
   return `장군님, ${iga(n)} 항복했습니다! ${cs.map(c => c.name).join('·')}을(를) 싸우지 않고 얻었습니다.`;
@@ -4609,6 +4639,9 @@ function heardFinal(text, alts) {
   if (S && (/(현장|전장|싸움터|싸운곳|싸운데|위치|거기|그곳|그자리|저기)(를|을|로|좀|으로)?(보여|비춰|띄워|찍어)/.test(h) || /(현장|전장|싸움터)(으로|로)?(가|가자|가봐|이동)/.test(h) || /^(현장|전장|위치)(보기|봐|로|으로)?$/.test(h)) && !cityHits(h, S.cities).length && !S.offs.some(o => o.name.length >= 2 && h.includes(o.name.replace(/\s+/g, '')))) { const q = open0 && V.mHex != null ? V.mHex : V.lastWarQ ?? S?.lastWarQ; if (V.lastWarN == null && S?.lastWarN) V.lastWarN = S.lastWarN; if (q != null) { focusHex(q, ''); staffSay(open0 && V.mHex != null ? '예, 여기입니다.' : `예, 가장 최근 싸움터${V.lastWarN ? ' ' + V.lastWarN : ''}입니다.`); } else staffSay('장군님, 아직 보여 드릴 싸움터가 없습니다.'); return; } /* 1229m 「위치 보여줘·현장을 보여줘」 */
   if (open0 && V.mHex != null && /^(어디|어디야|어디냐|어디지|어딘데|어디서|여기어디|거기어디|어디에서)(야|요|냐|지)?$/.test(h)) { focusHex(V.mHex, ''); staffSay('예, 여기입니다.'); return; }
   if (STAFF.rptAsk && Date.now() - STAFF.rptAsk < 30000 && !open0) { const yes = /^(오케이|오케|오키|ok|콜|고|고고|예|네|응|그래|좋아|올려|해|해봐|가자)(요|이|야|해|하자|예|라|봐)?$/i.test(h), no = /^(아니|됐어|노|괜찮)/.test(h); STAFF.rptAsk = 0; if (yes) { staffOpen('rep'); return; } if (no) { staffSay('예.'); return; } }
+  if (/(장수|장군)(들|님들)?(을|를|은)?(모두|전부|다)?(수도|도읍|본성|서울)(으로|로|에)?(모여|모아|모이|불러|집결|와|오라|가|보내|돌아)/.test(h)) { staffSay(gatherToCap()); return; } /* 1230t */
+  if (open0 && V.curEv?.recJ && /(보내|가|파견|배치|옮겨)/.test(h) && !/수도/.test(h)) { const hit = cityHits(h, fCities(S.player))[0]; const J = V.curEv.recJ.map(offById).filter(o => o && o.st === 'serve' && o.f === S.player && o.army == null);
+    if (hit && J.length) { for (const o of J) o.city = hit.c.id; refresh(); autosave(); if (typeof modalRes === 'function') modalRes('x'); staffSay(`명 받았습니다. ${J.map(o => o.name).join(', ')}${J.length > 1 ? ' 장군들을' : ' 장군을'} ${hit.c.name}에 보냅니다.`); return; } } /* 1230t 등용 결과 창 「북해에 보내」 */
   if (open0 && STAFF.lastPlan && /작전 회의/.test($('mbox').querySelector('h2')?.textContent || '') && planVoice(h)) return; /* 1230q */
   if (open0 && h.length <= 8) { const head = h.replace(/^\d+번?/, '').replace(/(해라|해|써라|써|쓰라|쓰자|보내라|보내|하자|시켜|해봐|가자|나라|나)$/, ''); if (head.length >= 2 && !/^(오케|다시|자세|그만|아직|계속|진행|확인)/.test(head)) { const bs = [...$('mbox').querySelectorAll('[data-m]')].filter(b => b.offsetParent && b.textContent.replace(/^\s*\d+[.)]?\s*/, '').trim().startsWith(head)); if (bs.length === 1) { bs[0].click(); return; } } } // 녹화6: 「증원」「기병」「돌격」「등용」「물러나」 머리말 한마디
   if (STAFF.nextAsk && Date.now() - STAFF.nextAsk < 40000 && !open0) { // 「다음 달로 넘어갈까요?」의 답
@@ -5823,7 +5856,7 @@ function staffTurn() {
   if (S.turn % 3 === 2 && !(S.recruits || []).length) {
     const mineC = fCities(S.player), near = o => { const c = cityById(o.city); return c && mineC.some(m => hdist(CITY_HEX[m.id], CITY_HEX[c.id]) <= 6); };
     const t = recruitCands()[0];
-    if (t && S.autoRec) { const ag = recruitAgents(t)[0]; (S.recruits = S.recruits || []).push({ a: ag.id, t: t.id, city: t.city, turn: S.turn }); ag.done = true; news(`알아서 등용: ${ag.name}을(를) ${t.name}에게 보냈습니다.`); }
+    if (t && S.autoRec) { const ag = recruitAgents(t)[0]; (S.recruits = S.recruits || []).push({ a: ag.id, t: t.id, city: t.city, turn: S.turn, auto: 1 }); ag.done = true; news(`알아서 등용: ${ag.name}을(를) ${t.name}에게 보냈습니다.`); }
     else if (t && recruitAgents(t).length) STAFF.lines.push({ title: '인재', html: `장군님, <b>${esc(t.name)}</b>${t.st === 'serve' ? `(${esc(F(t.f).n)}, 충성 ${offLoy(t)})` : t.st === 'pris' ? '(우리 옥)' : '(재야)'}의 마음이 흔들리고 있다 합니다. 등용할까요?`, say: `장군님, ${t.name}의 마음이 흔들린다 합니다. 등용할까요?`, choices: [{ t: '등용', kw: 'ok', f: () => recruitAsk(t) }, { t: '앞으로 알아서', f: () => { S.autoRec = 1; const ag = recruitAgents(t)[0]; if (ag) { (S.recruits = S.recruits || []).push({ a: ag.id, t: t.id, city: t.city, turn: S.turn }); ag.done = true; } staffSay('명 받았습니다. 앞으로 등용은 제가 알아서 하고 소식으로만 아뢰겠습니다.'); autosave(); } }, { t: '그만두자', kw: 'no', f: () => { t.rAskT = S.turn + 4; } }, { t: '그만 물어봐', f: () => { t.noAsk = 1; } }] });
   }
   const st = S.staff;

@@ -1930,7 +1930,7 @@ function uniDelegate(quiet, skipEnd) { // (가) 나머지 위임: 남은 나라�
 function uniMidEvent() {
   const u = uniState(), rest = new Map(); for (const c of u.left) { const n = c.owner ? F(c.owner).n : '주인 없는 땅'; rest.set(n, (rest.get(n) || 0) + 1); }
   evq('중간 엔딩 — 천하의 대세', `<div class="jeonggi" style="font-size:22px">천하의 대세가 정해졌습니다</div><p>${S.year}년 ${S.month}월, 통일에 셀 성 ${u.pool}곳 가운데 <b>${u.mine}곳(${Math.round(u.pct * 100)}%)</b>에 우리 깃발이 올랐습니다. 남은 곳: ${[...rest].map(([n, k]) => `${esc(n)} ${k}곳`).join(', ')}.</p><p>어떻게 마무리하시겠습니까?</p><ul><li><b>중간 엔딩 보기</b> — 엔딩을 모두 보신 뒤 「다음 게임을 진행하겠습니까?」를 여쭙습니다. 진행하시면 남은 곳은 귀순하여 통일이 다 된 채로 2차 미션에 들어갑니다.</li><li><b>계속 정복</b> — 남은 성을 직접 얻어 천하통일을 완벽하게 매듭짓습니다. 마음이 바뀌면 언제든 「나머지 위임해」라고 하십시오.</li></ul><p class="sc">혈맹·아들 나라·손잡은 동맹국의 땅은 치지 않고 통일에서 뺍니다(함께하는 나라).</p>`,
-    [{ t: '중간 엔딩 보기', kw: 'ok', f: () => { evq('천하통일 — 중간 엔딩', ending() + `<p style="margin-top:12px"><b>다음 게임을 진행하겠습니까?</b> 「진행」을 고르시면 남은 ${u.left.length}곳이 귀순하여 천하통일을 마치고, 2차 미션 「이순신검도 문명」(도장을 열어 성마다 금관 깃발을 꽂는 길)으로 갑니다.</p>`, [{ t: '진행', kw: 'ok', f: () => { staffSay(uniDelegate(false, true)); if (uniState().full) setTimeout(go2nd, 2500); } }, { t: '계속 정복', kw: 'no', f: () => { S.ev.mid = 'self'; staffSay('명 받았습니다. 남은 성을 직접 치겠습니다. 마음이 바뀌시면 「나머지 위임해」라고 하십시오.'); } }]); showEventsSoon(); } }, { t: '계속 정복', kw: 'no', f: () => { S.ev.mid = 'self'; staffSay(`명 받았습니다. 남은 ${u.left.length}곳을 직접 치겠습니다. 「공략 안내」로 다음 성을 보시고, 마음이 바뀌시면 「나머지 위임해」라고 하십시오.`); } }]);
+    [{ t: '중간 엔딩 보기', kw: 'ok', f: () => { evq('천하통일 — 중간 엔딩', ending() + `<p style="margin-top:12px"><b>다음 게임을 진행하겠습니까?</b> 「진행」을 고르시면 남은 ${u.left.length}곳이 귀순하여 천하통일을 마치고, 2차 미션 「이순신검도 문명」(도장을 열어 성마다 금관 깃발을 꽂는 길)으로 갑니다.</p>`, [{ t: '진행', kw: 'ok', f: () => { staffSay(uniDelegate(false, true)); if (uniState().full) setTimeout(() => tearsAsk(go2nd), 2500); } }, { t: '계속 정복', kw: 'no', f: () => { S.ev.mid = 'self'; staffSay('명 받았습니다. 남은 성을 직접 치겠습니다. 마음이 바뀌시면 「나머지 위임해」라고 하십시오.'); } }]); showEventsSoon(); } }, { t: '계속 정복', kw: 'no', f: () => { S.ev.mid = 'self'; staffSay(`명 받았습니다. 남은 ${u.left.length}곳을 직접 치겠습니다. 「공략 안내」로 다음 성을 보시고, 마음이 바뀌시면 「나머지 위임해」라고 하십시오.`); } }]);
 }
 function uniFixEvent() { // 옛 기준으로 2막에 넘어간 판
   const u = uniState();
@@ -1971,7 +1971,7 @@ function endEnvoy() {
     [{ t: '받는다', kw: 'ok', f: () => { setRel(S.player, f, 'ally'); (S.hongAlly ||= {})[f] = 1; news(`🤝 ${gwa(n)} 손을 잡았습니다. 이제 ${n} 땅은 천하통일에 함께하는 땅입니다.`); milestones(); autosave(); req(); } }, { t: '거절', kw: 'no', f: () => news(`${n}의 동맹 청을 물렸습니다. ${ENVOY_GAP}달 뒤에 다시 올 수 있습니다.`) }]);
   return true;
 }
-function go2nd() { S.ev.go2 = 1; if (S.act2Was && !S.act2) { S.act2 = S.act2Was; news('2막 「이순신검도 문명」을 다시 이어 갑니다. 도장과 관원은 그대로입니다.'); autosave(); return; }
+function go2nd() { if (!S.ev.tears && !window.HD_PART2) return tearsAsk(go2nd); /* 1230p 어느 길로 넘어가도 끝 장면 물음 한 번 */ S.ev.go2 = 1; if (S.act2Was && !S.act2) { S.act2 = S.act2Was; news('2막 「이순신검도 문명」을 다시 이어 갑니다. 도장과 관원은 그대로입니다.'); autosave(); return; }
   autosave(); try { localStorage.setItem(P1RES, JSON.stringify(snap())); } catch (e) { logErr('p1res', e); }
   staffSay('명 받았습니다. 다음 게임 「이순신검도 — 무예를 경영하다」로 갑니다.'); setTimeout(() => { location.href = 'dojo.html?t2=9'; }, 1800); }
 function allyJoin() { // 1229q: 동맹국은 치지 않음 — 호감이 두터우면 스스로 한 집안이 되기를 청함
@@ -3195,6 +3195,7 @@ async function showBattle(r) {
   { const me0 = youA ? r.a0 : r.d0, me1 = youA ? r.a1 : r.d1, e0 = youA ? r.d0 : r.a0, e1 = youA ? r.d1 : r.a1, mine = youA || r.df === S.player;
     V.fieldSay = mine ? `장군님께 보고합니다! ${r.where ? r.where + ' 싸움, ' : ''}${win ? '우리가 이겼습니다' : '우리가 밀렸습니다'}! 우리 ${fmt(me0)}에서 ${fmt(me1)}, 적 ${fmt(e0)}에서 ${fmt(e1)}. ${win ? '사기 드높습니다! 충성!' : '군을 추슬러 다시 싸우겠습니다. 충성!'}` : `장군님께 보고합니다! ${r.where ? r.where + '에서 ' : ''}${af.n}과 ${df.n}이 싸워 ${r.aWin || r.captured ? af.n : df.n}이 이겼습니다. 충성!`; }
   { const ms = (r.skills || []).filter(x => x.f === S.player); if (ms.length && V.fieldSay) V.fieldSay = `${ms[0].who}의 ${ms[0].say || ms[0].name}이다! ` + V.fieldSay; }
+  cueBattle(r, win, youA);
   V.radioSeq = null; try { if (radioOn() && (youA || r.df === S.player)) V.radioSeq = radioBattle(r, win, youA); } catch (e) { logErr('radio', e); }
   if (r.captured) r.shown = true; V.mHex = r.q; V.mHexOk = r.q != null; const p = modal(h); if (r.q != null) focusHex(r.q, bTitle(r)); (r.skills || []).forEach((sk, k) => skillFlash(sk, k, r)); if (typeof battleSfx === 'function') battleSfx(r); if (typeof battleScene === 'function') battleScene(r, win);
   setTimeout(() => { const ba = $('ba'), bd = $('bd'); if (ba) ba.style.width = pct(r.a1, r.a0) + '%'; if (bd) bd.style.width = pct(r.d1, r.d0) + '%'; }, 60);
@@ -3318,6 +3319,7 @@ $('bMenu').onclick = () => {
 };
 function help() {
   modal(`<h2>작전 교범</h2>
+  <p class="sc">🤖 일부 목소리(참모·장수·막간 꽁트)는 AI로 합성했습니다. 장면 속 대사와 인물 만남은 상상입니다.</p>
   <p><b>한 달</b>마다 장수 한 명이 명령 하나를 합니다. 성을 누르고 징병·개간·상업·인재 탐색을 시키십시오.</p>
   <p><b>출진</b>: 성에서 장수(최대 3명)와 병력을 골라 부대를 만들고, 지도에서 갈 곳을 누릅니다. 적의 성에 닿으면 공격, 우리 성에 닿으면 들어갑니다.</p>
   <p><b>영토</b>: 부대가 지나간 적의 땅은 우리 색으로 바뀝니다. 땅을 많이 잃은 성은 수입이 줄고 성벽이 약해집니다.</p>
@@ -3427,6 +3429,7 @@ function begin(fresh) {
   V.cam.z = Math.min(4, Math.max(1.4, Math.min(innerWidth / 420, innerHeight / 400))); // 넓고 높은 화면이면 지도를 크게
   if (cap) centerOn(CITY_HEX[cap.id]);
   refresh();
+  if (!fresh) cueBack(); else { try { localStorage.setItem('donghae_lastplay', String(Date.now())); } catch (e) {} }
   if (fresh) { S.grow = null; if (typeof growthStart === 'function') growthStart(); opening(); }
 }
 /* 게임 플레이 추천 나레이션 (1230k, 총재 말씀 12/30 12:25~12:27. 운전·바이크 대목은 안전 때문에 뺌(「바이크는 빼」)) */
@@ -5533,7 +5536,28 @@ function gamdongCheck() {
   const seq = D.lines.map(([w, t]) => ({ v: vv(w), t: t.replace(/됫박/g, '되빡') }));
   const wait = (n = 0) => { if ($('modal').classList.contains('on') && V.curEv === e) radioPlay(seq, null, null); else if (n < 40) setTimeout(() => wait(n + 1), 500); }; setTimeout(wait, 800);
 }
+/* 신호 꽁트 (1230p, 웃음 3판 54점 — 총재 「소리로도 웃길 수 있어, 반전 사운드」): radio_lines.js cues, 녹음 vo/comedy3_s1~5.mp3.
+   660판·농담 켬·한 판에 신호마다 한 번. combo 같은 전법 3번 잇달아 / broke 금 100 아래 / miss2 같은 성 두 번째 못 뺏음(성 이름이 들어가 실시간 목소리) / back 10분 넘게 쉬다 돌아옴 / win3 3연승. */
+function cueFire(k, sub) {
+  const R = window.HD_RADIO, c = R && R.cues && R.cues[k]; if (!c || !S || S.sid !== 's660' || !gagOn() || window.HD_PART2) return;
+  const G = (S.gag ||= {}); G.cue ||= {}; if (G.cue[k] != null) return; G.cue[k] = S.turn;
+  const L = c.lines.map(([w, t]) => [w, sub ? sub(t) : t]);
+  evq('😆 막간 한 컷 (상상)', `<div style="line-height:1.7">${L.map(([w, t]) => `<p><b>${esc(w)}</b>: ${esc(t)}</p>`).join('')}</div><p class="sc">「방금 거 80점」으로 점수, 「농담 꺼」로 끄기</p>`, [{ t: '하하', kw: 'ok' }]);
+  const e = EV[EV.length - 1]; V.lastGag = { who: '한 컷 ' + k, t: L.map(x => x[1]).join(' ') };
+  if (k === 'miss2' && sub) { e.silent = 1; const vv = w => ({ 허풍대: 'M2', 흑치상지: 'M5', 계백: fieldVoice(), 오덕: 'M3', 서진: 'M4', 됫박: 'M3', 솥단지: 'M2', 파발: 'M4' }[w] || 'M1');
+    const seq = L.map(([w, t]) => ({ v: vv(w), t: t.replace(/됫박/g, '되빡') })); const wait = (n = 0) => { if ($('modal').classList.contains('on') && V.curEv === e) radioPlay(seq, null, null); else if (n < 40) setTimeout(() => wait(n + 1), 500); }; setTimeout(wait, 800); }
+  else e.voFile = c.file;
+  showEventsSoon();
+}
+function cueMonth() { try { if (S && F(S.player)?.gold < 100) cueFire('broke'); } catch (e) {} }
+function cueBattle(r, win, youA) { try { if (!(youA || r.df === S.player)) return; const G = (S.gag ||= {});
+  G.wins = win ? (G.wins || 0) + 1 : 0; if (G.wins >= 3) { G.wins = 0; cueFire('win3'); }
+  if (youA && r.where && r.cityId && !r.captured) { const m = (G.miss ||= {}); m[r.cityId] = (m[r.cityId] || 0) + 1; if (m[r.cityId] === 2) { const nm = cityById(r.cityId)?.name || r.where; cueFire('miss2', t => t.replace(/\{성\}/g, nm).replace(/공산성/g, nm)); } }
+  const ms = (r.skills || []).filter(x => x.f === S.player).map(x => x.name); for (const n of ms) { G.combo = G.combo && G.combo.n === n ? { n, c: G.combo.c + 1 } : { n, c: 1 }; if (G.combo.c >= 3) { G.combo = null; cueFire('combo'); } } } catch (e) { logErr('cue', e); } }
+function cueBack() { try { const t = +localStorage.getItem('donghae_lastplay') || 0; if (t && Date.now() - t > 10 * 60000) setTimeout(() => cueFire('back'), 2500); } catch (e) {} }
+setInterval(() => { try { if (S && !$('title').classList.contains('on') && !document.hidden) localStorage.setItem('donghae_lastplay', String(Date.now())); } catch (e) {} }, 60000);
 function conteMonth() {
+  cueMonth();
   try { gamdongCheck(); } catch (e) { logErr('gamdong', e); }
   if (window.HD_PART2 || !S || S.over || S.sid !== 's660' || !gagOn() || !window.HD_CONTE || S.turn < 3) return;
   const G = (S.gag ||= {}); if (G.conteT != null && S.turn - G.conteT < 6) return; if (S.gagLose != null && S.turn - S.gagLose <= 1) return;
@@ -6232,7 +6256,7 @@ function battleScene(r, win) {
     <p class="sc">참모 목소리: ${ST.state === 'ready' ? '새 목소리(효과음과 같은 스피커로) 준비 완료' + (ST.firstMs ? ` · 지난 말 첫 소리까지 ${(ST.firstMs / 1000).toFixed(1)}초` : '') : ST.state === 'downloading' ? `새 목소리 받는 중 ${ST.total ? Math.round(ST.got / ST.total * 100) : 0}% — 그동안은 브라우저 목소리` : ST.state === 'loading' || ST.state === 'wait' ? '새 목소리 준비 중 — 그동안은 브라우저 목소리' : '브라우저 목소리' + (ST.state === 'fail' ? ' (새 목소리를 못 불러옴)' : '')}</p>
     ${STAFF.lastHush ? `<p class="sc">참모 말이 마지막으로 끊긴 까닭: ${esc(STAFF.lastHush.why)} (${Math.round((Date.now() - STAFF.lastHush.t) / 1000)}초 전)</p>` : ''}
     <p class="sc">현장 장수 목소리(전투 결과 보고) <select id="dField">${['M1', 'M2', 'M3', 'M4', 'M5'].map(v => `<option value="${v}"${fieldVoice() === v ? ' selected' : ''}>남 ${v.slice(1)}${v === 'M1' ? ' (기본)' : ''}</option>`).join('')}</select> <button class="act" data-d="ftest">들어 보기</button></p>
-    <p class="sc"><small>새 목소리: Supertone 「Supertonic 3」(OpenRAIL-M 라이선스) · 이 컴퓨터 안에서 만듦</small></p>
+    <p class="sc"><small>일부 목소리는 AI로 합성했습니다. 새 목소리: Supertone 「Supertonic 3」(OpenRAIL-M 라이선스) · 이 컴퓨터 안에서 만듦</small></p>
     <div class="row"><button class="act" data-d="test">들리십니까? (시험 소리)</button><button class="act main" data-d="x">닫기</button></div>`;
     P.classList.add('on');
     P.onclick = e => { const t = e.target.closest('[data-d]'); if (!t) return; const d = t.dataset.d;
@@ -8107,5 +8131,5 @@ function inpumSay() { const I = inpum(), vs = Object.entries(I.virt).map(([k, n]
     }
     return _sH(text, alts); }; }
 window.GUNGA = GUNGA; window.ggOpen = ggOpen; window.ggAdd = ggAdd; window.ggPlay = ggPlay; window.ggHide = ggHide; window.ggNext = ggNext; window.ggStop = ggStop;
-window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { conteCard, tearsAsk, sageMeet, bookOpen, bookClose, inpum, inpumB, aSweep, liveS: () => S, makeArmy, fight, winHome, staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
+window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { cueFire, conteCard, tearsAsk, sageMeet, bookOpen, bookClose, inpum, inpumB, aSweep, liveS: () => S, makeArmy, fight, winHome, staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
 }

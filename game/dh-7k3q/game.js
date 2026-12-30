@@ -3433,7 +3433,10 @@ function renderCards() {
       if (bq) { bq.classList.remove('main'); bq.textContent = '새 판: 바로 시작 — 계백 이야기'; }
     } else { fresh.className = 'act main'; fresh.textContent = '▶ 처음부터 시작 — 계백 이야기'; fresh.style.cssText = 'font-size:1.15em;padding:12px 22px'; fresh.onclick = () => bq.click(); if ($('quick')) $('quick').style.display = 'none'; }
     if (has && $('quick')) $('quick').style.display = 'none';
-    tm.appendChild(fresh); if (tin) tin.insertBefore(tm, tin.firstChild); } catch (e) { logErr('topMenu', e); }
+    tm.appendChild(fresh);
+    { const tu = document.createElement('a'); tu.id = 'bTut'; tu.className = 'act'; tu.href = 'tutorial.html'; tu.textContent = '🎓 신병 훈련소 (5분 튜토리얼)'; let done = false; try { done = !!localStorage.getItem('donghae_tut_done'); } catch (e) {} /* 1230ze 튜토리얼병 tutorial.html */
+      tu.style.cssText = 'font-size:1em;padding:12px 16px;text-decoration:none;color:#f4e3b5;display:inline-flex;align-items:center' + (done ? '' : ';border:2px solid #ffd56a;box-shadow:0 0 10px #ffd56a88'); tm.appendChild(tu); }
+    if (tin) tin.insertBefore(tm, tin.firstChild); } catch (e) { logErr('topMenu', e); }
 }
 /* ───────── 나만의 장수 만들기 (이 기기에만 저장) ───────── */
 const MYKEY = 'donghae_my_officers_v1';
@@ -5395,6 +5398,7 @@ function staffHear(text, alts) {
   if ($('title').classList.contains('on')) {
     if (/이어서|이어하|이어서하|계속하|하던판/.test(t) && $('bCont')) { $('bCont').click(); return; } /* 1230zc */
     if (/처음부터|새로시작|새판|처음으로/.test(t) && $('bFresh')) { $('bFresh').click(); return; }
+    if (/훈련소|튜토리얼|연습|배우/.test(t) && $('bTut')) { location.href = 'tutorial.html'; return; }
     const opts = titleOpts(), hit = pickByVoice(t, opts);
     if (hit && hit !== 'amb') { hit.b.click(); return; }
     askAgain(heard, opts, hit === 'amb'); return;

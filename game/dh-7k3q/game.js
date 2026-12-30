@@ -3412,7 +3412,14 @@ function begin(fresh) {
   refresh();
   if (fresh) { S.grow = null; if (typeof growthStart === 'function') growthStart(); opening(); }
 }
+/* 게임 플레이 추천 나레이션 (1230k, 총재 말씀 12/30 12:25~12:27. 운전·바이크 대목은 안전 때문에 뺌(「바이크는 빼」)) */
+const PLAY_REC = ['게임 플레이 추천. 지휘봉을 들고 모니터 앞에 서십시오. 그리고 각종 장군의 액션과 음성으로 게임을 즐기시길 바랍니다. 마우스는 절대로 손대지 마시고 클리어하면 완벽합니다.', '산책하면서도, 버스를 타고 가면서도, 등산을 하면서도, 골프, 게이트볼, 파크골프를 치면서도, 말을 타면서도 지휘관이 될 수 있습니다. 당신이 서 있는 곳이 곧 이순신검도 사령부입니다.', '단, 골프채를 휘두르다가 옆 사람을 치시면 안 됩니다.', '무선 헤드셋을 연결하시면, 잠시 화장실에 가시는 동안에도 전투는 계속하실 수 있습니다.', '대신, 화장실에서 천하통일까지 가는 일은 없도록 해주십시오.'];
+function playRec() {
+  evq('🎙 게임 플레이 추천', `<div style="text-align:center;line-height:1.9">${PLAY_REC.map(s => `<p>${esc(s)}</p>`).join('')}<p class="sc">「넘겨」 하시면 바로 시작합니다. 다시 들으려면 「추천 들려줘」.</p></div>`, [{ t: '넘겨 — 시작', kw: 'ok' }]);
+  Object.assign(EV[EV.length - 1], { say: PLAY_REC.join(' … '), sayFull: 1 });
+}
 function opening() {
+  if (!window.HD_PART2) playRec();
   if (S.sid === 's660') {
     const kb = S.armies.find(a => a.f === 'baekje'); if (kb) { centerOn(kb.q); }
     evq('동해천하 — 첫 번째 이야기, 백가제해', `<p>백 개의 명문 가문이 바다를 건너 세운 나라, 백제. 바다는 백제에게 담이 아니라 길이었습니다.</p><div class="hist">${HISTORY.bgjh}</div><p class="sc">처음에는 바다 건너 우방이 보이지 않습니다. 큰일을 이룰 때마다 백제를 찾아오는 이들이 있을 것입니다.</p>`); EV[EV.length - 1].voFile = 'narr_open2'; // 이야기꾼 목소리 (소리 스레드, M5·M4 섞음)
@@ -5453,6 +5460,37 @@ function staffOpen(kind) {
   if (kind === 'atk') staffAttack(); else staffReport(true);
   showEvents();
 }
+/* 보급관 보고 (1230k, 총재 「보급선 보고는 전투 현장과 다르게. 무슨 성을 공격 중인 병력인지, 계속 공격할까요 후퇴할까요」):
+   현장 장수가 아니라 보급관(군량관)이 따로 보고. 부대마다 하는 일(○○ 공격 중/이동 중/머무는 중)·병력·버틸 달·승산을 말하고, 참모가 하나를 권함. 여러 부대면 한 장에 묶음 */
+function cutReport() {
+  const L = (STAFF.cutNew || []).filter(a => S.armies.includes(a) && a.cut); STAFF.cutNew = []; if (!L.length) return;
+  const info = a => { const nm = armyName(a), ci = a.dest != null ? HEX_CITY[a.dest] : -1, c = ci >= 0 ? S.cities[ci] : null;
+    const atk = c && c.owner && c.owner !== S.player && atWar(S.player, c.owner);
+    const hold = Math.max(1, Math.min(Math.floor(Math.log(.6) / Math.log(S.month === 12 || S.month <= 2 ? .95 : .97)), Math.floor((a.morale - 30) / 8))); // 병력 6할 또는 사기 30이 될 때까지 달 수 (달마다 병력 3~5%·사기 8 줄어듦)
+    let ch = null; if (atk) { const def = c.troops * (1.3 + c.def / 700) * myQ(c.owner), r = a.troops * (a.morale / 80) / Math.max(1, def); ch = Math.max(5, Math.min(95, Math.round(100 * r / (1 + r)))); }
+    const job = atk ? (hdist(a.q, a.dest) <= 1 ? `${c.name}${bat(c.name) ? '을' : '를'} 공격 중인` : `${c.name}${bat(c.name) ? '을' : '를'} 치러 가는`) : a.dest != null ? `${placeName(a.dest)}${bat(placeName(a.dest)) ? '으로' : '로'} 이동 중인` : `${placeName(a.q)}에 머무는`;
+    const rec = atk ? (ch >= 55 ? 'go' : 'back') : 'back';
+    return { a, nm, c, atk, hold, ch, job, rec };
+  };
+  const placeName = q => { let b = null, bd = 1e9; for (const c of S.cities) { const d = hdist(CITY_HEX[c.id], q); if (d < bd) { bd = d; b = c; } } return b ? (bd === 0 ? b.name : `${b.name} 근처`) : '들판'; };
+  const I = L.map(info);
+  const line = x => `${x.job} ${x.nm} ${fmt(x.a.troops)}, 보급선이 끊겼습니다. 버틸 수 있는 기간은 약 ${x.hold}달${x.atk ? `, 함락 승산은 약 ${x.ch}%` : ''}입니다.`;
+  const back = x => { const c = nearestCity(S.player, x.a.q); if (c && S.armies.includes(x.a)) { x.a.dest = CITY_HEX[c.id]; x.a.path = findPath(x.a.q, x.a.dest) || []; aLog(x.a, '참모 건의·총재 허락', '보급이 끊겨 가까운 성으로 물러남'); } };
+  const keep = x => { aLog(x.a, '총재 명', '보급이 끊겼으나 계속'); };
+  const recAll = I.every(x => x.rec === 'go') ? 'go' : I.every(x => x.rec === 'back') ? 'back' : 'mix';
+  const recTxt = x => x.rec === 'go' ? `승산이 있어 계속 ${x.atk ? '공격을' : '가기를'} 권합니다` : x.atk ? '승산이 낮아 후퇴를 권합니다' : '가까운 성으로 들이기를 권합니다';
+  const html = `<div style="border-left:4px solid #d9a441;padding-left:8px"><p class="sc">🌾 보급관 보고 — 전투 현장 보고가 아닙니다</p>${I.map(x => `<p>${esc(line(x))}<br><small>참모: ${esc(recTxt(x))}</small></p>`).join('')}</div>`;
+  const anyAtk = I.some(x => x.atk);
+  const ch = [];
+  if (I.length === 1) { const x = I[0]; const goT = x.atk ? '계속 공격' : '그대로 간다', bkT = x.atk ? '후퇴' : '가까운 성으로 들여';
+    const go = { t: goT, kw: x.rec === 'go' ? 'ok' : undefined, f: () => keep(x) }, bk = { t: bkT, kw: x.rec === 'back' ? 'ok' : 'no', f: () => back(x) };
+    if (x.rec === 'go') { go.kw = 'ok'; bk.kw = 'no'; ch.push(go, bk); } else { ch.push(bk, { t: goT, kw: 'no', f: () => keep(x) }); } }
+  else { ch.push({ t: '참모 권대로', kw: 'ok', f: () => I.forEach(x => x.rec === 'go' ? keep(x) : back(x)) }, { t: anyAtk ? '모두 계속 공격' : '모두 그대로', f: () => I.forEach(keep) }, { t: '모두 후퇴', kw: 'no', f: () => I.forEach(back) }); }
+  const say = `보급관 보고입니다. ${I.slice(0, 2).map(line).join(' ')}${I.length > 2 ? ` 그 밖에 ${I.length - 2}부대도 끊겼습니다.` : ''} ${I.length === 1 ? (I[0].atk ? `계속 공격할까요, 후퇴할까요? 참모는 ${I[0].rec === 'go' ? '계속 공격을' : '후퇴를'} 권합니다.` : `길을 다시 이을까요, 가까운 성으로 들일까요? 참모는 들이기를 권합니다.`) : '참모 권대로 할까요?'}`;
+  focusHex(I[0].a.q, '보급 끊김');
+  staffCard('보급선 — 보급관 보고', html, say, ch);
+  EV[EV.length - 1].focus = I[0].a.q;
+}
 function staffCard(title, html, say, choices, fx, foc) {
   if (STAFF.ack && say) { say = STAFF.ack + ' ' + say; STAFF.ack = null; }
   evq('참모 보고 — ' + title, `<div class="quote" style="border-color:#7fb0ff">${html}</div>`, choices);
@@ -5574,9 +5612,10 @@ function staffTurn() {
     if (!st.armies.length && !st.reserve) S.staff = { handled: st.handled };
   }
   for (const a of fArmies(S.player)) {
-    if (a.cut && !a.cutRep && !(a.cutAt > S.turn - 4)) { a.cutRep = 1; a.cutAt = S.turn; focusHex(a.q, '보급 끊김'); staffCard('보급선', `장군님, <b>${esc(a.label || '우리 부대')}</b>의 보급선이 끊겼습니다. 이대로면 달마다 병사가 흩어지고 사기가 꺾입니다. 뒤쪽 땅을 되찾거나 물러나십시오.`, `장군님, ${a.label || '우리 부대'}의 보급선이 끊겼습니다. 뒤쪽 땅을 되찾거나 물러나십시오.`, [{ t: '가까운 성으로 물러나라', kw: 'no', f: () => { const c = nearestCity(S.player, a.q); if (c) { a.dest = CITY_HEX[c.id]; a.path = findPath(a.q, a.dest) || []; } } }, { t: '그대로 간다', kw: 'ok' }]); }
+    if (a.cut && !a.cutRep && !(a.cutAt > S.turn - 4)) { a.cutRep = 1; a.cutAt = S.turn; (STAFF.cutNew ||= []).push(a); } /* 1230k: 보급관 보고로 묶어서(아래) */
     else if (!a.cut) a.cutRep = 0;
   }
+  try { cutReport(); } catch (e) { logErr('cutReport', e); }
   try { idleAsk(); } catch (e) { logErr('idleAsk', e); }
   try { staffAdvise(); } catch (e) { logErr('staffAdvise', e); }
   for (const l of STAFF.lines.splice(0)) { staffCard(l.title, l.html, l.say, l.choices, l.fx, l.focus); if (l.capRep) EV[EV.length - 1].capRep = l.capRep; if (l.cityQ || l.armyId != null) { EV[EV.length - 1].cityQ = l.cityQ; EV[EV.length - 1].armyId = l.armyId; } }
@@ -5853,6 +5892,7 @@ function voiceModal() {
     go(); return;
   }
   V.modalRest = null;
+  if (V.curEv?.sayFull && say) { const box = $('mbox').firstElementChild; staffSay(say, { full: true, voice: 'M5' }).then(() => autoShut(box)); return; } // 1230k 게임 플레이 추천: 줄이지 않고 끝까지
   if (STAFF.keep) { const full = PACE.v === 'normal' ? (modalFull().length > (say || '').length ? modalFull() : say) || modalSummary() : say || modalSummary(); let first = PACE.v === 'normal' ? full : sayShort(full); // 총사령관 「말이 너무 길어, 오케이로 끝내자」 (1227m): 한 문장 + 「오케이?」, 나머지는 「자세히」
     { const rest = full.slice(full.indexOf(first.replace(/…$/, '')) + first.replace(/…$/, '').length).trim(); if (rest.length > 10) V.modalRest = rest; }
     const ops = voiceOpts($('mbox'), '[data-m]'), hasOk = !!$('mbox').querySelector('[data-kw="ok"]');
@@ -7866,6 +7906,7 @@ const DIP = (() => {
 { const _dH = heardFinal; heardFinal = function (text, alts) {
     try { if (S && !$('title').classList.contains('on')) { const t = fixHeard(String(text || '')); const open = $('modal').classList.contains('on');
       if (!open && /백가제해\s*회의/.test(t)) { cultureCouncil(); return; }
+      if (!open && /(플레이\s*)?추천\s*(들려|다시|읽어|말해)|게임\s*플레이\s*추천/.test(t)) { playRec(); showEventsSoon(); return; }
       if ((!open || /외교\s*회의/.test(t)) && DIP.heard(t)) return;
       if (!open && V.pick) { /* 1230f: 지도에서 고르기 대신 성 이름을 말로 */
         if (/^(취소|그만|됐어|아니)/.test(t.trim())) { V.pick = null; staffSay('고르기를 그만두었습니다.'); return; }

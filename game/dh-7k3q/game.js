@@ -2393,7 +2393,21 @@ function milestoneEvent(k) {
   if (k === 'k') evq('한반도 통일', `<p>${S.sid === 's660' ? '백제가 앞장서고 고구려가 함께하여' : iga(esc(F(S.player).n))} 한반도가 하나가 되었습니다. 이제 바다와 대륙으로 나아갈 때입니다.</p>`);
   if (k === 'c') evq('중원 평정', `<p>대륙의 모든 성에 우리의 깃발이 올랐습니다.</p>`);
   if (k === 'j') evq('바다 건너 평정', `<p>일본 열도가 모두 ${S.sid === 's660' ? '백제와 뜻을 함께하는 땅' : '우리 땅'}이 되었습니다.</p>`);
-  if (k === 'all') { S.unified = S.unified || S.turn + 1; if (S.ev.go2 || S.act2) return; evq('천하통일', ending() + `<p style="margin-top:12px"><b>다음 게임을 진행하겠습니까?</b> 다음 게임 「이순신검도 — 무예를 경영하다」에서 도장을 열어 우리 무예를 천하에 보급합니다.</p>`, [{ t: '다음 게임 ▶', kw: 'ok', f: () => go2nd() }, { t: '천하를 더 둘러보기', kw: 'no', f: () => staffSay('명 받았습니다. 2차 미션은 「다음 게임 진행」이라고 하시면 엽니다.') }]); } /* 1229q: 저절로 2막에 넘기지 않고 언제나 여쭘 */ /* 1229b 총사령관 결정: 통일 뒤에도 이어 하기 */
+  if (k === 'all') { S.unified = S.unified || S.turn + 1; if (S.ev.go2 || S.act2) return; evq('천하통일', ending() + `<p style="margin-top:12px"><b>다음 게임을 진행하겠습니까?</b> 다음 게임 「이순신검도 — 무예를 경영하다」에서 도장을 열어 우리 무예를 천하에 보급합니다.</p>`, [{ t: '다음 게임 ▶', kw: 'ok', f: () => tearsAsk(go2nd) }, { t: '천하를 더 둘러보기', kw: 'no', f: () => tearsAsk(() => staffSay('명 받았습니다. 2차 미션은 「다음 게임 진행」이라고 하시면 엽니다.')) }]); } /* 1229q: 저절로 2막에 넘기지 않고 언제나 여쭘 */ /* 1229b 총사령관 결정: 통일 뒤에도 이어 하기 */
+}
+/* 끝 장면 뒤 한 번만 (1230n, 총재 12/30 12:48~12:50 「눈물이 터졌다면 이순신검도 후원」 「마음만 보태도 좋고… 그들에게 꼭 그런 거를 강요하지 않아」)
+   돈 후원 단추·계좌 없음. 울음을 마이크로 살피지 않음. 답을 모으지 않음. 판마다 한 번(S.ev.tears). */
+function tearsAsk(next) {
+  const go = () => { try { next && next(); } catch (e) { logErr('tears', e); } };
+  if (!S || S.ev.tears) return go(); S.ev.tears = S.turn;
+  setTimeout(() => {
+    staffCard('참모가 조심스레 여쭙니다', '<p style="font-size:1.15em">장군님, 혹시… 안경이 젖으셨습니까?</p>', '장군님, 혹시 안경이 젖으셨습니까?',
+      [{ t: '젖었다', kw: 'ok', f: () => setTimeout(() => { evq('🙏 고맙습니다', `<p>함께 울어 주셔서 고맙습니다. 이 게임을 하신 분들이 정말 행복하셨으면 좋겠습니다.</p><p style="font-size:1.2em;color:#ffd56a;text-align:center"><b>눈물이 터졌다면, 이순신검도 후원</b></p><p>마음만 보태셔도 충분합니다. 우리는 우리의 길을 갑니다.</p><div class="row" style="flex-wrap:wrap;gap:6px"><a class="act" href="https://eastseasword.com/" target="_blank" rel="noopener">🏯 이순신검도 홈페이지</a><button class="act" id="tShare">📣 친구에게 알리기</button></div>`, [{ t: '고맙소, 계속', kw: 'ok', f: go }]);
+          const e = EV[EV.length - 1]; e.say = '함께 울어 주셔서 고맙습니다. 눈물이 터졌다면, 이순신검도 후원. 마음만 보태셔도 충분합니다.'; e.sayFull = 1; e.keepOpen = 1; showEventsSoon();
+          setTimeout(() => { const b = $('tShare'); if (b) b.onclick = () => { const u = 'https://eastseasword.com/game/dh-7k3q/'; if (navigator.share) navigator.share({ title: '동해천하', url: u }).catch(() => {}); else { try { navigator.clipboard.writeText(u); toast('주소를 복사했습니다'); } catch (x) {} } }; }, 800); }, 300) },
+       { t: '안 젖었다', kw: 'no', f: () => staffSay('그럼 제가 한 됫박 더 울려 드리겠습니다!', { voice: 'M3', full: true }).then(go) },
+       { t: '그냥 넘어가', f: go }]);
+    showEventsSoon(); }, 1500);
 }
 function ending() {
   const fr = S.order.filter(f => f !== S.player && F(f)?.alive && fCities(f).length && ['blood', 'son', 'ally'].includes(rel(S.player, f))).map(f => F(f).n);
@@ -5963,11 +5977,11 @@ function voiceModal() {
   }
   V.modalRest = null;
   if (V.radioSeq && $('mbox').querySelector('.bt')) { const rs = V.radioSeq, fs = V.fieldSay; V.radioSeq = V.fieldSay = null; setTimeout(() => { if ($('modal').classList.contains('on')) radioPlay(rs, fs, null); }, 700); return; } // 1230l 라디오 장면
-  if (V.curEv?.sayFull && say) { const box = $('mbox').firstElementChild; staffSay(say, { full: true, voice: 'M5' }).then(() => autoShut(box)); return; } // 1230k 게임 플레이 추천: 줄이지 않고 끝까지
+  if (V.curEv?.sayFull && say) { const box = $('mbox').firstElementChild; staffSay(say, { full: true, voice: 'M5' }).then(() => { if (!V.curEv?.keepOpen) autoShut(box); }); return; } // 1230k 게임 플레이 추천: 줄이지 않고 끝까지
   if (STAFF.keep) { const full = PACE.v === 'normal' ? (modalFull().length > (say || '').length ? modalFull() : say) || modalSummary() : say || modalSummary(); let first = PACE.v === 'normal' ? full : sayShort(full); // 총사령관 「말이 너무 길어, 오케이로 끝내자」 (1227m): 한 문장 + 「오케이?」, 나머지는 「자세히」
     { const rest = full.slice(full.indexOf(first.replace(/…$/, '')) + first.replace(/…$/, '').length).trim(); if (rest.length > 10) V.modalRest = rest; }
     const ops = voiceOpts($('mbox'), '[data-m]'), hasOk = !!$('mbox').querySelector('[data-kw="ok"]');
-    const txt = first; /* 녹화5: 「오케이?」 꼬리 빼고 보고만 */ if ($('mbox').querySelector('.bt')) { const fs = V.fieldSay, rs = V.radioSeq; V.fieldSay = null; V.radioSeq = null; setTimeout(() => { if (!$('modal').classList.contains('on')) return; if (rs) radioPlay(rs, fs, null); else staffSay(fs || txt, { field: true }); }, rs ? 900 : 2800); } else { const box = $('mbox').firstElementChild; staffSay(txt, { full: PACE.v === 'normal' }).then(() => autoShut(box)); } }
+    const txt = first; /* 녹화5: 「오케이?」 꼬리 빼고 보고만 */ if ($('mbox').querySelector('.bt')) { const fs = V.fieldSay, rs = V.radioSeq; V.fieldSay = null; V.radioSeq = null; setTimeout(() => { if (!$('modal').classList.contains('on')) return; if (rs) radioPlay(rs, fs, null); else staffSay(fs || txt, { field: true }); }, rs ? 900 : 2800); } else { const box = $('mbox').firstElementChild; const core = s => s.replace(/^[^가-힣A-Za-z0-9]+/, '').replace(/\s*[(:—].*$/, '').slice(0, 4); const tail = ops.length >= 2 && !/[?？]\s*$/.test(txt) && !ops.slice(0, 3).some(o => core(o.label).length >= 2 && full.includes(core(o.label))) ? optsSay(ops).replace(/ 첫째 것은.*$/, '') : ''; /* 1230n 화면을 안 봐도(헤드셋) 고를 말을 알 수 있게: 묻는 말이 잘렸으면 다 읽고, 고를 말이 없으면 붙임 */ const said = tail || (/[?？]/.test(full) && !/[?？]/.test(txt) && ops.length >= 2) ? (full.length <= 160 ? full : txt) : txt; staffSay(said + tail, { full: PACE.v === 'normal' || said !== txt || !!tail }).then(() => autoShut(box)); } }
   else if (say) { const f1 = sayShort(say); const rest = say.slice(say.indexOf(f1.replace(/…$/, '')) + f1.replace(/…$/, '').length).trim(); if (rest.length > 10) V.modalRest = rest; staffSay(f1).then(() => { if (ask) autoListen(); }); }
 }
 // 고를 것이 없는 알림은 말이 끝나면 저절로 닫고 진행 (녹화5 「다가왔습니다 하고 끝나면 돼, 오케이 안 해도」)
@@ -8048,7 +8062,8 @@ function inpumSay() { const I = inpum(), vs = Object.entries(I.virt).map(([k, n]
   staffSay(`총사령관님의 인품은 ${I.pts}입니다.${vs ? ` ${vs}.` : ''} ${shelf.length ? `서재에는 ${jo(shelf.join(', '), '이', '가')} 있습니다. 「책 이름 들려줘」 하시면 듣습니다.` : '아직 서재가 비어 있습니다. 길에서 성현을 만나면 책이 꽂힙니다.'} 인품은 외교, 장수 등용, 포로 귀순, 백성 마음에 도움이 됩니다.`, { full: true }); }
 { const _sH = heardFinal; heardFinal = function (text, alts) {
     const t = String(text || '');
-    if (V.bookOn) { if (/그만|닫아|멈춰|끝|돌아가|꺼/.test(t)) bookClose(); return; } // 듣는 동안은 「그만」만 받음 (오디오북 소리를 명령으로 듣지 않게)
+    if (V.bookOn) { if (/그만|닫아|멈춰|끝|돌아가|꺼/.test(t)) bookClose(); return; }
+    if ($('modal').classList.contains('on') && /조심스레 여쭙니다/.test($('mbox').querySelector('h2')?.textContent || '') && /젖|울었|눈물/.test(t)) { const b = $('mbox').querySelector(/안\s*젖|아니|안\s*울/.test(t) ? '[data-kw="no"]' : '[data-kw="ok"]'); if (b) { b.click(); return; } } // 듣는 동안은 「그만」만 받음 (오디오북 소리를 명령으로 듣지 않게)
     if (S && !$('title').classList.contains('on') && !$('modal').classList.contains('on')) {
       if (/인품|서재/.test(t) && !/들려|틀어/.test(t)) { inpumSay(); return; }
       const bk = Object.entries(SAGES).find(([id, s]) => t.includes(s.book) && /들려|틀어|읽어|듣/.test(t));
@@ -8056,5 +8071,5 @@ function inpumSay() { const I = inpum(), vs = Object.entries(I.virt).map(([k, n]
     }
     return _sH(text, alts); }; }
 window.GUNGA = GUNGA; window.ggOpen = ggOpen; window.ggAdd = ggAdd; window.ggPlay = ggPlay; window.ggHide = ggHide; window.ggNext = ggNext; window.ggStop = ggStop;
-window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { sageMeet, bookOpen, bookClose, inpum, inpumB, aSweep, liveS: () => S, makeArmy, fight, winHome, staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
+window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { tearsAsk, sageMeet, bookOpen, bookClose, inpum, inpumB, aSweep, liveS: () => S, makeArmy, fight, winHome, staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
 }

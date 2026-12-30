@@ -6018,7 +6018,7 @@ function battleScene(r, win) {
     <p><b>🎙 마이크</b> <button class="act" data-d="mic">${STAFF.keep ? '● 켜짐 — 끄기' : '켜기'}</button></p>
     <p class="sc">듣는 마이크 <select id="dIn"><option value="">윈도우 기본</option>${ins.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications').map((d, i) => `<option value="${esc(d.deviceId)}"${d.deviceId === curIn ? ' selected' : ''}>${nm(d, i)}</option>`).join('')}</select><br><small>최신 크롬은 고른 마이크로 알아듣습니다. 옛 크롬은 윈도우 기본 마이크로 듣습니다.</small></p>
     <p class="sc">끼어들기 감지(마이크 소리 크기) <button class="act" data-d="hold">${holdOK() ? '켬' : '끔'}</button><br><small>마이크를 켜면 참모 목소리가 사라지면 이것을 꺼 보십시오.</small></p>
-    <p><b>🔊 스피커</b> <button class="act" data-d="voice">참모 목소리 ${V.voice ? '켬' : '끔'}</button> <button class="act" data-d="sfx">효과음 ${V.sound && V.sfx ? '켬' : '끔'}</button>${window.HDSound ? ` <button class="act" data-d="bgm">배경 자연 소리 ${HDSound.info().on ? '켬' : '끔'}</button>` : ''}</p>
+    <p><b>🔊 스피커</b> <button class="act" data-d="voice">참모 목소리 ${V.voice ? '켬' : '끔'}</button> <button class="act" data-d="sfx">효과음 ${V.sound && V.sfx ? '켬' : '끔'}</button>${window.HDSound ? ` <button class="act" data-d="bgm">배경 자연 소리 ${HDSound.info().on ? '켬' : '끔'}</button>` : ''} <button class="act" data-d="gunga">🎵 군가 앨범</button></p>
     ${canSink && outs.length ? `<p class="sc">참모 목소리·효과음(북·검·함성) 나갈 곳 <select id="dOut"><option value="">윈도우 기본</option>${outs.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications').map((d, i) => `<option value="${esc(d.deviceId)}"${d.deviceId === curOut ? ' selected' : ''}>${nm(d, i)}</option>`).join('')}</select></p>` : ''}
     <p class="sc">참모 목소리: ${ST.state === 'ready' ? '새 목소리(효과음과 같은 스피커로) 준비 완료' + (ST.firstMs ? ` · 지난 말 첫 소리까지 ${(ST.firstMs / 1000).toFixed(1)}초` : '') : ST.state === 'downloading' ? `새 목소리 받는 중 ${ST.total ? Math.round(ST.got / ST.total * 100) : 0}% — 그동안은 브라우저 목소리` : ST.state === 'loading' || ST.state === 'wait' ? '새 목소리 준비 중 — 그동안은 브라우저 목소리' : '브라우저 목소리' + (ST.state === 'fail' ? ' (새 목소리를 못 불러옴)' : '')}</p>
     ${STAFF.lastHush ? `<p class="sc">참모 말이 마지막으로 끊긴 까닭: ${esc(STAFF.lastHush.why)} (${Math.round((Date.now() - STAFF.lastHush.t) / 1000)}초 전)</p>` : ''}
@@ -6032,6 +6032,7 @@ function battleScene(r, win) {
       if (d === 'mic') { micClick(); setTimeout(open, 300); }
       if (d === 'hold') { const on = !holdOK(); try { localStorage.setItem('donghae_hold', on ? '1' : '0'); } catch (x) {} micHold(false); if (on && STAFF.keep) micHold(true); try { STAFF.rec?.abort(); } catch (x) {} open(); }
       if (d === 'voice') { V.voice = !V.voice; if (!V.voice) hush('목소리 끔'); open(); }
+      if (d === 'gunga') { ggOpen(); }
       if (d === 'bgm' && window.HDSound) { HDSound.setOn(!HDSound.info().on); ambStart(); open(); }
       if (d === 'sfx') { const on = !(V.sound && V.sfx); V.sound = on; V.sfx = on; try { localStorage.setItem('donghae_sfx', on ? '1' : '0'); } catch (x) {} open(); }
       if (d === 'test') { try { const c = AC = AC || new AudioContext(); if (c.state !== 'running') c.resume(); const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 660; g.gain.setValueAtTime(.3, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + .55); } catch (x) {} setTimeout(() => { const v = V.voice; V.voice = true; staffSay('참모입니다. 들리십니까?').then(() => setTimeout(() => { const v2 = V.voice; V.voice = true; staffSay(ST.state === 'ready' ? '이것은 게임 안 나레이션과 같은 길입니다. 황산벌로 출진하겠습니다.' : '이것은 브라우저 목소리입니다.'); V.voice = v2; }, 400)); V.voice = v; }, 600); toast('①「삐」 효과음 ②「들리십니까?」 ③ 게임 나레이션과 같은 길로 한 문장', 7000); }
@@ -6227,7 +6228,7 @@ function ambStart() { if (AMB.started || window.HD_GIFT || !window.HDSound) retu
   try { if (localStorage.getItem('donghae_bgm_vol') == null) HDSound.setVol(.35); } catch (e) {} ambTick(); }
 ['pointerdown', 'keydown'].forEach(t => addEventListener(t, ambStart, { capture: true }));
 function ambTick() { if (!AMB.started || !window.HDSound) return;
-  const on = !!(V.sound && V.sfx) && HDSound.info().on;
+  const on = !!(V.sound && V.sfx) && HDSound.info().on && !(window.GUNGA && GUNGA.playing);
   if (!on) { if (AMB.key) { HDSound.stopAll(1); AMB.key = ''; } return; }
   const k = ambKey(); if (k !== AMB.key) { AMB.key = k; HDSound.mood(k, 4); }
   HDSound.duck('staff', !!STAFF.speaking); HDSound.duck('mic', !!(STAFF.keep || STAFF.listening)); }
@@ -7552,5 +7553,79 @@ window.HD_FIX = t => tyFix(t).t;
   };
   window.opPick = opPick;
 }
+/* ===== 1230c 시험용 군가 앨범 (총재 12/30 11:00 「모든 군가를 게임하면서 들어 보고 안 맞는 거는 지워 가는 방식」)
+   노래 파일은 공개 저장소·홈페이지에 올리지 않음: 총재 PC 폴더의 파일을 골라 그 브라우저(IndexedDB)에만 저장.
+   목록(meta)과 소리(blob)를 따로 두어, 고른 곡만 그때 불러옴. 「빼기」는 앨범에서만 숨김(되살리기 가능, 원본 파일은 그대로).
+   군가가 나오는 동안 자연 소리는 멈춤, 참모가 말하면 군가를 작게. 장면 연결(출정·승리·통일)은 아직 안 함. */
+const GUNGA = { playing: false, cur: null, list: [], au: null, url: null, db: null };
+const GG_SKIP = /제\s*160\s*보/; /* 1230c 총재 「출정가(2배의 광기)도 여기는 상관없지」 → 게임 앨범엔 넣음 */
+function ggDB() { if (GUNGA.db) return Promise.resolve(GUNGA.db); return new Promise((res, rej) => { const r = indexedDB.open('donghae_gunga', 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('meta', { keyPath: 'id' }); d.createObjectStore('blob'); }; r.onsuccess = () => res(GUNGA.db = r.result); r.onerror = () => rej(r.error); }); }
+function ggTx(store, mode, fn) { return ggDB().then(d => new Promise((res, rej) => { const t = d.transaction(store, mode), s = t.objectStore(store); const out = fn(s); t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error); })); }
+function ggLoad() { return ggTx('meta', 'readonly', s => s.getAll()).then(a => { GUNGA.list = (a || []).sort((x, y) => x.name.localeCompare(y.name, 'ko')); return GUNGA.list; }); }
+function ggNice(n) { return String(n).replace(/\.(mp3|m4a|wav|ogg|flac|aac)$/i, '').replace(/[_]+/g, ' ').trim(); }
+async function ggAdd(files) { let n = 0, skip = 0; await ggLoad(); const have = new Set(GUNGA.list.map(x => x.name));
+  for (const f of files) { if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(f.name)) continue; if (GG_SKIP.test(f.name)) { skip++; continue; } if (have.has(f.name)) continue;
+    const id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); await ggTx('blob', 'readwrite', s => s.put(f, id)); const an = await ggAnalyse(f); await ggTx('meta', 'readwrite', s => s.put({ id, name: f.name, hidden: false, size: f.size, mood: an.mood, loud: an.loud, ons: an.ons })); n++; have.add(f.name); }
+  await ggLoad(); return { n, skip }; }
+/* 분위기는 제목 짐작이 아니라 실제 소리로: 평균 크기(loud)와 북·박자 같은 소리 솟음 횟수(ons, 초당) → 신남·조용·웅장. 총재가 「이건 조용한 곡이야」 하시면 바뀜 */
+const GG_MOOD = { 신남: '신나는', 조용: '조용한', 웅장: '웅장한' };
+async function ggAnalyse(f) { try { const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; const ac = new C(1, 22050, 22050); const buf = await ac.decodeAudioData(await f.arrayBuffer());
+    const d = buf.getChannelData(0), sr = buf.sampleRate, W = Math.round(sr * .046), from = Math.floor(d.length * .1), to = Math.floor(d.length * .9), e = [];
+    for (let i = from; i + W < to; i += W) { let s = 0; for (let k = 0; k < W; k += 2) s += d[i + k] * d[i + k]; e.push(Math.sqrt(s / (W / 2))); }
+    const mean = e.reduce((a, b) => a + b, 0) / Math.max(1, e.length); let on = 0, last = -9;
+    for (let i = 8; i < e.length; i++) { let avg = 0; for (let k = 1; k <= 8; k++) avg += e[i - k]; avg /= 8; if (e[i] > avg * 1.35 && e[i] > mean * .6 && i - last > 3) { on++; last = i; } }
+    const sec = e.length * W / sr, ons = on / Math.max(1, sec), loud = mean;
+    const mood = loud < .06 || (loud < .1 && ons < 1) ? '조용' : ons >= 1.9 ? '신남' : '웅장';
+    return { mood, loud: +loud.toFixed(3), ons: +ons.toFixed(2) }; } catch (e) { return { mood: '웅장', loud: 0, ons: 0 }; } }
+function ggPickMood(m) { const vis = ggVisible().filter(x => x.id !== GUNGA.cur); const hit = vis.filter(x => x.mood === m); const pool = hit.length ? hit : vis; return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null; }
+async function ggSetMood(m) { const x = GUNGA.list.find(y => y.id === GUNGA.cur); if (!x) return null; x.mood = m; await ggTx('meta', 'readwrite', s => s.put(x)); ggUI(); return x; }
+function ggVisible() { return GUNGA.list.filter(x => !x.hidden); }
+function ggVol() { if (!GUNGA.au) return; const want = STAFF.speaking || Date.now() < (GUNGA.lowUntil || 0) ? .15 : (STAFF.keep || STAFF.listening) ? .5 : .8; GUNGA.au.volume += (want - GUNGA.au.volume) * .35; }
+async function ggPlay(id) { const vis = ggVisible(); if (!vis.length) { ggOpen(); toast('앨범이 비어 있습니다. 「📂 PC에서 군가 넣기」를 누르십시오', 5000); return; }
+  const m = GUNGA.list.find(x => x.id === id) || vis[0]; const blob = await ggTx('blob', 'readonly', s => s.get(m.id)); if (!blob) { toast('그 곡 파일이 없습니다'); return; }
+  ggStop(true); const au = GUNGA.au = new Audio(); GUNGA.url = URL.createObjectURL(blob); au.src = GUNGA.url; au.volume = .6;
+  try { const d = localStorage.getItem('donghae_out_dev'); if (d && au.setSinkId) au.setSinkId(d).catch(() => {}); } catch (e) {}
+  au.onended = () => ggNext(); GUNGA.cur = m.id; GUNGA.playing = true; try { if (window.HDSound) HDSound.stopAll(1.2); AMB.key = ''; } catch (e) {}
+  au.play().catch(() => { GUNGA.playing = false; toast('소리를 틀 수 없습니다. 화면을 한 번 누르고 다시 해 보십시오'); }); ggUI(); toast(`🎵 ${ggNice(m.name)}`, 3500); }
+function ggStop(keepCur) { if (GUNGA.au) { try { GUNGA.au.onended = null; GUNGA.au.pause(); } catch (e) {} } if (GUNGA.url) URL.revokeObjectURL(GUNGA.url); GUNGA.au = null; GUNGA.url = null; GUNGA.playing = false; if (!keepCur) GUNGA.cur = null; ggUI(); }
+function ggNext() { const vis = ggVisible(); if (!vis.length) { ggStop(); return; } const i = vis.findIndex(x => x.id === GUNGA.cur); ggPlay(vis[(i + 1) % vis.length].id); }
+async function ggHide(id, hide = true) { id = id || GUNGA.cur; const m = GUNGA.list.find(x => x.id === id); if (!m) return null; m.hidden = hide; await ggTx('meta', 'readwrite', s => s.put(m)); if (hide && GUNGA.cur === id) { if (ggVisible().length) ggNext(); else ggStop(); } ggUI(); return m; }
+function ggUI() { const P = $('ggPanel'); if (!P || P.style.display === 'none') return; const vis = ggVisible(), hid = GUNGA.list.filter(x => x.hidden);
+  const row = (m, h) => `<div class="ggr${m.id === GUNGA.cur ? ' on' : ''}"><button class="act" data-g="${h ? 'back' : 'play'}" data-id="${m.id}">${h ? '↩ 되살리기' : (m.id === GUNGA.cur && GUNGA.playing ? '🔊' : '▶')}</button> <span>${esc(ggNice(m.name))} <small class="sc">${GG_MOOD[m.mood] || ''}</small></span>${h ? '' : ` <button class="act" data-g="hide" data-id="${m.id}">빼기</button>`}</div>`;
+  P.innerHTML = `<h2>🎵 시험용 군가 앨범 <small>${vis.length}곡</small></h2><p class="sc">이 PC의 이 브라우저에만 저장됩니다. 들어 보시고 안 맞는 곡은 「빼기」(되살릴 수 있음). 말: 「군가 틀어」 「신나는 곡·조용한 곡·웅장한 곡 틀어」 「(곡 이름) 틀어」 「다음 곡」 「이건 조용한 곡이야」 「이 곡 빼」 「군가 꺼」</p>
+  <div class="row"><button class="act" data-g="add">📂 PC에서 군가 넣기</button> <button class="act" data-g="addDir">📁 폴더째 넣기</button> <button class="act main" data-g="all">▶ 이어 듣기</button> <button class="act" data-g="next">⏭ 다음</button> <button class="act" data-g="stop">⏹ 멈춤</button> <button class="act" data-g="x">닫기</button></div>
+  <div class="ggl">${vis.map(m => row(m)).join('') || '<p class="sc">아직 곡이 없습니다. 「📂 PC에서 군가 넣기」를 눌러 군가 파일(mp3 등)을 여러 개 한꺼번에 고르십시오.</p>'}</div>
+  ${hid.length ? `<details><summary>뺀 곡 ${hid.length}곡</summary>${hid.map(m => row(m, true)).join('')}</details>` : ''}`; }
+function ggOpen() { let P = $('ggPanel'); if (!P) { P = document.createElement('div'); P.id = 'ggPanel'; document.body.appendChild(P);
+    const st = document.createElement('style'); st.textContent = '#ggPanel{position:fixed;right:12px;top:70px;z-index:60;width:min(440px,94vw);max-height:76vh;overflow:auto;background:rgba(12,18,26,.96);color:#eee;border:1px solid #c9a24a;border-radius:14px;padding:12px 14px;font:14px "Gowun Dodum",sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)}#ggPanel h2{margin:0 0 6px;font-size:18px;color:#ffd56a}#ggPanel .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#ggPanel .ggr{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08)}#ggPanel .ggr span{flex:1}#ggPanel .ggr.on span{color:#ffd56a;font-weight:700}#ggPanel details{margin-top:8px}'; document.head.appendChild(st);
+    P.addEventListener('click', async e => { const b = e.target.closest('[data-g]'); if (!b) return; const g = b.dataset.g, id = b.dataset.id;
+      if (g === 'addDir' || g === 'add') { const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; if (g === 'addDir') inp.webkitdirectory = true; inp.accept = 'audio/*,.mp3,.m4a,.wav,.ogg'; inp.onchange = async () => { toast('군가를 넣고 곡마다 소리를 살피는 중입니다…', 60000); const r = await ggAdd([...inp.files]); toast(`군가 ${r.n}곡을 넣었습니다${r.skip ? ` (보고 음성 ${r.skip}개는 뺌)` : ''}`, 5000); ggUI(); }; inp.click(); }
+      if (g === 'all') ggPlay(GUNGA.cur && ggVisible().some(x => x.id === GUNGA.cur) ? GUNGA.cur : null);
+      if (g === 'play') ggPlay(id); if (g === 'next') ggNext(); if (g === 'stop') ggStop();
+      if (g === 'hide') { const m = await ggHide(id); if (m) toast(`「${ggNice(m.name)}」 곡을 앨범에서 뺐습니다. 아래 「뺀 곡」에서 되살릴 수 있습니다`, 4500); }
+      if (g === 'back') { await ggHide(id, false); }
+      if (g === 'x') P.style.display = 'none'; }); }
+  P.style.display = ''; ggLoad().then(ggUI); }
+setInterval(() => { if (GUNGA.au) ggVol(); }, 200);
+{ const _ggHeard = heardFinal;
+  heardFinal = function (text, alts) {
+    try { const h = nrm(text);
+      if (/(이|요|저|그)(곡|노래|군가)(은|는)?(빼|빼줘|빼라|지워|삭제|안맞|별로|아니)/.test(h) && (GUNGA.playing || GUNGA.cur)) { ggHide().then(m => staffSay(m ? `예, 「${ggNice(m.name)}」 곡을 앨범에서 뺐습니다.` : '뺄 곡이 없습니다.')); return; }
+      if (/^(다음곡|다음군가|다음노래|다른곡|다른군가|곡넘겨|넘겨)/.test(h) && GUNGA.playing) { ggNext(); return; }
+      { const mc = h.match(/(?:이건|이거|이곡은|이곡|이노래는|이노래|이군가는)?(신나는|조용한|웅장한|잔잔한|차분한|흥겨운|장엄한)(?:곡|노래|군가|거)(?:이야|야|이다|다|이에요|예요|입니다|이지|지|으로해|로해|으로바꿔|로바꿔)$/);
+        if (mc && GUNGA.cur) { const m = /신나|흥겨/.test(mc[1]) ? '신남' : /조용|잔잔|차분/.test(mc[1]) ? '조용' : '웅장'; ggSetMood(m).then(x => staffSay(x ? `예, 「${ggNice(x.name)}」 곡은 ${GG_MOOD[m]} 곡으로 적었습니다.` : '지금 나오는 곡이 없습니다.')); return; } }
+      { const mr = h.match(/(신나는|신난|흥겨운|빠른|경쾌한|조용한|잔잔한|차분한|느린|편안한|웅장한|장엄한|힘찬)(곡|노래|군가|거|걸|것)/);
+        if (mr && /(틀어|들려|재생|줘|해|부탁|켜|듣자|듣고|바꿔|없어|있어|$)/.test(h) && (GUNGA.list.length || /군가|노래|곡/.test(h))) { await0(ggLoad()).then(() => { const m = /신|흥|빠른|경쾌/.test(mr[1]) ? '신남' : /조용|잔잔|차분|느린|편안/.test(mr[1]) ? '조용' : '웅장'; const x = ggPickMood(m); if (!x) { ggOpen(); toast('앨범이 비어 있습니다', 4000); return; } if (x.mood !== m) staffSay(`${GG_MOOD[m]} 곡이 아직 없어 다른 곡을 틉니다.`); ggPlay(x.id); }); return; } }
+      if (/(틀어|들려|재생|불러줘|틀자)/.test(h) && GUNGA.list.length) { const x = GUNGA.list.filter(y => !y.hidden).find(y => { const n = nrm(ggNice(y.name)).replace(/\(.*?\)|ii\[\]ii/gi, ''); return n.length >= 2 && (h.includes(n) || (n.length >= 4 && h.includes(n.slice(0, 4)))); }); if (x) { ggPlay(x.id); return; } }
+
+      if (/군가(앨범|틀어|들려|켜|재생|듣자|시작)|군가앨범/.test(h)) { ggOpen(); ggPlay(GUNGA.cur); return; }
+      if (/군가(꺼|멈춰|그만|중지|끄|정지)|노래(꺼|멈춰|그만)/.test(h)) { ggStop(); staffSay('군가를 멈췄습니다.'); return; }
+    } catch (e) { logErr('gunga', e); }
+    return _ggHeard(text, alts);
+  };
+}
+function await0(p) { return Promise.resolve(p); }
+{ const _a2 = askAgain2; askAgain2 = function (...a) { if (GUNGA.playing) { GUNGA.lowUntil = Date.now() + 12000; } return _a2.apply(this, a); }; } /* 노래 때문에 못 알아들으면 군가를 12초 줄이고 다시 들음 */
+window.GUNGA = GUNGA; window.ggOpen = ggOpen; window.ggAdd = ggAdd; window.ggPlay = ggPlay; window.ggHide = ggHide; window.ggNext = ggNext; window.ggStop = ggStop;
 window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
 }

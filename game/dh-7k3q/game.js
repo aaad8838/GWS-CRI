@@ -5523,7 +5523,10 @@ function siegeNeed(p, city, pct = 55) {
   const d = Math.min(...p.parts.map(x => x.d ?? hdist(sq, tq)));
   const sea = (findPath(sq, tq) || []).some(i => T[i] < 2) ? 1 : 0;
   const z0 = 5.24 - 1.79 * d / 10 - 1.51 * sea - 4.43 * city.def / 1000 - .76 * Math.min(4, S.turn / 12);
-  return Math.min(999900, r100(Math.max(2000, def * Math.exp((Math.log(pct / (100 - pct)) - z0) / .87))));
+  const n = r100(Math.max(2000, def * Math.exp((Math.log(pct / (100 - pct)) - z0) / .87)));
+  /* 1230w 총재 「하슬라에 99만 9천 명 필요하대, 말이 이상해」: 성 수비의 6배(최소 3만)를 넘으면 병력으로 풀 문제가 아님 → -1과 까닭 */
+  if (n > Math.max(30000, city.troops * 6)) { siegeNeed.why = '까닭: ' + ([d > 6 ? `우리 땅에서 ${d}칸 거리` : '', sea ? '바다 건넘' : '', city.def >= 300 ? '높은 성벽' : '', S.turn >= 24 ? '오래 버티는 적' : ''].filter(Boolean).join(', ') || '나쁜 조건'); return -1; }
+  return n;
 }
 /* 1230q 총재 12/30 14:18 「이때 계백 장군 10,000명으로 늘려 이게 가능하게 해줘」 → 작전 회의 편성을 말로 고침 */
 function planEdit(p, t, edits) {
@@ -5796,7 +5799,7 @@ function staffPlan(t, opt = {}) {
   const hex = t.kind === 'def' ? t.army.q : CITY_HEX[t.city.id];
   const ep = t.kind === 'def' ? t.army.troops * myQ(t.army.f) : t.def;
   let p = makePlan(hex, ep, opt);
-  if (p && t.kind === 'atk' && !opt.needOv) { const nd = siegeNeed(p, t.city); if (nd > p.need) { opt = { ...opt, needOv: nd }; p = makePlan(hex, ep, opt) || p; } p.need = siegeNeed(p, t.city); STAFF.lastPlan.opt = opt; }
+  if (p && t.kind === 'atk' && !opt.needOv) { const nd = siegeNeed(p, t.city); if (nd > p.need) { opt = { ...opt, needOv: nd }; p = makePlan(hex, ep, opt) || p; } { const n2 = siegeNeed(p, t.city); if (n2 < 0) { p.hard = siegeNeed.why; } else p.need = n2; } STAFF.lastPlan.opt = opt; }
   if (p && opt.more) { // 「병력 더 보내」: 대기군까지 출진시키고, 성마다 남는 병력을 더 붙임 (1227n)
     for (const x of p.parts) { if (x.field) continue; if (x.role === '증원 대기군') x.role = '2진'; const spare = r100(Math.max(0, x.city.troops - 1500) - p.parts.filter(y => y !== x && y.city === x.city).reduce((a, y) => a + y.troops, 0)); x.troops = Math.max(x.troops, Math.min(spare, r100(x.troops * (1 + .5 * opt.more)))); }
     p.sent = p.parts.filter(x => x.role !== '증원 대기군').reduce((a, x) => a + x.troops, 0); p.all = p.parts.reduce((a, x) => a + x.troops, 0);
@@ -5809,7 +5812,7 @@ function staffPlan(t, opt = {}) {
   const tName = t.kind === 'def' ? `${F(t.army.f).n}군` : cname(t.city), tEul = eul(tName);
   const pc = t.kind === 'atk' ? siegeChance(p, t.city, p.sent) : chance(p.sent * myQ(S.player), ep), pcAll = t.kind === 'atk' ? siegeChance(p, t.city, p.all) : chance(p.all * myQ(S.player), ep);
   const sl = t.kind === 'atk' ? '함락 승산' : '승산';
-  const short = p.all < p.need ? ` 다만 필요 병력 ${p.need.toLocaleString()}명에 못 미칩니다.` : '';
+  const short = !p.hard && p.all < p.need ? ` 다만 필요 병력 ${p.need.toLocaleString()}명에 못 미칩니다.` : '';
   const adv = pc < 50 && t.kind === 'def' ? ' 승산이 낮으니 성에서 버티는 편이 나을 수 있습니다.' : '';
   // 보급: 과녁에서 가장 가까운 우리 성
   const sup = t.kind === 'atk' ? fCities(S.player).map(c => ({ c, d: hdist(CITY_HEX[c.id], hex) })).sort((x, y) => x.d - y.d)[0] : null;
@@ -5819,8 +5822,8 @@ function staffPlan(t, opt = {}) {
   const gogT = gog ? `연통: 고구려 연개소문에게 「함께 ${eul(tName)} 치자」는 사신을 보냅니다. 받을지 말지는 고구려가 정합니다.` : '';
   const low = t.kind === 'atk' && pcAll < 45;
   const alt = low ? (() => { try { return campaignPlan().filter(x => x.t !== t.city && x.t.owner && !x.why && x.c && x.ch >= 50).sort((a, b) => b.ch - a.ch || a.mo - b.mo)[0]; } catch (e) { return null; } })() : null;
-  const lowT = low ? `지금 모을 수 있는 병력으로는 승산이 약 ${pcAll}%라 권하지 않습니다. 함락 승산 50%를 넘으려면 약 ${fmt(siegeNeed(p, t.city, 50))}명이 있어야 합니다.${alt ? ` 대신 ${eun(cname(alt.t))} 승산이 약 ${alt.ch}%입니다.` : ' 먼저 징병으로 병력을 모으시길 권합니다.'}` : '';
-  const html = (low ? `<p><b>${esc(lowT)}</b></p>` : '') + `${esc(tEul)} 상대하려면 약 <b>${p.need.toLocaleString()}명</b>이 필요합니다. ${low ? '지금 짠 편성은 이렇습니다.' : '이렇게 보내시면 좋겠습니다.'}${planHtml(p)}<span class="sc">먼저 나가는 병력만으로 승산 약 ${pc}%, 증원 대기군까지 넣으면 약 ${pcAll}%.${short}${adv}</span>${supT ? `<br><span class="sc">${esc(supT)}</span>` : ''}${gogT ? `<br><span class="sc">${esc(gogT)}</span>` : ''}<br><span class="sc">진형: 창병·검병을 앞에, 궁병은 두 칸 뒤에 두면 궁병이 덜 다치고 앞줄이 엄호를 받습니다.${t.kind === 'atk' && t.city ? (techOf(S.player)['충차'] <= S.turn ? ' 충차를 붙이면 성벽이 빨리 무너집니다.' : ' 충차를 개발해 두면 성벽을 빨리 무너뜨릴 수 있습니다.') : ''}</span>`;
+  const lowT = low ? `지금 모을 수 있는 병력으로는 승산이 약 ${pcAll}%라 권하지 않습니다. ${(n50 => n50 < 0 ? `병력만 늘려서는 승산 50%에 닿기 어렵습니다(${siegeNeed.why}). 더 가까운 성을 먼저 얻거나 충차로 성벽을 깎으십시오.` : `함락 승산 50%를 넘으려면 약 ${fmt(n50)}명이 있어야 합니다.`)(siegeNeed(p, t.city, 50))}${alt ? ` 대신 ${eun(cname(alt.t))} 승산이 약 ${alt.ch}%입니다.` : p.hard ? '' : ' 먼저 징병으로 병력을 모으시길 권합니다.'}` : '';
+  const html = (low ? `<p><b>${esc(lowT)}</b></p>` : '') + (p.hard && !low ? `${esc(tEul)} 병력만 늘려서는 함락하기 어렵습니다(${esc(p.hard)}). 더 가까운 성을 먼저 얻거나 충차로 성벽을 깎으십시오. ` : `${esc(tEul)} 상대하려면 약 <b>${p.need.toLocaleString()}명</b>이 필요합니다. `) + `${low ? '지금 짠 편성은 이렇습니다.' : '이렇게 보내시면 좋겠습니다.'}${planHtml(p)}<span class="sc">먼저 나가는 병력만으로 승산 약 ${pc}%, 증원 대기군까지 넣으면 약 ${pcAll}%.${short}${adv}</span>${supT ? `<br><span class="sc">${esc(supT)}</span>` : ''}${gogT ? `<br><span class="sc">${esc(gogT)}</span>` : ''}<br><span class="sc">진형: 창병·검병을 앞에, 궁병은 두 칸 뒤에 두면 궁병이 덜 다치고 앞줄이 엄호를 받습니다.${t.kind === 'atk' && t.city ? (techOf(S.player)['충차'] <= S.turn ? ' 충차를 붙이면 성벽이 빨리 무너집니다.' : ' 충차를 개발해 두면 성벽을 빨리 무너뜨릴 수 있습니다.') : ''}</span>`;
   const choices = [
     ...(low ? [alt ? { t: `대신 ${alt.t.name} 치기 (${alt.ch}%)`, kw: 'ok', f: () => window.quickAttack(alt.t) } : { t: '징병부터 하자', kw: 'ok', f: () => { try { staffCouncil(); } catch (e) {} } }] : []),
     { t: low ? (gog ? '그래도 출진 (연통도 보내)' : '그래도 출진') : gog ? '그래, 그렇게 해 (연통도 보내)' : '그래, 그렇게 해', kw: low ? undefined : 'ok', f: () => { staffGo(t, p); if (gog) goguryeoAsk(t.city); } },
@@ -5832,7 +5835,7 @@ function staffPlan(t, opt = {}) {
   choices.push({ t: '그만두자', kw: 'no' });
   const delta = opt.prev != null ? p.sent - opt.prev : null;
   const sayTop = opt.why === 'edit' && opt.prev != null ? `${eNotes.join(' ')} 출진 ${fmt(p.sent)}명, ${sl} ${pc}%입니다.`
-    : delta == null ? `${tName}에 ${fmt(p.need)}명 필요, 출진 ${fmt(p.sent)}명으로 ${sl} ${pc}%입니다.${low ? ' ' + lowT : ''}`
+    : delta == null ? `${p.hard ? `${eun(tName)} 병력만으로는 어렵습니다(${p.hard}). 지금 출진` : `${tName}에 ${fmt(p.need)}명 필요, 출진`} ${fmt(p.sent)}명으로 ${sl} ${pc}%입니다.${low ? ' ' + lowT : ''}`
     : delta > 0 ? `${opt.why === 'cav' ? '기병' : '병력'} ${fmt(delta)} 더해 출진 ${fmt(p.sent)}명, ${sl} ${pc}%입니다.`
     : `더 보낼 ${opt.why === 'cav' ? '기병' : '병력'}이 없습니다(성마다 1,500은 남김), 출진 ${fmt(p.sent)}명, ${sl} ${pc}%입니다.`;
   const bjp = t.kind === 'atk' && p.parts.some(x => x.role === '선봉' && !x.off && !x.field) ? bujangHint(p.parts.find(x => x.role === '선봉').city, t.city) : '';

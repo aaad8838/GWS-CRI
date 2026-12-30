@@ -3179,6 +3179,7 @@ async function showBattle(r) {
   { const me0 = youA ? r.a0 : r.d0, me1 = youA ? r.a1 : r.d1, e0 = youA ? r.d0 : r.a0, e1 = youA ? r.d1 : r.a1, mine = youA || r.df === S.player;
     V.fieldSay = mine ? `장군님께 보고합니다! ${r.where ? r.where + ' 싸움, ' : ''}${win ? '우리가 이겼습니다' : '우리가 밀렸습니다'}! 우리 ${fmt(me0)}에서 ${fmt(me1)}, 적 ${fmt(e0)}에서 ${fmt(e1)}. ${win ? '사기 드높습니다! 충성!' : '군을 추슬러 다시 싸우겠습니다. 충성!'}` : `장군님께 보고합니다! ${r.where ? r.where + '에서 ' : ''}${af.n}과 ${df.n}이 싸워 ${r.aWin || r.captured ? af.n : df.n}이 이겼습니다. 충성!`; }
   { const ms = (r.skills || []).filter(x => x.f === S.player); if (ms.length && V.fieldSay) V.fieldSay = `${ms[0].who}의 ${ms[0].say || ms[0].name}이다! ` + V.fieldSay; }
+  V.radioSeq = null; try { if (radioOn() && (youA || r.df === S.player)) V.radioSeq = radioBattle(r, win, youA); } catch (e) { logErr('radio', e); }
   if (r.captured) r.shown = true; V.mHex = r.q; V.mHexOk = r.q != null; const p = modal(h); if (r.q != null) focusHex(r.q, bTitle(r)); (r.skills || []).forEach((sk, k) => skillFlash(sk, k, r)); if (typeof battleSfx === 'function') battleSfx(r); if (typeof battleScene === 'function') battleScene(r, win);
   setTimeout(() => { const ba = $('ba'), bd = $('bd'); if (ba) ba.style.width = pct(r.a1, r.a0) + '%'; if (bd) bd.style.width = pct(r.d1, r.d0) + '%'; }, 60);
   const m = await p; if (m === 'fast') { V.fast = true; toast('전투 보고를 끕니다 (메뉴에서 다시 켬)'); }
@@ -5460,6 +5461,43 @@ function staffOpen(kind) {
   if (kind === 'atk') staffAttack(); else staffReport(true);
   showEvents();
 }
+/* 라디오 장면 (1230l, 총재 12/30 12:30 「라디오 삼국지처럼 귀로만 들어도 재밌게」 — 방송 대본·목소리·음악은 안 가져옴, 대사는 상상)
+   해설자(M5) → 우리 장수 → 적장 → 해설자 결과 → 현장 보고(숫자). 큰 고비(함락·큰 싸움)는 길게, 평소엔 짧게.
+   ★ 대사 끼우는 자리: window.HD_RADIO (radio_lines.js, 없어도 됨)
+     { chars: { '장수 이름': { voice:'M2', tag:'감초', open:[..], win:[..], lose:[..], enemy:[..] } }, narr: { open:[..], win:[..], lose:[..] } }
+     글 안 {우리}{적}{성}{곳}{철}{우리군}{적군} 은 실제 값으로 바뀜. 장수 이름은 r.an/r.dn 첫 장수(「…장군」 꼬리 없이). */
+function radioOn() { try { return localStorage.getItem('donghae_radio') !== '0'; } catch (e) { return true; } }
+function radioBattle(r, win, youA) {
+  const R = window.HD_RADIO || {}, pick = L => L && L.length ? L[Math.floor(Math.random() * L.length)] : null;
+  const clean = s => String(s || '').replace(/\s*(장군|부대)$/, '');
+  const us = clean((youA ? r.an : r.dn)[0]) || '우리 장수', them = clean((youA ? r.dn : r.an)[0]) || '적장';
+  const big = r.captured || Math.max(r.a0, r.d0) >= 15000, sea = bSea(r);
+  const m = S.month, season = m >= 3 && m <= 5 ? '봄' : m <= 8 ? '여름' : m <= 11 ? '가을' : '겨울';
+  const place = r.where || (sea ? '거친 바다' : (() => { let b = null, bd = 1e9; if (r.q != null) for (const c of S.cities) { const d = hdist(CITY_HEX[c.id], r.q); if (d < bd) { bd = d; b = c; } } return b ? `${b.name} 들판` : '들판'; })());
+  const sub = s => String(s).replace(/\{우리\}/g, us).replace(/\{적\}/g, them).replace(/\{성\}/g, r.where || place).replace(/\{곳\}/g, place).replace(/\{철\}/g, season).replace(/\{우리군\}/g, fmt(youA ? r.a0 : r.d0)).replace(/\{적군\}/g, fmt(youA ? r.d0 : r.a0));
+  const N = R.narr || {};
+  const openN = pick(N.open) || pick(sea ? ['{철} 바다, 물마루가 뱃전을 때립니다.', '안개 낀 {곳}. 노 젓는 소리만 들립니다.', '{곳} 위로 갈매기가 흩어집니다. 돛이 마주 섭니다.']
+    : r.where ? ['{철}의 {성}. 성벽 위 깃발이 바람에 찢어질 듯 펄럭입니다.', '해 질 녘 {성}. 성문 앞에 사다리가 세워집니다.', '{성} 성벽 아래, 북소리가 땅을 울립니다.']
+    : ['{철}의 {곳}. 군사들이 숨을 죽였습니다.', '새벽 {곳}. 말들이 콧김을 뿜습니다.', '해 질 녘 {곳}. 두 깃발이 마주 섰습니다.']);
+  const ch = (R.chars || {}), cu = ch[us] || {}, ce = ch[them] || {};
+  const usOpen = pick(cu.open) || pick(youA ? ['{적}! 오늘 이 {곳}이 너의 끝이다!', '모두 들어라! 내 뒤만 따라오너라!', '북을 울려라! 앞으로!'] : ['{적}이 왔구나. 한 발짝도 물러서지 마라!', '성을 지켜라! 여기가 우리 집이다!', '활을 당겨라! 가까이 올 때까지 기다려라!']);
+  const enLine = pick(ce.enemy || ce.open) || pick(['흥, {우리}이라. 이름은 들어 봤다!', '겁먹지 마라! 수는 우리가 많다!', '저 깃발을 꺾는 자에게 큰 상을 내리겠다!', '물러서는 자는 내가 벤다!']);
+  const endN = pick(win ? N.win : N.lose) || pick(win ? (r.captured && youA ? ['성문이 부서지고, {성}에 우리 깃발이 오릅니다!', '함성이 {성}을 덮습니다. 성이 우리 것이 되었습니다!'] : ['{적}의 군사가 흩어집니다. {곳}에 우리 함성이 울립니다!', '해가 지기 전에 승부가 났습니다. 우리가 이겼습니다!'])
+    : ['{우리}의 군사가 한 걸음씩 밀려납니다…', '먼지가 가라앉자, 우리 깃발이 기울어 있습니다…']);
+  const usEnd = pick(win ? cu.win : cu.lose) || (big ? pick(win ? ['하하! 보았느냐! 오늘 술은 내가 산다!', '다친 자부터 챙겨라. 잘 싸웠다!'] : ['분하다… 하지만 다시 온다!', '물러나라! 다음엔 반드시 갚는다!']) : null);
+  const ourV = fieldVoice(), enV = ourV === 'M4' ? 'M2' : 'M4';
+  const seq = [{ v: 'M5', t: sub(openN) }, { v: ourV, t: sub(usOpen), who: us }, { v: enV, t: sub(enLine), who: them }];
+  if (big && (cu.tag || ce.tag)) { const g2 = pick((cu.tag ? cu : ce).gag); if (g2) seq.push({ v: (cu.tag ? ourV : enV), t: sub(g2) }); }
+  seq.push({ v: 'M5', t: sub(endN) }); if (usEnd) seq.push({ v: ourV, t: sub(usEnd), who: us });
+  return big ? seq : [seq[0], seq[1], seq[seq.length - (usEnd ? 2 : 1)]]; // 평소엔 세 마디
+}
+function radioPlay(seq, fs, box) {
+  const L = [...seq]; const ev = V.curEv;
+  const go = () => { if (!$('modal').classList.contains('on') || V.curEv !== ev) return; const x = L.shift();
+    if (!x) { if (fs) staffSay(fs.replace(/^장군님께 보고합니다! /, '보고합니다! '), { field: true }).then(() => autoShut && box && autoShut(box)); return; }
+    staffSay(x.t, { voice: x.v, full: true }).then(() => setTimeout(go, 220)); };
+  go();
+}
 /* 보급관 보고 (1230k, 총재 「보급선 보고는 전투 현장과 다르게. 무슨 성을 공격 중인 병력인지, 계속 공격할까요 후퇴할까요」):
    현장 장수가 아니라 보급관(군량관)이 따로 보고. 부대마다 하는 일(○○ 공격 중/이동 중/머무는 중)·병력·버틸 달·승산을 말하고, 참모가 하나를 권함. 여러 부대면 한 장에 묶음 */
 function cutReport() {
@@ -5892,11 +5930,12 @@ function voiceModal() {
     go(); return;
   }
   V.modalRest = null;
+  if (V.radioSeq && $('mbox').querySelector('.bt')) { const rs = V.radioSeq, fs = V.fieldSay; V.radioSeq = V.fieldSay = null; setTimeout(() => { if ($('modal').classList.contains('on')) radioPlay(rs, fs, null); }, 700); return; } // 1230l 라디오 장면
   if (V.curEv?.sayFull && say) { const box = $('mbox').firstElementChild; staffSay(say, { full: true, voice: 'M5' }).then(() => autoShut(box)); return; } // 1230k 게임 플레이 추천: 줄이지 않고 끝까지
   if (STAFF.keep) { const full = PACE.v === 'normal' ? (modalFull().length > (say || '').length ? modalFull() : say) || modalSummary() : say || modalSummary(); let first = PACE.v === 'normal' ? full : sayShort(full); // 총사령관 「말이 너무 길어, 오케이로 끝내자」 (1227m): 한 문장 + 「오케이?」, 나머지는 「자세히」
     { const rest = full.slice(full.indexOf(first.replace(/…$/, '')) + first.replace(/…$/, '').length).trim(); if (rest.length > 10) V.modalRest = rest; }
     const ops = voiceOpts($('mbox'), '[data-m]'), hasOk = !!$('mbox').querySelector('[data-kw="ok"]');
-    const txt = first; /* 녹화5: 「오케이?」 꼬리 빼고 보고만 */ if ($('mbox').querySelector('.bt')) { const fs = V.fieldSay; V.fieldSay = null; setTimeout(() => { if ($('modal').classList.contains('on')) staffSay(fs || txt, { field: true }); }, 2800); } else { const box = $('mbox').firstElementChild; staffSay(txt, { full: PACE.v === 'normal' }).then(() => autoShut(box)); } }
+    const txt = first; /* 녹화5: 「오케이?」 꼬리 빼고 보고만 */ if ($('mbox').querySelector('.bt')) { const fs = V.fieldSay, rs = V.radioSeq; V.fieldSay = null; V.radioSeq = null; setTimeout(() => { if (!$('modal').classList.contains('on')) return; if (rs) radioPlay(rs, fs, null); else staffSay(fs || txt, { field: true }); }, rs ? 900 : 2800); } else { const box = $('mbox').firstElementChild; staffSay(txt, { full: PACE.v === 'normal' }).then(() => autoShut(box)); } }
   else if (say) { const f1 = sayShort(say); const rest = say.slice(say.indexOf(f1.replace(/…$/, '')) + f1.replace(/…$/, '').length).trim(); if (rest.length > 10) V.modalRest = rest; staffSay(f1).then(() => { if (ask) autoListen(); }); }
 }
 // 고를 것이 없는 알림은 말이 끝나면 저절로 닫고 진행 (녹화5 「다가왔습니다 하고 끝나면 돼, 오케이 안 해도」)
@@ -7906,6 +7945,10 @@ const DIP = (() => {
 { const _dH = heardFinal; heardFinal = function (text, alts) {
     try { if (S && !$('title').classList.contains('on')) { const t = fixHeard(String(text || '')); const open = $('modal').classList.contains('on');
       if (!open && /백가제해\s*회의/.test(t)) { cultureCouncil(); return; }
+      if (/(장군|장수)\s*그림\s*(옛|예전|원래)|옛\s*(장군|장수)\s*그림/.test(t)) { try { localStorage.setItem('donghae_gen', '0'); } catch (e) {} staffSay('다음에 열 때부터 옛 장군 그림으로 돌아갑니다. 「새 장군 그림」 하시면 다시 바뀝니다.'); return; }
+      if (/새\s*(장군|장수)\s*그림/.test(t)) { try { localStorage.setItem('donghae_gen', '1'); } catch (e) {} staffSay('다음에 열 때부터 나라별 새 장군 그림이 나옵니다.'); return; }
+      if (/라디오\s*(장면\s*)?(꺼|끄|그만|빼)/.test(t)) { try { localStorage.setItem('donghae_radio', '0'); } catch (e) {} staffSay('라디오 장면을 끕니다. 싸움은 짧은 보고만 드리겠습니다.'); return; }
+      if (/라디오\s*(장면\s*)?(켜|틀|들려|다시)/.test(t)) { try { localStorage.setItem('donghae_radio', '1'); } catch (e) {} staffSay('라디오 장면을 켭니다. 싸움마다 해설과 장군들 목소리가 나옵니다.'); return; }
       if (!open && /(플레이\s*)?추천\s*(들려|다시|읽어|말해)|게임\s*플레이\s*추천/.test(t)) { playRec(); showEventsSoon(); return; }
       if ((!open || /외교\s*회의/.test(t)) && DIP.heard(t)) return;
       if (!open && V.pick) { /* 1230f: 지도에서 고르기 대신 성 이름을 말로 */

@@ -637,9 +637,9 @@ function formation(h) {
   for (const a of arms) {
     const enemies = [...S.armies.filter(b => atWar(a.f, b.f)).map(b => b.q), ...S.cities.filter(c => c.owner && atWar(a.f, c.owner)).map(c => CITY_HEX[c.id])];
     if (!enemies.length) continue; const near = enemies.sort((x, y) => hdist(a.q, x) - hdist(a.q, y))[0];
-    if (fwd) { a.dest = near; a.path = findPath(a.q, near) || []; n++; continue; }
+    if (fwd) { a.dest = near; a.path = findPath(a.q, near) || []; aLog(a, '총재 명', '진형 「앞으로」'); n++; continue; }
     const home = nearestCity(S.player, a.q); if (!home) continue; const p = findPath(a.q, CITY_HEX[home.id]) || [];
-    const step = p.find(x => hdist(x, near) >= 2) ?? p[0]; if (step == null) continue; a.dest = step; a.path = findPath(a.q, step) || []; n++;
+    const step = p.find(x => hdist(x, near) >= 2) ?? p[0]; if (step == null) continue; a.dest = step; a.path = findPath(a.q, step) || []; aLog(a, '총재 명', '진형 「뒤로」'); n++;
   }
   return n ? `명 받았습니다. ${UT[kind[0]].n} ${n}부대를 ${fwd ? '앞으로 내보냅니다' : '뒤로 물려 두 칸 거리를 둡니다'}. 충성!` : '움직일 곳이 마땅치 않습니다.';
 }
@@ -759,9 +759,9 @@ function fight(a, target) { // a 부대가 target(부대 또는 성)을 침
   bondUp(A.offs, rep); bondUp(D.offs, rep);
   // 결과 처리
   if (D.isCity && (D.troops <= 0 || D.city.def <= 0) && A.troops >= 250) { if (D.city.def <= 0 && D.troops > 0) rep.extra.push('성벽이 무너져 성이 떨어졌습니다.'); captureCity(D.city, a, rep); }
-  if (!D.isCity && D.troops < 250) destroyArmy(D.army, A.f, rep);
-  if (A.troops < 250) destroyArmy(a, D.f, rep);
-  else if (!r.aWin && A.troops < r.a0 * .35) { a.path = []; a.dest = null; rep.extra.push(`${F(a.f).n}군이 물러났습니다.`); }
+  if (!D.isCity && D.troops < 250) { destroyArmy(D.army, A.f, rep); if (a.f === S.player && A.troops >= 250) { if (a.dest === D.army.q || a.dest === a.q) { a.dest = null; a.path = []; } winHome(a, '적 부대를 무찌름'); } }
+  if (A.troops < 250) { destroyArmy(a, D.f, rep); if (!D.isCity && D.army && D.army.f === S.player && S.armies.includes(D.army)) winHome(D.army, '쳐들어온 적 부대를 무찌름'); }
+  else if (!r.aWin && A.troops < r.a0 * .35) { a.path = []; a.dest = null; aLog(a, '싸움', '싸움에서 크게 져서 멈춤'); rep.extra.push(`${F(a.f).n}군이 물러났습니다.`); }
   // 이야기 사건 훅
   storyBattle(rep);
   if (typeof staffFight === 'function') staffFight(rep, a);
@@ -831,6 +831,8 @@ function terrRatio(c) { let own = 0; for (let i = 0; i < N; i++) if (REG[i] === 
 
 /* ───────── 이동 ───────── */
 function moveArmy(a) {
+  if (a.f === S.player) { const L = a.hist?.[a.hist.length - 1]; if (!L ? a.dest != null : L.to !== a.dest) aLog(a, null);
+    if (a.atk != null) { const c = cityById(a.atk); if (!c || c.owner === S.player || !c.owner || !atWar(c.owner, S.player)) { a.atk = null; if (a.dest === CITY_HEX[c?.id]) { a.dest = null; a.path = []; } winHome(a, c && c.owner === S.player ? `목표 ${c.name}${(c.name.charCodeAt(c.name.length - 1) - 0xAC00) % 28 ? '이' : '가'} 이미 우리 성이 됨` : `목표 ${c ? c.name : '성'}${c && (c.name.charCodeAt(c.name.length - 1) - 0xAC00) % 28 ? '과' : '와'} 더 싸우지 않게 됨`); } } }
   a.anim = [a.q];
   if (confOn(a)) return; // 혼란: 이번 달은 못 움직임
   rangedFire(a); // 궁병·발석차: 두 칸 밖에서 먼저 쏨
@@ -848,7 +850,7 @@ function moveArmy(a) {
       if (!a.detour) { a.detour = 1; const av = new Set(S.armies.filter(b => b.f !== a.f && !atWar(a.f, b.f)).map(b => b.q)); for (const cc of S.cities) if (cc.owner !== a.f && !atWar(a.f, cc.owner)) av.add(CITY_HEX[cc.id]); const alt = a.dest != null ? findPath(a.q, a.dest, av) : null; if (alt && alt.length && alt[0] !== nx && !av.has(alt[0])) { a.path = alt; continue; } }
       a.q = nx; a.path.shift(); mp -= cost; a.anim.push(nx); if (mp <= 0) break; continue;
     }
-    if (a.auto && ((en && atWar(a.f, en.f)) || (!en && c && c.owner !== a.f && atWar(a.f, c.owner)))) { a.path = []; a.dest = null; break; } /* 자동 수색대는 싸우지 않고 비켜 감 */
+    if (a.auto && ((en && atWar(a.f, en.f)) || (!en && c && c.owner !== a.f && atWar(a.f, c.owner)))) { a.path = []; a.dest = null; aLog(a, '자동', '자동 수색대가 적을 만나 멈춤'); break; } /* 자동 수색대는 싸우지 않고 비켜 감 */
     if (en) { if (atWar(a.f, en.f)) { if (met(a.f, en.f) || true) { S.met[relKey(a.f, en.f)] = 1; fight(a, en); } } else a.path = []; break; }
     if (c && c.owner !== a.f) { if (atWar(a.f, c.owner)) { if (c.owner) S.met[relKey(a.f, c.owner)] = 1; fight(a, c); } else a.path = []; break; }
     a.q = nx; a.path.shift(); mp -= cost; a.anim.push(nx); ruinFarm(a, nx);
@@ -936,7 +938,7 @@ function aiTurn(f) {
         const offs = idle.slice().sort((a, b) => (b.lead + b.war) - (a.lead + a.war)).slice(0, Math.min(3, idle.length));
         const troops = Math.round(c.troops * .7 / 100) * 100;
         const a = makeArmy(f, c, offs, troops);
-        a.dest = CITY_HEX[tgt.id]; a.path = findPath(a.q, a.dest) || [];
+        a.dest = CITY_HEX[tgt.id]; a.path = findPath(a.q, a.dest) || []; aLog(a, '맡김', `${tgt.name} 공격(맡긴 성의 판단)`);
         if (!a.path.length) { mergeInto(a, c); } else busy.add(a.dest);
         continue;
       }
@@ -959,10 +961,10 @@ function aiArmies(f) {
     if (a.path?.length || (a.dest != null && a.dest !== a.q)) continue;
     // 가까운 적 부대가 있으면 그쪽으로
     const foe = S.armies.find(b => b.f !== a.f && atWar(a.f, b.f) && met(a.f, b.f) && hdist(a.q, b.q) <= 4 && b.troops < a.troops * 1.3);
-    if (foe) { a.dest = foe.q; a.path = findPath(a.q, foe.q) || []; continue; }
+    if (foe) { a.dest = foe.q; a.path = findPath(a.q, foe.q) || []; aLog(a, '맡김', '가까운 적 부대를 침'); continue; }
     const tgt = pickTarget(f, { troops: a.troops / .7 }, busy, a.q);
-    if (tgt) { a.dest = CITY_HEX[tgt.id]; a.path = findPath(a.q, a.dest) || []; busy.add(a.dest); continue; }
-    const home = nearestCity(f, a.q); if (home) { a.dest = CITY_HEX[home.id]; a.path = findPath(a.q, a.dest) || []; }
+    if (tgt) { a.dest = CITY_HEX[tgt.id]; a.path = findPath(a.q, a.dest) || []; aLog(a, '맡김', `${tgt.name} 공격(맡긴 판단)`); busy.add(a.dest); continue; }
+    const home = nearestCity(f, a.q); if (home) { a.dest = CITY_HEX[home.id]; a.path = findPath(a.q, a.dest) || []; aLog(a, '맡김', '할 일이 없어 가까운 성으로'); }
   }
 }
 function pickTarget(f, c, busy, from) {
@@ -984,6 +986,35 @@ function makeArmy(f, c, offs, troops) {
   if (!offs.length) { a.bujang = 1; a.label = `${c.name} 부장`; } // 장수가 없으면 부장이 이끈다 (장수보다 약함)
   S.armies.push(a); return a;
 }
+/* 부대 행선 기록 (1230d, 총재 「지난번에 여기 보냈는데 왜 저쪽에 가 있어? 물으면 답해야」): 우리 부대만, 갈 곳이 바뀔 때마다 언제·누구 뜻·까닭. 기록 없는 바뀜은 「?」로 남겨 몰래 바뀌는 곳을 찾음 */
+function aLog(a, k, w) {
+  try { if (!a || !S || a.f !== S.player) return; const h = a.hist || (a.hist = []); const L = h[h.length - 1];
+    if (L && L.to === a.dest && L.t === S.turn) { if (k && L.k === '?') { L.k = k; L.w = w || L.w; } return; }
+    if (L && L.to === a.dest && !k) return;
+    h.push({ t: S.turn, at: a.q, to: a.dest, k: k || '?', w: w || '' }); if (h.length > 12) h.splice(0, h.length - 12);
+    if (k && /총재|작전/.test(k)) { a.hold = a.dest == null ? 1 : 0; const ci = a.dest != null ? HEX_CITY[a.dest] : -1, c = ci >= 0 ? S.cities[ci] : null; a.atk = c && c.owner !== S.player ? c.id : null; }
+  } catch (e) {}
+}
+/* 이기면 회군 (1230d, 총재 「성을 점령하거나 부대를 무찌르면 기본적으로 가까운 성으로 회군」「멀리 원정 나간 부대가 들어와 버릴까?」):
+   성을 치러 가는 원정 부대는 목표를 얻을 때까지 계속 감(성을 얻으면 그 성에 들어가 지킴). 목표 없이 들판에서 이긴 부대·목표가 사라진 부대만
+   가까운 우리 성이 한 달 길 안이면 저절로 들어가고, 더 멀면 참모가 한 번 여쭘. 「멈춰」로 세운 부대(a.hold)는 그대로 */
+const roP = s => { const ch = String(s).charCodeAt(String(s).length - 1) - 0xAC00; return ch >= 0 && ch < 11172 && ch % 28 !== 0 && ch % 28 !== 8 ? '으로' : '로'; };
+const eulP = s => { const ch = String(s).charCodeAt(String(s).length - 1) - 0xAC00; return ch >= 0 && ch < 11172 && ch % 28 !== 0 ? '을' : '를'; };
+function homeOf(a) { let best = null; for (const c of fCities(S.player)) { const p = findPath(a.q, CITY_HEX[c.id]); if (!p) continue; const mo = Math.max(1, Math.ceil(p.reduce((s, j) => s + tcost(j), 0) / 8)); if (!best || mo < best.mo || (mo === best.mo && p.length < best.p.length)) best = { c, p, mo }; } return best; }
+function winHome(a, why) {
+  try { if (!a || a.f !== S.player || a.hold || !S.armies.includes(a)) return;
+    if (a.dest != null) { const ci = HEX_CITY[a.dest], c = ci >= 0 ? S.cities[ci] : null; if (c && c.owner !== S.player && c.owner && atWar(c.owner, S.player)) return; } // 원정 중: 계속 감
+    const h = homeOf(a); if (!h) return; const nm = typeof armyName === 'function' ? armyName(a) : (a.label || '우리 부대');
+    if (h.mo <= 1) { a.dest = CITY_HEX[h.c.id]; a.path = h.p.slice(); aLog(a, '자동', `${why}, 가까운 ${h.c.name}${roP(h.c.name)} 회군`); return; }
+    if (a.homeAsk === S.turn) return; a.homeAsk = S.turn;
+    const foe = S.cities.filter(c => c.owner && c.owner !== S.player && atWar(c.owner, S.player)).map(c => ({ c, d: hdist(a.q, CITY_HEX[c.id]) })).filter(x => x.d <= 6).sort((x, y) => x.d - y.d)[0];
+    const ch = [{ t: `${h.c.name}${roP(h.c.name)} 회군`, kw: 'ok', f: () => { if (!S.armies.includes(a)) return; a.dest = CITY_HEX[h.c.id]; a.path = findPath(a.q, a.dest) || []; aLog(a, '참모 건의·총재 허락', `${why}, ${h.c.name} 회군`); staffSay(`${nm}, ${h.c.name}${roP(h.c.name)} 돌아옵니다.`); } }];
+    if (foe) ch.push({ t: `가까운 ${foe.c.name} 치기`, f: () => { if (!S.armies.includes(a)) return; a.dest = CITY_HEX[foe.c.id]; a.path = findPath(a.q, a.dest) || []; aLog(a, '참모 건의·총재 허락', `${why}, 가까운 ${foe.c.name} 공격`); staffSay(`${nm}, ${foe.c.name}${roP(foe.c.name)} 나아갑니다.`); } });
+    ch.push({ t: '그 자리에 있어', kw: 'no', f: () => { a.hold = 1; } });
+    staffCard('원정 부대', `<b>${esc(nm)}</b> — ${esc(why)}. 가까운 우리 성 ${esc(h.c.name)}까지 약 ${h.mo}달 길입니다.`, `${nm}, ${why}. ${h.c.name}까지 ${h.mo}달 길입니다. 회군할까요${foe ? `, 가까운 ${foe.c.name}${eulP(foe.c.name)} 칠까요` : ''}?`, ch);
+  } catch (e) { logErr('winHome', e); }
+}
+function aSweep() { try { for (const a of S.armies) if (a.f === S.player) { const L = a.hist?.[a.hist.length - 1]; if (!L ? a.dest != null : L.to !== a.dest) aLog(a, a.dest == null && L && hdist(a.q, L.to ?? a.q) === 0 ? '도착' : null); } } catch (e) {} }
 
 /* ───────── 명령 ───────── */
 function doDevelop(c, o, k) {
@@ -2188,7 +2219,7 @@ function scoutPlan() {
     let best = null, bd = 1e9;
     for (let i = 0; i < N; i++) { if (ex[i] || T[i] < 2 && T[a.q] >= 2 || foe.has(i) || taken.has(i)) continue; const d = hdist(a.q, i); if (d < 3 || d > 30) continue; const sc = d + (T[i] < 2 ? 6 : 0) + Math.random() * 3; if (sc < bd) { bd = sc; best = i; } }
     if (best == null) { a.auto = 0; a.dest = null; news(`🔭 ${scoutName(a)}: 둘레에 더 살필 땅이 없어 자동 탐색을 멈췄습니다.`); continue; }
-    taken.add(best); const p = findPath(a.q, best, foe); if (!p || !p.length) { a.dest = null; continue; } a.dest = best; a.path = p;
+    taken.add(best); const p = findPath(a.q, best, foe); if (!p || !p.length) { a.dest = null; continue; } a.dest = best; a.path = p; aLog(a, '자동', '자동 탐색');
   }
 }
 const scoutApprox = n => n < 1500 ? '천 명 남짓' : n < 8000 ? `약 ${Math.round(n / 1000)}천` : `약 ${Math.round(n / 10000) || 1}만`;
@@ -2401,7 +2432,7 @@ async function endTurn0() {
   try { scoutReport(); } catch (e) { console.warn('scout', e); }
   try { seaClash(); } catch (e) { console.warn(e); }
   economy();
-  S.turn++; S.month++; if (S.month > 12) { S.month = 1; S.year++; }
+  aSweep(); S.turn++; S.month++; if (S.month > 12) { S.month = 1; S.year++; }
   updateVision();
   const found = updateMeetings();
   monthlyStory();
@@ -2927,7 +2958,7 @@ function onTap(sx, sy) {
 function setDest(a, i) { if (a && a.f === S.player) undoMark(`${a.label || '부대'} 이동`);
   if (T[i] === 0) return toast('너무 먼 바다라 배가 갈 수 없습니다');
   const p = findPath(a.q, i); if (!p) return toast('갈 수 있는 길이 없습니다');
-  a.path = p; a.dest = i;
+  a.path = p; a.dest = i; aLog(a, V.voiceT && Date.now() - V.voiceT < 5000 ? '총재 말' : '총재 손', '갈 곳 지정');
   const months = Math.max(1, Math.ceil(p.reduce((s, j) => s + tcost(j), 0) / 8));
   const c = cityAt(i);
   toast(`${c ? c.name : '목적지'}까지 약 ${months}달${c && c.owner !== S.player && atWar(S.player, c.owner) ? ' · 도착하면 공격' : ''}`);
@@ -3003,7 +3034,7 @@ $('panel').addEventListener('click', e => {
   const a = b.dataset.a, s = V.sel;
   if (s?.army) {
     const ar = S.armies.find(x => x.id === s.army); if (!ar) return;
-    if (a === 'stop') { ar.path = []; ar.dest = null; }
+    if (a === 'stop') { ar.path = []; ar.dest = null; aLog(ar, '총재 명', '멈춤'); }
     if (a === 'scout') toast(scoutToggle(ar)); if (a === 'auto') toast(scoutAuto(ar));
     if (a === 'home') { const c = nearestCity(S.player, ar.q); if (c) setDest(ar, CITY_HEX[c.id]); }
     if (a === 'reinf') { const c = nearOwn(ar); const n = Math.min(c.troops - 500, 3000); if (n <= 0) toast('성에 남은 병력이 없습니다'); else { c.troops -= n; ar.troops += n; toast(`${c.name}에서 ${n.toLocaleString()}명을 보충했습니다`); } }
@@ -3128,7 +3159,7 @@ function sendReinf(ar, cav, siegeCity) {
   const tr = r100(Math.min(c.troops - 1500, Math.max(2000, ar.troops * (cav ? .3 : .5))));
   const a = makeArmy(S.player, c, o ? [o] : [], tr); a.label = (cav ? '기병 증원' : '증원군') + (o ? '' : `(${c.name} 부장)`);
   if (cav) a.buff = { m: 1.15, until: S.turn + 3 };
-  a.dest = goal; a.path = src.p; focusHex(CITY_HEX[c.id], `${a.label} 출발 → ${siegeCity ? siegeCity.name : lead}`); // 안개 낀 목표 대신 떠나는 우리 성을 비춤 (1227o) refresh(); autosave();
+  a.dest = goal; a.path = src.p; aLog(a, '총재 명', `증원(${lead} 돕기)`); focusHex(CITY_HEX[c.id], `${a.label} 출발 → ${siegeCity ? siegeCity.name : lead}`); // 안개 낀 목표 대신 떠나는 우리 성을 비춤 (1227o) refresh(); autosave();
   const mo = Math.max(1, Math.ceil(src.p.reduce((s2, j) => s2 + tcost(j), 0) / 8));
   return `명 받았습니다. ${c.name}에서 ${o ? o.name + ' 장군이' : '부장이'} ${cav ? '기병' : '병력'} ${fmt(tr)}을 이끌고 ${siegeCity ? siegeCity.name + '을 치는 ' : ''}${lead}에게 갑니다. 약 ${mo}달. 충성!`;
 }
@@ -4558,7 +4589,7 @@ function heardFinal(text, alts) {
     if (/(어디|어느성|어떤성|누구부대|누구야|누구냐|몇명|얼마나남|몇이남|상대는|상대가누구|누구랑)/.test(h)) { if (a) { V.sel = { army: a.id, hex: a.q }; showPanel(); } focusHex(a ? a.q : c.q, `${c.lead} ${a ? fmt(a.troops) : ''}`); staffSay(ctxSay(c), { full: true }); return; }
     const btnR = open0 && $('mbox').querySelector('[data-m="reinf"],[data-m="cav"]');
     if (a && !btnR && /증원|기병더|병력더/.test(h) && /(보내|붙여|줘|해|가)/.test(h)) { staffSay(sendReinf(a, /기병/.test(h), null)); if (open0 && /^참모 보고 — 전황/.test($('mbox').querySelector('h2')?.textContent || '')) modalRes && modalRes('x'); return; }
-    if (a && !open0 && /(후퇴|물러|빠져|철수)/.test(h)) { const nc = nearestCity(S.player, a.q); if (nc) { a.dest = CITY_HEX[nc.id]; a.path = findPath(a.q, a.dest) || []; focusHex(a.dest, `${nc.name}로 후퇴`); refresh(); autosave(); staffSay(`${c.lead} 부대, ${ro(nc.name)} 물러납니다.`); return; } } }
+    if (a && !open0 && /(후퇴|물러|빠져|철수)/.test(h)) { const nc = nearestCity(S.player, a.q); if (nc) { a.dest = CITY_HEX[nc.id]; a.path = findPath(a.q, a.dest) || []; aLog(a, '총재 말', '후퇴 명령'); focusHex(a.dest, `${nc.name}로 후퇴`); refresh(); autosave(); staffSay(`${c.lead} 부대, ${ro(nc.name)} 물러납니다.`); return; } } }
   if (!open0 && /^(외교|외교창|장수|장수들|장수목록|옵션|메뉴|설정)(열어|보여|보자|창)?(줘|봐)?$/.test(h)) { const id = /외교/.test(h) ? 'bDip' : /장수/.test(h) ? 'bOff' : 'bMenu'; $(id).click(); return; } // 단추 이름을 말로 (1227t)
   if (/(빠르게|빨리|짧게)(해|가|진행|읽)|빠른진행/.test(h) && h.length <= 12) { PACE.set('fast'); staffSay('예, 짧게 하겠습니다.'); return; }
   if (/(천천히|끝까지|다)(읽|말)|정상진행|길게읽/.test(h) && h.length <= 14) { PACE.set('normal'); staffSay('예, 끝까지 읽어 드리겠습니다.'); return; }
@@ -4760,7 +4791,7 @@ function doTransferAll(to) {
     const spare = c.troops - 2000; if (spare < 300) continue;
     const tr = r100(Math.max(300, Math.min(spare, c.troops * .3)));
     const o = idleIn(c).sort((p, q) => (q.lead + q.war) - (p.lead + p.war))[0];
-    const a = makeArmy(S.player, c, o ? [o] : [], tr); a.dest = CITY_HEX[to.id]; a.path = path; if (!o) a.label = `${c.name} 부장`;
+    const a = makeArmy(S.player, c, o ? [o] : [], tr); a.dest = CITY_HEX[to.id]; a.path = path; if (!o) a.label = `${c.name} 부장`; aLog(a, '총재 말', `${c.name}→${to.name} 옮김`);
     slow = Math.max(slow, Math.ceil(path.reduce((s2, j) => s2 + tcost(j), 0) / 8)); sent.push([c.name, tr, !o]);
   }
   if (!sent.length) return `지금은 성마다 지킬 병력 2,000을 남기면 ${ro(to.name)} 보낼 병력이 없습니다. 징병부터 하시기를 건의합니다.`;
@@ -5352,7 +5383,7 @@ function directAttack(src, tgt, pick) {
   if (spare < 500) { const alt = fCities(S.player).filter(c => c !== src && c.troops - 1500 >= 1000 && findPath(CITY_HEX[c.id], CITY_HEX[tgt.id])).sort((a, b) => hdist(CITY_HEX[a.id], CITY_HEX[tgt.id]) - hdist(CITY_HEX[b.id], CITY_HEX[tgt.id]))[0]; return `${src.name}에는 내보낼 병력이 ${fmt(Math.max(0, src.troops))}뿐입니다.${alt ? ` ${alt.name} 병력으로 치라 하시면 됩니다.` : ''}`; }
   const offs = pick ? [pick] : S.offs.filter(o => o.st === 'serve' && o.f === S.player && o.city === src.id && o.army == null && !o.done && !(o.road > S.turn)).sort((a, b) => (b.lead + b.war) - (a.lead + a.war)).slice(0, 2);
   STAFF.opTgt = tgt.id;
-  const a = makeArmy(S.player, src, offs, spare); a.dest = CITY_HEX[tgt.id]; a.path = p.slice(); a.label = a.label || `${src.name} 부대`;
+  const a = makeArmy(S.player, src, offs, spare); a.dest = CITY_HEX[tgt.id]; a.path = p.slice(); a.label = a.label || `${src.name} 부대`; aLog(a, '총재 명', `${tgt.name} 공격`);
   const mo = Math.max(1, Math.ceil(p.reduce((s2, j) => s2 + tcost(j), 0) / 8)); focusHex(CITY_HEX[tgt.id], tgt.name); refresh(); autosave();
   return `명 받았습니다. ${src.name} ${offs.length ? offs[0].name + ' 장군' : '부장'} ${fmt(spare)}, ${ro(tgt.name)} 갑니다(약 ${mo}달).` + (offs.length ? '' : ' ' + bujangHint(src, tgt));
 }
@@ -5488,9 +5519,9 @@ function staffGo(t, p) {
   if (t.kind === 'def') st.handled.push(t.army.id);
   for (const x of p.parts) {
     if (x.role === '증원 대기군') { st.reserve = { city: x.city.id, off: x.off ? x.off.id : null, troops: x.troops }; continue; }
-    if (x.field) { const a = x.army; if (!S.armies.includes(a)) continue; a.dest = p.targetHex; a.path = findPath(a.q, a.dest) || []; st.armies.push(a.id); continue; }
+    if (x.field) { const a = x.army; if (!S.armies.includes(a)) continue; a.dest = p.targetHex; a.path = findPath(a.q, a.dest) || []; aLog(a, '작전 회의', '작전 회의 결정'); st.armies.push(a.id); continue; }
     const a = makeArmy(S.player, x.city, x.off ? [x.off] : [], Math.min(x.troops, x.city.troops)); a.label = x.off ? x.role : `${x.role}(${x.city.name} 부장)`;
-    a.dest = p.targetHex; a.path = findPath(a.q, a.dest) || []; st.armies.push(a.id);
+    a.dest = p.targetHex; a.path = findPath(a.q, a.dest) || []; aLog(a, '작전 회의', '작전 회의 결정'); st.armies.push(a.id);
   }
   const gq = S.ev?.greq; if (gq && st.tCity === gq.city && st.armies.length) { gq.sent = 1; staffSay(`명 받들겠습니다. 연개소문과의 약속대로 ${cname(cityById(gq.city))}에 증원군을 보냅니다. 충성!`); } else
   staffSay('명 받들겠습니다. 출동하겠습니다. 충성!'); if (st.reserve) toast(`증원 대기군은 ${cname(cityById(st.reserve.city))}에서 명을 기다립니다`);
@@ -5503,7 +5534,7 @@ function staffReinforce() {
   const hex = st.tCity ? CITY_HEX[st.tCity] : (S.armies.find(a => a.id === st.tArmy)?.q);
   if (hex == null) return;
   const a = makeArmy(S.player, c, o && st.reserve.off != null ? [o] : [], Math.min(st.reserve.troops, Math.max(0, c.troops - 500))); a.label = o && st.reserve.off != null ? '증원군' : `증원군(${c.name} 부장)`;
-  a.dest = hex; a.path = findPath(a.q, a.dest) || []; st.armies.push(a.id); st.reserve = null;
+  a.dest = hex; a.path = findPath(a.q, a.dest) || []; aLog(a, '작전 회의', '예비대 투입'); st.armies.push(a.id); st.reserve = null;
   toast('증원군이 출동했습니다'); refresh(); draw();
 }
 
@@ -5522,7 +5553,7 @@ function staffTurn() {
   const st = S.staff;
   if (st && (st.armies || []).length) {
     st.armies = st.armies.filter(id => S.armies.some(a => a.id === id));
-    if (st.tArmy) { const ta = S.armies.find(a => a.id === st.tArmy); if (ta) for (const id of st.armies) { const a = S.armies.find(x => x.id === id); a.dest = ta.q; a.path = findPath(a.q, a.dest) || []; } else st.tArmy = null; }
+    if (st.tArmy) { const ta = S.armies.find(a => a.id === st.tArmy); if (ta) for (const id of st.armies) { const a = S.armies.find(x => x.id === id); a.dest = ta.q; a.path = findPath(a.q, a.dest) || []; aLog(a, '작전', '노리던 적 부대가 움직여 뒤쫓음'); } else st.tArmy = null; }
     const hex = st.tCity ? CITY_HEX[st.tCity] : (S.armies.find(a => a.id === st.tArmy)?.q);
     const lead = S.armies.find(a => a.id === st.armies[0]);
     if (lead && hex != null && !st.approached && hdist(lead.q, hex) <= 3) {
@@ -5664,7 +5695,7 @@ function staffFight(rep, a) {
   st.start = st.start || {}; if (!st.start[a.id]) st.start[a.id] = rep.a0;
   if (!rep.aWin && a.troops < st.start[a.id] * .3 && S.armies.includes(a)) {
     const cx0 = STAFF.ctx; STAFF.lines.push({ title: '전황', focus: a.q, html: `장군님, <b>${esc(cx0.where)} ${esc(cx0.lead)} 부대</b>가 크게 꺾였습니다. <b>${fmt(a.troops)}명</b> 남았습니다. 상대는 ${esc(cx0.foe)}입니다. 물러나시겠습니까?`, say: `장군님, ${cx0.where} ${cx0.lead} 부대가 크게 꺾였습니다. ${fmt(a.troops)}명 남았습니다. 상대는 ${cx0.foe}입니다. 물러나시겠습니까?`,
-      choices: [{ t: '가까운 성으로 물러나라', kw: 'no', f: () => { const c = nearestCity(S.player, a.q); if (c && S.armies.includes(a)) { a.dest = CITY_HEX[c.id]; a.path = findPath(a.q, a.dest) || []; st.armies = st.armies.filter(x => x !== a.id); } } }, { t: '끝까지 싸워라', kw: 'ok', f: () => { st.quiet = true; } }] });
+      choices: [{ t: '가까운 성으로 물러나라', kw: 'no', f: () => { const c = nearestCity(S.player, a.q); if (c && S.armies.includes(a)) { a.dest = CITY_HEX[c.id]; a.path = findPath(a.q, a.dest) || []; aLog(a, '참모 건의·총재 허락', '보급이 끊겨 가까운 성으로 물러남'); st.armies = st.armies.filter(x => x !== a.id); } } }, { t: '끝까지 싸워라', kw: 'ok', f: () => { st.quiet = true; } }] });
     return;
   }
   const fire = rep.log.some(x => x.includes('화계') && rep.an.some(n => x.includes(n)));
@@ -5679,7 +5710,7 @@ function staffFight(rep, a) {
     const ours = S.armies.filter(x => st.armies.includes(x.id)).reduce((s, x) => s + x.troops, 0);
     const p0 = chance(ours * myQ(S.player), their), p1 = chance((ours + st.reserve.troops) * myQ(S.player), their);
     // 판단을 먼저 말하고 「오케이」만 받는다 (총사령관 「승률이 높으면 계속 치겠습니다, 그러면 나는 오케이」, 1227r)
-    const back = () => { for (const x of S.armies.filter(x => st.armies.includes(x.id))) { const nc = nearestCity(S.player, x.q); if (nc) { x.dest = CITY_HEX[nc.id]; x.path = findPath(x.q, x.dest) || []; } } st.armies = []; };
+    const back = () => { for (const x of S.armies.filter(x => st.armies.includes(x.id))) { const nc = nearestCity(S.player, x.q); if (nc) { x.dest = CITY_HEX[nc.id]; x.path = findPath(x.q, x.dest) || []; aLog(x, '작전', '작전을 거두어 가까운 성으로 돌아옴'); } } st.armies = []; };
     if (p1 - p0 >= 15 && p0 < 85) { lines.push(`다음 싸움 승산 ${p0}%, 증원하면 ${p1}%입니다. 증원군을 넣겠습니다.`); choices = [{ t: '증원군 투입', kw: 'ok', f: staffReinforce }, { t: '지금 병력으로 간다', kw: 'no' }]; }
     else if (p0 >= 45) { lines.push(`다음 싸움 승산 ${p0}%, 계속 치겠습니다!`); choices = [{ t: '계속 쳐라', kw: 'ok' }, { t: '증원군도 넣어라', kw: 'reinf', f: staffReinforce }]; }
     else { lines.push(`다음 싸움 승산 ${p0}%, 증원해도 ${p1}%입니다. 물러나겠습니다.`); choices = [{ t: '물러나라', kw: 'ok', f: back }, { t: '그래도 친다', kw: 'no' }]; }
@@ -7078,7 +7109,7 @@ function farSrc(tgt) {
 function expedition(src, tgt, troops, label) {
   const p = findPath(CITY_HEX[src.id], CITY_HEX[tgt.id]); if (!p) return `${src.name}에서 ${tgt.name}까지 갈 길이 없습니다.`;
   const offs = idleOffs(src).filter(o => !o.done && o.id !== F(S.player).ruler).sort((a, b) => (b.lead + b.war) - (a.lead + a.war)).slice(0, troops >= 6000 ? 2 : 1);
-  const a = makeArmy(S.player, src, offs, Math.min(troops, src.troops - 500)); a.dest = CITY_HEX[tgt.id]; a.path = p.slice(); a.label = label;
+  const a = makeArmy(S.player, src, offs, Math.min(troops, src.troops - 500)); a.dest = CITY_HEX[tgt.id]; a.path = p.slice(); a.label = label; aLog(a, '총재 명', `${tgt.name} 원정`);
   const gq = S.ev?.greq; if (gq && gq.city === tgt.id) gq.sent = 1;
   const mo = Math.max(1, Math.ceil(p.reduce((s2, j) => s2 + tcost(j), 0) / 8)); STAFF.opTgt = tgt.id; focusHex(CITY_HEX[tgt.id], tgt.name); refresh(); autosave();
   return `명 받들겠습니다. ${src.name}에서 ${label} ${fmt(a.troops)}(${offs.length ? offs.map(o => o.name).join('·') + ' 장군' : '부장'}), ${ro(tgt.name)} 떠납니다. 약 ${mo}달 걸립니다. 충성!`;
@@ -7523,6 +7554,33 @@ window.HD_FIX = t => tyFix(t).t;
   const enemyOK = c => !!c.owner && c.owner !== S.player && atWar(c.owner, S.player);
   const nearScore = c => Math.min(...fCities(S.player).map(m => hdist(CITY_HEX[m.id], CITY_HEX[c.id])));
   const whyNot = c => c.owner === S.player ? `${cname(c)}는 이미 우리 성입니다.` : !c.owner ? `${cname(c)}는 주인 없는 성입니다. 작전회의 대신 성을 눌러 「🤝 회유」로 얻을 수 있습니다.` : `${cname(c)}는 ${F(c.owner).n} 땅입니다. ${F(c.owner).n}와 싸우는 사이가 아니라 칠 수 없습니다. 아들 나라·동맹국은 치지 않습니다.`;
+  /* 「왜 저기 가 있어?」(1230d): 부대 행선 기록(a.hist)으로만 답함 — 기록 없으면 모른다고 함, 지어내지 않음 */
+  const WHYW = /(왜|어째서|누가\s*보냈|무슨\s*일로)/, WHYA = /(가\s*있|가있|갔|가는|가고|가니|있어|있니|있지|저기|저쪽|거기|그쪽|움직|보냈|부대|병력|군사)/;
+  const roJ = s => { const ch = String(s).charCodeAt(String(s).length - 1) - 0xAC00; return ch >= 0 && ch < 11172 && ch % 28 !== 0 && ch % 28 !== 8 ? '으로' : '로'; };
+  const placeOf = q => { let b = null, bd = 1e9; for (const c of S.cities) { const d = hdist(CITY_HEX[c.id], q); if (d < bd) { bd = d; b = c; } } return b ? (bd === 0 ? b.name : `${b.name} 근처`) : '들판'; };
+  const toTxt = q => q == null ? '멈춤' : (() => { const p = placeOf(q); return `${p}${roJ(p)}`; })();
+  const WHO = { '총재 명': '총재님 명으로', '총재 말': '총재님 말씀으로', '총재 손': '총재님이 지도에서 직접', '작전 회의': '작전 회의 결정으로', '작전': '작전 중에', '참모 건의·총재 허락': '참모 건의를 총재님이 허락하셔서', '맡김': '성에 맡긴 판단으로', '자동': '자동으로', '싸움': '싸움 결과로', '도착': '', '?': '' };
+  function whyArmy(t) {
+    const mine = S.armies.filter(a => a.f === S.player); if (!mine.length) { staffSay('지금 밖에 나가 있는 우리 부대가 없습니다.'); return; }
+    let a = null; const n = nrm(t);
+    for (const x of mine) for (const id of x.offs) { const o = offById(id); if (o && n.includes(nrm(o.name))) a = a || x; }
+    if (!a) { const h = cityHits(n, S.cities)[0]; if (h) { const q = CITY_HEX[h.c.id]; a = mine.slice().sort((x, y) => (x.dest === q ? -9 : 0) + hdist(x.q, q) - ((y.dest === q ? -9 : 0) + hdist(y.q, q)))[0]; } }
+    if (!a) a = mine.filter(x => x.hist?.length && S.turn - x.hist[x.hist.length - 1].t <= 2 && x.hist[x.hist.length - 1].k !== '도착').sort((x, y) => y.hist[y.hist.length - 1].t - x.hist[x.hist.length - 1].t)[0] || null;
+    if (!a && V.sel?.army != null) a = mine.find(x => x.id === V.sel.army) || null;
+    if (!a) a = mine.slice().sort((x, y) => ((y.hist?.[y.hist.length - 1]?.t) ?? -1) - ((x.hist?.[x.hist.length - 1]?.t) ?? -1))[0];
+    const nm = armyName(a), now = `${nm}(${a.troops.toLocaleString()})는 지금 ${placeOf(a.q)}에 있고, ${a.dest == null ? '멈춰 있습니다.' : `${toTxt(a.dest)} 가는 중입니다.`}`;
+    const H = (a.hist || []).filter(e => e.k !== '도착');
+    focusHex(a.q, nm);
+    if (!H.length) { staffSay(`${now} 이 부대는 행선 기록을 시작하기 전에 떠나서 왜 그리 갔는지는 모릅니다. 지어내지 않겠습니다.`, { full: true }); return; }
+    const ago = e => S.turn - e.t <= 0 ? '이번 달' : `${S.turn - e.t}달 전`;
+    const line = e => e.k === '?' ? `${ago(e)} 기록 없이 갈 곳이 ${toTxt(e.to)} 바뀌었습니다(까닭 모름)` : `${ago(e)} ${WHO[e.k] || e.k} ${e.w ? e.w + ', ' : ''}${e.to == null ? '멈췄습니다' : `${toTxt(e.to)} 갔습니다`}`;
+    const said = `${now} ${H.slice(-3).map(line).join('. ')}.`;
+    const ord = H.slice().reverse().find(e => /총재/.test(e.k) && e.to != null);
+    if (ord && ord.to !== a.dest && ord !== H[H.length - 1] && hdist(a.q, ord.to) > 0) {
+      const p = placeOf(ord.to);
+      staffCard('부대 행선', esc(said), `${nm}. ${H.slice(-2).map(line).join('. ')}. 처음 명하신 ${p}${roJ(p)} 다시 보낼까요?`, [{ t: `${p}${roJ(p)} 다시 보내`, kw: 'ok', f: () => { setDest(a, ord.to); aLog(a, '총재 말', '처음 명한 곳으로 되돌림'); staffSay(`${nm}, ${p}${roJ(p)} 다시 갑니다.`); } }, { t: '그대로 둬', kw: 'no' }]); showEventsSoon();
+    } else staffSay(said, { full: true });
+  }
   function opPick(word) {
     let pool = S.cities.filter(enemyOK);
     if (!pool.length) { staffSay('지금 칠 만한 적 성이 없습니다.'); return; }
@@ -7535,13 +7593,29 @@ window.HD_FIX = t => tyFix(t).t;
       list.map((c, n) => ({ t: `${c.name} 치기`, kw: n === 0 ? 'ok' : undefined, f: () => window.__hdHear(`${c.name} 공격하자`) })).concat([{ t: '그만두자', kw: 'no' }]));
     showEventsSoon();
   }
+  /* 1230d 총재 12/30 11:17 「그냥 간단하게 특정 성을 공격하면 가까운 성에서 장군이랑 편성해서 공격하게」 → 「○○ 공격해」 = 바로 출진.
+     작전회의는 「작전회의」라고 할 때만. 승산 35% 아래일 때만 한 번 여쭘. 「취소」로 되돌림(undoMark). */
+  function quickAttack(tgt) {
+    const pl = (() => { try { return campaignPlan().find(x => x.t === tgt); } catch (e) { return null; } })();
+    if (!pl || pl.why || !pl.c) { staffSay(pl && pl.why ? `${cname(tgt)}: ${pl.why}.` : `${cname(tgt)}까지 보낼 우리 성이 없습니다.`); focusHex(CITY_HEX[tgt.id], tgt.name); return; }
+    const src = pl.c, free = o => o.st === 'serve' && o.f === S.player && o.army == null && !o.done && !(o.road > S.turn);
+    let pick = null;
+    if (!S.offs.some(o => free(o) && o.city === src.id)) { const near = S.offs.filter(o => free(o) && o.city && o.city !== src.id && cityById(o.city)?.owner === S.player && hdist(CITY_HEX[o.city], CITY_HEX[src.id]) <= 3).sort((a, b) => (b.lead + b.war) - (a.lead + a.war))[0]; if (near) pick = near; }
+    const go = () => { V.voiceT = Date.now(); V.voiceH = `${tgt.name} 공격`; undoMark(`${tgt.name} 출진`); let r = directAttack(src, tgt, pick || undefined); if (/^명 받았습니다/.test(r)) r = r + ` 함락 승산 약 ${pl.ch}%.` + `${pick ? ` (${cityById(pick.city)?.name || ''}의 ${pick.name} 장군을 붙였습니다)` : ''} 되돌리려면 「취소」 하십시오.`; staffSay(r, { full: true }); };
+    if (pl.ch < 35) { staffCard('출진 여쭘', `장군님, <b>${esc(cname(tgt))}</b>는 <b>${esc(src.name)}</b>에서 ${fmt(pl.spare)}명으로 치면 함락 승산이 약 ${pl.ch}%뿐입니다(약 ${pl.mo}달). 그래도 보낼까요?`, `장군님, ${cname(tgt)}는 승산이 ${pl.ch}퍼센트뿐입니다. 그래도 보낼까요?`,
+      [{ t: '그래도 출진', f: go }, { t: '작전회의로 크게 짜기', kw: 'ok', f: () => _opHeard(`${tgt.name} 공격하자`, [`${tgt.name} 공격하자`]) }, { t: '그만두자', kw: 'no' }]); showEventsSoon(); return; }
+    go();
+  }
+  window.quickAttack = quickAttack;
   heardFinal = function (text, alts) {
     try { if (S && !S.over && !$('title').classList.contains('on') && !$('modal').classList.contains('on')) {
       let t = fixHeard(String(text || '')); const op = OPW.test(t), atk = ATKW.test(t);
+      if (WHYW.test(t) && WHYA.test(t) && !/(졌|이겼|안\s*돼|안\s*되|못|떨어|줄었|늘었)/.test(t) && S.armies.some(a => a.f === S.player)) { whyArmy(t); return; }
       if (op || atk) {
         const hit = cityHits(nrm(t), S.cities.filter(c => c.owner !== S.player))[0];
         if (hit && !enemyOK(hit.c)) { staffSay(whyNot(hit.c)); focusHex(CITY_HEX[hit.c.id], ''); return; }
         if (op) { if (hit) return _opHeard(`${hit.c.name} 공격하자`, [`${hit.c.name} 공격하자`]); if (!cityHits(nrm(t), S.cities).length) { opPick(); return; } }
+        if (atk && hit && !/(계획|작전|회의|어때|어떨까|할까|칠까|승산|몇명|얼마|필요)/.test(t) && !cityHits(nrm(t), S.cities).some(x => x.c.owner === S.player) && !/(병력|군사|부대|장군|기병|수군|배로|배를)/.test(t)) { quickAttack(hit.c); return; }
         if (atk && !hit && !cityHits(nrm(t), S.cities).length) {
           const m = t.match(/^\s*(.+?)\s*(을|를|에|으로|로|쪽)?\s*(공격|공략|점령|쳐|치자|치라|치러|칠까|칠래)/);
           let w = m && m[1].trim();
@@ -7626,6 +7700,14 @@ setInterval(() => { if (GUNGA.au) ggVol(); }, 200);
 }
 function await0(p) { return Promise.resolve(p); }
 { const _a2 = askAgain2; askAgain2 = function (...a) { if (GUNGA.playing) { GUNGA.lowUntil = Date.now() + 12000; } return _a2.apply(this, a); }; } /* 노래 때문에 못 알아들으면 군가를 12초 줄이고 다시 들음 */
+/* 신문고(플레이어 의견함, feedback.js) 잇기 (1230d): 「신문고 울려」만 받음(「고쳐 줘」 같은 게임 명령과 겹치지 않게), 창이 열려 있으면 말이 글로 들어감. 못 알아들으면 HDFB.miss */
+{ const _fbH = heardFinal; heardFinal = function (text, alts) {
+    try { const H = window.HDFB, open = document.getElementById('hdfbBox')?.style.display === 'block';
+      if (H) { H.voiced && H.voiced(text); if ((open || /(신문고|북\s*(을)?\s*(쳐|울려)\s*.*(불편|답답|의견))/.test(String(text || ''))) && H.voice(text)) return; } } catch (e) {}
+    return _fbH(text, alts); };
+  const _a3 = askAgain2; askAgain2 = function (...a) { try { window.HDFB && HDFB.miss(a[0]); } catch (e) {} return _a3.apply(this, a); };
+  let fbMic = 0; window.HD_MIC_PAUSE = on => { try { if (on) { if (STAFF.listening || STAFF.keep) { fbMic = 1; micStop(); } } else if (fbMic) { fbMic = 0; setTimeout(() => micClick(true), 600); } } catch (e) {} };
+}
 window.GUNGA = GUNGA; window.ggOpen = ggOpen; window.ggAdd = ggAdd; window.ggPlay = ggPlay; window.ggHide = ggHide; window.ggNext = ggNext; window.ggStop = ggStop;
-window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
+window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { aSweep, liveS: () => S, makeArmy, fight, winHome, staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
 }

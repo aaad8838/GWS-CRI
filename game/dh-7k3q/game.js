@@ -8019,11 +8019,18 @@ window.HD_FIX = t => tyFix(t).t;
    노래 파일은 공개 저장소·홈페이지에 올리지 않음: 총재 PC 폴더의 파일을 골라 그 브라우저(IndexedDB)에만 저장.
    목록(meta)과 소리(blob)를 따로 두어, 고른 곡만 그때 불러옴. 「빼기」는 앨범에서만 숨김(되살리기 가능, 원본 파일은 그대로).
    군가가 나오는 동안 자연 소리는 멈춤, 참모가 말하면 군가를 작게. 장면 연결(출정·승리·통일)은 아직 안 함. */
-const GUNGA = { playing: false, cur: null, list: [], au: null, url: null, db: null };
+/* 1230zd 총재 「여기 있잖아. 넣으라고」: 총재가 수노로 만든 전략사령부 군가 두 곡을 누구나 듣는 기본곡으로(틀 때만 불러옴).
+   수노 무료판 = 비상업용만 → 게임을 유료로 내거나 수익을 붙이기 전에 빼거나 바꿀 것: GG_BUILTIN_ON 을 false로 하고 gunga/*.mp3 를 지우면 끝 */
+const GG_BUILTIN_ON = true;
+const GG_BUILTIN = GG_BUILTIN_ON ? [{ id: 'b_dawn', name: '전략사령부 군가 — 새벽의 출정 (나팔판)', url: 'gunga/dawn.mp3', mood: '신남', builtin: 1 }, { id: 'b_ichon', name: '전략사령부 군가 — 이천의 함성 (합창판)', url: 'gunga/ichon.mp3', mood: '웅장', builtin: 1 }] : [];
+function ggBState() { try { return JSON.parse(localStorage.getItem('donghae_gg_builtin') || '{}'); } catch (e) { return {}; } }
+function ggBSave(m) { const st = ggBState(); st[m.id] = { hidden: !!m.hidden, mood: m.mood }; try { localStorage.setItem('donghae_gg_builtin', JSON.stringify(st)); } catch (e) {} }
+function ggBuiltins() { const st = ggBState(); return GG_BUILTIN.map(b => ({ ...b, ...(st[b.id] || {}) })); }
+const GUNGA = { playing: false, cur: null, list: ggBuiltins(), au: null, url: null, db: null };
 const GG_SKIP = /제\s*160\s*보/; /* 1230c 총재 「출정가(2배의 광기)도 여기는 상관없지」 → 게임 앨범엔 넣음 */
 function ggDB() { if (GUNGA.db) return Promise.resolve(GUNGA.db); return new Promise((res, rej) => { const r = indexedDB.open('donghae_gunga', 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('meta', { keyPath: 'id' }); d.createObjectStore('blob'); }; r.onsuccess = () => res(GUNGA.db = r.result); r.onerror = () => rej(r.error); }); }
 function ggTx(store, mode, fn) { return ggDB().then(d => new Promise((res, rej) => { const t = d.transaction(store, mode), s = t.objectStore(store); const out = fn(s); t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error); })); }
-function ggLoad() { return ggTx('meta', 'readonly', s => s.getAll()).then(a => { GUNGA.list = (a || []).sort((x, y) => x.name.localeCompare(y.name, 'ko')); return GUNGA.list; }); }
+function ggLoad() { return ggTx('meta', 'readonly', s => s.getAll()).catch(() => []).then(a => { GUNGA.list = ggBuiltins().concat((a || []).sort((x, y) => x.name.localeCompare(y.name, 'ko'))); return GUNGA.list; }); }
 function ggNice(n) { return String(n).replace(/\.(mp3|m4a|wav|ogg|flac|aac)$/i, '').replace(/[_]+/g, ' ').trim(); }
 async function ggAdd(files) { let n = 0, skip = 0; await ggLoad(); const have = new Set(GUNGA.list.map(x => x.name));
   for (const f of files) { if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(f.name)) continue; if (GG_SKIP.test(f.name)) { skip++; continue; } if (have.has(f.name)) continue;
@@ -8040,21 +8047,26 @@ async function ggAnalyse(f) { try { const C = window.OfflineAudioContext || wind
     const mood = loud < .06 || (loud < .1 && ons < 1) ? '조용' : ons >= 1.9 ? '신남' : '웅장';
     return { mood, loud: +loud.toFixed(3), ons: +ons.toFixed(2) }; } catch (e) { return { mood: '웅장', loud: 0, ons: 0 }; } }
 function ggPickMood(m) { const vis = ggVisible().filter(x => x.id !== GUNGA.cur); const hit = vis.filter(x => x.mood === m); const pool = hit.length ? hit : vis; return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null; }
-async function ggSetMood(m) { const x = GUNGA.list.find(y => y.id === GUNGA.cur); if (!x) return null; x.mood = m; await ggTx('meta', 'readwrite', s => s.put(x)); ggUI(); return x; }
+async function ggSetMood(m) { const x = GUNGA.list.find(y => y.id === GUNGA.cur); if (!x) return null; x.mood = m; if (x.builtin) ggBSave(x); else await ggTx('meta', 'readwrite', s => s.put(x)); ggUI(); return x; }
 function ggVisible() { return GUNGA.list.filter(x => !x.hidden); }
 function ggVol() { if (!GUNGA.au) return; const want = STAFF.speaking || Date.now() < (GUNGA.lowUntil || 0) ? .15 : (STAFF.keep || STAFF.listening) ? .5 : .8; GUNGA.au.volume += (want - GUNGA.au.volume) * .35; }
 async function ggPlay(id) { const vis = ggVisible(); if (!vis.length) { ggOpen(); toast('앨범이 비어 있습니다. 「📂 PC에서 군가 넣기」를 누르십시오', 5000); return; }
-  const m = GUNGA.list.find(x => x.id === id) || vis[0]; const blob = await ggTx('blob', 'readonly', s => s.get(m.id)); if (!blob) { toast('그 곡 파일이 없습니다'); return; }
-  ggStop(true); const au = GUNGA.au = new Audio(); GUNGA.url = URL.createObjectURL(blob); au.src = GUNGA.url; au.volume = .6;
+  const m = GUNGA.list.find(x => x.id === id) || vis[0]; const blob = m.url ? null : await ggTx('blob', 'readonly', s => s.get(m.id)); if (!m.url && !blob) { toast('그 곡 파일이 없습니다'); return; }
+  ggStop(true); const au = GUNGA.au = new Audio(); if (m.url) au.src = m.url + '?v=1'; else { GUNGA.url = URL.createObjectURL(blob); au.src = GUNGA.url; } au.volume = .6; ggMedia(m);
   try { const d = localStorage.getItem('donghae_out_dev'); if (d && au.setSinkId) au.setSinkId(d).catch(() => {}); } catch (e) {}
   au.onended = () => ggNext(); GUNGA.cur = m.id; GUNGA.playing = true; try { if (window.HDSound) HDSound.stopAll(1.2); AMB.key = ''; } catch (e) {}
   au.play().catch(() => { GUNGA.playing = false; toast('소리를 틀 수 없습니다. 화면을 한 번 누르고 다시 해 보십시오'); }); ggUI(); toast(`🎵 ${ggNice(m.name)}`, 3500); }
-function ggStop(keepCur) { if (GUNGA.au) { try { GUNGA.au.onended = null; GUNGA.au.pause(); } catch (e) {} } if (GUNGA.url) URL.revokeObjectURL(GUNGA.url); GUNGA.au = null; GUNGA.url = null; GUNGA.playing = false; if (!keepCur) GUNGA.cur = null; ggUI(); }
+function ggMedia(m) { /* 1230zd 잠금 화면(아이패드·핸드폰)에 곡 이름·II[]II 로고, 다음 곡·멈춤 */
+  try { if (!('mediaSession' in navigator)) return; navigator.mediaSession.metadata = new MediaMetadata({ title: ggNice(m.name), artist: 'II[]II 전략사령부', album: '동해천하 군가', artwork: [{ src: 'gunga/cover.png', sizes: '512x512', type: 'image/png' }] });
+    navigator.mediaSession.setActionHandler('nexttrack', () => ggNext()); navigator.mediaSession.setActionHandler('pause', () => { try { GUNGA.au && GUNGA.au.pause(); navigator.mediaSession.playbackState = 'paused'; } catch (e) {} });
+    navigator.mediaSession.setActionHandler('play', () => { try { GUNGA.au && GUNGA.au.play(); navigator.mediaSession.playbackState = 'playing'; } catch (e) {} });
+    try { navigator.mediaSession.setActionHandler('stop', () => ggStop()); } catch (e) {} navigator.mediaSession.playbackState = 'playing'; } catch (e) { logErr('ggMedia', e); } }
+function ggStop(keepCur) { try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none'; } catch (e) {} if (GUNGA.au) { try { GUNGA.au.onended = null; GUNGA.au.pause(); } catch (e) {} } if (GUNGA.url) URL.revokeObjectURL(GUNGA.url); GUNGA.au = null; GUNGA.url = null; GUNGA.playing = false; if (!keepCur) GUNGA.cur = null; ggUI(); }
 function ggNext() { const vis = ggVisible(); if (!vis.length) { ggStop(); return; } const i = vis.findIndex(x => x.id === GUNGA.cur); ggPlay(vis[(i + 1) % vis.length].id); }
-async function ggHide(id, hide = true) { id = id || GUNGA.cur; const m = GUNGA.list.find(x => x.id === id); if (!m) return null; m.hidden = hide; await ggTx('meta', 'readwrite', s => s.put(m)); if (hide && GUNGA.cur === id) { if (ggVisible().length) ggNext(); else ggStop(); } ggUI(); return m; }
+async function ggHide(id, hide = true) { id = id || GUNGA.cur; const m = GUNGA.list.find(x => x.id === id); if (!m) return null; m.hidden = hide; if (m.builtin) ggBSave(m); else await ggTx('meta', 'readwrite', s => s.put(m)); if (hide && GUNGA.cur === id) { if (ggVisible().length) ggNext(); else ggStop(); } ggUI(); return m; }
 function ggUI() { const P = $('ggPanel'); if (!P || P.style.display === 'none') return; const vis = ggVisible(), hid = GUNGA.list.filter(x => x.hidden);
   const row = (m, h) => `<div class="ggr${m.id === GUNGA.cur ? ' on' : ''}"><button class="act" data-g="${h ? 'back' : 'play'}" data-id="${m.id}">${h ? '↩ 되살리기' : (m.id === GUNGA.cur && GUNGA.playing ? '🔊' : '▶')}</button> <span>${esc(ggNice(m.name))} <small class="sc">${GG_MOOD[m.mood] || ''}</small></span>${h ? '' : ` <button class="act" data-g="hide" data-id="${m.id}">빼기</button>`}</div>`;
-  P.innerHTML = `<h2>🎵 시험용 군가 앨범 <small>${vis.length}곡</small></h2><p class="sc">이 PC의 이 브라우저에만 저장됩니다. 들어 보시고 안 맞는 곡은 「빼기」(되살릴 수 있음). 말: 「군가 틀어」 「신나는 곡·조용한 곡·웅장한 곡 틀어」 「(곡 이름) 틀어」 「다음 곡」 「이건 조용한 곡이야」 「이 곡 빼」 「군가 꺼」</p>
+  P.innerHTML = `<h2>🎵 군가 앨범 <small>${vis.length}곡</small></h2><p class="sc">전략사령부 군가 두 곡은 누구에게나 기본으로 들어 있습니다. 직접 넣으신 곡은 이 기기의 이 브라우저에만 저장됩니다. 들어 보시고 안 맞는 곡은 「빼기」(되살릴 수 있음). 말: 「군가 틀어」 「신나는 곡·조용한 곡·웅장한 곡 틀어」 「(곡 이름) 틀어」 「다음 곡」 「이건 조용한 곡이야」 「이 곡 빼」 「군가 꺼」</p>
   <div class="row"><button class="act" data-g="add">📂 PC에서 군가 넣기</button> <button class="act" data-g="addDir">📁 폴더째 넣기</button> <button class="act main" data-g="all">▶ 이어 듣기</button> <button class="act" data-g="next">⏭ 다음</button> <button class="act" data-g="stop">⏹ 멈춤</button> <button class="act" data-g="x">닫기</button></div>
   <div class="ggl">${vis.map(m => row(m)).join('') || '<p class="sc">아직 곡이 없습니다. 「📂 PC에서 군가 넣기」를 눌러 군가 파일(mp3 등)을 여러 개 한꺼번에 고르십시오.</p>'}</div>
   ${hid.length ? `<details><summary>뺀 곡 ${hid.length}곡</summary>${hid.map(m => row(m, true)).join('')}</details>` : ''}`; }

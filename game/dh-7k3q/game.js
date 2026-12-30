@@ -4494,6 +4494,9 @@ function residual(heard) { // 참모 말이 섞여 들어왔으면 참모가 한
 /* 자주 잘못 들리는 이름·낱말 바로잡기 (녹화 2) */
 function fixHeard(h) {
   h = h.replace(/드용|등영|동용|등룡|든용|등뇽|딩용|덩용/g, '등용');
+  h = h.replace(/작전\s*(에이|애이|에ㅣ|a(?![a-z]))\s*(를|을)?/gi, '작전회의 ').replace(/작전\s*회의/g, '작전회의'); /* 1230b 총재 「작전 A를 열게」= 작전회의 */
+  h = h.replace(/(m\s*\.?\s*e\s*\.?\s*c|엠\s*이\s*씨|엠\s*이\s*시|엠씨|에미씨|에미쉬|에밋시|애미시|에미스|에니시)(?![가-힣])|(m\s*e\s*c|엠이씨|에미씨|에미쉬|애미시)(?=(을|를|에|으로|로|는|은|이|가|쪽|성))/gi, '에미시'); /* 1230b 총재 「MEC를 공격하라」= 에미시(일본 지도) */
+  h = h.replace(/(에조지|애조치|에저치|에조\s치|애조지|에죠치)/g, '에조치').replace(/(나노츠|나노스|나노수|나노쑤)(?![가-힣])/g, '나노쓰').replace(/(이즈머|이즈무|이주모|이즈모오)(?![가-힣])/g, '이즈모').replace(/(오아리|오와이|오화리)(?![가-힣])/g, '오와리').replace(/(아쓰카|아스까|아수카)(?![가-힣])/g, '아스카').replace(/(나니아|나이와|나니하)(?![가-힣])/g, '나니와');
   h = h.replace(/(서랍|서라브|서라볼|서라발|서나벌|서랑벌|설아벌)(?=\s*(을|를|으로|로|에|쪽|좀|성)?\s*(보여|보이|가|어디|비춰|띄워|찾아|이동|$))/g, '서라벌'); /* 1230a 총재 「서랍 보여줘」= 서라벌 */
   h = h.replace(/(무상|무생|무쌈|무싼|무산|무쌩|모쌍|무사|무장|문상)(?=\s*(을|를)?\s*(써|쓰|해|걸|날려|펼쳐|가자|발동|오케이|좋아|그래|콜|고|$))/g, '무쌍'); /* 1229x 총재 「무쌍을 써라」가 무상·무생 등으로 들림 */
   if (typeof $ === 'function' && $('modal')?.classList.contains('on')) { /* 1228v: 창이 떠 있으면 일본·일번·한번 = 1번 (창이 없으면 「일본」은 나라 이름) */
@@ -7509,6 +7512,45 @@ window.HD_FIX = t => tyFix(t).t;
     const p = TYP.pend; if (p && p.from === text && Date.now() - p.at < 3000) { TYP.pend = null; return _tyHeard(p.to, [p.to]); }
     return _tyHeard(text, alts);
   };
+}
+/* ===== 1230b 작전회의: 치고 싶은 성을 말하면 가까운 우리 성에서 공격 작전 (총재 12/30 10:43 「작전에 의해서 가까운 성에서 원하는 성을 공격할 수 있는 작전회의」)
+   「작전회의(열어)」만 → 칠 만한 적 성 4곳 단추. 「○○ 작전회의·○○ 치는 작전 짜」 → 「○○ 공격하자」 작전 회의.
+   「△△ 공격해」에서 성 이름을 못 알아들으면 소리 비슷한 적 성 셋을 단추로 되묻고, 칠 수 없는 성이면 까닭을 말함. */
+{ const _opHeard = heardFinal;
+  const OPW = /작전회의|작전\s*(짜|세워|열어|하자|해)/, ATKW = /(공격|공략|점령|쳐|치자|치라|치러|치는|칠까|칠래)/;
+  const LAT = { a: '에이', b: '비', c: '씨', d: '디', e: '이', f: '에프', g: '지', h: '에이치', i: '아이', j: '제이', k: '케이', l: '엘', m: '엠', n: '엔', o: '오', p: '피', q: '큐', r: '알', s: '에스', t: '티', u: '유', v: '브이', w: '더블유', x: '엑스', y: '와이', z: '지' };
+  const enemyOK = c => !!c.owner && c.owner !== S.player && atWar(c.owner, S.player);
+  const nearScore = c => Math.min(...fCities(S.player).map(m => hdist(CITY_HEX[m.id], CITY_HEX[c.id])));
+  const whyNot = c => c.owner === S.player ? `${cname(c)}는 이미 우리 성입니다.` : !c.owner ? `${cname(c)}는 주인 없는 성입니다. 작전회의 대신 성을 눌러 「🤝 회유」로 얻을 수 있습니다.` : `${cname(c)}는 ${F(c.owner).n} 땅입니다. ${F(c.owner).n}와 싸우는 사이가 아니라 칠 수 없습니다. 아들 나라·동맹국은 치지 않습니다.`;
+  function opPick(word) {
+    let pool = S.cities.filter(enemyOK);
+    if (!pool.length) { staffSay('지금 칠 만한 적 성이 없습니다.'); return; }
+    let list;
+    if (word) { const w = mgJamo(nrm(word)); list = pool.map(c => ({ c, d: Math.min(...(cityAliases().get(c) || [nrm(c.name)]).map(n => mgDist(w, mgJamo(n)))) })).sort((a, b) => a.d - b.d || nearScore(a.c) - nearScore(b.c)).slice(0, 3).map(x => x.c); }
+    else list = pool.sort((a, b) => nearScore(a) - nearScore(b)).slice(0, 4);
+    const head = word ? `장군님, 「${esc(word)}」를 못 알아들었습니다. 어느 성을 칠까요?` : '장군님, 작전회의를 열겠습니다. 어느 성을 칠까요? 가까운 적 성부터 올립니다.';
+    staffCard('작전회의', `${head}<ul>${list.map(c => `<li><b>${esc(cname(c))}</b> — ${esc(c.owner ? F(c.owner).n : '주인 없음')}, 수비 ${fmt(c.troops)}, 우리 땅에서 ${nearScore(c)}칸</li>`).join('')}</ul><span class="sc">다른 성이면 「○○ 공격하자」라고 말씀하십시오.</span>`,
+      word ? `장군님, ${word}를 못 알아들었습니다. ${list.map(c => cname(c)).join(', ')} 가운데 어느 성입니까?` : `작전회의를 열겠습니다. ${list.map(c => cname(c)).join(', ')} 가운데 어느 성을 칠까요?`,
+      list.map((c, n) => ({ t: `${c.name} 치기`, kw: n === 0 ? 'ok' : undefined, f: () => window.__hdHear(`${c.name} 공격하자`) })).concat([{ t: '그만두자', kw: 'no' }]));
+    showEventsSoon();
+  }
+  heardFinal = function (text, alts) {
+    try { if (S && !S.over && !$('title').classList.contains('on') && !$('modal').classList.contains('on')) {
+      let t = fixHeard(String(text || '')); const op = OPW.test(t), atk = ATKW.test(t);
+      if (op || atk) {
+        const hit = cityHits(nrm(t), S.cities.filter(c => c.owner !== S.player))[0];
+        if (hit && !enemyOK(hit.c)) { staffSay(whyNot(hit.c)); focusHex(CITY_HEX[hit.c.id], ''); return; }
+        if (op) { if (hit) return _opHeard(`${hit.c.name} 공격하자`, [`${hit.c.name} 공격하자`]); if (!cityHits(nrm(t), S.cities).length) { opPick(); return; } }
+        if (atk && !hit && !cityHits(nrm(t), S.cities).length) {
+          const m = t.match(/^\s*(.+?)\s*(을|를|에|으로|로|쪽)?\s*(공격|공략|점령|쳐|치자|치라|치러|칠까|칠래)/);
+          let w = m && m[1].trim();
+          if (w && /[a-z]/i.test(w)) w = w.replace(/[a-z]/gi, ch => LAT[ch.toLowerCase()] || '');
+          if (w && w.length >= 2 && !/^(거기|여기|저기|그곳|그성|저성|이성|적|적군|저놈|놈들|다|전부|모두|빨리|지금|다시|계속|그냥|어서|어디|누구|먼저|같이|함께)$/.test(nrm(w)) && !MG_STOP.has(nrm(w)) && !(typeof offByName === 'function' && offByName(w))) { opPick(w); return; }
+        }
+      } } } catch (e) { logErr('opHeard', e); }
+    return _opHeard(text, alts);
+  };
+  window.opPick = opPick;
 }
 window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
 }

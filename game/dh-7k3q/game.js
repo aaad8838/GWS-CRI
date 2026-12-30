@@ -504,6 +504,7 @@ function ibuScene(sk) { // 일부당경 첫 장면 (한 판에 한 번)
 function tacReady() {
   for (const a of fArmies(S.player)) {
     if (a.tac || confOn(a)) continue;
+    if (a.tacAskT != null && S.turn - a.tacAskT < 3) continue; // 1230o 말로만 시험: 같은 부대에 달마다 전법 여쭘 → 석 달에 한 번
     const foeA = S.armies.find(b => atWar(a.f, b.f) && hdist(a.q, b.q) <= 1);
     const foeC = S.cities.find(c => c.owner && atWar(a.f, c.owner) && hdist(a.q, CITY_HEX[c.id]) <= 1);
     const foe = foeA ? { troops: foeA.troops, isCity: false } : foeC ? { troops: foeC.troops, isCity: true } : null; if (!foe) continue;
@@ -804,6 +805,7 @@ function captureCity(c, a, rep) { if (a && a.f === S.player && S.advT && S.advT[
     if (esc2 && esc2.length && Math.random() < (a.f === S.player ? .3 : .55)) { const n = nearestCity(old, CITY_HEX[c.id]); o.city = (n === c ? esc2[0] : n).id; rep.extra.push(`${eun(o.name)} 달아났습니다.`); }
     else { capture(o, a.f, CITY_HEX[c.id], rep); caught.push(o); }
   }
+  if (c.owner === S.player && a.f !== S.player && (c.def >= 500 || CITY_HEX && fCities(S.player).length <= 8)) (S.gag ||= {}).bigLost = S.turn; // 1230o 감동 장면 대신 때
   c.owner = a.f; c.troops = a.troops; c.def = Math.max(a.f === S.player ? 150 : 250, c.def); c.capT = S.turn;
   if (a.f === S.player) talentOnCapture(c, old, caught, rep);
   try { cultCapture(c, old, a.f); } catch (e) { logErr('cult', e); }
@@ -909,7 +911,7 @@ function economy() {
     o.done = false; o.hurt = 0;
     if (o.st === 'pris') { o.pm = (o.pm || 0) + 1; }
   }
-  prisonMonth(); recruitMonth(); envoyMonth(); try { DIP.month(); } catch (e) { logErr('dipMonth', e); } try { sageMonth(); } catch (e) { logErr('sage', e); } techMonth(); try { cultMonth(); } catch (e) { logErr('cultMonth', e); } try { gwanMonth(); } catch (e) { logErr('gwanMonth', e); } try { spyMonth(); templeMonth(); refugeeMonth(); } catch (e) { logErr('spyMonth', e); } try { hongMonth(); } catch (e) { logErr('hongMonth', e); } try { baksaMonth(); } catch (e) { logErr('baksaMonth', e); } try { dojoMonth(); } catch (e) { logErr('dojoMonth', e); } try { tradeMonth(); } catch (e) { logErr('tradeMonth', e); }
+  prisonMonth(); recruitMonth(); envoyMonth(); try { DIP.month(); } catch (e) { logErr('dipMonth', e); } try { sageMonth(); } catch (e) { logErr('sage', e); } try { conteMonth(); } catch (e) { logErr('conte', e); } techMonth(); try { cultMonth(); } catch (e) { logErr('cultMonth', e); } try { gwanMonth(); } catch (e) { logErr('gwanMonth', e); } try { spyMonth(); templeMonth(); refugeeMonth(); } catch (e) { logErr('spyMonth', e); } try { hongMonth(); } catch (e) { logErr('hongMonth', e); } try { baksaMonth(); } catch (e) { logErr('baksaMonth', e); } try { dojoMonth(); } catch (e) { logErr('dojoMonth', e); } try { tradeMonth(); } catch (e) { logErr('tradeMonth', e); }
   for (const [k, r] of Object.entries(S.rel)) if (r.s === 'peace' && r.t) { r.t--; if (r.t <= 0) { r.s = 'war'; const [a, b] = k.split('|'); if (a === S.player || b === S.player) news(`${gwa(F(a === S.player ? b : a).n)}의 휴전이 끝났습니다.`); } }
 }
 
@@ -3160,7 +3162,7 @@ async function battleDigest(list) {
   const line = r => { const me = r.af === S.player, win = me ? r.aWin || r.captured : !r.aWin && !r.captured; const who = (me ? r.an : r.dn)[0] || '수비군', foe = F(me ? r.df : r.af)?.n || '적';
     return `<li><b style="color:${win ? '#ffd56a' : '#e66'}">${win ? '승' : '패'}</b> ${esc(who)} ${me ? '→' : '←'} ${esc(foe)}${r.where ? ' · ' + esc(r.where) : ''} <span class="sc">(우리 ${(me ? r.a0 : r.d0).toLocaleString()} → ${(me ? r.a1 : r.d1).toLocaleString()})</span></li>`; };
   const w = list.filter(r => r.af === S.player ? r.aWin || r.captured : !r.aWin && !r.captured).length;
-  V.modalSay = `장군님, 보고드립니다. 이번 달 다른 싸움 ${list.length}번, ${w}승 ${list.length - w}패입니다.`;
+  { const K = n => ['없', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][n] || String(n); V.modalSay = `장군님, 보고드립니다. 이번 달 다른 싸움은 ${K(list.length)} 번, ${w === list.length ? '모두 이겼습니다' : w === 0 ? '모두 밀렸습니다' : `${K(w)} 번 이기고 ${K(list.length - w)} 번 밀렸습니다`}.`; }
   const m = await modal(`<h2>이번 달 다른 싸움 ${list.length}번 — ${w}승 ${list.length - w}패</h2><ul class="log">${list.map(line).join('')}</ul><div class="row"><button class="act main" data-m="ok">계속</button><button class="act" data-m="all">다음부터 싸움마다 따로 보기</button></div>`);
   if (m === 'all') { try { localStorage.setItem('donghae_allrep', '1'); } catch (e) {} toast('다음 달부터 싸움마다 따로 보여 드립니다'); }
 }
@@ -5497,7 +5499,7 @@ function gagPick(r, win, youA, us, them, sub) {
   const cs = C.filter(([n]) => n !== '서진'); if (!cs.length) return null;
   const [name, c] = cs[Math.floor(Math.random() * cs.length)], idx = c.gag.map((t, i) => i).filter(i => !used.includes(name + '#' + i) && okSeason(c.gag[i]));
   const i = idx[Math.floor(Math.random() * idx.length)], line = sub(c.gag[i]); used.push(name + '#' + i); try { localStorage.setItem('hd_gag_used', JSON.stringify(used.slice(-400))); } catch (e) {}
-  G.sea = sea; G.t = S.turn; V.lastGag = { who: name, t: line };
+  G.sea = sea; G.t = S.turn; V.lastGag = { who: name, t: line }; (G.cnt ||= {})[name] = (G.cnt[name] || 0) + 1;
   let seen; try { seen = JSON.parse(localStorage.getItem('hd_gag_seen') || '[]'); } catch (e) { seen = []; }
   if (!seen.includes(name)) { seen.push(name); try { localStorage.setItem('hd_gag_seen', JSON.stringify(seen)); } catch (e) {} const tot = Object.values(R.chars).filter(x => x.tag).length; setTimeout(() => toast(seen.length >= tot ? `🏅 배꼽 훈장! 숨은 감초 ${tot}명을 다 만났습니다` : `😆 숨은 감초 발견! ${name} (${seen.length}/${tot})`), 1500); }
   const out = [{ v: c.voice || 'M3', t: line, who: name }];
@@ -5509,6 +5511,35 @@ function gagScore(t) { const m = t.match(/(\d{1,3})\s*점/) || t.match(/(백|구
   const L = V.lastGag; if (!L) { staffSay('아직 점수를 매길 농담이 없었습니다.'); return true; }
   let a; try { a = JSON.parse(localStorage.getItem('hd_gag_score') || '[]'); } catch (e) { a = []; } a.push({ who: L.who, t: L.t, sc, at: new Date().toISOString() }); try { localStorage.setItem('hd_gag_score', JSON.stringify(a.slice(-300))); } catch (e) {}
   staffSay(`${L.who}의 농담, ${sc}점으로 적었습니다.`); return true; }
+/* 막간 꽁트 (1230o, 웃음 2판 — 총재 「종합 53점, 배꼽이 움직였다」): 녹음 vo/comedy_*.mp3 + 대본 HD_CONTE(conte_lines.js).
+   660판만, 「농담 꺼」면 안 나옴, 한 판에 각 한 번, 꽁트 사이 6달+, 싸움에 진 달·황산벌 첫 석 달엔 안 나옴. 꽁트3은 총사령관 대답으로 갈림(거짓말=A, 재미없다=C, 그 밖=B). */
+function conteCard(key, br) {
+  const C = (window.HD_CONTE || {})[key]; if (!C) return false; const L = br ? C[br] : C.lines;
+  const ch = key === 'conte3' && !br ? [{ t: '거짓말', kw: 'ok', f: () => setTimeout(() => conteCard('conte3', 'A'), 200) }, { t: '모르겠다', f: () => setTimeout(() => conteCard('conte3', 'B'), 200) }, { t: '재미없다', kw: 'no', f: () => setTimeout(() => conteCard('conte3', 'C'), 200) }] : [{ t: '하하, 계속', kw: 'ok' }];
+  evq(`🎭 막간 — ${C.title.replace(/^꽁트\d\s*/, '').replace(/\s*\(.*?\)\s*$/, '')} (상상)`, `<div style="max-height:46vh;overflow:auto;line-height:1.7">${L.map(([w, t]) => `<p><b>${esc(w)}</b>: ${esc(t)}</p>`).join('')}</div>${key === 'conte3' && !br ? '<p class="sc">대답해 주십시오. (말로 아무 답이나 하셔도 됩니다)</p>' : '<p class="sc">「농담 꺼」 하시면 막간이 나오지 않습니다. 「방금 거 80점」으로 점수를 주십시오.</p>'}`, ch);
+  const e = EV[EV.length - 1]; e.voFile = 'comedy_' + key + (br ? '_' + br : key === 'conte3' ? '_ask' : ''); e.keepOpen = 1; V.lastGag = { who: '꽁트', t: C.title + (br ? ' ' + br : '') };
+  showEventsSoon(); return true;
+}
+/* 감동 장면 「마지막 한 됫박」 (웃음 스레드 2판, 농담 0): 됫박을 세 번 만난 뒤, 계백이 1만 5천 넘는 부대로 적과 맞닿은 달 밤(없으면 백제가 큰 성을 잃은 다음 달), 한 판 한 번.
+   쇼파르·웃음 소리 없음. 실시간 목소리(이야기꾼 M5·됫박 M3·계백 현장 목소리), 「됫박」은 「되빡」으로 읽힘. */
+function gamdongCheck() {
+  const G = S.gag || {}; if (G.gamdong || !window.HD_GAMDONG || (G.cnt?.['됫박'] || 0) < 3 || S.sid !== 's660') return;
+  const kb = fArmies(S.player).find(a => a.troops >= 15000 && (a.offs || []).some(id => /계백/.test(offById(id)?.name || '')) && S.armies.some(b => atWar(a.f, b.f) && hdist(a.q, b.q) <= 2));
+  const lost = G.bigLost != null && S.turn - G.bigLost === 1;
+  if (!kb && !lost) return; G.gamdong = S.turn;
+  const D = window.HD_GAMDONG, vv = w => w === '이야기꾼' ? 'M5' : w === '계백' ? fieldVoice() : 'M3';
+  evq(`🌙 ${D.title} (상상 장면)`, `<div style="max-height:46vh;overflow:auto;line-height:1.8">${D.lines.map(([w, t]) => w === '이야기꾼' ? `<p class="sc">${esc(t)}</p>` : `<p><b>${esc(w)}</b>: ${esc(t)}</p>`).join('')}</div>`, [{ t: '…', kw: 'ok' }]);
+  const e = EV[EV.length - 1]; e.silent = 1; e.keepOpen = 1; showEventsSoon();
+  const seq = D.lines.map(([w, t]) => ({ v: vv(w), t: t.replace(/됫박/g, '되빡') }));
+  const wait = (n = 0) => { if ($('modal').classList.contains('on') && V.curEv === e) radioPlay(seq, null, null); else if (n < 40) setTimeout(() => wait(n + 1), 500); }; setTimeout(wait, 800);
+}
+function conteMonth() {
+  try { gamdongCheck(); } catch (e) { logErr('gamdong', e); }
+  if (window.HD_PART2 || !S || S.over || S.sid !== 's660' || !gagOn() || !window.HD_CONTE || S.turn < 3) return;
+  const G = (S.gag ||= {}); if (G.conteT != null && S.turn - G.conteT < 6) return; if (S.gagLose != null && S.turn - S.gagLose <= 1) return;
+  const next = ['conte1', 'conte2', 'conte3'].find(k => !(G.conte || []).includes(k)); if (!next || Math.random() > .25) return;
+  (G.conte ||= []).push(next); G.conteT = S.turn; conteCard(next);
+}
 function radioOn() { try { return localStorage.getItem('donghae_radio') !== '0'; } catch (e) { return true; } }
 function radioBattle(r, win, youA) {
   const R = window.HD_RADIO || {}, pick = L => L && L.length ? L[Math.floor(Math.random() * L.length)] : null;
@@ -5674,7 +5705,7 @@ function staffReinforce() {
 function staffTurn() {
   try { pactStaff(); } catch (e) {} try { opsStaff(); } catch (e) {}
   try { idleFleetAsk(); } catch (e) {}
-  { const tr = tacReady(); if (tr) STAFF.lines.push({ title: '전법', html: `장군님, <b>${esc(tr.o.name)}</b> 장군 부대가 ${tr.where ? esc(tr.where) : '적'}과 맞닿았습니다. 「${esc(tr.n)}」이 좋겠습니다. <b>어떻게 할까요?</b>`, say: `장군님, ${tr.o.name} 장군 부대가 적과 맞닿았습니다. ${tr.n}이 좋겠습니다. 어떻게 할까요?`, choices: [{ t: `${tr.n} 써라`, kw: 'ok', f: () => staffSay(tacOrder(tr.a, tr.o, tr.n)) }, { t: '아직', kw: 'no' }] }); }
+  { const tr = tacReady(); if (tr) tr.a.tacAskT = S.turn; if (tr) STAFF.lines.push({ title: '전법', html: `장군님, <b>${esc(tr.o.name)}</b> 장군 부대가 ${tr.where ? esc(tr.where) : '적'}과 맞닿았습니다. 「${esc(tr.n)}」이 좋겠습니다. <b>어떻게 할까요?</b>`, say: `장군님, ${tr.o.name} 장군 부대가 적과 맞닿았습니다. ${tr.n}이 좋겠습니다. 어떻게 할까요?`, choices: [{ t: `${tr.n} 써라`, kw: 'ok', f: () => staffSay(tacOrder(tr.a, tr.o, tr.n)) }, { t: '아직', kw: 'no' }] }); }
   // 석 달에 한 번: 마음이 흔들리는 적장·재야·포로가 있으면 등용 건의
   if (S.turn % 3 === 2 && !(S.recruits || []).length) {
     const mineC = fCities(S.player), near = o => { const c = cityById(o.city); return c && mineC.some(m => hdist(CITY_HEX[m.id], CITY_HEX[c.id]) <= 6); };
@@ -5976,6 +6007,7 @@ function voiceModal() {
     go(); return;
   }
   V.modalRest = null;
+  if (V.curEv?.silent) return; // 1230o 장면이 스스로 읽음
   if (V.radioSeq && $('mbox').querySelector('.bt')) { const rs = V.radioSeq, fs = V.fieldSay; V.radioSeq = V.fieldSay = null; setTimeout(() => { if ($('modal').classList.contains('on')) radioPlay(rs, fs, null); }, 700); return; } // 1230l 라디오 장면
   if (V.curEv?.sayFull && say) { const box = $('mbox').firstElementChild; staffSay(say, { full: true, voice: 'M5' }).then(() => { if (!V.curEv?.keepOpen) autoShut(box); }); return; } // 1230k 게임 플레이 추천: 줄이지 않고 끝까지
   if (STAFF.keep) { const full = PACE.v === 'normal' ? (modalFull().length > (say || '').length ? modalFull() : say) || modalSummary() : say || modalSummary(); let first = PACE.v === 'normal' ? full : sayShort(full); // 총사령관 「말이 너무 길어, 오케이로 끝내자」 (1227m): 한 문장 + 「오케이?」, 나머지는 「자세히」
@@ -7766,8 +7798,11 @@ window.HD_FIX = t => tyFix(t).t;
     let pick = null;
     if (!S.offs.some(o => free(o) && o.city === src.id)) { const near = S.offs.filter(o => free(o) && o.city && o.city !== src.id && cityById(o.city)?.owner === S.player && hdist(CITY_HEX[o.city], CITY_HEX[src.id]) <= 3).sort((a, b) => (b.lead + b.war) - (a.lead + a.war))[0]; if (near) pick = near; }
     const go = () => { V.voiceT = Date.now(); V.voiceH = `${tgt.name} 공격`; undoMark(`${tgt.name} 출진`); let r = directAttack(src, tgt, pick || undefined); if (/^명 받았습니다/.test(r)) r = r + ` 함락 승산 약 ${pl.ch}%.` + `${pick ? ` (${cityById(pick.city)?.name || ''}의 ${pick.name} 장군을 붙였습니다)` : ''} 되돌리려면 「취소」 하십시오.`; staffSay(r, { full: true }); };
-    if (pl.ch < 35) { staffCard('출진 여쭘', `장군님, <b>${esc(cname(tgt))}</b>는 <b>${esc(src.name)}</b>에서 ${fmt(pl.spare)}명으로 치면 함락 승산이 약 ${pl.ch}%뿐입니다(약 ${pl.mo}달). 그래도 보낼까요?`, `장군님, ${cname(tgt)}는 승산이 ${pl.ch}퍼센트뿐입니다. 그래도 보낼까요?`,
-      [{ t: '그래도 출진', f: go }, { t: '작전회의로 크게 짜기', kw: 'ok', f: () => _opHeard(`${tgt.name} 공격하자`, [`${tgt.name} 공격하자`]) }, { t: '그만두자', kw: 'no' }]); showEventsSoon(); return; }
+    if (pl.ch < 35) { /* 1230o: 말로만 시험에서 승산 15% 성만 9년 되풀이 → 더 나은 성을 대신 권함 */
+      const alt = (() => { try { return campaignPlan().filter(x => x.t !== tgt && x.t.owner && !x.why && x.c && x.ch >= 50).sort((a, b) => b.ch - a.ch || a.mo - b.mo)[0]; } catch (e) { return null; } })();
+      const altTxt = alt ? ` 대신 ${cname(alt.t)}는 승산이 약 ${alt.ch}%입니다.` : ' 먼저 징병으로 병력을 모으시길 권합니다.';
+      staffCard('출진 여쭘', `장군님, <b>${esc(cname(tgt))}</b>는 <b>${esc(src.name)}</b>에서 ${fmt(pl.spare)}명으로 치면 함락 승산이 약 ${pl.ch}%뿐입니다(약 ${pl.mo}달).${esc(altTxt)}`, `장군님, ${cname(tgt)}는 승산이 ${pl.ch}퍼센트뿐입니다.${altTxt} ${alt ? `${cname(alt.t)}를 칠까요?` : '그래도 보낼까요?'}`,
+        (alt ? [{ t: `대신 ${alt.t.name} 치기 (${alt.ch}%)`, kw: 'ok', f: () => quickAttack(alt.t) }, { t: '그래도 출진', f: go }] : [{ t: '그래도 출진', f: go }, { t: '작전회의로 크게 짜기', kw: 'ok', f: () => _opHeard(`${tgt.name} 공격하자`, [`${tgt.name} 공격하자`]) }]).concat([{ t: '그만두자', kw: 'no' }])); showEventsSoon(); return; }
     go();
   }
   window.quickAttack = quickAttack;
@@ -8063,6 +8098,7 @@ function inpumSay() { const I = inpum(), vs = Object.entries(I.virt).map(([k, n]
 { const _sH = heardFinal; heardFinal = function (text, alts) {
     const t = String(text || '');
     if (V.bookOn) { if (/그만|닫아|멈춰|끝|돌아가|꺼/.test(t)) bookClose(); return; }
+    if ($('modal').classList.contains('on') && /수수께끼 시험/.test($('mbox').querySelector('h2')?.textContent || '') && !/농담\s*꺼/.test(t)) { const M = window.HD_CONTE?.conte3?.ask?.match || {}; const br = (M.A || []).some(w => t.includes(w)) ? 0 : (M.C || []).some(w => t.includes(w)) ? 2 : 1; const bs = [...$('mbox').querySelectorAll('[data-m]')]; if (bs[br]) { bs[br].click(); return; } }
     if ($('modal').classList.contains('on') && /조심스레 여쭙니다/.test($('mbox').querySelector('h2')?.textContent || '') && /젖|울었|눈물/.test(t)) { const b = $('mbox').querySelector(/안\s*젖|아니|안\s*울/.test(t) ? '[data-kw="no"]' : '[data-kw="ok"]'); if (b) { b.click(); return; } } // 듣는 동안은 「그만」만 받음 (오디오북 소리를 명령으로 듣지 않게)
     if (S && !$('title').classList.contains('on') && !$('modal').classList.contains('on')) {
       if (/인품|서재/.test(t) && !/들려|틀어/.test(t)) { inpumSay(); return; }
@@ -8071,5 +8107,5 @@ function inpumSay() { const I = inpum(), vs = Object.entries(I.virt).map(([k, n]
     }
     return _sH(text, alts); }; }
 window.GUNGA = GUNGA; window.ggOpen = ggOpen; window.ggAdd = ggAdd; window.ggPlay = ggPlay; window.ggHide = ggHide; window.ggNext = ggNext; window.ggStop = ggStop;
-window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { tearsAsk, sageMeet, bookOpen, bookClose, inpum, inpumB, aSweep, liveS: () => S, makeArmy, fight, winHome, staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
+window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { conteCard, tearsAsk, sageMeet, bookOpen, bookClose, inpum, inpumB, aSweep, liveS: () => S, makeArmy, fight, winHome, staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
 }

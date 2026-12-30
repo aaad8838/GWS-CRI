@@ -3367,6 +3367,7 @@ function help() {
   <p><b>영토</b>: 부대가 지나간 적의 땅은 우리 색으로 바뀝니다. 땅을 많이 잃은 성은 수입이 줄고 성벽이 약해집니다.</p>
   <p><b>안개</b>: 아직 가 보지 않은 곳은 검게 덮여 있습니다. 만난 세력과만 외교를 할 수 있습니다.</p>
   <p><b>특기</b>: ${Object.entries(SKILLS).map(([k, v]) => `<b>${k}</b> ${v}`).join(' · ')}</p>
+  <p>📘 <a href="manual.html" target="_blank" rel="noopener" style="color:#ffd56a">작전 교범 전체 보기 (게임 매뉴얼 · 최신 패치 내용)</a></p>
   <div class="row"><button class="act main" data-m="x">알겠다</button></div>`);
 }
 

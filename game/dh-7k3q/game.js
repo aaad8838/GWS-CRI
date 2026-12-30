@@ -3276,7 +3276,7 @@ $('bMenu').onclick = () => {
   <button class="pk" data-m="sound"><b>소리</b><span>${V.sound ? '켬' : '끔'}</span></button>
   <button class="pk" data-m="help"><b>도움말</b><span></span></button>
   <button class="pk" data-m="title"><b>처음 화면으로</b><span>자동 저장됨</span></button></div><div class="row"><button class="act" data-m="x">닫기</button></div>`).then(m => {
-    if (m === 'save') { autosave(); toast('저장했습니다'); }
+    if (m === 'save') { saveMine(); }
     if (m === 'exp') exportSave();
     if (m === 'dogam') dogamUI();
     if (m === 'story') gwanReplay();
@@ -3352,6 +3352,11 @@ function renderCards() {
     const pick = sc.choose ? `<div class="nat">${sc.choose.map(f => `<button class="act" data-s="${id}" data-f="${f}" style="border-color:${sc.factions.find(x => x.id === f).c}">${sc.factions.find(x => x.id === f).n}</button>`).join('')}</div>` : `<button class="act main" data-s="${id}">시작</button>`;
     return `<div class="card"><h3>${esc(sc.title)}</h3><p>${esc(sc.sub)}</p>${pick}</div>`; }).join('');
   let has = false; try { has = !!localStorage.getItem(KEY); } catch (e) {} $('bLoad').style.display = has ? '' : 'none';
+  /* 1230h 총재 「방금 저장한 게 없네」: 하던 판이 있으면 첫 화면 맨 앞에 크게 「하던 판 이어하기」, 바로 시작은 작게 */
+  try { const q = $('quick'), bq = $('bQuick'); let bc = $('bCont'); if (bc) bc.remove();
+    if (has && q && bq) { const d = JSON.parse(localStorage.getItem(KEY)); const n = (d.cities || []).filter(c => c.owner === d.player).length;
+      bc = document.createElement('button'); bc.id = 'bCont'; bc.className = 'act main'; bc.style.cssText = 'font-size:1.15em;padding:12px 22px'; bc.textContent = `▶ 하던 판 이어하기 — ${d.year}년 ${d.month}월 · 성 ${n}곳`;
+      bc.onclick = () => $('bLoad').click(); q.insertBefore(bc, bq); bq.classList.remove('main'); bq.textContent = '새 판: 바로 시작 — 계백 이야기'; } } catch (e) {}
 }
 /* ───────── 나만의 장수 만들기 (이 기기에만 저장) ───────── */
 const MYKEY = 'donghae_my_officers_v1';
@@ -6930,6 +6935,16 @@ function saveBackup(why) {
   list.unshift({ at: Date.now(), why, ym: `${d.year}년 ${d.month}월`, n, s: cur }); list = list.slice(0, 3);
   for (let k = list.length; k > 0; k--) { try { localStorage.setItem(BAKKEY, JSON.stringify(list.slice(0, k))); return; } catch (e) {} } /* 칸이 모자라면 오래된 것부터 버림 */
 }
+const SVKEY = KEY + '_saves'; // 직접 저장한 판(최근 5개) — 자동 백업(3개)과 따로 두어 밀려 지워지지 않음
+function saveMine() {
+  if (!S) { toast('저장할 판이 없습니다'); return; } autosave();
+  const cur = localStorage.getItem(KEY); if (!cur) return; const n = fCities(S.player).length;
+  let list = []; try { list = JSON.parse(localStorage.getItem(SVKEY) || '[]'); } catch (e) {}
+  list.unshift({ at: Date.now(), ym: `${S.year}년 ${S.month}월`, n, s: cur }); list = list.slice(0, 5);
+  let ok = false; for (let k = list.length; k > 0; k--) { try { localStorage.setItem(SVKEY, JSON.stringify(list.slice(0, k))); ok = true; break; } catch (e) {} }
+  if (!ok) { exportSave(); return; } /* 기기 칸이 모자라면 파일로 */
+  toast('저장했습니다 — 「불러오기」 맨 위에 있습니다'); staffSay(`장군님, ${S.year}년 ${S.month}월, 성 ${n}곳 판을 저장했습니다. 「불러와」 하시면 맨 위에 있습니다.`);
+}
 function exportSave() {
   if (!S) { toast('저장할 판이 없습니다'); return; } autosave();
   const n = fCities(S.player).length, t = new Date(), p2 = x => String(x).padStart(2, '0');
@@ -6952,11 +6967,14 @@ function loadFrom(s, how) {
 }
 function loadPicker() {
   let bak = []; try { bak = JSON.parse(localStorage.getItem(BAKKEY) || '[]'); } catch (e) {}
+  let my = []; try { my = JSON.parse(localStorage.getItem(SVKEY) || '[]'); } catch (e) {}
   const p2 = x => String(x).padStart(2, '0'), when = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
   modal(`<h2>판 불러오기</h2><div class="pick">
+  ${my.map((b, i) => `<button class="pk" data-m="m${i}"><b>⭐ ${i === 0 ? '방금 저장한 판' : '직접 저장한 판'}: ${esc(b.ym)} · 성 ${b.n}곳</b><span>${when(b.at)}</span></button>`).join('')}
+  ${bak.map((b, i) => `<button class="pk" data-m="b${i}"><b>자동 백업 ${i + 1}: ${esc(b.ym)} · 성 ${b.n}곳</b><span>${esc(b.why)} · ${when(b.at)}</span></button>`).join('')}
   <button class="pk" data-m="file"><b>📂 저장 파일에서</b><span>내보낸 .json 파일</span></button>
-  ${bak.map((b, i) => `<button class="pk" data-m="b${i}"><b>예전 판 ${i + 1}: ${esc(b.ym)} · 성 ${b.n}곳</b><span>${esc(b.why)} · ${when(b.at)}</span></button>`).join('')}
   </div><input type="file" id="saveFile" accept=".json,application/json" style="display:none"><div class="row"><button class="act" data-m="x">닫기</button></div>`).then(m => {
+    if (m && m[0] === 'm') { try { loadFrom(readSave(my[+m.slice(1)].s), '직접 저장한'); } catch (e) { toast('불러오지 못했습니다'); } }
     if (m && m[0] === 'b') { try { loadFrom(readSave(bak[+m.slice(1)].s), '백업해 둔'); } catch (e) { toast('불러오지 못했습니다'); } }
   });
   setTimeout(() => { const fb = $('mbox').querySelector('[data-m="file"]'), inp = $('saveFile'); if (!fb || !inp) return;
@@ -6966,7 +6984,8 @@ function loadPicker() {
 }
 setTimeout(() => { const b = document.getElementById('bImp'); if (b) b.onclick = () => loadPicker(); }, 0);
 function saveVoice(h) {
-  if (/^(저장|세이브)(해|하자|해줘|해라|파일|해둬|해놔|해놓자)?|파일로저장|저장파일(만들|내보)/.test(h) && !/(불러|이어|꺼내)/.test(h)) { exportSave(); return true; }
+  if (/파일로저장|저장파일(만들|내보)|내보내/.test(h) && !/(불러|이어|꺼내)/.test(h)) { exportSave(); return true; }
+  if (/^(저장|세이브)(해|하자|해줘|해라|해둬|해놔|해놓자|하기)?/.test(h) && !/(불러|이어|꺼내)/.test(h)) { saveMine(); return true; }
   if (/(불러와|불러오|불러줘|세이브불러|저장한판|예전판|백업)/.test(h)) { loadPicker(); staffSay('장군님, 불러올 판을 고르십시오.'); return true; }
   return false;
 }

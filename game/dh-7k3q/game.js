@@ -909,7 +909,7 @@ function economy() {
     o.done = false; o.hurt = 0;
     if (o.st === 'pris') { o.pm = (o.pm || 0) + 1; }
   }
-  prisonMonth(); recruitMonth(); envoyMonth(); techMonth(); try { cultMonth(); } catch (e) { logErr('cultMonth', e); } try { gwanMonth(); } catch (e) { logErr('gwanMonth', e); } try { spyMonth(); templeMonth(); refugeeMonth(); } catch (e) { logErr('spyMonth', e); } try { hongMonth(); } catch (e) { logErr('hongMonth', e); } try { baksaMonth(); } catch (e) { logErr('baksaMonth', e); } try { dojoMonth(); } catch (e) { logErr('dojoMonth', e); } try { tradeMonth(); } catch (e) { logErr('tradeMonth', e); }
+  prisonMonth(); recruitMonth(); envoyMonth(); try { DIP.month(); } catch (e) { logErr('dipMonth', e); } techMonth(); try { cultMonth(); } catch (e) { logErr('cultMonth', e); } try { gwanMonth(); } catch (e) { logErr('gwanMonth', e); } try { spyMonth(); templeMonth(); refugeeMonth(); } catch (e) { logErr('spyMonth', e); } try { hongMonth(); } catch (e) { logErr('hongMonth', e); } try { baksaMonth(); } catch (e) { logErr('baksaMonth', e); } try { dojoMonth(); } catch (e) { logErr('dojoMonth', e); } try { tradeMonth(); } catch (e) { logErr('tradeMonth', e); }
   for (const [k, r] of Object.entries(S.rel)) if (r.s === 'peace' && r.t) { r.t--; if (r.t <= 0) { r.s = 'war'; const [a, b] = k.split('|'); if (a === S.player || b === S.player) news(`${gwa(F(a === S.player ? b : a).n)}의 휴전이 끝났습니다.`); } }
 }
 
@@ -1395,7 +1395,7 @@ function storyMoreVoice(h) {
 /* ───── 1229b 홍익인간 승리 (총사령관 12/27 14:42·14:45 「땅을 뺏는 게임이 아니라 문화의 확장」) ─────
    호감 80 이상 나라가 스스로 손잡기를 청함(S.hongAlly). 우리 빼고 세 나라가 손잡으면 「홍익인간 승리」 카드 — 판은 그대로 이어짐 */
 const HONG_N = 3, HONG_HOG = 80;
-const hongFriends = () => S.order.filter(f => f !== S.player && F(f)?.alive && ((S.hongAlly || {})[f] || ((rel(S.player, f) === 'blood' || rel(S.player, f) === 'son') && hogOf(f) >= HONG_HOG)));
+const hongFriends = () => S.order.filter(f => f !== S.player && F(f)?.alive && ((S.hongAlly || {})[f] || (rel(S.player, f) === 'blood' || (rel(S.player, f) === 'son' && hogOf(f) >= HONG_HOG))));
 function hongMonth() {
   hongCheck(); if (S.hongWin === 1 && S.hongWinT === S.turn) return;
   for (const f of S.order) {
@@ -2864,6 +2864,7 @@ function CMDS() {
     ['인사', '⚔ 장수 목록', () => $('bOff').click(), '장수'],
     ['인사', '📜 인물 도감', () => dogamUI(), '도감 약력'],
     ['인사', '👤 성 골라 장수 한 명에게 명령', () => ctxPick('장수가 있는 우리 성', (j, c) => { if (!c || c.owner !== S.player) return toast('우리 성을 누르십시오'); const [x, y] = scrOf(j); ctxMenu(x, y); }), '장수 명령'],
+    ['외교', '🏛 외교 회의 (참모가 한 수 권함)', () => DIP.council(), '외교회의 사신 동맹 휴전 선물'],
     ['외교', '⚑ 외교 창', () => $('bDip').click(), '외교 사신 동맹'],
     ['외교', '🕵 첩자 보내기 → 성 고르기 (금 200)', () => ctxPick('첩자를 보낼 성', (j, c) => c && c.owner && c.owner !== S.player ? sayR2(sendSpy(c, false)) : toast('다른 나라 성을 누르십시오')), '첩자 세작'],
     ['외교', '🙏 스님 보내기 → 성 고르기 (금 100)', () => ctxPick('스님을 보낼 성', (j, c) => c && c.owner && c.owner !== S.player ? sayR2(sendSpy(c, true)) : toast('다른 나라 성을 누르십시오')), '스님 승려'],
@@ -4525,6 +4526,7 @@ function residual(heard) { // 참모 말이 섞여 들어왔으면 참모가 한
 /* 자주 잘못 들리는 이름·낱말 바로잡기 (녹화 2) */
 function fixHeard(h) {
   h = h.replace(/드용|등영|동용|등룡|든용|등뇽|딩용|덩용/g, '등용');
+  h = h.replace(/(외계어|외계|외교어|외교의|웨교|외고)\s*회의/g, '외교 회의').replace(/외교\s*회의/g, '외교 회의'); /* 1230e 총재 「외계어 회의」= 외교 회의 */
   h = h.replace(/작전\s*(에이|애이|에ㅣ|a(?![a-z]))\s*(를|을)?/gi, '작전회의 ').replace(/작전\s*회의/g, '작전회의'); /* 1230b 총재 「작전 A를 열게」= 작전회의 */
   h = h.replace(/(m\s*\.?\s*e\s*\.?\s*c|엠\s*이\s*씨|엠\s*이\s*시|엠씨|에미씨|에미쉬|에밋시|애미시|에미스|에니시)(?![가-힣])|(m\s*e\s*c|엠이씨|에미씨|에미쉬|애미시)(?=(을|를|에|으로|로|는|은|이|가|쪽|성))/gi, '에미시'); /* 1230b 총재 「MEC를 공격하라」= 에미시(일본 지도) */
   h = h.replace(/(에조지|애조치|에저치|에조\s치|애조지|에죠치)/g, '에조치').replace(/(나노츠|나노스|나노수|나노쑤)(?![가-힣])/g, '나노쓰').replace(/(이즈머|이즈무|이주모|이즈모오)(?![가-힣])/g, '이즈모').replace(/(오아리|오와이|오화리)(?![가-힣])/g, '오와리').replace(/(아쓰카|아스까|아수카)(?![가-힣])/g, '아스카').replace(/(나니아|나이와|나니하)(?![가-힣])/g, '나니와');
@@ -7708,6 +7710,126 @@ function await0(p) { return Promise.resolve(p); }
   const _a3 = askAgain2; askAgain2 = function (...a) { try { window.HDFB && HDFB.miss(a[0]); } catch (e) {} return _a3.apply(this, a); };
   let fbMic = 0; window.HD_MIC_PAUSE = on => { try { if (on) { if (STAFF.listening || STAFF.keep) { fbMic = 1; micStop(); } } else if (fbMic) { fbMic = 0; setTimeout(() => micClick(true), 600); } } catch (e) {} };
 }
+/* ───── 외교 회의 (1230e, 총재 「외교 회의도 추가해라. 잘 만들어봐」) ─────
+   참모가 나라마다 사이·호감·힘·속셈을 한 줄씩 보고하고, 지금 가장 이로운 한 수를 까닭·성사 가능성과 함께 먼저 권함. 말로 정함.
+   사신은 다음 달 답이 옴(왕 대사는 「상상 대사」). 거절하면 한 번 되받아 흥정. 동맹을 깨거나 동맹국을 치라고는 권하지 않음(선전포고는 회의 안건에 없음). */
+const DIP = (() => {
+  const NM = f => F(f).n;
+  const josa = (s, a, b) => { const ch = String(s).charCodeAt(String(s).length - 1) - 0xAC00; return ch >= 0 && ch < 11172 && ch % 28 ? a : b; };
+  const wa_ = s => s + josa(s, '과', '와'), e_ = s => s + josa(s, '에', '에'), i_ = s => s + josa(s, '이', '가');
+  const others = () => S.order.filter(f => f !== S.player && F(f)?.alive && met(S.player, f) && fCities(f).length);
+  const pend = f => (S.dipQ || []).find(x => x.f === f);
+  const threat = f => { const mine = fCities(S.player); let n = 0; for (const a of fArmies(f)) if (mine.some(c => hdist(a.q, CITY_HEX[c.id]) <= 4)) n += a.troops; return n; };
+  const near = f => { const mine = fCities(S.player); return Math.min(99, ...fCities(f).map(c => Math.min(...mine.map(m => hdist(CITY_HEX[m.id], CITY_HEX[c.id]))))); };
+  const chance = (f, k) => { const r = strength(S.player) / Math.max(1, strength(f)); let p = (k === 'truce' ? .35 : .2) + Math.min(.4, r * .15) + (k === 'ally' ? .1 : 0) + (hogOf(f) - 50) / 250; return Math.max(.05, Math.min(.92, p)); };
+  const pct = p => Math.round(p * 100);
+  function intent(f) { const r = rel(S.player, f), th = threat(f);
+    if (r === 'war') return th >= 3000 ? `우리 성 가까이 ${fmt(th)}을 보내 노리고 있음` : near(f) <= 6 ? '국경에서 틈을 엿봄' : '멀리서 형세를 봄';
+    if (r === 'peace') { const t = S.rel[relKey(S.player, f)]?.t || 0; return `휴전 중${t ? `(남은 ${t}달)` : ''}, 호감 ${hogOf(f) >= 60 ? '좋음' : hogOf(f) >= 40 ? '보통' : '나쁨'}`; }
+    if (r === 'ally') return hogOf(f) >= 70 ? '두터운 동맹, 한 집안이 될 만함' : '동맹, 서로 믿는 중';
+    if (r === 'blood') return '피로 맺은 혈맹, 영원히 함께 감'; if (r === 'son') return '우리를 어버이로 섬김'; return ''; }
+  function moves() {
+    const L = [], gold = F(S.player).gold;
+    for (const f of others()) { const r = rel(S.player, f); if (pend(f)) continue;
+      const caps = S.offs.filter(o => o.st === 'pris' && o.f === f && o.prev === S.player);
+      if (caps.length) L.push({ f, k: 'ransom', sc: 60 + caps.length * 5, t: `${NM(f)}에 잡힌 우리 장수 ${caps.length}명 되찾기`, why: `${caps.map(o => o.name).slice(0, 2).join('·')} 장군을 되찾아야 합니다` });
+      if (r === 'war') { const p = chance(f, 'truce'), th = threat(f); L.push({ f, k: 'truce', cost: 300, p, sc: (th >= 3000 ? 70 : near(f) <= 6 ? 35 : 15) + p * 30 + (strength(f) > strength(S.player) ? 20 : 0), t: `${wa_(NM(f))} 휴전(금 300)`, why: th >= 3000 ? `${NM(f)} 군사 ${fmt(th)}이 우리 성 가까이 있어 숨 돌릴 틈이 필요합니다` : strength(f) > strength(S.player) ? `${i_(NM(f))} 우리보다 강해 정면으로 맞서기 이릅니다` : '한쪽 싸움을 멈추면 다른 쪽에 힘을 모을 수 있습니다' }); }
+      if (r === 'peace' && !bigEarly(f)) { const p = chance(f, 'ally'); L.push({ f, k: 'ally', cost: 600, p, sc: 30 + p * 40 + (hogOf(f) - 50) / 2, t: `${wa_(NM(f))} 동맹(금 600)`, why: `호감 ${hogOf(f)}, 동맹이 되면 서로 치지 않고 천하통일 셈에서도 같은 편입니다` }); }
+      if ((r === 'peace' || r === 'war') && hogOf(f) < 60) L.push({ f, k: 'gift', cost: 200, sc: 18 + (60 - hogOf(f)) / 3, t: `${e_(NM(f))} 선물(금 200, 호감 +8)`, why: `호감이 ${hogOf(f)}라 무엇을 청해도 잘 안 됩니다. 먼저 마음을 얻어야 합니다` });
+      if (r === 'ally' && hogOf(f) >= 70) L.push({ f, k: 'join', sc: 85, t: `${wa_(NM(f))} 한 집안 되기 청하기`, why: `호감 ${hogOf(f)}, 싸움 없이 한 집안이 될 수 있습니다` });
+      if (!SPECIAL(f) && ['son', 'ally'].includes(r)) { const sa = smallAid(f), tg = aidTarget(f); if (!sa.no && tg) L.push({ f, k: 'said', tg, sc: 38, t: `${e_(NM(f))} 작은 원군 청하기(${fmt(sa.n)}, ${tg.name})`, why: `${REL_NAME[r]}라 소수 병력이라도 보내 줄 수 있습니다. 청하면 호감이 5 줄어듭니다` }); }
+      if (S.sid === 's660' && (f === 'goguryeo' || f === 'wa') && ['ally', 'blood', 'peace'].includes(r) || (S.sid === 's660' && f === 'goguryeo')) { const tg = aidTarget(f); if (tg) L.push({ f, k: 'aid', tg, sc: 40, t: `${e_(NM(f))} 원군 청하기(${tg.name} 쳐 달라고)`, why: `${tg.name}${josa(tg.name, '은', '는')} 우리 힘만으로 버겁습니다` }); }
+    }
+    return L.filter(m => !m.cost || gold >= m.cost).sort((a, b) => b.sc - a.sc);
+  }
+  /* 섬기는 나라·동맹국의 작은 원군 (총재 12/30 11:46 「외국이 백제를 섬기고 있다면 고구려처럼은 아니더라도 소수 병력이라도」):
+     아들 나라 10%·혈맹 12%·호감 60+ 동맹 6% (많아야 6천), 제 성이 위태로우면 못 보냄, 청할 때마다 호감 -5, 한 나라 4달에 한 번. 일이 끝나면(목표 함락·6달) 제 나라로 돌아감 */
+  const SPECIAL = f => S.sid === 's660' && (f === 'goguryeo' || f === 'wa');
+  function smallAid(f) { const r = rel(S.player, f), sh = r === 'son' ? .10 : r === 'ally' && hogOf(f) >= 60 ? .06 : 0;
+    if (!sh) return { no: r === 'ally' ? `호감이 ${hogOf(f)}라 아직 군사까지 보내 줄 사이는 아닙니다(60이면 됨)` : `${REL_NAME[r]} 사이라 원군을 청할 수 없습니다` };
+    const cd = (S.aidCd || {})[f]; if (cd && S.turn < cd) return { no: `지난번 원군을 보낸 지 얼마 안 되어 ${cd - S.turn}달 뒤에 청할 수 있습니다` };
+    const danger = S.armies.some(a => atWar(a.f, f) && fCities(f).some(c => hdist(a.q, CITY_HEX[c.id]) <= 3 && a.troops > c.troops)); if (danger) return { no: '제 나라 성이 적에게 위태로워 군사를 뺄 수 없다고 합니다' };
+    const n = Math.min(6000, Math.round(strength(f) * sh / 100) * 100); if (n < 500) return { no: '보낼 만한 군사가 없다고 합니다' };
+    return { n }; }
+  function sendSmallAid(f, tg) { const a0 = smallAid(f); if (a0.no) return `${NM(f)}: ${a0.no}.`;
+    const src = fCities(f).filter(c => c.troops > 1500).map(c => ({ c, p: findPath(CITY_HEX[c.id], CITY_HEX[tg.id]) })).filter(x => x.p).sort((x, y) => x.p.length - y.p.length)[0]; if (!src) return `${NM(f)}에서 ${tg.name}까지 갈 길이 없습니다.`;
+    const n = Math.min(a0.n, src.c.troops - 1000); const o = S.offs.filter(o => o.f === f && o.st === 'serve' && o.army == null && o.city === src.c.id && F(f).ruler !== o.id).sort((x, y) => y.lead - x.lead)[0];
+    const a = makeArmy(f, src.c, o ? [o] : [], n); a.dest = CITY_HEX[tg.id]; a.path = src.p.slice(); a.label = `${NM(f)} 원군`; a.aidFor = S.player; a.aidT = S.turn; a.aidTg = tg.id;
+    (S.aidCd ||= {})[f] = S.turn + 4; addHog(f, -5); if (!atWar(f, tg.owner)) setRel(f, tg.owner, 'war');
+    autosave(); refresh(); return `${i_(NM(f))} 원군 ${fmt(n)}을 ${tg.name}${josa(tg.name, '으로', '로')} 보냈습니다${o ? `(${o.name} 장군)` : ''}. 일이 끝나면 제 나라로 돌아갑니다. 자주 청하면 호감이 줄어듭니다.`; }
+  function aidHome() { for (const a of S.armies) if (a.aidFor === S.player) { const c = cityById(a.aidTg); if (S.turn - a.aidT >= 6 || !c || c.owner === S.player || !atWar(a.f, c.owner)) { const h = nearestCity(a.f, a.q); if (h && a.dest !== CITY_HEX[h.id]) { a.dest = CITY_HEX[h.id]; a.path = findPath(a.q, a.dest) || []; a.aidFor = null; news(`🤝 ${a.label}이 일을 마치고 제 나라로 돌아갑니다.`); } } } }
+  function aidTarget(f) { return S.cities.filter(c => c.owner && c.owner !== S.player && c.owner !== f && atWar(S.player, c.owner) && (f !== 'wa' || c.port)).sort((x, y) => hdist(CITY_HEX[x.id], CITY_HEX[capital(S.player).id]) - hdist(CITY_HEX[y.id], CITY_HEX[capital(S.player).id]))[0] || null; }
+  function act(m, quiet) {
+    const me = F(S.player), f = m.f, nm = NM(f);
+    if (m.cost && me.gold < m.cost) return `금이 모자랍니다(금 ${fmt(me.gold)}).`;
+    if (m.k === 'ransom') { const o = S.offs.filter(o => o.st === 'pris' && o.f === f && o.prev === S.player).sort((a, b) => offVal(b) - offVal(a))[0]; if (o) { ransomAsk(o); showEventsSoon(); } return `${nm}과 포로 흥정을 엽니다.`; }
+    if (m.k === 'join') { const r = allyJoin(); return r; }
+    if (m.k === 'said' || (m.k === 'aid' && !SPECIAL(f))) return sendSmallAid(f, m.tg);
+    if (m.k === 'aid') { if (f === 'wa') waAsk(m.tg); else goguryeoAsk(m.tg); showEventsSoon(); refresh(); return `${e_(nm)} ${m.tg.name}${josa(m.tg.name, '을', '를')} 쳐 달라고 청했습니다.`; }
+    if (m.k === 'gift') { me.gold -= m.cost; addHog(f, 8); autosave(); refresh(); return `${e_(nm)} 금 200 선물을 보냈습니다. 호감이 ${hogOf(f)}${josa(String(hogOf(f)), '이', '가')} 되었습니다.`; }
+    if (m.k === 'truce' || m.k === 'ally') {
+      if (m.k === 'ally' && bigEarly(f)) return `${nm}${josa(nm, '은', '는')} 큰 나라라 천하의 대세(80%)가 정해지기 전에는 동맹을 맺지 않습니다. 휴전은 됩니다.`;
+      me.gold -= m.cost; (S.dipQ ||= []).push({ f, k: m.k, t: S.turn, paid: m.cost }); autosave(); refresh();
+      return `${e_(nm)} ${m.k === 'truce' ? '휴전' : '동맹'} 사신을 보냈습니다. 다음 달 답이 옵니다. 성사 가능성 약 ${pct(chance(f, m.k))}%.`;
+    }
+    return '';
+  }
+  function council() {
+    const fs = others(); if (!fs.length) { staffSay('장군님, 아직 만난 나라가 없습니다.'); return; }
+    const rows = fs.map(f => { const fa = F(f), r = rel(S.player, f); return `<li><b style="color:${fa.c}">■ ${esc(fa.n)}</b> — ${REL_NAME[r]} · ${r === 'blood' ? '영원히 함께' : `호감 ${hogOf(f)}`} · 힘 ${fmt(strength(f))} (우리 ${fmt(strength(S.player))}) · ${esc(intent(f))}${pend(f) ? ' · <i>사신 답 기다림</i>' : ''}${!SPECIAL(f) && ['ally', 'son'].includes(r) ? (hogOf(f) >= 75 ? ' · <b>스스로 원군을 보낼 사이</b>' : ` · 호감 75면 스스로 원군(${75 - hogOf(f)} 남음)`) : ''}</li>`; }).join('');
+    const ms = moves(), best = ms[0];
+    const sayRows = fs.slice(0, 4).map(f => `${NM(f)}, ${REL_NAME[rel(S.player, f)]}, ${rel(S.player, f) === 'blood' ? '영원히 함께하는 사이' : `호감 ${hogOf(f)}`}, ${intent(f)}`).join('. ') + (() => { const s = fs.filter(f => !SPECIAL(f) && ['ally', 'son'].includes(rel(S.player, f)) && hogOf(f) >= 60 && hogOf(f) < 75).sort((a, b) => hogOf(b) - hogOf(a))[0]; return s ? `. ${i_(NM(s))} 호감 ${75 - hogOf(s)}만 더 쌓으면 스스로 원군을 보냅니다` : ''; })();
+    if (!best) { staffCard('외교 회의', `<ul>${rows}</ul><p>지금은 따로 권할 외교 수가 없습니다.</p>`, `장군님, 외교 회의입니다. ${sayRows}. 지금은 따로 권할 수가 없습니다.`, [{ t: '알겠다', kw: 'ok' }]); showEventsSoon(); return; }
+    const pTxt = m => m.p ? ` · 성사 약 ${pct(m.p)}%` : '';
+    const ch = [{ t: `그렇게 해: ${best.t}`, kw: 'ok', f: () => staffSay(act(best), { full: true }) }];
+    for (const m of ms.slice(1, 3)) ch.push({ t: m.t, f: () => staffSay(act(m), { full: true }) });
+    ch.push({ t: '이번엔 그만', kw: 'no' });
+    staffCard('외교 회의', `<ul>${rows}</ul><p>참모가 권하는 한 수: <b>${esc(best.t)}</b>${pTxt(best)}<br><small>${esc(best.why)}</small></p><p class="sc">말로: 「그렇게 해」, 「신라와 휴전해」, 「고구려에 원군 청해」, 「당에 선물 보내」</p>`,
+      `외교 회의입니다. 권하는 한 수는 ${best.t.replace(/\(.*?\)/g, '')}입니다. ${best.why}.${best.p ? ` 성사 가능성 약 ${pct(best.p)}%.` : ''} 그렇게 할까요? ${sayRows}.`, ch);
+    showEventsSoon();
+  }
+  function month() { // 사신 답: 다음 달. 거절이면 한 번 되받아 흥정
+    try { aidHome(); } catch (e) {}
+    try { // 외교를 잘한 성과: 호감 75+ 동맹국·아들 나라·혈맹(고구려·왜 제외)이 스스로 작은 원군을 보냄 (석 달에 한 번꼴)
+      for (const f of others()) { if (SPECIAL(f) || !['ally', 'son'].includes(rel(S.player, f)) || hogOf(f) < 75 || Math.random() > .34) continue;
+        const sa = smallAid(f), tg = aidTarget(f); if (sa.no || !tg || hdist(CITY_HEX[tg.id], CITY_HEX[capital(S.player).id]) > 30) continue;
+        const r = sendSmallAid(f, tg); addHog(f, 5); const first = !(S.aidFirst ||= {})[f]; S.aidFirst[f] = 1;
+        evq(first ? '🤝 처음 온 원군!' : '🤝 원군이 왔습니다', `${kingFace(f, '그대 나라와 우리는 이미 한 식구요. 작은 힘이나마 보태겠소.')}<p>${esc(r)}</p><p class="sc">외교를 잘해 얻은 성과입니다(호감 ${hogOf(f)}). 선물·약속 지키기·포로 돌려보내기로 호감이 오릅니다.</p>`);
+        EV[EV.length - 1].say = `장군님, ${first ? '기쁜 소식입니다! ' : ''}${i_(NM(f))} 스스로 원군을 보냈습니다. ${r}`; break; }
+    } catch (e) { logErr('aidVol', e); }
+    const Q = S.dipQ || []; if (!Q.length) return; S.dipQ = [];
+    for (const x of Q) { const f = x.f; if (!F(f)?.alive) continue; const nm = NM(f), word = x.k === 'truce' ? '휴전' : '동맹';
+      const ok = Math.random() < chance(f, x.k) + (x.bump || 0);
+      if (ok) { setRel(S.player, f, x.k === 'truce' ? 'peace' : 'ally', x.k === 'truce' ? 12 : 0); addHog(f, 5); evq('외교 회의 — 사신의 답', `${kingFace(f, kingOf(f)?.ok)}<p>${iga(esc(nm))} ${word}을 받아들였습니다.</p>`); EV[EV.length - 1].say = `장군님, ${i_(nm)} ${word}을 받아들였습니다.`; continue; }
+      if (x.haggled) { evq('외교 회의 — 사신의 답', `${kingFace(f, kingOf(f)?.no)}<p>${iga(esc(nm))} 끝내 거절했습니다. (금은 돌아오지 않습니다)</p>`); EV[EV.length - 1].say = `장군님, ${i_(nm)} 끝내 거절했습니다.`; continue; }
+      const more = x.k === 'truce' ? 200 : 400;
+      staffCard('외교 회의 — 흥정', `${kingFace(f, kingOf(f)?.no)}<p>${iga(esc(nm))} 한 번 되받았습니다. 「금 ${more}을 더 내면 ${word}을 받겠다」고 합니다.</p>`,
+        `장군님, ${i_(nm)} 금 ${more}을 더 내면 ${word}을 받겠다고 합니다. 내줄까요, 깎아 볼까요?`,
+        [{ t: `금 ${more} 더 내 (반드시 성사)`, kw: 'ok', f: () => { const me = F(S.player); if (me.gold < more) return staffSay('금이 모자랍니다.'); me.gold -= more; setRel(S.player, f, x.k === 'truce' ? 'peace' : 'ally', x.k === 'truce' ? 12 : 0); addHog(f, 3); refresh(); autosave(); staffSay(`${wa_(nm)} ${word}을 맺었습니다.`); } },
+         { t: `반만(금 ${more / 2}) 내고 깎아 봐`, f: () => { const me = F(S.player); if (me.gold < more / 2) return staffSay('금이 모자랍니다.'); me.gold -= more / 2; (S.dipQ ||= []).push({ f, k: x.k, t: S.turn, haggled: 1, bump: .25 }); autosave(); staffSay(`${e_(nm)} 금 ${more / 2}만 더 보냈습니다. 다음 달 답이 옵니다.`); } },
+         { t: '그만두자', kw: 'no' }]);
+    }
+  }
+  function findF(t) { const n = nrm(t); let best = null; for (const f of others()) { const ks = [F(f).n, F(f).n + '나라', kingOf(f)?.who?.split(/[\s(]/)[0]].filter(Boolean).map(nrm); for (const k of ks) if (k.length >= 1 && n.includes(k) && (!best || k.length > best.l)) best = { f, l: k.length }; } return best?.f || null; }
+  function heard(t) { // 말로 바로: 「신라와 휴전해」「고구려에 원군 청해」「당에 선물 보내」「왜에 동맹 맺자」「신라 포로 되찾아」
+    if (/외교\s*회의/.test(t) || /^(외교|외교\s*관계)\s*(어때|어떻게\s*돼|보고)/.test(t)) { council(); return true; }
+    const k = /휴전/.test(t) ? 'truce' : /동맹/.test(t) && !/(깨|파기|끊)/.test(t) ? 'ally' : /원군|도와\s*달라|구원\s*요청/.test(t) ? 'aid' : /선물/.test(t) ? 'gift' : /(포로|장수).*(되찾|데려|풀어)/.test(t) ? 'ransom' : /한\s*집안/.test(t) ? 'join' : null;
+    if (!k || /(어때|할까|될까|가능|얼마)/.test(t) && k !== 'aid') { if (k) { const f = findF(t); if (f && (k === 'truce' || k === 'ally')) { staffSay(`${wa_(NM(f))} ${k === 'truce' ? '휴전' : '동맹'}은 성사 가능성 약 ${pct(chance(f, k))}%입니다. 호감 ${hogOf(f)}. 「${wa_(NM(f))} ${k === 'truce' ? '휴전' : '동맹'}해」라고 하시면 사신을 보냅니다.`); return true; } } return false; }
+    const f = findF(t); if (!f) return false; const r = rel(S.player, f);
+    if (k === 'truce' && r !== 'war') { staffSay(`${NM(f)}${josa(NM(f), '과', '와')}는 이미 ${REL_NAME[r]} 사이입니다.`); return true; }
+    if (k === 'ally' && r === 'war') { staffSay(`${NM(f)}${josa(NM(f), '과', '와')}는 지금 싸우는 중이라 먼저 휴전부터 해야 합니다. 「${wa_(NM(f))} 휴전해」라고 하십시오.`); return true; }
+    if (k === 'ally' && r !== 'peace') { staffSay(`${NM(f)}${josa(NM(f), '과', '와')}는 이미 ${REL_NAME[r]}입니다.`); return true; }
+    const m = k === 'aid' ? (() => { const c = cityHits(nrm(t), S.cities.filter(c => c.owner && c.owner !== S.player && c.owner !== f && atWar(S.player, c.owner)))[0]?.c || aidTarget(f); return c ? { f, k, tg: c } : null; })() : { f, k, cost: k === 'truce' ? 300 : k === 'ally' ? 600 : k === 'gift' ? 200 : 0 };
+    if (!m) { staffSay('쳐 달라고 할 적 성이 없습니다.'); return true; }
+    if (k === 'aid' && !SPECIAL(f)) { const sa = smallAid(f); if (sa.no) { staffSay(`${NM(f)}: ${sa.no}.`); return true; } }
+    undoMark(`외교 ${NM(f)}`); staffSay(act(m), { full: true }); return true;
+  }
+  return { council, month, heard, moves, chance };
+})();
+{ const _dH = heardFinal; heardFinal = function (text, alts) {
+    try { if (S && !$('title').classList.contains('on')) { const t = fixHeard(String(text || '')); const open = $('modal').classList.contains('on');
+      if ((!open || /외교\s*회의/.test(t)) && DIP.heard(t)) return; } } catch (e) { logErr('dipHeard', e); }
+    return _dH(text, alts); }; }
 window.GUNGA = GUNGA; window.ggOpen = ggOpen; window.ggAdd = ggAdd; window.ggPlay = ggPlay; window.ggHide = ggHide; window.ggNext = ggNext; window.ggStop = ggStop;
 window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { aSweep, liveS: () => S, makeArmy, fight, winHome, staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
 }

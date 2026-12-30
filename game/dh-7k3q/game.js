@@ -2869,6 +2869,7 @@ function CMDS() {
     ['외교', '🕵 첩자 보내기 → 성 고르기 (금 200)', () => ctxPick('첩자를 보낼 성', (j, c) => c && c.owner && c.owner !== S.player ? sayR2(sendSpy(c, false)) : toast('다른 나라 성을 누르십시오')), '첩자 세작'],
     ['외교', '🙏 스님 보내기 → 성 고르기 (금 100)', () => ctxPick('스님을 보낼 성', (j, c) => c && c.owner && c.owner !== S.player ? sayR2(sendSpy(c, true)) : toast('다른 나라 성을 누르십시오')), '스님 승려'],
     ['외교', '🤝 홍익인간 어떻게 돼', () => hear('홍익인간 어떻게 돼'), '홍익 문화승리'],
+    ['문화', '🏛 백가제해 K 콘텐츠 회의', () => cultureCouncil(), '문화회의 문화시설 백가제해회의 케이콘텐츠 컨텐츠 스승 절'],
     ['문화', '🎓 백가제해 스승들', () => baksaUI(), '박사 스승 문화센터'],
     ['문화', '🏯 절 짓기 → 성 고르기 (금 500)', () => ctxPick('절을 지을 우리 성', (j, c) => c && c.owner === S.player ? templeAsk(c) : toast('우리 성을 누르십시오')), '절 사찰'],
     ['문화', '📖 이야기 다시 보기', () => gwanReplay(), '관창 이야기'],
@@ -4532,7 +4533,7 @@ function residual(heard) { // 참모 말이 섞여 들어왔으면 참모가 한
 /* 자주 잘못 들리는 이름·낱말 바로잡기 (녹화 2) */
 function fixHeard(h) {
   h = h.replace(/드용|등영|동용|등룡|든용|등뇽|딩용|덩용/g, '등용');
-  h = h.replace(/(외계어|외계|외교어|외교의|웨교|외고)\s*회의/g, '외교 회의').replace(/외교\s*회의/g, '외교 회의'); /* 1230e 총재 「외계어 회의」= 외교 회의 */
+  h = h.replace(/백과자|백가자|백과제|백가재/g, '백가제해').replace(/(백가제해\s*)?(케이|k)\s*-?\s*(콘텐츠|컨텐츠)\s*회의/gi, '백가제해 회의').replace(/(100|백)\s*가지\s*(의)?\s*(케이|k)?\s*-?\s*(콘텐츠|컨텐츠)\s*회의|(케이|k)\s*-?\s*(콘텐츠|컨텐츠)\s*회의/gi, '백가제해 회의').replace(/(백까|백가|백과|백가지)\s*,?\s*(제해|재해|제예|재혜)/g, '백가제해').replace(/(백가제해|백가|문화\s*시설|문화)\s*회의/g, '백가제해 회의').replace(/(외계어|외계|외교어|외교의|웨교|외고)\s*회의/g, '외교 회의').replace(/외교\s*회의/g, '외교 회의'); /* 1230e 총재 「외계어 회의」= 외교 회의 */
   h = h.replace(/작전\s*(에이|애이|에ㅣ|a(?![a-z]))\s*(를|을)?/gi, '작전회의 ').replace(/작전\s*회의/g, '작전회의'); /* 1230b 총재 「작전 A를 열게」= 작전회의 */
   h = h.replace(/(m\s*\.?\s*e\s*\.?\s*c|엠\s*이\s*씨|엠\s*이\s*시|엠씨|에미씨|에미쉬|에밋시|애미시|에미스|에니시)(?![가-힣])|(m\s*e\s*c|엠이씨|에미씨|에미쉬|애미시)(?=(을|를|에|으로|로|는|은|이|가|쪽|성))/gi, '에미시'); /* 1230b 총재 「MEC를 공격하라」= 에미시(일본 지도) */
   h = h.replace(/(에조지|애조치|에저치|에조\s치|애조지|에죠치)/g, '에조치').replace(/(나노츠|나노스|나노수|나노쑤)(?![가-힣])/g, '나노쓰').replace(/(이즈머|이즈무|이주모|이즈모오)(?![가-힣])/g, '이즈모').replace(/(오아리|오와이|오화리)(?![가-힣])/g, '오와리').replace(/(아쓰카|아스까|아수카)(?![가-힣])/g, '아스카').replace(/(나니아|나이와|나니하)(?![가-힣])/g, '나니와');
@@ -7406,11 +7407,15 @@ function cultureCouncil() {
   if (tm) items.push({ t: `${cname(tm)}에 절 세우기`, why: `민심이 가장 낮은 성입니다(${minOf(tm)}). 절은 민심을 크게 올립니다. 금 ${TEMPLE_COST}`, f: () => buildTemple(tm, 'min') });
   if (S.act2) { const dr = mine.filter(c => !(S.dojo || {})[c.id] && !dojoWhyNot(c).length)[0]; if (dr) items.push({ t: `${cname(dr)}에 도장 열기`, why: `스승·문화·민심·금을 모두 갖췄습니다. 금 ${DOJO_COST}`, f: () => dojoOpen(dr) });
     else { const nx = mine.filter(c => !(S.dojo || {})[c.id]).map(c => ({ c, w: dojoWhyNot(c) })).sort((a, b) => a.w.length - b.w.length)[0]; if (nx) items.push({ t: `${cname(nx.c)} 도장 준비 맡기기`, why: `도장에 가장 가까운 성입니다. 모자란 것: ${nx.w.join(', ')}`, f: () => { S.dojoAuto = 1; return `명 받았습니다. ${cname(nx.c)}부터 도장 준비를 참모가 맡겠습니다.`; } }); } }
-  if (!items.length) { staffSay('장군님, 지금 올릴 문화시설 안건이 없습니다. 성마다 스승과 절이 모두 있습니다.'); return; }
+  /* 1230i 총재 「문화회의도 적당한 이름으로」 → 「백가제해 회의」: 형편 한두 줄 + 권하는 한 수 먼저 */
+  const avgMin = mine.length ? Math.round(mine.reduce((s, c) => s + minOf(c), 0) / mine.length) : 0, tN = mine.filter(c => hasTeacher(c)).length, mN = mine.filter(c => (S.temple || {})[c.id]).length;
+  let hf = []; try { hf = hongFriends(); } catch (e) {}
+  const state = `문화 ${cultOf(S.player)}, 성 평균 민심 ${avgMin}, 스승 있는 성 ${tN}/${mine.length}, 절 ${mN}곳. 문화로 맺은 벗 ${hf.length}/${HONG_N}나라${S.hongWin ? '(홍익인간 승리 이룸)' : `, ${HONG_N - hf.length}나라 더면 홍익인간 승리`}.`;
+  if (!items.length) { staffSay(`장군님, 백가제해 K 콘텐츠 회의입니다. ${state} 지금 올릴 안건은 없습니다. 성마다 스승과 절이 모두 있습니다.`, { full: true }); return; }
   const cost = items.reduce((a, x) => a + (+(x.why.match(/금 ([\d,]+)/) || [0, '0'])[1].replace(/,/g, '') || 0), 0);
-  const html = `<p>장군님, 문화시설 회의를 엽니다. 안건 ${items.length}가지입니다. (금 ${fmt(fa.gold)})</p><ol>${items.map(x => `<li><b>${esc(x.t)}</b> — <span class="sc">${esc(x.why)}</span></li>`).join('')}</ol>`;
+  const html = `<p>장군님, 백가제해 K 콘텐츠 회의를 엽니다. (금 ${fmt(fa.gold)})</p><p class="sc">${esc(state)}</p><p>권하는 한 수: <b>${esc(items[0].t)}</b> — ${esc(items[0].why)}</p><p>안건 ${items.length}가지:</p><ol>${items.map(x => `<li><b>${esc(x.t)}</b> — <span class="sc">${esc(x.why)}</span></li>`).join('')}</ol>`;
   const doAll = () => { const r = items.map(x => String(x.f() || '').replace(/^(명 받았습니다\.|장군님,)\s*/, '')); staffSay('명 받았습니다. ' + r.join(' '), { full: true }); };
-  staffCard('문화시설 회의', html, `장군님, 문화시설 안건 ${items.length}가지입니다. 첫째, ${items[0].t}. ${fa.gold >= cost ? '모두 하겠습니다.' : '금이 모자라 첫째부터 하겠습니다.'}`,
+  staffCard('백가제해 K 콘텐츠 회의', html, `백가제해 K 콘텐츠 회의입니다. 권하는 한 수는 ${items[0].t}입니다. ${fa.gold >= cost ? `안건 ${items.length}가지 모두 할까요?` : '금이 모자라 첫째부터 할까요?'} ${state}`,
     [{ t: fa.gold >= cost ? '모두 실시' : '첫째만', kw: 'ok', f: fa.gold >= cost ? doAll : () => staffSay(items[0].f(), { full: true }) }, ...items.map(x => ({ t: x.t.replace(/ 모시기| 세우기| 열기| 맡기기/, '').slice(0, 14), f: () => staffSay(x.f(), { full: true }) })), { t: '그만두자', kw: 'no' }]);
   showEventsSoon();
 }
@@ -7436,7 +7441,7 @@ function cultureCouncil() {
             else staffSay(`장군님, ${eun(oH.name)} ${who}로 구름 너머에 있어 자리를 모릅니다. 수색대나 첩자를 보내 보십시오.`);
             return; }
           if (cH && cH.owner !== S.player && /(상업|시장|개간|농사|징병|성벽|내정)/.test(h0) && !/(보내|공격|쳐|증원|에서|으로)/.test(h0)) { staffSay(`장군님, ${eun(cH.name)} ${cH.owner ? F(cH.owner).n + ' 땅' : '주인 없는 땅'}이라 내정을 할 수 없습니다. 내정은 우리 성에서만 합니다.`); return; } }
-        if (/(문화|문화시설|문화센터|스승|절|도장)(시설)?(회의|안건)/.test(h0)) { cultureCouncil(); return; }
+        if (/(문화|문화시설|문화센터|스승|절|도장|백가제해|백가)(시설)?(회의|안건)/.test(h0)) { cultureCouncil(); return; }
         { const r = shipVoice(h0); if (r) { staffSay(r, { full: true }); return; } }
         if (/유주/.test(h0) && !/(유주성|계성|강주)/.test(h0) && S.sid === 's660' && S.nm189) { const a1 = cityById('ji'), a2 = cityById('jiangzhou'); if (a1 && a2) { staffCard('어느 유주입니까', `장군님, 옛 이름 「유주」는 두 곳입니다. 북쪽 <b>${esc(a1.name)}</b>(지금의 북경)과 남쪽 <b>${esc(a2.name)}</b>(지금의 중경, 渝州)입니다. 어느 성입니까?`, '장군님, 유주는 두 곳입니다. 북쪽 계성과 남쪽 강주 가운데 어느 성입니까?', [{ t: `북쪽 ${a1.name}`, f: () => window.__hdHear(raw.replace(/유주/g, a1.name)) }, { t: `남쪽 ${a2.name}`, f: () => window.__hdHear(raw.replace(/유주/g, a2.name)) }, { t: '그만두자', kw: 'no' }]); showEventsSoon(); return; } } /* 1229p 유주 둘 */
         { const cq = cityHits(h0, S.cities)[0]?.c; if (cq && /(누구|어느나라|어떤나라|어디나라|누구네|주인)/.test(h0) && /(땅|영토|소유|차지|꺼|거|것|나라|주인)/.test(h0) && !/(배|함선|수군|함대|장수|장군|사람|인물)/.test(h0)) { staffSay(landReport(cq), { full: true }); focusHex(CITY_HEX[cq.id], cq.name); return; } } /* 「계성은 누구 거야」가 역사 창으로 새던 것 */
@@ -7860,6 +7865,7 @@ const DIP = (() => {
 })();
 { const _dH = heardFinal; heardFinal = function (text, alts) {
     try { if (S && !$('title').classList.contains('on')) { const t = fixHeard(String(text || '')); const open = $('modal').classList.contains('on');
+      if (!open && /백가제해\s*회의/.test(t)) { cultureCouncil(); return; }
       if ((!open || /외교\s*회의/.test(t)) && DIP.heard(t)) return;
       if (!open && V.pick) { /* 1230f: 지도에서 고르기 대신 성 이름을 말로 */
         if (/^(취소|그만|됐어|아니)/.test(t.trim())) { V.pick = null; staffSay('고르기를 그만두었습니다.'); return; }

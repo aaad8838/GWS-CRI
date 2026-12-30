@@ -2438,15 +2438,18 @@ function milestoneEvent(k) {
 /* 끝 장면 뒤 한 번만 (1230n, 총재 12/30 12:48~12:50 「눈물이 터졌다면 이순신검도 후원」 「마음만 보태도 좋고… 그들에게 꼭 그런 거를 강요하지 않아」)
    돈 후원 단추·계좌 없음. 울음을 마이크로 살피지 않음. 답을 모으지 않음. 판마다 한 번(S.ev.tears). */
 function tearsAsk(next) {
-  const go = () => { try { next && next(); } catch (e) { logErr('tears', e); } };
-  if (!S || S.ev.tears) return go(); S.ev.tears = S.turn;
+  if (!S || S.ev.tears) { try { next && next(); } catch (e) { logErr('tears', e); } return; }
+  /* 1230y 시험병 고장 3: 대답을 받을 때 tears를 세움. 물음이 기다리는 동안 다시 불리면(go2nd 등) 넘어가지 않고 대답 뒤로 미룸 */
+  if (V.tearsPend) { if (next) V.tearsPend.next = next; return; } V.tearsPend = { next };
+  const go = () => { const nx = V.tearsPend?.next; V.tearsPend = null; S.ev.tears = S.turn; try { nx && nx(); } catch (e) { logErr('tears', e); } };
+  const mark = () => { const nx = V.tearsPend?.next; V.tearsPend = null; S.ev.tears = S.turn; return nx; };
   setTimeout(() => {
     staffCard('참모가 조심스레 여쭙니다', '<p style="font-size:1.15em">장군님, 혹시… 안경이 젖으셨습니까?</p>', '장군님, 혹시 안경이 젖으셨습니까?',
-      [{ t: '젖었다', kw: 'ok', f: () => setTimeout(() => { evq('🙏 고맙습니다', `<p>함께 울어 주셔서 고맙습니다. 이 게임을 하신 분들이 정말 행복하셨으면 좋겠습니다.</p><p style="font-size:1.2em;color:#ffd56a;text-align:center"><b>눈물이 터졌다면, 이순신검도 후원</b></p><p>마음만 보태셔도 충분합니다. 우리는 우리의 길을 갑니다.</p><div class="row" style="flex-wrap:wrap;gap:6px"><a class="act" href="https://eastseasword.com/" target="_blank" rel="noopener">🏯 이순신검도 홈페이지</a><button class="act" id="tShare">📣 친구에게 알리기</button></div>`, [{ t: '고맙소, 계속', kw: 'ok', f: go }]);
+      [{ t: '젖었다', kw: 'ok', f: () => { const nx = mark(); setTimeout(() => { evq('🙏 고맙습니다', `<p>함께 울어 주셔서 고맙습니다. 이 게임을 하신 분들이 정말 행복하셨으면 좋겠습니다.</p><p style="font-size:1.2em;color:#ffd56a;text-align:center"><b>눈물이 터졌다면, 이순신검도 후원</b></p><p>마음만 보태셔도 충분합니다. 우리는 우리의 길을 갑니다.</p><div class="row" style="flex-wrap:wrap;gap:6px"><a class="act" href="https://eastseasword.com/" target="_blank" rel="noopener">🏯 이순신검도 홈페이지</a><button class="act" id="tShare">📣 친구에게 알리기</button></div>`, [{ t: '고맙소, 계속', kw: 'ok', f: () => { try { nx && nx(); } catch (x) { logErr('tears', x); } } }]);
           const e = EV[EV.length - 1]; e.say = '함께 울어 주셔서 고맙습니다. 눈물이 터졌다면, 이순신검도 후원. 마음만 보태셔도 충분합니다.'; e.sayFull = 1; e.keepOpen = 1; showEventsSoon();
-          setTimeout(() => { const b = $('tShare'); if (b) b.onclick = () => { const u = 'https://eastseasword.com/game/dh-7k3q/'; if (navigator.share) navigator.share({ title: '동해천하', url: u }).catch(() => {}); else { try { navigator.clipboard.writeText(u); toast('주소를 복사했습니다'); } catch (x) {} } }; }, 800); }, 300) },
+          setTimeout(() => { const b = $('tShare'); if (b) b.onclick = () => { const u = 'https://eastseasword.com/game/dh-7k3q/'; if (navigator.share) navigator.share({ title: '동해천하', url: u }).catch(() => {}); else { try { navigator.clipboard.writeText(u); toast('주소를 복사했습니다'); } catch (x) {} } }; }, 800); }, 300); } },
        { t: '안 젖었다', kw: 'no', f: () => staffSay('그럼 제가 한 됫박 더 울려 드리겠습니다!', { voice: 'M3', full: true }).then(go) },
-       { t: '그냥 넘어가', f: go }]);
+       { t: '그냥 넘어가', kw: 'next', f: go }]);
     showEventsSoon(); }, 1500);
 }
 function ending() {
@@ -4653,6 +4656,7 @@ function heardFinal(text, alts) {
   if (document.body.classList.contains('tacfx-cine') && window.HDTacFX?.skip && /^(오케이|오케|ok|넘겨|넘어가|스킵|패스|계속|고|고고)/i.test(nrm(text))) { HDTacFX.skip(); return; } // 큰 연출 건너뛰기
   { const bi = battleIntent(nrm(text)); if (bi) { if (open0) { const bt = battleBtn(bi); if (bt) { bt.click(); return; } } if (bi === 'atk') text = '쳐라'; } } /* 1229m 총재 「철아·치라·카라·캐라 비슷한 말 다 알아먹게」 */
   const h = fixHeard(nrm(text)); STAFF.lastAct = Date.now(); V.voiceT = Date.now(); V.voiceH = h; V.voiceSnapT = 0;
+  if (open0 && h.length >= 3) { const eb = [...$('mbox').querySelectorAll('[data-m]')].find(b => b.offsetParent && nrm(b.textContent.replace(/[^가-힣a-zA-Z0-9]/g, '')) === h); if (eb) { eb.click(); return; } } /* 1230y 시험병 고장 4: 단추 글자를 그대로 말하면 그 단추(「그냥 넘어가」가 권하는 단추로 빗나갔음) */
   if (S && (/(현장|전장|싸움터|싸운곳|싸운데|위치|거기|그곳|그자리|저기)(를|을|로|좀|으로)?(보여|비춰|띄워|찍어)/.test(h) || /(현장|전장|싸움터)(으로|로)?(가|가자|가봐|이동)/.test(h) || /^(현장|전장|위치)(보기|봐|로|으로)?$/.test(h)) && !cityHits(h, S.cities).length && !S.offs.some(o => o.name.length >= 2 && h.includes(o.name.replace(/\s+/g, '')))) { const q = open0 && V.mHex != null ? V.mHex : V.lastWarQ ?? S?.lastWarQ; if (V.lastWarN == null && S?.lastWarN) V.lastWarN = S.lastWarN; if (q != null) { focusHex(q, ''); staffSay(open0 && V.mHex != null ? '예, 여기입니다.' : `예, 가장 최근 싸움터${V.lastWarN ? ' ' + V.lastWarN : ''}입니다.`); } else staffSay('장군님, 아직 보여 드릴 싸움터가 없습니다.'); return; } /* 1229m 「위치 보여줘·현장을 보여줘」 */
   if (open0 && V.mHex != null && /^(어디|어디야|어디냐|어디지|어딘데|어디서|여기어디|거기어디|어디에서)(야|요|냐|지)?$/.test(h)) { focusHex(V.mHex, ''); staffSay('예, 여기입니다.'); return; }
   if (STAFF.rptAsk && Date.now() - STAFF.rptAsk < 30000 && !open0) { const yes = /^(오케이|오케|오키|ok|콜|고|고고|예|네|응|그래|좋아|올려|해|해봐|가자)(요|이|야|해|하자|예|라|봐)?$/i.test(h), no = /^(아니|됐어|노|괜찮)/.test(h); STAFF.rptAsk = 0; if (yes) { staffOpen('rep'); return; } if (no) { staffSay('예.'); return; } }
@@ -8276,5 +8280,6 @@ function inpumSay() { const I = inpum(), vs = Object.entries(I.virt).map(([k, n]
     return _sH(text, alts); }; }
 window.GUNGA = GUNGA; window.ggOpen = ggOpen; window.ggAdd = ggAdd; window.ggPlay = ggPlay; window.ggHide = ggHide; window.ggNext = ggNext; window.ggStop = ggStop;
 { const _zh = heardFinal; heardFinal = function (text, alts) { try { if (S && !$('title').classList.contains('on') && window.__zoomVoice && window.__zoomVoice((t => typeof fixHeard === 'function' ? fixHeard(t) : t)(String(text || '').replace(/[\s.,!?·…「」'"()~-]/g, '')))) return; } catch (e) { logErr('zoom', e); } return _zh(text, alts); }; }
+{ const _bxH = heardFinal; heardFinal = function (text, alts) { try { const m = $('modal'); if (S && m.classList.contains('on')) { const k = s => String(s || '').replace(/[^가-힣a-zA-Z0-9]/g, ''); const h = k(text); if (h.length >= 3) { const eb = [...$('mbox').querySelectorAll('[data-m]')].find(b => b.offsetParent && k(b.textContent) === h); if (eb) { eb.click(); return; } } } } catch (e) { console.warn('btnExact', e); } return _bxH(text, alts); }; } /* 1230y 시험병 고장 4: 단추 글자를 그대로 말하면 그 단추 */
 window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { cueFire, conteCard, tearsAsk, sageMeet, bookOpen, bookClose, inpum, inpumB, aSweep, liveS: () => S, makeArmy, fight, winHome, staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
 }

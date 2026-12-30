@@ -136,7 +136,7 @@
       g.globalAlpha = 1; },
     // 일기당천: 가운데 한 사람, 금빛 기운이 퍼지고 적의 물결이 멈춰 섬
     '일기당천'(g, o) { const { W, H, cx, cy, S, t, B, c1, c2, c3, side, parts } = o; const p = ease(seg(t, B.strike, B.impact)), fade = 1 - seg(t, B.result + 300 * o.sp, B.end);
-      g.globalAlpha = .5 * p * fade; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2 + t / 2000; g.strokeStyle = i % 2 ? c1 : c2; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * S * .08, cy + S * .05 + Math.sin(a) * S * .08); g.lineTo(cx + Math.cos(a) * S * .6 * p, cy + S * .05 + Math.sin(a) * S * .6 * p); g.stroke(); }
+      g.globalAlpha = .7 * p * fade; /* 빛살 대신 구름무늬(욱일기처럼 보이지 않게) */ for (let i = 0; i < 4; i++) { const sd = i % 2 ? 1 : -1, x = cx + sd * S * (.12 + (i >> 1) * .14) * (.6 + .4 * p), y = cy + S * (.12 - (i >> 1) * .1) - p * S * .06; cloudCurl(g, x, y, S * (.06 - (i >> 1) * .012), i % 2 ? c1 : c2, sd); }
       g.globalAlpha = fade; const rg = g.createRadialGradient(cx, cy + S * .05, 0, cx, cy + S * .05, S * .22); rg.addColorStop(0, 'rgba(255,240,180,.55)'); rg.addColorStop(1, 'rgba(255,213,106,0)'); g.fillStyle = rg; g.fillRect(cx - S * .3, cy - S * .25, S * .6, S * .6);
       // 적의 물결 (오른쪽, 어두운 머리들)이 다가오다 멈춤
       const adv = Math.min(seg(t, B.strike, B.impact), 1); for (const q of parts) { const x = W * .98 - (W * .98 - cx - S * .2) * adv * (.75 + q.w * .25) + q.x * S * .25, y = cy + S * .02 + (q.y - .5) * S * .3; g.fillStyle = c3; g.globalAlpha = fade * .85; g.beginPath(); g.arc(x, y, 4 + q.s * 2, 0, 7); g.fill(); }
@@ -186,6 +186,14 @@
     g.fillStyle = '#fff'; g.font = `800 ${Math.round(r * .24)}px 'Nanum Myeongjo',serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((who || '?')[0], 0, r * .93);
     g.restore();
   }
+  // 구름무늬: 백제 산수문전·금동대향로의 말린 구름. 소용돌이 머리 + 뒤로 흐르는 꼬리 (sd = 꼬리 방향)
+  const CLOUDS = [[.36, -.26, .075], [.5, -.05, .06], [.4, .16, .07], [.62, .2, .05], [.66, -.22, .05]];
+  function cloudCurl(g, x, y, s, col, sd = 1) {
+    g.save(); g.translate(x, y); g.scale(sd, 1); g.lineCap = 'round'; g.lineJoin = 'round';
+    const path = () => { g.beginPath(); for (let a = 0; a <= Math.PI * 2.6; a += .2) { const r = s * (.12 + a / (Math.PI * 2.6) * .88); g.lineTo(Math.cos(a + Math.PI) * r, Math.sin(a + Math.PI) * r * .8); }
+      g.quadraticCurveTo(s * 1.4, s * .9, s * 2.6, s * .35); g.quadraticCurveTo(s * 3.3, s * .05, s * 3.9, s * .4); };
+    path(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = s * .3; g.stroke(); g.strokeStyle = col; g.lineWidth = s * .2; g.stroke();
+    path(); g.strokeStyle = 'rgba(255,248,225,.75)'; g.lineWidth = s * .06; g.stroke(); g.restore(); }
   function tone(c, k) { let n = parseInt((c || '#888').replace('#', '').replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3'), 16); if (isNaN(n)) n = 0x888888; const f = v => Math.max(0, Math.min(255, Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k)))); return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`; }
   function playBig(sk, opt = {}) {
     return new Promise(res => {
@@ -215,10 +223,10 @@
         const lb = (inCine ? ease(seg(t, 0, B.hush)) : 1 - ease(seg(t, B.back, B.back + 350))) * H * .1; g.fillStyle = '#000'; g.fillRect(0, 0, W, lb); g.fillRect(0, H - lb, W, lb);
         if (inCine && t >= B.hero) {
           const hp = seg(t, B.hero, B.hero + 260), lv = 1 - seg(t, B.back - 350, B.back);
-          // 뒤로 빛 벽: 무쌍 = 푸른 검기 부채, 일기당천 = 금빛 햇살
+          // 뒤 배경: 양옆 구름무늬(백제 산수문전 구름) + 은은한 기운. 사방 빛살은 쓰지 않음(욱일기처럼 보임)
           g.save(); g.globalAlpha = lv; g.translate(cx, cy - S * .04);
-          const n = small ? 18 : 30; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + t / (name === '무쌍' ? 900 : 2600), len = S * (.5 + .4 * ((i * 37) % 7) / 7) * ease(hp); g.strokeStyle = i % 2 ? c1 : c2; g.globalAlpha = lv * (i % 2 ? .45 : .25); g.lineWidth = name === '무쌍' ? S * .012 : S * .02; g.beginPath(); g.moveTo(Math.cos(a) * S * .1, Math.sin(a) * S * .1); g.lineTo(Math.cos(a) * len, Math.sin(a) * len); g.stroke(); }
-          g.globalAlpha = lv * .6; const rg = g.createRadialGradient(0, 0, S * .05, 0, 0, S * .55); rg.addColorStop(0, c2); rg.addColorStop(.35, c1); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.beginPath(); g.arc(0, 0, S * .55 * ease(hp), 0, 7); g.fill();
+          for (const [ux, uy, us] of CLOUDS) for (const sd of [-1, 1]) { g.globalAlpha = lv * .75 * ease(hp); cloudCurl(g, sd * (S * ux + S * .04 * ease(hp) + Math.sin(t / 900 + uy * 9) * S * .01), S * uy, S * us * (small ? .8 : 1), uy < 0 ? c1 : c2, sd); } /* 빛살 대신 구름무늬 */
+          g.globalAlpha = lv * .35; g.save(); g.scale(1.5, .75); const rg = g.createRadialGradient(0, 0, S * .05, 0, 0, S * .55); rg.addColorStop(0, c2); rg.addColorStop(.35, c1); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.beginPath(); g.arc(0, 0, S * .55 * ease(hp), 0, 7); g.fill(); g.restore();
           if (name === '무쌍') for (let k = 0; k < 2; k++) { const p = seg(t, B.hero + 80 + k * 140, B.hero + 420 + k * 140); if (p <= 0) continue; g.globalAlpha = lv * (1 - p * .5); g.strokeStyle = c2; g.lineWidth = S * .018; g.lineCap = 'round'; g.beginPath(); g.ellipse(0, S * .05, S * .48, S * .14, k ? .35 : -.35, Math.PI * .9, Math.PI * .9 + Math.PI * 1.2 * ease(p)); g.stroke(); }
           g.restore();
           // 빛 알갱이

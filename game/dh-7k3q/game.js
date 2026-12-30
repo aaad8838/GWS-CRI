@@ -298,7 +298,12 @@ function parseOff(s, f, defCity) {
   return { id: S.offs.length, name, lead: +lead, war: +war, int: +int, pol: +pol, sk, f, city: at && at !== 'army' && at !== 'fleet' ? at : defCity, army: null, st: f ? 'serve' : 'free', done: false, tag: at };
 }
 
-function newGame(sid, pick, cameo) {
+function keepPrevSave() { /* 1230zc: 새 판을 시작하기 전에 하던 판을 「불러오기」 맨 위에 보관 — 처음부터 시작해도 지워지지 않음 */
+  try { const cur = localStorage.getItem(KEY); if (!cur) return; const SK = KEY + '_saves'; let list = []; try { list = JSON.parse(localStorage.getItem(SK) || '[]'); } catch (e) {} if (list.some(x => x.s === cur)) return;
+    const d = JSON.parse(cur); const n = (d.cities || []).filter(c => c.owner === d.player).length;
+    list.unshift({ at: Date.now(), ym: `${d.year}년 ${d.month}월 (새 판 전 보관)`, n, s: cur });
+    for (let k = Math.min(list.length, 6); k > 0; k--) { try { localStorage.setItem(SK, JSON.stringify(list.slice(0, k))); toast('하던 판은 「불러오기」 맨 위에 보관했습니다'); return; } catch (e) {} } } catch (e) { logErr('keepPrev', e); } }
+function newGame(sid, pick, cameo) { keepPrevSave();
   try { saveBackup('새 판 시작 전'); } catch (e) {}
   const sc = SCEN[sid];
   S = { sid, era: sc.era, year: sc.year, month: sc.month, turn: 0, player: pick || sc.player, fac: {}, order: [], cities: [], offs: [], armies: [], grid: GRID_V, tOwn: new Array(N).fill(null), exp: '', rel: {}, met: {}, news: [], ev: { giri: 0, wsin: 0, queue: [] }, nid: 1, over: false };
@@ -3416,10 +3421,19 @@ function renderCards() {
     return `<div class="card"><h3>${esc(sc.title)}</h3><p>${esc(sc.sub)}</p>${pick}</div>`; }).join('');
   let has = false; try { has = !!localStorage.getItem(KEY); } catch (e) {} $('bLoad').style.display = has ? '' : 'none';
   /* 1230h 총재 「방금 저장한 게 없네」: 하던 판이 있으면 첫 화면 맨 앞에 크게 「하던 판 이어하기」, 바로 시작은 작게 */
-  try { const q = $('quick'), bq = $('bQuick'); let bc = $('bCont'); if (bc) bc.remove();
-    if (has && q && bq) { const d = JSON.parse(localStorage.getItem(KEY)); const n = (d.cities || []).filter(c => c.owner === d.player).length;
-      bc = document.createElement('button'); bc.id = 'bCont'; bc.className = 'act main'; bc.style.cssText = 'font-size:1.15em;padding:12px 22px'; bc.textContent = `▶ 하던 판 이어하기 — ${d.year}년 ${d.month}월 · 성 ${n}곳`;
-      bc.onclick = () => $('bLoad').click(); q.insertBefore(bc, bq); bq.classList.remove('main'); bq.textContent = '새 판: 바로 시작 — 계백 이야기'; } } catch (e) {}
+  /* 1230zc 총재 「처음부터 시작하는 메뉴 넣고 이어서 하기 메뉴를 최상단으로」: 첫 화면 맨 위 메뉴. 처음부터는 하던 판을 먼저 「불러오기」 칸에 보관(안 지워짐) */
+  try { const tin = $('tin'), bq = $('bQuick'); let tm = $('topMenu'); if (tm) tm.remove();
+    tm = document.createElement('div'); tm.id = 'topMenu'; tm.className = 'row'; tm.style.cssText = 'margin:0 0 14px;gap:10px;flex-wrap:wrap';
+    const fresh = document.createElement('button'); fresh.id = 'bFresh'; fresh.className = 'act';
+    if (has) { const d = JSON.parse(localStorage.getItem(KEY)); const n = (d.cities || []).filter(c => c.owner === d.player).length;
+      const bc = document.createElement('button'); bc.id = 'bCont'; bc.className = 'act main'; bc.style.cssText = 'font-size:1.15em;padding:12px 22px'; bc.textContent = `▶ 이어서 하기 — ${d.year}년 ${d.month}월 · 성 ${n}곳`;
+      bc.onclick = () => $('bLoad').click(); tm.appendChild(bc);
+      fresh.textContent = '⟲ 처음부터 시작'; fresh.style.cssText = 'font-size:1.05em;padding:12px 18px';
+      fresh.onclick = () => bq.click();
+      if (bq) { bq.classList.remove('main'); bq.textContent = '새 판: 바로 시작 — 계백 이야기'; }
+    } else { fresh.className = 'act main'; fresh.textContent = '▶ 처음부터 시작 — 계백 이야기'; fresh.style.cssText = 'font-size:1.15em;padding:12px 22px'; fresh.onclick = () => bq.click(); if ($('quick')) $('quick').style.display = 'none'; }
+    if (has && $('quick')) $('quick').style.display = 'none';
+    tm.appendChild(fresh); if (tin) tin.insertBefore(tm, tin.firstChild); } catch (e) { logErr('topMenu', e); }
 }
 /* ───────── 나만의 장수 만들기 (이 기기에만 저장) ───────── */
 const MYKEY = 'donghae_my_officers_v1';
@@ -5379,6 +5393,8 @@ function staffHear(text, alts) {
     askAgain(heard, opts, hit === 'amb'); return;
   }
   if ($('title').classList.contains('on')) {
+    if (/이어서|이어하|이어서하|계속하|하던판/.test(t) && $('bCont')) { $('bCont').click(); return; } /* 1230zc */
+    if (/처음부터|새로시작|새판|처음으로/.test(t) && $('bFresh')) { $('bFresh').click(); return; }
     const opts = titleOpts(), hit = pickByVoice(t, opts);
     if (hit && hit !== 'amb') { hit.b.click(); return; }
     askAgain(heard, opts, hit === 'amb'); return;

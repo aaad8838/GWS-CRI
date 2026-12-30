@@ -4054,10 +4054,11 @@ function wxLoop(now) {
   if (now - SEASON.last < 33) return; SEASON.last = now;
   const c = SEASON.wx, ti = document.getElementById('title');
   const kind = !GFX.old && S && !(ti && ti.classList.contains('on')) && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches ? weatherOf(S.year, S.month) : '';
-  const W = innerWidth, H = innerHeight, d = Math.min(1.5, devicePixelRatio || 1);
-  if (c.width !== Math.ceil(W * d)) { c.width = Math.ceil(W * d); c.height = Math.ceil(H * d); }
+  const W = innerWidth, H = innerHeight, d = 1; /* 1230f: 눈·비 알갱이는 1배로 충분(큰 화면에서 매 장면 그림판 점 수 ½) */
+  if (!kind && SEASON.clean) return; // 날씨 없으면 한 번만 지움
+  if (c.width !== Math.ceil(W * d) || c.height !== Math.ceil(H * d)) { c.width = Math.ceil(W * d); c.height = Math.ceil(H * d); }
   const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
-  if (!kind) { SEASON.parts.length = 0; SEASON.kind = ''; return; }
+  if (!kind) { SEASON.parts.length = 0; SEASON.kind = ''; SEASON.clean = 1; return; } SEASON.clean = 0;
   const sky = typeof zoomLevel === 'function' && zoomLevel() === 'sky';
   const nMax = Math.round((innerWidth >= 1100 ? 110 : 50) * (sky ? .5 : 1) * (kind === 'petal' ? .35 : 1));
   if (SEASON.kind !== kind) { SEASON.kind = kind; SEASON.parts.length = 0; }

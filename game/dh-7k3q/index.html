@@ -31,7 +31,7 @@ h1,h2,h3,.my{font-family:'Nanum Myeongjo',serif}
 /* 하단 패널 */
 #panel{position:fixed;left:0;right:0;bottom:0;max-height:52vh;overflow:auto;background:var(--panel);border-top:2px solid var(--gold);border-radius:16px 16px 0 0;padding:12px 14px 86px;z-index:6;transform:translateY(110%);transition:transform .22s}
 #panel.on{transform:none}
-@media (min-width:1100px){#panel{right:auto;width:min(1000px,52vw);max-height:34vh;background:rgba(14,22,36,.46);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);border:1px solid rgba(240,200,100,.35);border-bottom:0;padding:8px 12px 84px;box-shadow:0 -4px 24px rgba(0,0,0,.35)}#panel h3{font-size:17px}#panel .stats>div{background:rgba(255,255,255,.05)}#panel *{text-shadow:0 1px 2px rgba(0,0,0,.7)}} /* 1230f 총사령관 「메뉴바 홀로그램처럼 반투명, 화면을 많이 가려」 */
+@media (min-width:1100px){#panel{right:auto;width:min(1000px,52vw);max-height:34vh;background:rgba(14,22,36,.46);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);border:1px solid rgba(240,200,100,.35);border-bottom:0;padding:8px 12px 84px;box-shadow:0 -4px 24px rgba(0,0,0,.35)}#panel h3{font-size:17px}#panel .stats>div{background:rgba(255,255,255,.05)}#panel *{text-shadow:0 1px 2px rgba(0,0,0,.7)}} /* 1230g 총사령관 「메뉴바 홀로그램처럼 반투명, 화면을 많이 가려」 */
 body:has(#panel.on) #micTxt{display:none} /* 마이크 안내 글이 부대 단추를 가리지 않게 */
 #panel h3{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:8px}
 .chip{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;background:var(--panel2);border:1px solid var(--line)}
@@ -162,7 +162,7 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 #genBox .gr b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#genBox .gr.me b{color:#ffd56a}#genBox .gd{font-size:12px;color:#ff9a80;white-space:nowrap}@media (min-width:2000px){#genBox{width:380px;font-size:15px}}
 #map{transition:filter .25s}body.mdim #map{filter:brightness(.72) saturate(.85)}
 
-/* 오른쪽·위 단추 한 벌 (1230f): 옻칠 바탕 + 금테 + 그림 + 두 글자 */
+/* 오른쪽·위 단추 한 벌 (1230g): 옻칠 바탕 + 금테 + 그림 + 두 글자 */
 .tb,#legend>button,#legend #lvBar button,#legend #layBar button{background:linear-gradient(180deg,#232b3f,#121725);border:1.5px solid #b8913f;box-shadow:inset 0 0 0 1px rgba(255,213,106,.12),0 3px 8px rgba(0,0,0,.45);color:#f3e6c4;transition:transform .12s,box-shadow .12s,border-color .12s}
 .tb:hover,#legend>button:hover,#legend #lvBar button:hover,#legend #layBar button:hover{border-color:#ffd56a;box-shadow:inset 0 0 0 1px rgba(255,213,106,.3),0 0 12px rgba(255,213,106,.35);transform:translateY(-1px)}
 .tb{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:54px;height:52px;padding:2px 8px;border-radius:12px;gap:1px}
@@ -186,13 +186,13 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 #nyCard .nyY{letter-spacing:6px;color:#ffd56a;font-size:16px}#nyCard h2{font-size:clamp(26px,7vw,34px);margin:8px 0 14px}#nyCard p{font-size:18px;line-height:1.7;margin:0 0 12px}
 #nyCard .nyFrom{margin:6px 0 18px;color:#ffd56a}#nyCard #nyGo{font-size:20px;padding:12px 26px}
 @media (prefers-reduced-motion:reduce){#nyCard .nySun{animation:none}}
-@media (max-width:600px){ /* 핸드폰 첫 화면 정리 (1230f) */
+@media (max-width:600px){ /* 핸드폰 첫 화면 정리 (1230g) */
   #res{font-size:12px;gap:2px 8px}#res span{white-space:nowrap}#res #date{flex-basis:100%;font-size:12.5px}
   #staffBar{gap:6px;left:8px;bottom:10px}#staffBar button{height:46px;min-width:46px;padding:0 10px;font-size:13px}
   #micTxt{display:none}
   #endt{bottom:66px;right:8px;height:48px;padding:0 16px;font-size:15px}
 }
-@media (max-width:600px),(max-height:500px){ /* 1230f 핸드폰: 지도를 가리지 않게 (총재 「화면이 작아서 서로 맵을 가려」) */
+@media (max-width:600px),(max-height:500px){ /* 1230g 핸드폰: 지도를 가리지 않게 (총재 「화면이 작아서 서로 맵을 가려」) */
   #hint{display:none!important}#micDiag,#voDiag{top:70px!important;bottom:auto!important;font-size:10.5px!important}#voDiag{top:96px!important}#legend #layBar,#legend #lvBar{display:none!important}
   body.playing #cmdBar{padding:2px 4px;gap:0}body.playing #cmdBar .cg{padding:6px 7px;font-size:15px}
 }
@@ -249,12 +249,12 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 </div></div>
 
 <audio id="shofar" src="shofar.mp3" preload="auto"></audio>
-<script src="data.js?v=1230f"></script>
+<script src="data.js?v=1230g"></script>
 <script src="view.js"></script><script src="view_gwan.js"></script>
-<script src="tacfx.js?v=3"></script><script src="skfx.js?v=3"></script><script>window.HD_VER='1230f'</script><script src="bscene.js?v=1"></script>
-<script src="sealdoc.js?v=1230f"></script>
-<script src="sound.js?v=1230f"></script>
-<script src="game.js?v=1230f"></script><style>@media (min-width:601px) and (min-height:501px){#hdfbBtn{left:486px;bottom:26px;padding:9px 14px}}@media (max-width:600px),(max-height:500px){#hdfbBtn{left:auto;right:6px;top:auto;bottom:220px}}</style><script src="hdfb-config.js?v=1"></script><script src="feedback.js?v=1"></script>
-<div id="verTag" style="position:fixed;left:50%;transform:translateX(-50%);top:2px;z-index:50;font:11px sans-serif;color:#8aa;opacity:.6;pointer-events:none">판 1230f</div>
+<script src="tacfx.js?v=3"></script><script src="skfx.js?v=3"></script><script>window.HD_VER='1230g'</script><script src="bscene.js?v=1"></script>
+<script src="sealdoc.js?v=1230g"></script>
+<script src="sound.js?v=1230g"></script>
+<script src="game.js?v=1230g"></script><style>@media (min-width:601px) and (min-height:501px){#hdfbBtn{left:486px;bottom:26px;padding:9px 14px}}@media (max-width:600px),(max-height:500px){#hdfbBtn{left:auto;right:6px;top:auto;bottom:220px}}</style><script src="hdfb-config.js?v=1"></script><script src="feedback.js?v=1"></script>
+<div id="verTag" style="position:fixed;left:50%;transform:translateX(-50%);top:2px;z-index:50;font:11px sans-serif;color:#8aa;opacity:.6;pointer-events:none">판 1230g</div>
 </body>
 </html>

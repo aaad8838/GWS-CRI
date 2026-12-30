@@ -139,6 +139,13 @@ const RIVERS = [
   [[111.0, 25.6], [112.0, 26.6], [112.7, 27.4], [112.95, 28.3], [112.9, 29.1]], [[115.0, 25.9], [115.2, 27.2], [115.85, 28.5], [116.1, 29.0]],
   [[119.0, 29.4], [119.8, 29.9], [120.5, 30.3]],
 ];
+/* 1230s 총재 「강들이 빠졌다, 강줄기 넣어줘」: 그림에만 쓰는 물길(이동·전투 규칙 없음) — 영산강·섬진강·두만강·낙동강 위쪽 */
+const RIVERS_ART = [
+  [[126.99, 35.32], [126.85, 35.15], [126.7, 35.0], [126.55, 34.88], [126.4, 34.79]],
+  [[127.3, 35.62], [127.38, 35.35], [127.55, 35.18], [127.7, 35.03], [127.77, 34.94]],
+  [[128.1, 42.0], [128.9, 42.25], [129.5, 42.75], [129.9, 42.95], [130.3, 42.7], [130.65, 42.3]],
+  [[128.75, 37.1], [128.7, 36.7]],
+];
 /* 호수: 동정호(운몽)·파양호(팽려택)·태호 — 배가 다님 */
 WATER.push([[111.9, 29.45], [112.6, 29.55], [113.1, 29.2], [112.8, 28.85], [112.2, 28.95]],
   [[116.05, 29.55], [116.6, 29.45], [116.8, 29.0], [116.4, 28.75], [116.1, 29.0]],
@@ -2570,6 +2577,7 @@ function renderOverlay() {
     g.globalAlpha = 1; g.lineWidth = 2.6; path(); g.stroke();
     g.globalAlpha = me ? .85 : .45; g.strokeStyle = '#fff'; g.lineWidth = .9; path(); g.stroke(); g.globalAlpha = 1;
   }
+  g.globalAlpha = 1; if (!GFX.old) paintRivers(g, 1.15, 1); /* 1230s 하늘·중간 높이에선 나라 색이 강을 덮어서, 경계 그림판에 강을 한 번 더 그림(미리 그려 두므로 느려지지 않음) */
   OVL = c; V.dirtyT = false; MINI.dirty = true; renderDev();
 }
 function renderFog_old() {
@@ -3611,10 +3619,11 @@ function paintHex(g, i, lvl) {
       g.strokeStyle = `rgba(215,240,252,${a})`; g.lineWidth = .3 + hash(i + j * 7) * .2; g.beginPath(); g.moveTo(x - L, y + .25); g.quadraticCurveTo(x, y - .7, x + L, y + .25); g.stroke();
       if (lvl > 1 && hash(i * 2.3 + j) > .6) { g.fillStyle = `rgba(255,255,255,${a + .1})`; g.beginPath(); g.arc(x + L * .2, y - .35, .18, 0, 7); g.fill(); } } }
 }
-function paintRivers(g, w) {
+function paintRivers(g, w, hi) {
   const curve = pts => { g.beginPath(); const P = pts.map(([lo, la]) => [lx(lo), ly(la)]); g.moveTo(...P[0]); for (let k = 1; k < P.length - 1; k++) g.quadraticCurveTo(P[k][0], P[k][1], (P[k][0] + P[k + 1][0]) / 2, (P[k][1] + P[k + 1][1]) / 2); g.lineTo(...P[P.length - 1]); };
   g.lineCap = 'round'; g.lineJoin = 'round';
-  for (const pts of RIVERS) { curve(pts); g.strokeStyle = 'rgba(60,70,40,.35)'; g.lineWidth = 3.4 * w; g.stroke(); g.strokeStyle = '#3f86b4'; g.lineWidth = 2.2 * w; g.stroke(); g.strokeStyle = 'rgba(170,220,245,.55)'; g.lineWidth = .6 * w; g.stroke(); }
+  if (hi) { for (const pts of RIVERS.concat(RIVERS_ART)) { curve(pts); g.strokeStyle = 'rgba(10,25,40,.55)'; g.lineWidth = 4 * w; g.stroke(); g.strokeStyle = '#58b3ee'; g.lineWidth = 2.4 * w; g.stroke(); g.strokeStyle = 'rgba(220,245,255,.8)'; g.lineWidth = .7 * w; g.stroke(); } return; }
+  for (const pts of RIVERS.concat(RIVERS_ART)) { curve(pts); g.strokeStyle = 'rgba(60,70,40,.35)'; g.lineWidth = 3.4 * w; g.stroke(); g.strokeStyle = '#3f86b4'; g.lineWidth = 2.2 * w; g.stroke(); g.strokeStyle = 'rgba(170,220,245,.55)'; g.lineWidth = .6 * w; g.stroke(); }
 }
 function paintGrid(g, list) {
   g.lineWidth = .45; g.strokeStyle = 'rgba(255,250,225,.11)'; g.beginPath(); for (const i of list) if (T[i] >= 2) { hexPathAdd(g, cx(i), cy(i), R - .2); } g.stroke();
@@ -3630,8 +3639,8 @@ function renderTerrain() {
   const all = []; for (let i = 0; i < N; i++) all.push(i);
   paintGrid(g, all);
   for (let i = 0; i < N; i++) if (T[i] < 2) paintHex(g, i, 1);
-  paintRivers(g, 1);
   for (let i = 0; i < N; i++) if (T[i] >= 2) paintHex(g, i, 1);
+  paintRivers(g, 1); /* 1230s 땅 칸이 강을 덮어 강이 사라졌음 → 땅 위에 그림 */
   TER = c; GFX.ms.ter = Math.round(performance.now() - t0);
   try { c.addEventListener('contextrestored', terRedo); } catch (e) {}
 }
@@ -3753,7 +3762,7 @@ function buildGround() {
   g.setTransform(z, 0, 0, z, -x0 * z, -y0 * z); g.imageSmoothingQuality = 'high'; g.drawImage(GFX.base, 0, 0, WW, WH);
   const list = []; const r0 = Math.max(0, Math.floor((y0 - PAD - R * 2) / (R * 1.5))), r1 = Math.min(ROWS - 1, Math.ceil((y1 - PAD + R * 2) / (R * 1.5))), c0 = Math.max(0, Math.floor((x0 - PAD) / HW) - 1), c1 = Math.min(COLS - 1, Math.ceil((x1 - PAD) / HW) + 1);
   for (let rr = r0; rr <= r1; rr++) for (let cc = c0; cc <= c1; cc++) list.push(rr * COLS + cc);
-  paintGrid(g, list); for (const i of list) if (T[i] < 2) paintHex(g, i, 2); paintRivers(g, .8); for (const i of list) if (T[i] >= 2) paintHex(g, i, 2);
+  paintGrid(g, list); for (const i of list) if (T[i] < 2) paintHex(g, i, 2); for (const i of list) if (T[i] >= 2) paintHex(g, i, 2); paintRivers(g, .8);
   if (S) paintDev(g, [x0, y0, x1, y1], 2);
   GFX.ground = { c, x0, y0, x1, y1, z: V.cam.z * DPR, ver: GFX.ver }; GFX.ms.ground = Math.round(performance.now() - t0);
 }

@@ -146,7 +146,26 @@ def translate(code, T, src):
     return common(head + '<body' + body, code, '../'), miss
 
 
+def library_count():
+    """서재(library/index.html)의 GEN+KIDS 책 수로 첫 화면 「N권」 숫자를 자동으로 맞춘다."""
+    lib = os.path.join(ROOT, 'library', 'index.html')
+    if not os.path.exists(lib):
+        return
+    t = open(lib, encoding='utf-8').read(); D = json.JSONDecoder(); n = 0
+    for k in ('GEN', 'KIDS'):
+        i = t.find(k + '=[')
+        if i >= 0:
+            n += len(D.raw_decode(t, i + len(k) + 1)[0])
+    if not n:
+        return
+    path = os.path.join(ROOT, 'index.html'); h = open(path, encoding='utf-8').read()
+    h2 = re.sub(r'(<span class="libstat"><b>)\d+(<small>권</small>)', r'\g<1>%d\g<2>' % n, h, count=1)
+    if h2 != h:
+        open(path, 'w', encoding='utf-8').write(h2); print('서재 책 수 →', n)
+
+
 def main():
+    library_count()
     path = os.path.join(ROOT, 'index.html')
     src = strip_i18n(open(path, encoding='utf-8').read())
     allmiss = {}

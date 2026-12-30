@@ -2445,7 +2445,7 @@ function animate(ms) {
 
 /* ───────── 소리 ───────── */
 let AC = null;
-function drum() { try { AC = AC || new AudioContext(); const t = AC.currentTime; for (const d of [0, .16]) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(110, t + d); o.frequency.exponentialRampToValueAtTime(42, t + d + .25); g.gain.setValueAtTime(.5, t + d); g.gain.exponentialRampToValueAtTime(.001, t + d + .3); o.connect(g).connect(AC.destination); o.start(t + d); o.stop(t + d + .32); } } catch (e) {} }
+function drum() { try { if (window.HDSound && AMB.key) HDSound.duck('sfx', 3); } catch (e) {} try { AC = AC || new AudioContext(); const t = AC.currentTime; for (const d of [0, .16]) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(110, t + d); o.frequency.exponentialRampToValueAtTime(42, t + d + .25); g.gain.setValueAtTime(.5, t + d); g.gain.exponentialRampToValueAtTime(.001, t + d + .3); o.connect(g).connect(AC.destination); o.start(t + d); o.stop(t + d + .32); } } catch (e) {} }
 // 큰북: 둥 · 둥 · 둥둥둥 (합성음)
 function warDrum() {
   if (!V.sound) return;
@@ -2460,7 +2460,7 @@ function warDrum() {
     }
   } catch (e) {}
 }
-function play() { if (!V.sound) return; try { const s = $('shofar'); s.currentTime = 0; s.play().catch(() => {}); } catch (e) {} }
+function play() { if (!V.sound) return; try { if (window.HDSound && AMB.key) HDSound.duck('sfx', 6); } catch (e) {} try { const s = $('shofar'); s.currentTime = 0; s.play().catch(() => {}); } catch (e) {} }
 
 /* ───────── 그리기 ───────── */
 const cv = $('map'), ctx = cv.getContext('2d');
@@ -5137,7 +5137,7 @@ function vadStart(st) { try {
     const since = Date.now() - (STAFF.sayStart || 0);
     const hs = localStorage.getItem('donghae_headset') === '1';
     if (ST.src) { // 새 목소리: 우리가 트는 소리 크기를 알므로, 스피커에서 새는 몫을 빼고 사람 목소리만 본다
-      const o = ST.lev; if (since < 900) { if (o > .005) k = Math.max(k * .9, e / o); return; }
+      const o = ST.lev + (window.HDSound && AMB.key ? HDSound.level() : 0); if (since < 900) { if (o > .005) k = Math.max(k * .9, e / o); return; }
       const loud = e > Math.max(.03, floor * 3, k * o * 2.5 + floor * 2); on = loud ? on + 1 : Math.max(0, on - 1);
       if (on >= 4 && Date.now() - last > 1500) { last = Date.now(); on = 0; STAFF.vadHit = (STAFF.vadHit || 0) + 1; hush('마이크에 목소리'); listenShow('듣고 있습니다…', false); if (STAFF.keep && !btOn()) { try { STAFF.rec?.abort(); } catch (e) {} } }
       return; }
@@ -5985,7 +5985,7 @@ function battleScene(r, win) {
     <p><b>🎙 마이크</b> <button class="act" data-d="mic">${STAFF.keep ? '● 켜짐 — 끄기' : '켜기'}</button></p>
     <p class="sc">듣는 마이크 <select id="dIn"><option value="">윈도우 기본</option>${ins.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications').map((d, i) => `<option value="${esc(d.deviceId)}"${d.deviceId === curIn ? ' selected' : ''}>${nm(d, i)}</option>`).join('')}</select><br><small>최신 크롬은 고른 마이크로 알아듣습니다. 옛 크롬은 윈도우 기본 마이크로 듣습니다.</small></p>
     <p class="sc">끼어들기 감지(마이크 소리 크기) <button class="act" data-d="hold">${holdOK() ? '켬' : '끔'}</button><br><small>마이크를 켜면 참모 목소리가 사라지면 이것을 꺼 보십시오.</small></p>
-    <p><b>🔊 스피커</b> <button class="act" data-d="voice">참모 목소리 ${V.voice ? '켬' : '끔'}</button> <button class="act" data-d="sfx">효과음 ${V.sound && V.sfx ? '켬' : '끔'}</button></p>
+    <p><b>🔊 스피커</b> <button class="act" data-d="voice">참모 목소리 ${V.voice ? '켬' : '끔'}</button> <button class="act" data-d="sfx">효과음 ${V.sound && V.sfx ? '켬' : '끔'}</button>${window.HDSound ? ` <button class="act" data-d="bgm">배경 자연 소리 ${HDSound.info().on ? '켬' : '끔'}</button>` : ''}</p>
     ${canSink && outs.length ? `<p class="sc">참모 목소리·효과음(북·검·함성) 나갈 곳 <select id="dOut"><option value="">윈도우 기본</option>${outs.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications').map((d, i) => `<option value="${esc(d.deviceId)}"${d.deviceId === curOut ? ' selected' : ''}>${nm(d, i)}</option>`).join('')}</select></p>` : ''}
     <p class="sc">참모 목소리: ${ST.state === 'ready' ? '새 목소리(효과음과 같은 스피커로) 준비 완료' + (ST.firstMs ? ` · 지난 말 첫 소리까지 ${(ST.firstMs / 1000).toFixed(1)}초` : '') : ST.state === 'downloading' ? `새 목소리 받는 중 ${ST.total ? Math.round(ST.got / ST.total * 100) : 0}% — 그동안은 브라우저 목소리` : ST.state === 'loading' || ST.state === 'wait' ? '새 목소리 준비 중 — 그동안은 브라우저 목소리' : '브라우저 목소리' + (ST.state === 'fail' ? ' (새 목소리를 못 불러옴)' : '')}</p>
     ${STAFF.lastHush ? `<p class="sc">참모 말이 마지막으로 끊긴 까닭: ${esc(STAFF.lastHush.why)} (${Math.round((Date.now() - STAFF.lastHush.t) / 1000)}초 전)</p>` : ''}
@@ -5999,6 +5999,7 @@ function battleScene(r, win) {
       if (d === 'mic') { micClick(); setTimeout(open, 300); }
       if (d === 'hold') { const on = !holdOK(); try { localStorage.setItem('donghae_hold', on ? '1' : '0'); } catch (x) {} micHold(false); if (on && STAFF.keep) micHold(true); try { STAFF.rec?.abort(); } catch (x) {} open(); }
       if (d === 'voice') { V.voice = !V.voice; if (!V.voice) hush('목소리 끔'); open(); }
+      if (d === 'bgm' && window.HDSound) { HDSound.setOn(!HDSound.info().on); ambStart(); open(); }
       if (d === 'sfx') { const on = !(V.sound && V.sfx); V.sound = on; V.sfx = on; try { localStorage.setItem('donghae_sfx', on ? '1' : '0'); } catch (x) {} open(); }
       if (d === 'test') { try { const c = AC = AC || new AudioContext(); if (c.state !== 'running') c.resume(); const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 660; g.gain.setValueAtTime(.3, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + .55); } catch (x) {} setTimeout(() => { const v = V.voice; V.voice = true; staffSay('참모입니다. 들리십니까?').then(() => setTimeout(() => { const v2 = V.voice; V.voice = true; staffSay(ST.state === 'ready' ? '이것은 게임 안 나레이션과 같은 길입니다. 황산벌로 출진하겠습니다.' : '이것은 브라우저 목소리입니다.'); V.voice = v2; }, 400)); V.voice = v; }, 600); toast('①「삐」 효과음 ②「들리십니까?」 ③ 게임 나레이션과 같은 길로 한 문장', 7000); }
     };
@@ -6163,6 +6164,7 @@ window.__hd.storyJoin = storyJoin; window.__hd.scoutAuto = scoutAuto; window.__h
 /* 첫 장면 군가 깔기 (소리 스레드, 총사령관 「군가를 살짝 띄워서 분위기를」): 말할 땐 -18dB, 말 사이 -8dB, 첫 달 지도가 뜨면 4초에 걸쳐 사라짐. Suno 무료판이라 시험판용 — vo/gunga_bed.mp3 하나만 바꿔 끼우면 됨 */
 const BED = { on: false, done: false, g: null, src: null };
 function bedStart() {
+  if (!window.HD_GIFT && window.HDSound) { BED.done = true; return; } /* 1229y 군가 대신 자연 소리(AMB) */
   if (BED.on || BED.done || !V.sfx) return; if (S && !$('title').classList.contains('on') && !$('modal').classList.contains('on')) { BED.done = true; return; }
   BED.on = true; const ac = stAC(); try { ac.resume(); } catch (e) {}
   fetch(window.HD_GIFT ? 'vo/bed_own.mp3?v=1' : 'vo/gunga_bed.mp3?v=1').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => {
@@ -6179,6 +6181,25 @@ setInterval(() => {
   if (Math.abs(cur - want) > .02) { BED.g.gain.cancelScheduledValues(ac.currentTime); BED.g.gain.setValueAtTime(cur, ac.currentTime); BED.g.gain.linearRampToValueAtTime(want, ac.currentTime + (want < cur ? .15 : .6)); }
 }, 200);
 window.__bed = BED;
+/* ===== 1229y 배경 자연 소리 (총재 12/30 09:40 「계속 나오는 음악을 지구(우주) 명상의 바람 소리처럼 파도·구름 소리로」 09:41 「오래 들으니 편안하게, 새 소리, 은은하게」) =====
+   sound.js(HDSound, 직접 합성·음원 없음)의 자연 분위기만 씀: 바람·새·파도·구름·비. 가락 있는 분위기는 안 씀.
+   우리 배가 바다에 있으면 파도, 겨울 바람, 장마 비, 봄 새, 여름 끝 파도, 가을 구름, 늦가을 새. 말할 땐 저절로 작아짐. */
+const AMB = { started: false, key: '' };
+function ambKey() {
+  if (!S || $('title').classList.contains('on')) return '바람';
+  try { if (S.armies.some(a => a.f === S.player && a.q != null && T[a.q] < 2)) return '파도'; } catch (e) {}
+  const m = S.month; return m >= 12 || m <= 2 ? '바람' : m <= 5 ? '새' : m <= 7 ? '비' : m === 8 ? '파도' : m <= 10 ? '구름' : '새';
+}
+function ambStart() { if (AMB.started || window.HD_GIFT || !window.HDSound) return; AMB.started = true;
+  try { if (localStorage.getItem('donghae_bgm_vol') == null) HDSound.setVol(.35); } catch (e) {} ambTick(); }
+['pointerdown', 'keydown'].forEach(t => addEventListener(t, ambStart, { capture: true }));
+function ambTick() { if (!AMB.started || !window.HDSound) return;
+  const on = !!(V.sound && V.sfx) && HDSound.info().on;
+  if (!on) { if (AMB.key) { HDSound.stopAll(1); AMB.key = ''; } return; }
+  const k = ambKey(); if (k !== AMB.key) { AMB.key = k; HDSound.mood(k, 4); }
+  HDSound.duck('staff', !!STAFF.speaking); HDSound.duck('mic', !!(STAFF.keep || STAFF.listening)); }
+setInterval(ambTick, 300);
+window.AMB = AMB; window.ambKey = ambKey;
 /* ===== 말귀 다듬기 (malgwi.js, 0원) — 모의훈련(녹화 1~3 + 훈련 문장)에서 나온 고침 =====
    game.js 블록 { … } 안, 맨 끝에 넣는다(build.py). 게임 안 이름(heardFinal·S·STAFF·fixHeard…)을 그대로 쓴다.
    ① 앞에 붙은 불평·참모 목소리 떼기 ② 받아쓰기 틀린 성·장수 이름을 소리 비슷한 이름으로 ③ 맞장구는 조용히

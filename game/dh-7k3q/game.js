@@ -8118,7 +8118,13 @@ window.HD_FIX = t => tyFix(t).t;
 /* 1230zd 총재 「여기 있잖아. 넣으라고」: 총재가 수노로 만든 전략사령부 군가 두 곡을 누구나 듣는 기본곡으로(틀 때만 불러옴).
    수노 무료판 = 비상업용만 → 게임을 유료로 내거나 수익을 붙이기 전에 빼거나 바꿀 것: GG_BUILTIN_ON 을 false로 하고 gunga/*.mp3 를 지우면 끝 */
 const GG_BUILTIN_ON = true;
-const GG_BUILTIN = GG_BUILTIN_ON ? [{ id: 'b_dawn', name: '전략사령부 군가 — 새벽의 출정 (나팔판)', url: 'gunga/dawn.mp3', mood: '신남', builtin: 1 }, { id: 'b_ichon', name: '전략사령부 군가 — 이천의 함성 (합창판)', url: 'gunga/ichon.mp3', mood: '웅장', builtin: 1 }] : [];
+const GG_BUILTIN = GG_BUILTIN_ON ? [{ id: 'b_dawn', name: '전략사령부 군가 — 새벽의 출정 (나팔판)', url: 'gunga/dawn.mp3', mood: '신남', builtin: 1 }, { id: 'b_ichon', name: '전략사령부 군가 — 이천의 함성 (합창판)', url: 'gunga/ichon.mp3', mood: '웅장', builtin: 1 },
+  /* 1230zm 총재 「우리 군가 집에 있는 거 다 넣어도 괜찮지 않을까」: 우리가 만든 곡만(노량의 빛 = 총재 수노 곡·비상업, 계백 행진 = 우리가 직접 합성한 연주) */
+  { id: 'b_guardian', name: '전략사령부 군가 — 빛의 수호자', url: 'gunga/guardian.mp3', mood: '웅장', builtin: 1 }, { id: 'b_guardian2', name: '전략사령부 군가 — 빛의 수호자 (둘째 판)', url: 'gunga/guardian2.mp3', mood: '웅장', builtin: 1 },
+  { id: 'b_noryang', name: '전략사령부 군가 — 노량의 빛 (웅장판)', url: 'gunga/noryang.mp3', mood: '웅장', builtin: 1 }, { id: 'b_gyebaek', name: '황산벌의 푸른 깃발 — 계백 행진 (연주)', url: 'gunga/gyebaek.mp3', mood: '신남', builtin: 1 },
+  /* 총재 12/31 「폴더에 있는 건 다 우리가 만든 거」 → 크리스마스 돌격가(총재 수노 곡·비상업)도. 같은 곡 이어 붙인 긴 믹스는 뺌 */
+  { id: 'b_santa', name: '크리스마스 돌격가 — 산타 돌격대', url: 'gunga/santa.mp3', mood: '신남', builtin: 1 }, { id: 'b_merry', name: '크리스마스 돌격가 — 다 함께 메리 크리스마스', url: 'gunga/merry.mp3', mood: '신남', builtin: 1 },
+  { id: 'b_fast', name: '크리스마스 돌격가 — 빠른 돌격', url: 'gunga/fast.mp3', mood: '신남', builtin: 1 }, { id: 'b_dream', name: '크리스마스 돌격가 — 몽환', url: 'gunga/dream.mp3', mood: '조용', builtin: 1 }, { id: 'b_baekkop', name: '크리스마스 돌격가 — 배꼽 돌격 (댄스 리믹스)', url: 'gunga/baekkop.mp3', mood: '신남', builtin: 1 }] : [];
 function ggBState() { try { return JSON.parse(localStorage.getItem('donghae_gg_builtin') || '{}'); } catch (e) { return {}; } }
 function ggBSave(m) { const st = ggBState(); st[m.id] = { hidden: !!m.hidden, mood: m.mood }; try { localStorage.setItem('donghae_gg_builtin', JSON.stringify(st)); } catch (e) {} }
 function ggBuiltins() { const st = ggBState(); return GG_BUILTIN.map(b => ({ ...b, ...(st[b.id] || {}) })); }
@@ -8146,7 +8152,7 @@ function ggPickMood(m) { const vis = ggVisible().filter(x => x.id !== GUNGA.cur)
 async function ggSetMood(m) { const x = GUNGA.list.find(y => y.id === GUNGA.cur); if (!x) return null; x.mood = m; if (x.builtin) ggBSave(x); else await ggTx('meta', 'readwrite', s => s.put(x)); ggUI(); return x; }
 function ggVisible() { return GUNGA.list.filter(x => !x.hidden); }
 function ggVol() { if (!GUNGA.au) return; const want = STAFF.speaking || Date.now() < (GUNGA.lowUntil || 0) ? .15 : (STAFF.keep || STAFF.listening) ? .5 : .8; GUNGA.au.volume += (want - GUNGA.au.volume) * .35; }
-async function ggPlay(id) { const vis = ggVisible(); if (!vis.length) { ggOpen(); toast('앨범이 비어 있습니다. 「📂 PC에서 군가 넣기」를 누르십시오', 5000); return; }
+async function ggPlay(id) { const vis = ggVisible(); if (!vis.length) { ggOpen(); toast('앨범이 비어 있습니다. 「📂 내 노래 파일 넣기」를 누르십시오', 5000); return; }
   const m = GUNGA.list.find(x => x.id === id) || vis[0]; const blob = m.url ? null : await ggTx('blob', 'readonly', s => s.get(m.id)); if (!m.url && !blob) { toast('그 곡 파일이 없습니다'); return; }
   ggStop(true); const au = GUNGA.au = new Audio(); if (m.url) au.src = m.url + '?v=1'; else { GUNGA.url = URL.createObjectURL(blob); au.src = GUNGA.url; } au.volume = .6; ggMedia(m);
   try { const d = localStorage.getItem('donghae_out_dev'); if (d && au.setSinkId) au.setSinkId(d).catch(() => {}); } catch (e) {}
@@ -8162,9 +8168,9 @@ function ggNext() { const vis = ggVisible(); if (!vis.length) { ggStop(); return
 async function ggHide(id, hide = true) { id = id || GUNGA.cur; const m = GUNGA.list.find(x => x.id === id); if (!m) return null; m.hidden = hide; if (m.builtin) ggBSave(m); else await ggTx('meta', 'readwrite', s => s.put(m)); if (hide && GUNGA.cur === id) { if (ggVisible().length) ggNext(); else ggStop(); } ggUI(); return m; }
 function ggUI() { const P = $('ggPanel'); if (!P || P.style.display === 'none') return; const vis = ggVisible(), hid = GUNGA.list.filter(x => x.hidden);
   const row = (m, h) => `<div class="ggr${m.id === GUNGA.cur ? ' on' : ''}"><button class="act" data-g="${h ? 'back' : 'play'}" data-id="${m.id}">${h ? '↩ 되살리기' : (m.id === GUNGA.cur && GUNGA.playing ? '🔊' : '▶')}</button> <span>${esc(ggNice(m.name))} <small class="sc">${GG_MOOD[m.mood] || ''}</small></span>${h ? '' : ` <button class="act" data-g="hide" data-id="${m.id}">빼기</button>`}</div>`;
-  P.innerHTML = `<h2>🎵 군가 앨범 <small>${vis.length}곡</small></h2><p class="sc">전략사령부 군가 두 곡은 누구에게나 기본으로 들어 있습니다. 직접 넣으신 곡은 이 기기의 이 브라우저에만 저장됩니다. 들어 보시고 안 맞는 곡은 「빼기」(되살릴 수 있음). 말: 「군가 틀어」 「신나는 곡·조용한 곡·웅장한 곡 틀어」 「(곡 이름) 틀어」 「다음 곡」 「이건 조용한 곡이야」 「이 곡 빼」 「군가 꺼」</p>
-  <div class="row"><button class="act" data-g="add">📂 PC에서 군가 넣기</button> <button class="act" data-g="addDir">📁 폴더째 넣기</button> <button class="act main" data-g="all">▶ 이어 듣기</button> <button class="act" data-g="next">⏭ 다음</button> <button class="act" data-g="stop">⏹ 멈춤</button> <button class="act" data-g="x">닫기</button></div>
-  <div class="ggl">${vis.map(m => row(m)).join('') || '<p class="sc">아직 곡이 없습니다. 「📂 PC에서 군가 넣기」를 눌러 군가 파일(mp3 등)을 여러 개 한꺼번에 고르십시오.</p>'}</div>
+  P.innerHTML = `<h2>🎵 군가 앨범 <small>${vis.length}곡</small></h2><p class="sc">${GG_BUILTIN.length ? `우리가 만든 군가 ${GG_BUILTIN.length}곡은 누구에게나 기본으로 들어 있고, 틀 때만 받습니다.` : ''} 직접 넣으신 곡은 이 기기의 이 브라우저에만 저장됩니다. 들어 보시고 안 맞는 곡은 「빼기」(되살릴 수 있음). 말: 「군가 틀어」 「신나는 곡·조용한 곡·웅장한 곡 틀어」 「(곡 이름) 틀어」 「다음 곡」 「이건 조용한 곡이야」 「이 곡 빼」 「군가 꺼」</p>
+  <div class="row"><button class="act" data-g="add">📂 내 노래 파일 넣기</button>${SMALL() || IS_IOS || IS_AND ? '' : ' <button class="act" data-g="addDir">📁 폴더째 넣기</button>'} <button class="act main" data-g="all">▶ 이어 듣기</button> <button class="act" data-g="next">⏭ 다음</button> <button class="act" data-g="stop">⏹ 멈춤</button> <button class="act" data-g="x">닫기</button></div>
+  <div class="ggl">${vis.map(m => row(m)).join('') || '<p class="sc">아직 곡이 없습니다. 「📂 내 노래 파일 넣기」를 눌러 mp3 같은 노래 파일을 여러 개 한꺼번에 고르십시오(핸드폰도 됩니다). 넣은 노래는 이 기기에만 둡니다.</p>'}</div>
   ${hid.length ? `<details><summary>뺀 곡 ${hid.length}곡</summary>${hid.map(m => row(m, true)).join('')}</details>` : ''}`; }
 function ggOpen() { let P = $('ggPanel'); if (!P) { P = document.createElement('div'); P.id = 'ggPanel'; document.body.appendChild(P);
     const st = document.createElement('style'); st.textContent = '#ggPanel{position:fixed;right:12px;top:70px;z-index:60;width:min(440px,94vw);max-height:76vh;overflow:auto;background:rgba(12,18,26,.96);color:#eee;border:1px solid #c9a24a;border-radius:14px;padding:12px 14px;font:14px "Gowun Dodum",sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)}#ggPanel h2{margin:0 0 6px;font-size:18px;color:#ffd56a}#ggPanel .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#ggPanel .ggr{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08)}#ggPanel .ggr span{flex:1}#ggPanel .ggr.on span{color:#ffd56a;font-weight:700}#ggPanel details{margin-top:8px}'; document.head.appendChild(st);

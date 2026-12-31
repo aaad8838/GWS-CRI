@@ -4604,7 +4604,7 @@ function fallbackSay(t) {
         const u2 = mk(vs[0] || null); u2.onstart = () => { started = true; STAFF.sayStart = Date.now(); STAFF.voiceOK = vs[0]?.name || 'default'; try { localStorage.setItem('donghae_voice', vs[0]?.name || ''); } catch (e) {} }; u2.onend = done; u2.onerror = done;
         try { speechSynthesis.cancel(); } catch (e) {} setTimeout(() => speechSynthesis.speak(u2), 80); };
       const chk = setTimeout(retry, 2500);
-      speechSynthesis.cancel(); setTimeout(() => speechSynthesis.speak(u), 60); // 크롬: cancel 바로 뒤 speak는 말이 사라질 수 있음
+      if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(() => speechSynthesis.speak(u), IS_IOS ? 170 : 80); } else speechSynthesis.speak(u); // 크롬·사파리: cancel 바로 뒤 speak는 말이 사라질 수 있음 → 말하는 중일 때만 끊고 쉼(1230zk, 튜토리얼병 참고)
     } catch (e) { res(); }
   });
 }

@@ -180,6 +180,9 @@ $('go').onclick=()=>{
   });
   $('ytClose').addEventListener('click',()=>close());
 })();
+
+/* PC 「나 잔다」: 주소 끝 #auto 면 최신 책을 바로 「화면 끄고 듣기」(자연 소리는 끔) */
+if(location.hash==='#auto'){$('natVol').value='0';setTimeout(()=>$('go').click(),1200)}
 </script>
 </body>
 </html>

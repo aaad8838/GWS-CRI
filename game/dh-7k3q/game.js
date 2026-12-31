@@ -4503,7 +4503,10 @@ function voUnlock() { if (VD.unlock) return; try { for (const c of [typeof AC !=
     const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ko-KR'; speechSynthesis.speak(u); VD.unlock = 1; } catch (e) { VD.err = 'unlock ' + (e.name || ''); } vdShow(); }
 if (IS_IOS) { for (const ev of ['touchend', 'pointerup', 'click']) document.addEventListener(ev, voUnlock, { capture: true, passive: true }); setTimeout(vdShow, 1500); try { speechSynthesis.onvoiceschanged = () => vdShow(); } catch (e) {} }
 const ST = { w: null, state: 'off', got: 0, total: 0, ep: '', n: 0, q: new Map(), ac: null, an: null, src: null, lev: 0, firstMs: 0 };
-function stWanted() { try { if (localStorage.getItem('donghae_st') === '0') return false; } catch (e) {} if (!window.Worker || !window.caches || !window.AudioContext) return false;
+function stOK() { if (!window.Worker || !window.caches || !window.AudioContext) return false;
+  if (IS_IOS || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || navigator.userAgentData?.mobile) return false; if (navigator.deviceMemory && navigator.deviceMemory < 4) return false; return true; }
+/* 1230zi 새해 공개(코디 판단): 처음 오는 분은 묻지 않고 430MB를 받지 않는다 → 「좋은 목소리 받기」를 눌렀을 때만(donghae_st='1'). 이미 받아 둔 기기는 그대로. */
+function stWanted() { try { if (localStorage.getItem('donghae_st') !== '1') return false; } catch (e) { return false; } if (!window.Worker || !window.caches || !window.AudioContext) return false;
   if (IS_IOS || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || navigator.userAgentData?.mobile) return false; if (navigator.deviceMemory && navigator.deviceMemory < 4) return false; return true; }
 function stBadge() { let b = $('stBadge'); if (!b) { b = document.createElement('div'); b.id = 'stBadge'; document.body.appendChild(b); }
   const pct = ST.total ? Math.min(100, Math.round(ST.got / ST.total * 100)) : 0;
@@ -4519,7 +4522,13 @@ function stStart() { if (ST.w || !stWanted()) return; try { ST.w = new Worker('s
     else if (m.type === 'audio') { const r = ST.q.get(m.id); if (r) { ST.q.delete(m.id); r(m); } } };
   ST.w.onerror = () => { ST.state = 'fail'; stBadge(); };
   ST.w.postMessage({ type: 'init', base: /stlocal/.test(location.search) ? 'http://localhost:8812/' : '' }); }
-setTimeout(stStart, 2500); // 게임 먼저, 목소리는 뒤에서
+setTimeout(async () => { // 게임 먼저, 목소리는 뒤에서. 예전에 받아 둔 기기(캐시 있음)는 묻지 않고 그대로
+  try { if (localStorage.getItem('donghae_st') == null && stOK() && (await caches.keys()).some(k => /^donghae-voice-st/.test(k))) localStorage.setItem('donghae_st', '1'); } catch (e) {} stStart(); }, 2500);
+function stGet() { try { localStorage.setItem('donghae_st', '1'); } catch (e) {} stStart(); return stOK() ? '좋은 참모 목소리를 받습니다. 약 430메가바이트, 처음 한 번만이고, 받는 동안에도 게임은 기본 목소리로 계속됩니다.' : '이 기기에서는 좋은 목소리를 쓸 수 없어 기본 목소리로 합니다.'; }
+function stOffer() { // 판을 시작하면 한 번 권함 (PC만, 정하지 않은 기기만)
+  let v = null; try { v = localStorage.getItem('donghae_st'); } catch (e) {} if (v != null || V.stAsked || !stOK()) return; V.stAsked = 1;
+  staffCard('🔊 더 좋은 참모 목소리 (약 430MB)', '<p>지금은 브라우저 기본 목소리로 말합니다. 더 자연스러운 참모 목소리를 받을 수 있습니다.</p><p class="sc">약 430MB · 처음 한 번만 받고 이 PC에 둡니다 · 받는 동안에도 게임은 그대로 · 핸드폰 데이터를 나눠 쓰시면 와이파이에서 받으십시오 · 나중에 「좋은 목소리 받기」</p>',
+    '장군님, 더 좋은 참모 목소리를 받을까요? 사백삼십 메가바이트, 처음 한 번만입니다.', [{ t: '받기 (430MB)', kw: 'ok', f: () => staffSay(stGet()) }, { t: '지금은 기본 목소리', kw: 'no' }, { t: '다시 묻지 마', f: () => { try { localStorage.setItem('donghae_st', '0'); } catch (e) {} } }]); showEventsSoon(); }
 function stAC() { if (ST.ac) { if (ST.ac.state !== 'running') ST.ac.resume(); return ST.ac; }
   const ac = ST.ac = new AudioContext(); const an = ST.an = ac.createAnalyser(); an.fftSize = 1024; an.connect(ac.destination);
   const d = (() => { try { return localStorage.getItem('donghae_out_dev') || ''; } catch (e) { return ''; } })(); if (d && ac.setSinkId) ac.setSinkId(d).catch(() => {});
@@ -6485,7 +6494,7 @@ function battleScene(r, win) {
     <p class="sc">끼어들기 감지(마이크 소리 크기) <button class="act" data-d="hold">${holdOK() ? '켬' : '끔'}</button><br><small>마이크를 켜면 참모 목소리가 사라지면 이것을 꺼 보십시오.</small></p>
     <p><b>🔊 스피커</b> <button class="act" data-d="voice">참모 목소리 ${V.voice ? '켬' : '끔'}</button> <button class="act" data-d="sfx">효과음 ${V.sound && V.sfx ? '켬' : '끔'}</button>${window.HDSound ? ` <button class="act" data-d="bgm">배경 자연 소리 ${HDSound.info().on ? '켬' : '끔'}</button>` : ''} <button class="act" data-d="gunga">🎵 군가 앨범</button></p>
     ${canSink && outs.length ? `<p class="sc">참모 목소리·효과음(북·검·함성) 나갈 곳 <select id="dOut"><option value="">윈도우 기본</option>${outs.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications').map((d, i) => `<option value="${esc(d.deviceId)}"${d.deviceId === curOut ? ' selected' : ''}>${nm(d, i)}</option>`).join('')}</select></p>` : ''}
-    <p class="sc">참모 목소리: ${ST.state === 'ready' ? '새 목소리(효과음과 같은 스피커로) 준비 완료' + (ST.firstMs ? ` · 지난 말 첫 소리까지 ${(ST.firstMs / 1000).toFixed(1)}초` : '') : ST.state === 'downloading' ? `새 목소리 받는 중 ${ST.total ? Math.round(ST.got / ST.total * 100) : 0}% — 그동안은 브라우저 목소리` : ST.state === 'loading' || ST.state === 'wait' ? '새 목소리 준비 중 — 그동안은 브라우저 목소리' : '브라우저 목소리' + (ST.state === 'fail' ? ' (새 목소리를 못 불러옴)' : '')}</p>
+    <p class="sc">참모 목소리: ${ST.state === 'ready' ? '새 목소리(효과음과 같은 스피커로) 준비 완료' + (ST.firstMs ? ` · 지난 말 첫 소리까지 ${(ST.firstMs / 1000).toFixed(1)}초` : '') : ST.state === 'downloading' ? `새 목소리 받는 중 ${ST.total ? Math.round(ST.got / ST.total * 100) : 0}% — 그동안은 브라우저 목소리` : ST.state === 'loading' || ST.state === 'wait' ? '새 목소리 준비 중 — 그동안은 브라우저 목소리' : '브라우저 목소리' + (ST.state === 'fail' ? ' (새 목소리를 못 불러옴)' : !ST.w && stOK() ? ' · 「좋은 목소리 받기」라고 말씀하시면 더 자연스러운 목소리를 받습니다(약 430MB, 한 번만)' : '')}</p>
     ${STAFF.lastHush ? `<p class="sc">참모 말이 마지막으로 끊긴 까닭: ${esc(STAFF.lastHush.why)} (${Math.round((Date.now() - STAFF.lastHush.t) / 1000)}초 전)</p>` : ''}
     <p class="sc">현장 장수 목소리(전투 결과 보고) <select id="dField">${['M1', 'M2', 'M3', 'M4', 'M5'].map(v => `<option value="${v}"${fieldVoice() === v ? ' selected' : ''}>남 ${v.slice(1)}${v === 'M1' ? ' (기본)' : ''}</option>`).join('')}</select> <button class="act" data-d="ftest">들어 보기</button></p>
     <p class="sc"><small>일부 목소리는 AI로 합성했습니다. 새 목소리: Supertone 「Supertonic 3」(OpenRAIL-M 라이선스) · 이 컴퓨터 안에서 만듦</small></p>
@@ -8421,6 +8430,7 @@ window.GUNGA = GUNGA; window.ggOpen = ggOpen; window.ggAdd = ggAdd; window.ggPla
       if (S && /^목소리(점검|테스트|검사)(해|하자|해줘|시작)?$/.test(h)) { vpCheck(); return; }
       if (/^(내|플레이어)?목소리(지워|삭제|초기화|잊어)/.test(h)) { staffSay(vpForget()); return; }
       if (/^말귀(점수|적중률|정확도)/.test(h)) { const a = acc(), n = a.ok + a.miss, L = Object.keys(ld()).length; staffSay(n ? `장군님 말씀 ${n}번 가운데 ${a.ok}번, ${Math.round(a.ok * 100 / n)}퍼센트를 한 번에 알아들었습니다. 익힌 말 ${L}개.` : '아직 잰 것이 없습니다.'); return; }
+      if (/^(좋은|고급|새)목소리(받기|받아|받자|켜)/.test(h)) { staffSay(stGet()); return; }
       if (/^점검줄(켜|보여)/.test(h)) { localStorage.setItem('donghae_diag', '1'); staffSay('점검 줄을 켭니다. 새로 고치면 보입니다.'); return; }
       if (/^점검줄(꺼|숨겨|치워)/.test(h)) { localStorage.setItem('donghae_diag', '0'); ['voDiag', 'micDiag'].forEach(i => $(i)?.remove()); staffSay('점검 줄을 껐습니다.'); return; }
       if (/^말귀(초기화|지워|삭제)/.test(h)) { localStorage.removeItem(LK); localStorage.removeItem(AK); staffSay('익힌 말과 점수를 지웠습니다.'); return; }
@@ -8433,6 +8443,6 @@ window.GUNGA = GUNGA; window.ggOpen = ggOpen; window.ggAdd = ggAdd; window.ggPla
           const mm = ld(); mm[ms.h] = String(text); const ks = Object.keys(mm); if (ks.length > 150) delete mm[ks[0]]; sv(LK, mm); STAFF.learnLast = ms.h; STAFF.miss = null;
           toast(`앞으로 「${ms.raw}」도 「${text}」로 알아듣겠습니다 (「방금 배운 거 지워」로 취소)`, 4000); } } } catch (x) { logErr('learnH1', x); } }, 450);
     return r; }; }
-setInterval(() => { try { if (S && !$('title').classList.contains('on') && STAFF.keep && !$('modal').classList.contains('on')) vpOffer(); } catch (e) {} }, 5000);
+setInterval(() => { try { if (S && !$('title').classList.contains('on') && !$('modal').classList.contains('on')) { if (STAFF.keep) vpOffer(); if (S.turn >= 1 || V.stT) stOffer(); else V.stT = 1; } } catch (e) {} }, 5000);
 window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { monthlyStory, sayPause, stSplit, hongMonth, rel, hogOf, addHog, cueFire, conteCard, tearsAsk, sageMeet, bookOpen, bookClose, inpum, inpumB, aSweep, liveS: () => S, makeArmy, fight, winHome, staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
 }

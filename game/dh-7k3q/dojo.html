@@ -31,8 +31,8 @@ h1,h2,h3,.my{font-family:'Nanum Myeongjo',serif}
 /* 하단 패널 */
 #panel{position:fixed;left:0;right:0;bottom:0;max-height:52vh;overflow:auto;background:var(--panel);border-top:2px solid var(--gold);border-radius:16px 16px 0 0;padding:12px 14px 86px;z-index:6;transform:translateY(110%);transition:transform .22s}
 #panel.on{transform:none}
-#panel{background:rgba(14,22,36,.5)}#panel *{text-shadow:0 1px 2px rgba(0,0,0,.85),0 0 4px rgba(0,0,0,.6)}#panel .stats>div{background:rgba(10,16,28,.45)} /* 1230zh 총재 「이 창을 반투명으로, 지도가 보이게」(흐림 효과는 느려서 안 씀) */
-@media (min-width:1100px){#panel{right:auto;width:min(1000px,52vw);max-height:34vh;background:rgba(14,22,36,.34);border:1px solid rgba(240,200,100,.35);border-bottom:0;padding:8px 12px 84px;box-shadow:0 -4px 24px rgba(0,0,0,.35)}#panel h3{font-size:17px}#panel .stats>div{background:rgba(255,255,255,.05)}#panel *{text-shadow:0 1px 2px rgba(0,0,0,.7)}} /* 1230zh 총사령관 「메뉴바 홀로그램처럼 반투명, 화면을 많이 가려」 */
+#panel{background:rgba(14,22,36,.5)}#panel *{text-shadow:0 1px 2px rgba(0,0,0,.85),0 0 4px rgba(0,0,0,.6)}#panel .stats>div{background:rgba(10,16,28,.45)} /* 1230zi 총재 「이 창을 반투명으로, 지도가 보이게」(흐림 효과는 느려서 안 씀) */
+@media (min-width:1100px){#panel{right:auto;width:min(1000px,52vw);max-height:34vh;background:rgba(14,22,36,.34);border:1px solid rgba(240,200,100,.35);border-bottom:0;padding:8px 12px 84px;box-shadow:0 -4px 24px rgba(0,0,0,.35)}#panel h3{font-size:17px}#panel .stats>div{background:rgba(255,255,255,.05)}#panel *{text-shadow:0 1px 2px rgba(0,0,0,.7)}} /* 1230zi 총사령관 「메뉴바 홀로그램처럼 반투명, 화면을 많이 가려」 */
 body:has(#panel.on) #micTxt,body:has(#panel.on) #genBox{display:none} /* 마이크 안내 글이 부대 단추를 가리지 않게 */
 #panel h3{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:8px}
 .chip{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;background:var(--panel2);border:1px solid var(--line)}
@@ -79,7 +79,7 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 /* 모달 */
 .modal{position:fixed;inset:0;z-index:20;background:#000a;display:none;align-items:center;justify-content:center;padding:14px}
 .modal.on{display:flex}
-/* 1230zh 총재 아이패드 「손가락으로 끌면 지도가 움직여야」: 손가락 기기에서는 참모 창이 떠 있어도 창 밖은 지도로 손이 닿게(세로 화면에서 창 뒤 어두운 막이 지도를 막았음), 긴 창은 손가락으로 넘김 */
+/* 1230zi 총재 아이패드 「손가락으로 끌면 지도가 움직여야」: 손가락 기기에서는 참모 창이 떠 있어도 창 밖은 지도로 손이 닿게(세로 화면에서 창 뒤 어두운 막이 지도를 막았음), 긴 창은 손가락으로 넘김 */
 @media (pointer:coarse){.modal{pointer-events:none;background:#0004}#mbox,.modal .box{pointer-events:auto}#mbox,#panel,#mbox *{touch-action:pan-y}#mbox,#panel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}
 /* 넓은 화면(PC) 배치: lay-holo(기본) · lay-side · lay-center · lay-win */
 @media (min-width:1100px){
@@ -165,7 +165,7 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 #genBox .gr b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#genBox .gr.me b{color:#ffd56a}#genBox .gd{font-size:12px;color:#ff9a80;white-space:nowrap}@media (min-width:2000px){#genBox{width:380px;font-size:15px}}
 #map{transition:filter .25s}body.mdim #map{filter:brightness(.72) saturate(.85)}
 
-/* 오른쪽·위 단추 한 벌 (1230zh): 옻칠 바탕 + 금테 + 그림 + 두 글자 */
+/* 오른쪽·위 단추 한 벌 (1230zi): 옻칠 바탕 + 금테 + 그림 + 두 글자 */
 .tb,#legend>button,#legend #lvBar button,#legend #layBar button{background:linear-gradient(180deg,#232b3f,#121725);border:1.5px solid #b8913f;box-shadow:inset 0 0 0 1px rgba(255,213,106,.12),0 3px 8px rgba(0,0,0,.45);color:#f3e6c4;transition:transform .12s,box-shadow .12s,border-color .12s}
 .tb:hover,#legend>button:hover,#legend #lvBar button:hover,#legend #layBar button:hover{border-color:#ffd56a;box-shadow:inset 0 0 0 1px rgba(255,213,106,.3),0 0 12px rgba(255,213,106,.35);transform:translateY(-1px)}
 .tb{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:54px;height:52px;padding:2px 8px;border-radius:12px;gap:1px}
@@ -189,13 +189,13 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 #nyCard .nyY{letter-spacing:6px;color:#ffd56a;font-size:16px}#nyCard h2{font-size:clamp(26px,7vw,34px);margin:8px 0 14px}#nyCard p{font-size:18px;line-height:1.7;margin:0 0 12px}
 #nyCard .nyFrom{margin:6px 0 18px;color:#ffd56a}#nyCard #nyGo{font-size:20px;padding:12px 26px}
 @media (prefers-reduced-motion:reduce){#nyCard .nySun{animation:none}}
-@media (max-width:600px){ /* 핸드폰 첫 화면 정리 (1230zh) */
+@media (max-width:600px){ /* 핸드폰 첫 화면 정리 (1230zi) */
   #res{font-size:12px;gap:2px 8px}#res span{white-space:nowrap}#res #date{flex-basis:100%;font-size:12.5px}
   #staffBar{gap:6px;left:8px;bottom:10px}#staffBar button{height:46px;min-width:46px;padding:0 10px;font-size:13px}
   #micTxt{display:none}
   #endt{bottom:66px;right:8px;height:48px;padding:0 16px;font-size:15px}
 }
-@media (max-width:600px),(max-height:500px){ /* 1230zh 핸드폰: 지도를 가리지 않게 (총재 「화면이 작아서 서로 맵을 가려」) */
+@media (max-width:600px),(max-height:500px){ /* 1230zi 핸드폰: 지도를 가리지 않게 (총재 「화면이 작아서 서로 맵을 가려」) */
   #hint{display:none!important}#micDiag,#voDiag{top:70px!important;bottom:auto!important;font-size:10.5px!important}#voDiag{top:96px!important}#legend #layBar,#legend #lvBar{display:none!important}
   body.playing #cmdBar{padding:2px 4px;gap:0}body.playing #cmdBar .cg{padding:6px 7px;font-size:15px}
 }
@@ -206,13 +206,13 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 @media (max-height:500px) and (min-width:601px){
   #bPace{display:none}
   #staffBar{gap:6px;left:8px;bottom:8px}#staffBar button{height:42px;min-width:42px;padding:0 10px;font-size:13px}#micTxt{display:none}
-  body.playing #cmdBar{top:104px;bottom:auto;left:8px;transform:none;flex-direction:column}body.playing #cmdBar .cg{padding:4px 7px}body.playing #cmdBar{max-height:calc(100vh - 166px);max-height:calc(100dvh - 166px);flex-wrap:wrap;align-content:flex-start}/* 1230zh 가로 핸드폰: 참모 단추와 안 겹치게 */
+  body.playing #cmdBar{top:104px;bottom:auto;left:8px;transform:none;flex-direction:column}body.playing #cmdBar .cg{padding:4px 7px}body.playing #cmdBar{max-height:calc(100vh - 166px);max-height:calc(100dvh - 166px);flex-wrap:wrap;align-content:flex-start}/* 1230zi 가로 핸드폰: 참모 단추와 안 겹치게 */
   #endt{bottom:8px;right:8px;height:44px;padding:0 16px;font-size:15px}
   #legend{top:84px}#legend>button{width:40px;height:40px;border-radius:10px}#legend>button s{display:none}#legend>button i{font-size:17px}
 }
 </style>
-<style>/* 1230zha 감찰병: 첫 화면에서는 아래 단추 줄·목소리 알림·신문고를 오른쪽 위로(이야기 카드 제목을 가렸음) */body:has(#title.on) #staffBar{top:12px;bottom:auto;left:auto;right:12px}body:has(#title.on) #stBadge{top:70px!important;bottom:auto!important;left:auto!important;right:12px!important}@media (min-width:601px) and (min-height:501px){body:has(#title.on) #hdfbBtn{top:122px;bottom:auto;left:auto;right:12px}}@media (max-width:600px),(max-height:500px){body:has(#title.on) #hdfbBtn,body:has(#title.on) #stBadge{display:none!important}}body:has(#title.on) #voDiag{display:none!important}@media (max-width:430px){#jgLine.jeonggi{font-size:22px;letter-spacing:4px}}/* 1230zh 시험병: 첫 화면 목소리 점검 띠 숨김, 작은 세로 화면 제목 한 줄 */</style>
-<style>/* 1230zh 핸드폰: 창이 뜨면 아래 명령 줄·신문고가 창 글과 단추를 가리지 않게 */@media (max-width:600px),(max-height:500px){body:has(#modal.on) #cmdBar,body:has(#modal.on) #hdfbBtn{display:none!important}}@media (min-width:601px) and (max-width:1180px){body:has(#title.on) #staffBar{top:106px!important;bottom:auto!important;left:auto!important;right:12px!important;gap:6px!important}body:has(#title.on) #staffBar button{height:40px!important;min-width:40px!important;padding:0 10px!important;font-size:13px!important}body:has(#title.on) #hdfbBtn{top:156px!important;bottom:auto!important}}/* 1230zh 아이패드 세로: 첫 화면 참모 줄이 훈련소 단추를 덮던 것 → 아래로 */</style>
+<style>/* 1230zia 감찰병: 첫 화면에서는 아래 단추 줄·목소리 알림·신문고를 오른쪽 위로(이야기 카드 제목을 가렸음) */body:has(#title.on) #staffBar{top:12px;bottom:auto;left:auto;right:12px}body:has(#title.on) #stBadge{top:70px!important;bottom:auto!important;left:auto!important;right:12px!important}@media (min-width:601px) and (min-height:501px){body:has(#title.on) #hdfbBtn{top:122px;bottom:auto;left:auto;right:12px}}@media (max-width:600px),(max-height:500px){body:has(#title.on) #hdfbBtn,body:has(#title.on) #stBadge{display:none!important}}body:has(#title.on) #voDiag{display:none!important}@media (max-width:430px){#jgLine.jeonggi{font-size:22px;letter-spacing:4px}}/* 1230zi 시험병: 첫 화면 목소리 점검 띠 숨김, 작은 세로 화면 제목 한 줄 */</style>
+<style>/* 1230zi 핸드폰: 창이 뜨면 아래 명령 줄·신문고가 창 글과 단추를 가리지 않게 */@media (max-width:600px),(max-height:500px){body:has(#modal.on) #cmdBar,body:has(#modal.on) #hdfbBtn{display:none!important}}@media (min-width:601px) and (max-width:1180px){body:has(#title.on) #staffBar{top:106px!important;bottom:auto!important;left:auto!important;right:12px!important;gap:6px!important}body:has(#title.on) #staffBar button{height:40px!important;min-width:40px!important;padding:0 10px!important;font-size:13px!important}body:has(#title.on) #hdfbBtn{top:156px!important;bottom:auto!important}}/* 1230zi 아이패드 세로: 첫 화면 참모 줄이 훈련소 단추를 덮던 것 → 아래로 */</style>
 </head>
 <body>
 <canvas id="map" aria-label="천하 지도"></canvas>
@@ -254,12 +254,12 @@ body:has(#panel.on) #hint,body:has(#modal.on) #hint{display:none}
 </div></div>
 
 <audio id="shofar" src="shofar.mp3" preload="auto"></audio>
-<script>window.HD_PART2=1</script><script src="data.js?v=1230zh"></script>
+<script>window.HD_PART2=1</script><script src="data.js?v=1230zi"></script>
 <script src="view.js"></script><script src="view_gwan.js"></script>
-<script>/* 1230zh 나라별 장군 그림 — 옛 그림으로: localStorage donghae_gen=0 */ try { if (localStorage.getItem('donghae_gen') !== '0') document.write('<script src="generals.js?v=1"><\/script>'); } catch (e) {}</script><script src="tacfx.js?v=5"></script><script src="skfx.js?v=3"></script><script>window.HD_VER='1230zh'</script><script src="bscene.js?v=1"></script><script src="radio_lines.js?v=2"></script><script src="conte_lines.js?v=1"></script>
-<script src="sealdoc.js?v=1230zh"></script>
-<script src="sound.js?v=1230zh"></script>
-<script src="game.js?v=1230zh"></script><style>@media (min-width:601px) and (min-height:501px){#hdfbBtn{left:auto;right:250px;bottom:26px;padding:9px 14px}}@media (max-width:600px),(max-height:500px){#hdfbBtn{left:auto;right:6px;top:auto;bottom:220px}}</style><script src="hdfb-config.js?v=1"></script><script src="feedback.js?v=1"></script>
-<div id="verTag" style="position:fixed;left:50%;transform:translateX(-50%);top:2px;z-index:50;font:11px sans-serif;color:#8aa;opacity:.6;pointer-events:none">판 1230zh</div>
+<script>/* 1230zi 나라별 장군 그림 — 옛 그림으로: localStorage donghae_gen=0 */ try { if (localStorage.getItem('donghae_gen') !== '0') document.write('<script src="generals.js?v=1"><\/script>'); } catch (e) {}</script><script src="tacfx.js?v=5"></script><script src="skfx.js?v=3"></script><script>window.HD_VER='1230zi'</script><script src="bscene.js?v=1"></script><script src="radio_lines.js?v=2"></script><script src="conte_lines.js?v=1"></script>
+<script src="sealdoc.js?v=1230zi"></script>
+<script src="sound.js?v=1230zi"></script>
+<script src="game.js?v=1230zi"></script><style>@media (min-width:601px) and (min-height:501px){#hdfbBtn{left:auto;right:250px;bottom:26px;padding:9px 14px}}@media (max-width:600px),(max-height:500px){#hdfbBtn{left:auto;right:6px;top:auto;bottom:220px}}</style><script src="hdfb-config.js?v=1"></script><script src="feedback.js?v=1"></script>
+<div id="verTag" style="position:fixed;left:50%;transform:translateX(-50%);top:2px;z-index:50;font:11px sans-serif;color:#8aa;opacity:.6;pointer-events:none">판 1230zi</div>
 </body>
 </html>

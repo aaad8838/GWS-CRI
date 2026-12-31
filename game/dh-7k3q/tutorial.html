@@ -4,118 +4,89 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>동해천하 신병 훈련소 — 튜토리얼</title>
+<title>동해천하 신병 훈련소 — 말로 지휘하는 법</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700;800&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
-/* 동해천하 튜토리얼(신병 훈련소) — 본 게임(game.js)과 따로 돈다. 하던 판 저장은 읽지도 쓰지도 않는다.
-   이 파일이 쓰는 저장 칸은 donghae_tut_done 하나(수료 표시)뿐이다. */
-:root{color-scheme:dark;--bg:#0b1620;--panel:#122230;--panel2:#18303f;--ink:#f1ead8;--dim:#a9b3b8;--gold:#e7b54a;--blue:#2f7bff;--silla:#c99a2e;--line:#2b4556;--ok:#5fd08a}
+/* 동해천하 신병 훈련소 3차(12/31 총재 「말로 어떻게 진행되는지 간단하게」) — 말 지휘 중심.
+   본 게임(game.js)과 따로 돈다. 하던 판 저장은 읽지도 쓰지도 않는다. 저장 칸은 donghae_tut_done 하나(수료 표시)뿐. */
+:root{color-scheme:dark;--bg:#0b1620;--panel:#122230;--panel2:#18303f;--ink:#f1ead8;--dim:#a9b3b8;--gold:#e7b54a;--blue:#2f7bff;--line:#2b4556;--ok:#5fd08a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.55 'Gowun Dodum',system-ui,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 h1,h2,h3,.my{font-family:'Nanum Myeongjo',serif}
-#app{position:fixed;inset:0;display:grid;grid-template-rows:auto auto 1fr auto}
-/* 맨 위 로고 띠 */
-#top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#0b1620f0;border-bottom:1px solid var(--line);z-index:3}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto auto auto auto 1fr auto}
+#top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#0b1620f0;border-bottom:1px solid var(--line)}
 #logo{display:flex;flex-direction:column;align-items:center;line-height:1.05;flex:none}
 #logo .l1{font:800 17px 'Nanum Myeongjo',serif;color:var(--gold);letter-spacing:1px}
-#logo .l2{font:700 12px 'Nanum Myeongjo',serif;color:var(--ink)}
+#logo .l2{font:700 12px 'Nanum Myeongjo',serif}
 #ttl{flex:1;min-width:0}
 #ttl b{display:block;font:800 16px 'Nanum Myeongjo',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ttl span{font-size:13px;color:var(--dim)}
-#res{display:flex;gap:10px;font-size:13px;color:var(--dim);flex-wrap:wrap;justify-content:flex-end}
-#res b{color:var(--gold);font-weight:400}
 .tb{background:var(--panel);border:1px solid var(--line);border-radius:10px;height:38px;padding:0 10px;font-size:14px;flex:none}
-/* 지도 */
-#mapWrap{position:relative;overflow:hidden}
-#map{width:100%;height:100%;display:block;touch-action:manipulation}
-.hex{stroke:#0b1620;stroke-width:2}
-.hex.fog{fill:#05090d!important}
-.own{stroke:var(--blue);stroke-width:3}
-.cityTxt{font:800 15px 'Nanum Myeongjo',serif;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:3px;pointer-events:none}
-.subTxt{font:13px 'Gowun Dodum',sans-serif;fill:#ffe9b0;paint-order:stroke;stroke:#000;stroke-width:3px;pointer-events:none}
-.clk{cursor:pointer}
-.pulse{fill:none;stroke:var(--gold);stroke-width:4;animation:pl 1.1s ease-in-out infinite;pointer-events:none}
-@keyframes pl{0%,100%{stroke-opacity:.25}50%{stroke-opacity:1}}
-.supply{stroke:var(--ok);stroke-width:4;stroke-dasharray:8 7;fill:none;animation:sp 1s linear infinite;pointer-events:none}
-.supply.cut{stroke:#ff5a4a}
-@keyframes sp{to{stroke-dashoffset:-15}}
-/* 교관 말 상자 */
-#coach{margin:8px auto 0;width:calc(100% - 20px);max-width:680px;background:rgba(14,22,36,.88);border:1px solid rgba(240,200,100,.5);border-radius:14px;padding:10px 12px;box-shadow:0 6px 20px #0008;z-index:2}
+#coach{margin:8px auto 0;width:calc(100% - 20px);max-width:720px;background:rgba(14,22,36,.9);border:1px solid rgba(240,200,100,.45);border-radius:14px;padding:8px 12px}
 #coach .who{font:800 14px 'Nanum Myeongjo',serif;color:var(--gold)}
-#coach .say{margin:2px 0 0}
-#coach .goal{margin-top:6px;font-size:14px;color:#bfe3ff}
-#coach .goal:before{content:"▶ 임무: ";color:var(--gold)}
-#steps{display:flex;gap:4px;margin-top:8px}
+#say{margin:2px 0 0}
+#steps{display:flex;gap:4px;margin-top:6px}
 #steps i{flex:1;height:5px;border-radius:3px;background:#2b4556}
-#steps i.d{background:var(--gold)}
-#steps i.n{background:#7fb3ff}
-/* 아래 창 */
-#panel{background:var(--panel);min-height:84px;border-top:2px solid var(--gold);border-radius:16px 16px 0 0;padding:10px 14px calc(12px + env(safe-area-inset-bottom));max-height:46vh;overflow:auto;z-index:3}
-#panel h3{margin:0 0 6px;font-size:19px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.chip{font:13px 'Gowun Dodum';padding:1px 8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line)}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin:6px 0 8px}
-.stats div{background:var(--panel2);border-radius:8px;padding:4px 8px;font-size:13px;color:var(--dim)}
-.stats b{display:block;color:var(--ink);font-size:16px;font-weight:400}
+#steps i.d{background:var(--gold)}#steps i.n{background:#7fb3ff}
+/* 「이렇게 말해 보십시오」 큰 카드: 누르면 그 말을 한 것과 같다 */
+#phrase{margin:8px auto 0;width:calc(100% - 20px);max-width:720px;display:flex;flex-direction:column;align-items:center;gap:2px;background:linear-gradient(#1a3550,#122230);border:2px solid var(--gold);border-radius:16px;padding:8px 12px;text-align:center;cursor:pointer}
+#phrase .lab{font-size:14px;color:#ffe9b0}
+#phrase .big{font:800 clamp(30px,8vw,46px) 'Nanum Myeongjo',serif;color:#fff;line-height:1.15;letter-spacing:1px}
+#phrase .alt{font-size:13px;color:var(--dim)}
+#phrase .tap{font-size:13px;color:#9fd0ff}
+#phrase.got{border-color:var(--ok);box-shadow:0 0 0 3px #5fd08a55}
+#ear{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px auto 0;width:calc(100% - 20px);max-width:720px;font-size:14px;min-height:26px;color:#bfe3ff}
+#ear .dot{width:12px;height:12px;border-radius:50%;background:#555;flex:none}
+#ear.on .dot{background:#ff4d4d;animation:pl 1s ease-in-out infinite}
+#ear.spk .dot{background:var(--gold)}
+@keyframes pl{50%{opacity:.25}}
+#mapWrap{position:relative;overflow:hidden;min-height:0}
+#map{width:100%;height:100%;display:block}
+.hex{stroke:#0b1620;stroke-width:2}.hex.fog{fill:#05090d!important}
+.cityTxt{font:800 15px 'Nanum Myeongjo',serif;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:3px}
+.subTxt{font:13px 'Gowun Dodum',sans-serif;fill:#ffe9b0;paint-order:stroke;stroke:#000;stroke-width:3px}
+.pulse{fill:none;stroke:var(--gold);stroke-width:4;animation:pl 1.1s ease-in-out infinite}
+.supply{stroke:var(--ok);stroke-width:4;stroke-dasharray:8 7;fill:none}
+/* 참모 말 창 */
+#panel{background:var(--panel);border-top:2px solid var(--gold);border-radius:16px 16px 0 0;padding:8px 14px calc(10px + env(safe-area-inset-bottom));max-height:30vh;overflow:auto}
+#log p{margin:3px 0}#log .me{color:#bfe3ff}#log .st{color:#ffe9b0}#log .sys{color:var(--dim);font-size:14px}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .bt{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px}
 .bt.main{background:#1f4f9e;border-color:#6aa0ff}
-.bt.hl{box-shadow:0 0 0 3px var(--gold);animation:bh 1.1s ease-in-out infinite}
-@keyframes bh{50%{box-shadow:0 0 0 3px #e7b54a55}}
-.bt:disabled{opacity:.4;cursor:default;animation:none;box-shadow:none}
+.mcard{border:1px solid #6aa0ff;border-radius:12px;padding:8px 10px;margin:6px 0;background:#0f2235}
+.mcard h4{margin:0 0 4px;font:800 15px 'Nanum Myeongjo',serif;color:#9fd0ff}
+#nav{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+#nav .bt{min-height:34px;padding:3px 10px;font-size:14px}
 .note{font-size:13px;color:var(--dim);margin:6px 0 0}
-.bar{height:10px;background:#2b4556;border-radius:5px;overflow:hidden;margin:4px 0}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#d8453a,#e7b54a 50%,#5fd08a);width:0;transition:width .6s}
-/* 말로 지휘 칸 */
-#talk{display:flex;gap:6px;margin-top:8px}
-#talk input{flex:1;min-width:0;background:#0b1620;border:1px solid #6aa0ff;border-radius:10px;padding:8px 10px;color:var(--ink);font:inherit}
-#log{font-size:14px;margin-top:6px;max-height:9em;overflow:auto}
-#log p{margin:2px 0}
-#log .me{color:#bfe3ff}
-#log .st{color:#ffe9b0}
-/* 시작·수료 카드 */
 .cover{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 30%,#18303f,#0b1620 70%);display:grid;place-items:center;z-index:9;padding:16px;overflow:auto}
-.card{max-width:560px;width:100%;background:rgba(18,34,48,.92);border:1px solid rgba(240,200,100,.5);border-radius:18px;padding:22px 20px;text-align:center}
+.card{max-width:580px;width:100%;background:rgba(18,34,48,.94);border:1px solid rgba(240,200,100,.5);border-radius:18px;padding:20px 18px;text-align:center}
 .card .bigLogo{font:800 30px 'Nanum Myeongjo',serif;color:var(--gold);letter-spacing:2px;line-height:1.1}
 .card .bigLogo small{display:block;font-size:17px;color:var(--ink);letter-spacing:0}
-.card h1{font-size:24px;margin:12px 0 4px}
+.card h1{font-size:23px;margin:10px 0 4px}
 .card p{margin:6px 0;color:#dfe6ea}
-.card .btns{justify-content:center;margin-top:14px}
-.card ul{text-align:left;margin:8px auto;padding-left:20px;max-width:430px;font-size:15px}
-.cert{border:3px double var(--gold);border-radius:12px;padding:14px;margin:10px 0;background:#0e1b26}
-.cert .rank{font:800 22px 'Nanum Myeongjo',serif;color:var(--gold)}
+.card .btns{justify-content:center;margin-top:12px}
+.wl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;text-align:left;max-width:440px;margin:8px auto;font-size:15px}
+.wl b{font-family:'Nanum Myeongjo',serif;color:#fff;font-size:17px;white-space:nowrap}
+.cert{border:3px double var(--gold);border-radius:12px;padding:10px;margin:10px 0;background:#0e1b26}
+.cert .rank{font:800 21px 'Nanum Myeongjo',serif;color:var(--gold)}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:8}
 .hide{display:none!important}
-@media (max-width:520px){#res{display:none}#coach{font-size:15px}}
-/* 2차(12/31): 단계 이동·말 지휘·실전 연습 */
-#nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
-#nav .bt{min-height:36px;padding:4px 10px;font-size:14px}
-#nav select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;height:36px;font:inherit;font-size:14px;max-width:150px}
-#heard{font-size:13px;color:#9fd0ff;margin-top:4px;min-height:1em}
-#micBtn.on{border-color:#5fd08a;color:#bff5d0}
-#micBtn.listen{animation:bh 1.1s ease-in-out infinite;box-shadow:0 0 0 2px #5fd08a}
-.mission{list-style:none;padding:0;margin:4px 0 8px}
-.mission li{margin:2px 0}
-.mission li.ok{color:#5fd08a}
-.mission li.ok:before{content:"✓ "}
-.mission li:not(.ok):before{content:"○ "}
-@media (max-width:520px){#nav .bt{padding:4px 8px}#nav select{max-width:118px}}
-/* 낮은 화면(핸드폰 가로): 교관 상자를 지도 위 왼쪽에 얹고 줄여서 지도가 보이게 */
+@media (max-width:520px){#coach{font-size:15px}}
+/* 핸드폰 가로: 지도를 숨기고 말 카드를 오른쪽에 크게 */
 @media (max-height:520px){
- /* 핸드폰 가로: 왼쪽 지도, 오른쪽 교관 상자(지도를 가리지 않게) */
- #app{grid-template-columns:1fr min(42vw,360px);grid-template-rows:auto 1fr auto}
+ #app{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto 1fr}
  #top{grid-column:1/3;padding:4px 8px}.tb{height:32px}
- #coach{grid-column:2;grid-row:2;margin:4px 6px 4px 0;width:auto;max-width:none;overflow:auto;font-size:13px;padding:6px 8px}
- #coach .say{font-size:13px;line-height:1.4}#coach .goal{font-size:13px;margin-top:3px}
- #nav{gap:4px;margin-top:4px}#nav .bt{min-height:30px;font-size:12px;padding:2px 6px}#nav select{height:30px;font-size:12px}
- #mapWrap{grid-column:1;grid-row:2}
- #panel{grid-column:1/3;grid-row:3;max-height:40vh;padding-top:6px}#panel h3{font-size:16px}
- .stats{grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:4px;margin:4px 0}
- .card{padding:12px}.card h1{font-size:19px;margin:6px 0 2px}.card ul{display:none}
+ #coach{grid-column:1;grid-row:2;margin:4px 0 0 6px;width:auto;font-size:13px;padding:5px 8px}
+ #phrase{grid-column:2;grid-row:2/4;margin:4px 6px 0 6px;width:auto;justify-content:center}
+ #ear{grid-column:1;grid-row:3;margin:2px 0 0 6px;width:auto}
+ #mapWrap{display:none}
+ #panel{grid-column:1/3;grid-row:4;max-height:none}
+ .card{padding:12px}.card h1{font-size:19px}
 }
 </style>
 </head>
@@ -123,73 +94,62 @@ h1,h2,h3,.my{font-family:'Nanum Myeongjo',serif}
 <div id="app">
   <div id="top">
     <div id="logo" aria-label="이순신검도 로고"><span class="l1">II[]II</span><span class="l2">[전략]</span></div>
-    <div id="ttl"><b>동해천하 신병 훈련소</b><span id="date">660년 7월 · 튜토리얼</span></div>
-    <div id="res">금 <b id="rGold">1,000</b> 군량 <b id="rFood">12,000</b></div>
-    <button class="tb" id="vBtn" title="교관 목소리 켜기·끄기">🔇</button>
-    <button class="tb" id="micBtn" title="말로 지휘 켜기·끄기">🎙</button>
-    <button class="tb" id="nextBtn" title="한 달 진행">▶ 한 달</button>
+    <div id="ttl"><b>신병 훈련소 · 말로 지휘하는 법</b><span id="date">660년 7월</span></div>
+    <button class="tb" id="vBtn" title="교관 목소리 켜기·끄기">🔊</button>
+    <button class="tb" id="micBtn" title="마이크 켜기·끄기">🎙</button>
   </div>
   <div id="coach">
     <div class="who">🎖 훈련 교관 (원사)</div>
-    <div class="say" id="say"></div>
-    <div class="goal" id="goal"></div>
-    <div id="heard"></div>
+    <div id="say"></div>
     <div id="steps"></div>
-    <div id="nav">
-      <button class="bt" id="bPrev" title="앞 단계로">◀ 이전</button>
-      <button class="bt" id="bRedo" title="이 단계를 처음부터">↺ 다시</button>
-      <button class="bt" id="bSkip" title="이 단계는 교관이 대신 하고 다음으로">건너뛰기 ▶</button>
-      <button class="bt" id="bSay" title="교관 말 다시 듣기">🔁 다시 듣기</button>
-      <select id="pick" aria-label="단계 고르기"></select>
-    </div>
   </div>
-  <div id="mapWrap">
-    <svg id="map" viewBox="0 0 760 520" preserveAspectRatio="xMidYMid meet" aria-label="훈련 지도"></svg>
+  <div id="phrase" role="button" tabindex="0" aria-label="이 말을 한 것으로 하기">
+    <div class="lab">이렇게 말해 보십시오</div>
+    <div class="big" id="pBig">「보고」</div>
+    <div class="alt" id="pAlt"></div>
+    <div class="tap" id="pTap">마이크가 없으면 이 카드를 누르십시오</div>
   </div>
-  <div id="panel"><div id="pbody"></div></div>
+  <div id="ear"><span class="dot"></span><span id="earT">마이크 꺼짐</span></div>
+  <div id="mapWrap"><svg id="map" viewBox="0 0 760 520" preserveAspectRatio="xMidYMid meet" aria-label="훈련 지도"></svg></div>
+  <div id="panel">
+    <div id="log"></div>
+    <div id="nav"><button class="bt" id="bSay">🔁 다시 듣기</button><button class="bt" id="bSkip">건너뛰기 ▶</button><button class="bt" id="bRe">↺ 처음부터</button></div>
+  </div>
 </div>
 
 <div class="cover" id="intro">
   <div class="card">
     <div class="bigLogo">II[]II<small>[전략]</small></div>
-    <h1>동해천하 신병 훈련소</h1>
-    <p>오천년간 조선의 얼 · 첫 번째 이야기 백가제해</p>
-    <p>본 출정 전에 <b>5분</b>이면 끝나는 연습 판이다.<br>성 하나를 얻고, 신라 성 하나를 쳐 보며 기본 지휘를 익힌다.<br>마친 뒤에는 혼자 해 보는 <b>실전 연습</b>도 있다.</p>
-    <ul>
-      <li>성 누르기 · 징병 · 출진</li>
-      <li>한 달 진행 · 보급선</li>
-      <li>승산 보고 증원하기 · 공격</li>
-      <li>참모에게 말(글)로 지휘하기</li>
-    </ul>
-    <p class="note">어느 단계든 ↺ 다시 · ◀ 이전 · 건너뛰기 ▶ 로 마음대로 연습할 수 있다. 소리나 마이크가 없어도 누르기만으로 끝까지 간다.</p>
+    <h1>신병 훈련소 · 말로 지휘하는 법</h1>
+    <p>이 게임은 화면을 보지 않고 <b>말로</b> 지휘할 수 있다.<br>참모에게 말 일곱 마디만 해 보면 된다. <b>3분</b>이면 끝난다.</p>
     <div class="btns">
-      <button class="bt main" id="goMic">🔊🎙 목소리 + 말로 지휘</button>
-      <button class="bt" id="goVoice">🔊 목소리만 (누르기로)</button>
-      <button class="bt" id="goText">글로만 (소리 없이)</button>
+      <button class="bt main" id="goMic">🎙 마이크로 말하며 시작</button>
+      <button class="bt" id="goTap">마이크 없이 (카드를 눌러서)</button>
     </div>
-    <p class="note">하던 판 저장은 건드리지 않는다. 연습 판은 저장되지 않는다.</p>
-    <p class="note" style="margin-top:12px"><a href="index.html" style="color:#ffd56a">본 게임으로 바로 가기</a> · <a href="manual.html" target="_blank" rel="noopener" style="color:#ffd56a">작전 교범</a></p>
+    <p class="note">마이크 허락을 물으면 「허용」을 누르십시오. 교관 목소리가 나오니 소리를 켜 두십시오.<br>하던 판 저장은 건드리지 않는다. 연습 판은 저장되지 않는다.</p>
+    <p class="note" style="margin-top:10px"><a href="index.html" style="color:#ffd56a">본 게임으로 바로 가기</a> · <a href="manual.html" target="_blank" rel="noopener" style="color:#ffd56a">작전 교범</a></p>
   </div>
 </div>
 
 <div class="cover hide" id="done">
   <div class="card">
     <div class="bigLogo">II[]II<small>[전략]</small></div>
-    <h1 id="doneH">훈련 수료</h1>
-    <div class="cert">
-      <div id="certT">동해천하 신병 훈련소 수료증</div>
-      <div class="rank" id="certR">계급: 소위 (少尉)</div>
-      <div style="font-size:14px;color:var(--dim)" id="certD">위 장군은 성 지휘·출진·보급·승산·말 지휘를 익혔기에 출정을 허락한다.</div>
+    <h1>훈련 수료</h1>
+    <div class="cert"><div>신병 훈련소 수료증</div><div class="rank">계급: 소위 (少尉)</div><div style="font-size:14px;color:var(--dim)">말로 지휘하는 법을 익혔기에 출정을 허락한다.</div></div>
+    <p><b>본 판에서도 똑같이 통하는 말</b></p>
+    <div class="wl">
+      <b>「보고」</b><span>지금 형편을 듣는다</span>
+      <b>「공략 안내」</b><span>어느 성을 칠지 참모가 권한다</span>
+      <b>「그렇게 해」</b><span>참모가 권한 대로 한다 (「오케이」도 됨)</span>
+      <b>「공격」</b><span>참모가 공격을 여쭐 때 친다</span>
+      <b>「다음 달」</b><span>한 달을 넘긴다</span>
+      <b>「그만」</b><span>참모 말을 멈추거나 그만둔다</span>
+      <b>「저장해」</b><span>판을 저장한다</span>
     </div>
-    <p style="text-align:left;font-size:15px"><b>본 판에서 막히면</b><br>
-    · 「공략 안내」라고 말하면 참모가 칠 성을 권한다.<br>
-    · 멈춘 것 같으면 💾 판 → 🩹 막혔어.<br>
-    · 저장이 걱정되면 「저장해」.<br>
-    · 건의·고장은 🥁 신문고.</p>
+    <p class="note">창에 보이는 단추 글자를 그대로 말해도 그 단추가 눌린다. 「알아서 해」 하면 참모가 권하는 쪽으로 한다. 막히면 「공략 안내」.</p>
     <div class="btns">
       <button class="bt main" id="toGame">⚔ 본 게임 출정</button>
-      <button class="bt main" id="toPrac">🗡 실전 연습 (혼자 해 보기)</button>
-      <button class="bt" id="again">↺ 훈련 처음부터</button>
+      <button class="bt" id="again">↺ 다시 해 보기</button>
       <a class="bt" href="manual.html" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">📘 작전 교범</a>
     </div>
   </div>
@@ -200,362 +160,155 @@ h1,h2,h3,.my{font-family:'Nanum Myeongjo',serif}
 (function(){
 'use strict';
 var $=function(id){return document.getElementById(id)};
-var svg=$('map');
-var COLS=8,ROWS=6,R=46,W=Math.sqrt(3)*R;
-function cx(c,r){return 60+c*W+(r%2?W/2:0)}
-function cy(c,r){return 60+r*R*1.5}
-function key(c,r){return c+','+r}
-function nb(c,r){var d=r%2?[[1,0],[-1,0],[0,-1],[1,-1],[0,1],[1,1]]:[[1,0],[-1,0],[-1,-1],[0,-1],[-1,1],[0,1]];
-  return d.map(function(v){return [c+v[0],r+v[1]]}).filter(function(v){return v[0]>=0&&v[0]<COLS&&v[1]>=0&&v[1]<ROWS})}
-function dist(a,b){function cube(p){var x=p[0]-(p[1]-(p[1]&1))/2,z=p[1];return [x,-x-z,z]}
-  var A=cube(a),B=cube(b);return Math.max(Math.abs(A[0]-B[0]),Math.abs(A[1]-B[1]),Math.abs(A[2]-B[2]))}
 function fmt(n){return Math.round(n).toLocaleString('ko-KR')}
 function nrm(t){return String(t||'').replace(/\s+/g,'').replace(/[.!?。,~]/g,'')}
 
-/* 땅: s 바다, p 들, m 산, f 숲 */
-var TER=['spppmmff','sppfmmpp','spppmppp','spfpmmpp','sppppmfp','ssppmmpp'];
-var COL={s:'#123a5c',p:'#3f5f35',m:'#6b5a43',f:'#2c4a2a'};
-var OWNC={bj:'#2f7bff',sl:'#c99a2e',none:'#8a8f93'};
-function freshCities(){return {
-  sabi:{n:'사비',c:1,r:3,own:'bj',troops:8000,wall:100,cap:1},
-  ungjin:{n:'웅진',c:2,r:1,own:'bj',troops:9000,wall:80},
-  tanhyeon:{n:'탄현',c:4,r:3,own:'none',troops:600,wall:40},
-  daeya:{n:'대야성',c:6,r:2,own:'sl',troops:9000,wall:120}}}
-function freshState(){return {step:0,month:7,gold:1000,food:12000,farm:60,
-  owned:{},seen:{},army:null,officers:{gyebaek:'대기',seongchung:'대기'},gotReport:false,prac:null}}
-var CITY=freshCities(),S=freshState();
-var OPT={voice:false,mic:false};      // 사용자가 고른 것(단계를 옮겨도 그대로)
-var QUIET=false;                       // 단계 고르기로 빨리 감을 때 말·소리·움직임 끔
-
-function initOwn(){S.owned={};S.seen={};
-  ['sabi','ungjin'].forEach(function(k){var t=CITY[k];S.owned[key(t.c,t.r)]=1;nb(t.c,t.r).forEach(function(n){S.owned[key(n[0],n[1])]=1})});reveal()}
-function reveal(){for(var c=0;c<COLS;c++)for(var r=0;r<ROWS;r++){var near=false;
-  for(var k in S.owned){var p=k.split(',').map(Number);if(dist(p,[c,r])<=2){near=true;break}}
-  if(S.army&&dist([S.army.c,S.army.r],[c,r])<=2)near=true;if(near)S.seen[key(c,r)]=1}}
+/* ───── 작은 지도(눈으로 보는 용도, 누를 필요 없음) ───── */
+var svg=$('map'),COLS=8,ROWS=6,R=46,W=Math.sqrt(3)*R;
+function cx(c,r){return 60+c*W+(r%2?W/2:0)}function cy(c,r){return 60+r*R*1.5}
+var TER=['spppmmff','sppfmmpp','spppmppp','spfpmmpp','sppppmfp','ssppmmpp'],COL={s:'#123a5c',p:'#3f5f35',m:'#6b5a43',f:'#2c4a2a'};
+function freshCities(){return {sabi:{n:'사비',c:1,r:3,own:'bj',troops:8000},ungjin:{n:'웅진',c:2,r:1,own:'bj',troops:9000},tanhyeon:{n:'탄현',c:4,r:3,own:'bj',troops:500},daeya:{n:'대야성',c:6,r:2,own:'sl',troops:9000,wall:120}}}
+var CITY,ARMY,MONTH,SUP;
+function reset(){CITY=freshCities();ARMY={c:4,r:3,troops:7300};MONTH=7;SUP=false}
 function hexPts(x,y){var p=[];for(var i=0;i<6;i++){var a=Math.PI/180*(60*i-30);p.push((x+R*Math.cos(a)).toFixed(1)+','+(y+R*Math.sin(a)).toFixed(1))}return p.join(' ')}
-function cityAt(c,r){for(var k in CITY){if(CITY[k].c===c&&CITY[k].r===r)return k}return null}
-
 var target=null;
-function draw(){var h='';
-  for(var r=0;r<ROWS;r++)for(var c=0;c<COLS;c++){var x=cx(c,r),y=cy(c,r),k=key(c,r),fog=!S.seen[k];
-    h+='<polygon class="hex clk'+(fog?' fog':'')+'" data-c="'+c+'" data-r="'+r+'" points="'+hexPts(x,y)+'" fill="'+COL[TER[r][c]]+'"/>';
-    if(!fog&&S.owned[k]&&TER[r][c]!=='s')h+='<polygon points="'+hexPts(x,y)+'" fill="#2f7bff" fill-opacity=".22" pointer-events="none"/>';
-    if(!fog&&TER[r][c]==='m')h+='<text x="'+x+'" y="'+(y+6)+'" text-anchor="middle" font-size="20" pointer-events="none" opacity=".6">⛰</text>';
-    if(!fog&&TER[r][c]==='f')h+='<text x="'+x+'" y="'+(y+6)+'" text-anchor="middle" font-size="18" pointer-events="none" opacity=".55">🌲</text>'}
-  if(S.seen[key(0,2)])h+='<text x="'+cx(0,2)+'" y="'+cy(0,2)+'" text-anchor="middle" class="subTxt">서해</text>';
-  if(S.army){var a=CITY.sabi;h+='<path class="supply'+(S.army.cut?' cut':'')+'" d="M'+cx(a.c,a.r)+','+cy(a.c,a.r)+' L'+cx(S.army.c,S.army.r)+','+cy(S.army.c,S.army.r)+'"/>'}
-  for(var k2 in CITY){var t=CITY[k2],ks=key(t.c,t.r);if(!S.seen[ks])continue;var x2=cx(t.c,t.r),y2=cy(t.c,t.r);
-    h+='<rect x="'+(x2-17)+'" y="'+(y2-28)+'" width="34" height="24" rx="5" fill="'+OWNC[t.own]+'" stroke="#000" class="clk" data-c="'+t.c+'" data-r="'+t.r+'"/>';
-    h+='<text x="'+x2+'" y="'+(y2-11)+'" text-anchor="middle" font-size="15" pointer-events="none">🏯</text>';
-    h+='<text x="'+x2+'" y="'+(y2+16)+'" text-anchor="middle" class="cityTxt">'+t.n+'</text>';
-    h+='<text x="'+x2+'" y="'+(y2+33)+'" text-anchor="middle" class="subTxt">'+fmt(t.troops)+'</text>'}
-  if(S.army){var ax=cx(S.army.c,S.army.r),ay=cy(S.army.c,S.army.r);
-    h+='<g transform="translate('+(ax+20)+','+(ay-26)+')" pointer-events="none"><rect x="-4" y="-16" width="44" height="22" rx="5" fill="#1f4f9e" stroke="#9cc2ff"/><text x="18" y="0" text-anchor="middle" font-size="13" fill="#fff">⚑ 계백</text></g>'}
-  if(target&&CITY[target]){var tc=CITY[target];h+='<polygon class="pulse" points="'+hexPts(cx(tc.c,tc.r),cy(tc.c,tc.r))+'"/>'}
-  svg.innerHTML=h;$('rGold').textContent=fmt(S.gold);$('rFood').textContent=fmt(S.food);
-  $('date').textContent='660년 '+S.month+'월 · '+(S.prac?'실전 연습':'튜토리얼')}
+function draw(){var h='';for(var r=0;r<ROWS;r++)for(var c=0;c<COLS;c++){var x=cx(c,r),y=cy(c,r),fog=c>=7&&r<5;
+    h+='<polygon class="hex'+(fog?' fog':'')+'" points="'+hexPts(x,y)+'" fill="'+COL[TER[r][c]]+'"/>';
+    if(!fog&&c<=4&&TER[r][c]!=='s')h+='<polygon points="'+hexPts(x,y)+'" fill="#2f7bff" fill-opacity=".2"/>'}
+  if(SUP){var a=CITY.ungjin;h+='<path class="supply" d="M'+cx(a.c,a.r)+','+cy(a.c,a.r)+' L'+cx(ARMY.c,ARMY.r)+','+cy(ARMY.c,ARMY.r)+'"/>'}
+  for(var k in CITY){var t=CITY[k],x2=cx(t.c,t.r),y2=cy(t.c,t.r);
+    h+='<rect x="'+(x2-17)+'" y="'+(y2-28)+'" width="34" height="24" rx="5" fill="'+(t.own==='bj'?'#2f7bff':'#c99a2e')+'" stroke="#000"/><text x="'+x2+'" y="'+(y2-11)+'" text-anchor="middle" font-size="15">🏯</text>'+
+      '<text x="'+x2+'" y="'+(y2+16)+'" text-anchor="middle" class="cityTxt">'+t.n+'</text><text x="'+x2+'" y="'+(y2+33)+'" text-anchor="middle" class="subTxt">'+fmt(t.troops)+'</text>'}
+  var ax=cx(ARMY.c,ARMY.r),ay=cy(ARMY.c,ARMY.r);
+  h+='<g transform="translate('+(ax+20)+','+(ay-26)+')"><rect x="-4" y="-16" width="44" height="22" rx="5" fill="#1f4f9e" stroke="#9cc2ff"/><text x="18" y="0" text-anchor="middle" font-size="13" fill="#fff">⚑ 계백</text></g>';
+  if(target){var tc=CITY[target];h+='<polygon class="pulse" points="'+hexPts(cx(tc.c,tc.r),cy(tc.c,tc.r))+'"/>'}
+  svg.innerHTML=h;$('date').textContent='660년 '+MONTH+'월'}
+function odds(add){var atk=(ARMY.troops+(add||0))*1.6,d=CITY.daeya,def=d.troops*(1+d.wall/100),p=atk/(atk+def);return Math.round(Math.max(.05,Math.min(.95,(p-.5)*1.9+.5))*100)}
 
-/* ───── 교관 목소리 ─────
-   12/31 고침: ① 긴 말을 한 번에 넘기면 윈도 크롬은 15초쯤에서 말이 끊기고 그 뒤 말이 모두 막힌다 → 문장마다 끊어 차례로.
-   ② cancel() 바로 뒤 speak()는 사파리·크롬에서 버려지기도 한다 → 말하는 중일 때만 cancel, 150ms 쉬고 말함.
-   ③ 문장마다 안전 시계: 끝 신호가 안 와도 다음으로 넘어가 진행이 멈추지 않게.
-   ④ 말하는 동안은 마이크를 쉬게 해 교관 목소리를 장군 말로 알아듣지 않게. */
-var SYN=window.speechSynthesis||null,SPK=false,SPgen=0,KOV=null,SYNMISS=0,SYNBAD=false,WARM=false;
+/* ───── 교관·참모 목소리 ─────
+   문장마다 하나씩, 앞 문장이 끝난 그 자리에서 다음 문장(빈틈·잘림 없음). 끊은 직후에만 150ms 쉼.
+   2초 안에 말이 시작되지 않는 일이 두 번이면(목소리 엔진 멈춤) 글로 진행. */
+var SYN=window.speechSynthesis||null,VOICE=true,SPK=false,SPgen=0,KOV=null,SYNMISS=0,SYNBAD=false;
 function pickVoice(){if(!SYN)return;var vs=SYN.getVoices()||[];KOV=vs.filter(function(v){return /^ko/i.test(v.lang)})[0]||null}
 if(SYN){pickVoice();try{SYN.addEventListener('voiceschanged',pickVoice)}catch(e){}}
-function chunks(t){return String(t).replace(/[「」『』▶⚑🏯⚔🎙🔊📜🎯📻👤🌾]/g,'').replace(/([.!?。])\s+/g,'$1\n').split('\n').map(function(s){return s.trim()}).filter(Boolean)}
-function stopSpeak(){SPgen++;SPK=false;if(SYN&&!WARM&&(SYN.speaking||SYN.pending)){try{SYN.cancel()}catch(e){}}}
+function chunks(t){return String(t).replace(/[「」『』]/g,'').replace(/([.!?。])\s+/g,'$1\n').split('\n').map(function(s){return s.trim()}).filter(Boolean)}
+function stopSpeak(){SPgen++;SPK=false;if(SYN&&(SYN.speaking||SYN.pending)){try{SYN.cancel()}catch(e){}}earUI()}
 function speak(t,cb){
-  var done=function(){SPK=false;micUI();micResume();if(cb){var f=cb;cb=null;f()}};
-  if(QUIET||!OPT.voice||!SYN||SYNBAD){if(cb)setTimeout(done,QUIET?0:Math.min(2600,700+String(t).length*25));return}
-  var wasTalking=!WARM&&(SYN.speaking||SYN.pending);stopSpeak();micPause();var my=++SPgen,q=chunks(t);SPK=true;micUI();
-  // 문장마다 하나씩: 앞 문장이 끝나는 바로 그 자리에서 다음 문장(빈틈 없음). 끊은 직후에만 잠깐 쉼.
+  if(!VOICE||!SYN||SYNBAD){SPK=false;earUI();micResume();if(cb)setTimeout(function(){var f=cb;cb=null;f&&f()},Math.min(2200,600+String(t).length*22));return}
+  var was=SYN.speaking||SYN.pending;stopSpeak();if(!LISTEN_WHILE_SPEAK)micPause();var my=++SPgen,q=chunks(t);SPK=true;earUI();
+  var done=function(){if(my!==SPgen)return;SPK=false;earUI();micResume();if(cb){var f=cb;cb=null;f()}};
   function next(){if(my!==SPgen)return;var s=q.shift();if(!s){done();return}
     var fired=false,started=false,u;
     var go=function(){if(fired||my!==SPgen)return;fired=true;clearTimeout(safe);clearTimeout(chk);next()};
-    var safe=setTimeout(go,2500+s.length*180);   // 끝 신호가 안 와도 진행은 멈추지 않음
-    // 2초 안에 말이 시작되지 않으면(목소리 엔진 멈춤) 기다리지 않음. 두 번 거듭되면 이번 판은 글로 진행
+    var safe=setTimeout(go,2500+s.length*180);
     var chk=setTimeout(function(){if(started||fired)return;SYNMISS++;if(SYNMISS>=2&&!SYNBAD){SYNBAD=true;try{SYN.cancel()}catch(e){}
-      showHeard('🔇 이 기기의 목소리가 멈춰서 글로 진행합니다. 🔊 단추로 다시 켤 수 있습니다.')}go()},2000);
+      sys('🔇 이 기기의 목소리가 나오지 않아 글로 진행합니다. 🔊 단추로 다시 켤 수 있습니다.')}go()},2000);
     try{u=new SpeechSynthesisUtterance(s);u.lang='ko-KR';u.rate=1.05;if(KOV)u.voice=KOV;
-      u.onstart=function(){started=true;SYNMISS=0};u.onend=go;u.onerror=go;
-      if(SYN.paused)SYN.resume();SYN.speak(u)}catch(e){go()}}
-  if(wasTalking)setTimeout(next,150);else next();
-}
+      u.onstart=function(){started=true;SYNMISS=0};u.onend=go;u.onerror=go;if(SYN.paused)SYN.resume();SYN.speak(u)}catch(e){go()}}
+  if(was)setTimeout(next,150);else next()}
 
-/* ───── 말로 지휘(마이크) ───── 계속 듣되, 교관이 말할 때는 쉰다 */
-var SR=window.SpeechRecognition||window.webkitSpeechRecognition,REC=null,recTimer=null;
-function micUI(){var b=$('micBtn');b.classList.toggle('on',OPT.mic);b.classList.toggle('listen',!!REC);b.textContent=OPT.mic?(REC?'🎙 듣는 중':SPK?'🎙 교관 말 끝나면':'🎙 켜짐'):'🎙';if(!SR)b.title='이 브라우저는 말 듣기를 지원하지 않습니다'}
-function micPause(){clearTimeout(recTimer);if(REC){var r=REC;REC=null;try{r.onend=null;r.abort()}catch(e){}}micUI()}
-function micResume(){clearTimeout(recTimer);if(!OPT.mic||!SR||SPK||REC)return;recTimer=setTimeout(micStart,350)}
-function micStart(){if(!OPT.mic||!SR||SPK||REC)return;var r;
-  try{r=new SR();r.lang='ko-KR';r.continuous=true;r.interimResults=false;r.maxAlternatives=3}catch(e){OPT.mic=false;micUI();return}
-  r.onresult=function(e){for(var i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal){heard(e.results[i][0].transcript,e.results[i])}}};
-  r.onerror=function(e){if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){OPT.mic=false;REC=null;micUI();
-    showHeard('마이크를 쓸 수 없습니다(권한·장치). 누르기나 글로 하셔도 끝까지 갑니다.')}};
-  r.onend=function(){if(REC===r)REC=null;micUI();micResume()};
-  try{r.start();REC=r}catch(e){REC=null}micUI()}
-function showHeard(t){$('heard').textContent=t}
+/* ───── 마이크 ─────
+   본판처럼 한 번 듣고 끝나면 다시 켠다(아이폰·아이패드는 계속 듣기가 금방 끊겨서). 교관이 말하는 동안은 쉰다
+   (스피커 소리를 장군 말로 알아듣지 않게). 「그만」 단계만 말하는 중에도 듣는다. 빨리 끊기면 점점 늦게 다시 켜고,
+   여덟 번 거푸 실패하면 멈추고 🎙 단추·카드 누르기로 돌린다. */
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,MIC=false,REC=null,recT=null,FAILS=0,LISTEN_WHILE_SPEAK=false,INTERIM='';
+function earUI(){var e=$('ear'),t=$('earT');e.classList.toggle('on',!!REC);e.classList.toggle('spk',SPK&&!REC);
+  t.textContent=!MIC?(SR?'마이크 꺼짐 — 카드를 누르거나 🎙 단추':'이 브라우저는 말 듣기가 안 됩니다 — 카드를 누르십시오'):REC?(INTERIM?'들리는 말: '+INTERIM:'듣는 중… 말씀하십시오'):LISTEN_WHILE_SPEAK?'참모가 말하는 중에도 듣습니다 — 「그만」':SPK?'교관 말이 끝나면 듣습니다':'잠시 뒤 듣습니다';
+  $('micBtn').textContent=MIC?'🎙 켜짐':'🎙';$('pTap').textContent=MIC?'말하거나, 이 카드를 눌러도 됩니다':'마이크가 없으면 이 카드를 누르십시오'}
+function micPause(){clearTimeout(recT);if(REC){var r=REC;REC=null;try{r.onend=null;r.abort()}catch(e){}}INTERIM='';earUI()}
+function micResume(){clearTimeout(recT);if(!MIC||!SR||REC||(SPK&&!LISTEN_WHILE_SPEAK)||!WAITING)return;recT=setTimeout(micStart,[250,400,700,1000,1500,2000,2500,3000][Math.min(FAILS,7)])}
+function micStart(){if(!MIC||!SR||REC||(SPK&&!LISTEN_WHILE_SPEAK)||!WAITING)return;var r,t0=Date.now(),got=false;
+  try{r=new SR();r.lang='ko-KR';r.continuous=false;r.interimResults=true;r.maxAlternatives=3}catch(e){micOff('말 듣기를 시작하지 못했습니다. 카드를 눌러 진행하십시오.');return}
+  r.onresult=function(e){for(var i=e.resultIndex;i<e.results.length;i++){var res=e.results[i],tx=res[0].transcript;INTERIM=tx;earUI();
+      var alts=[];for(var j=0;j<res.length;j++)alts.push(res[j].transcript);
+      if(res.isFinal){got=true;heard(tx,alts)}else if(quick(alts)){got=true;heard(tx,alts);try{r.abort()}catch(e2){}}}};
+  r.onerror=function(e){if(e.error==='not-allowed'||e.error==='service-not-allowed')micOff('마이크가 허락되지 않았습니다. 카드를 눌러 진행하십시오. (설정에서 이 사이트의 마이크를 허용하면 말로 됩니다)');
+    else if(e.error==='audio-capture')micOff('다른 앱(통화 등)이 마이크를 쓰고 있습니다. 카드를 눌러 진행하십시오.')};
+  r.onend=function(){if(REC===r)REC=null;INTERIM='';FAILS=(!got&&Date.now()-t0<1500)?FAILS+1:0;earUI();
+    if(FAILS>=8){MIC=false;earUI();sys('🎙 말 듣기가 자꾸 끊깁니다. 🎙 단추를 눌러 다시 켜거나 카드를 누르십시오.');return}micResume()};
+  try{r.start();REC=r}catch(e){REC=null}earUI()}
+function micOff(msg){MIC=false;micPause();sys('🎙 '+msg)}
+function micOn(){if(!SR){sys('이 브라우저는 말 듣기를 지원하지 않습니다. 카드를 눌러 진행하십시오. (아이폰은 사파리, 갤럭시는 크롬에서 됩니다)');earUI();return}
+  MIC=true;FAILS=0;earUI();
+  // 첫 허락은 누름 안에서 바로 묻는다(사파리 규칙). 허락 뒤에는 교관 말이 끝날 때마다 저절로 듣는다
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){s.getTracks().forEach(function(t){t.stop()});micResume()})
+    .catch(function(e){micOff(e&&e.name==='NotAllowedError'?'마이크가 막혀 있습니다. 주소창의 권한에서 마이크를 허용하시거나 카드를 눌러 진행하십시오.':'마이크를 켜지 못했습니다. 카드를 눌러 진행하십시오.')})}
+  else micResume()}
 
-/* ───── 훈련 단계 ───── */
+/* ───── 훈련 단계: 본판에서 똑같이 통하는 말 일곱 마디 ───── */
 var STEPS=[
- {name:'1. 성 살피기',say:'신병 장군, 충성! 여기는 660년 백제다. 파란 땅이 우리 땅이고, 검은 곳은 아직 가 보지 않은 안개다. 먼저 우리 수도부터 살펴본다.',goal:'지도에서 「사비」 성을 누르십시오.',voice:'「사비」',tgt:'sabi'},
- {name:'2. 징병',say:'성 창이 열렸다. 병력·군량·장수가 보인다. 장수 한 명은 한 달에 명령 하나만 받는다. 성충에게 징병을 맡겨 본다. 징병엔 군량 1,500이 들고 농업이 3 줄어든다.',goal:'아래 창에서 「👤 성충: 징병」을 누르십시오.',voice:'「징병」'},
- {name:'3. 출진',say:'좋다, 병력이 늘었다. 이제 계백 장군이 출진한다. 장수와 병력을 묶은 것을 부대라 한다.',goal:'「⚔ 계백 출진 (병력 8,000)」을 누르십시오.',voice:'「출진」'},
- {name:'4. 행군',say:'부대가 섰다. 동쪽 산길 너머 탄현에 주인 없는 작은 성이 있다. 지도에서 갈 곳을 누르면 부대가 간다. 지나간 땅은 우리 색으로 바뀐다.',goal:'지도에서 「탄현」을 누르십시오.',voice:'「탄현」',tgt:'tanhyeon'},
- {name:'5. 한 달·보급',say:'탄현을 얻었다! 안개가 걷히며 동쪽에 신라의 대야성이 보인다. 사비에서 부대까지 이어진 초록 점선이 보급선이다. 우리 땅으로 이어져 있어야 군량이 간다. 끊기면 달마다 병력이 3% 줄고 사기가 떨어진다.',goal:'위쪽 「▶ 한 달」을 눌러 다음 달로 넘기십시오.',voice:'「다음 달」'},
- {name:'6. 승산 보기',say:'8월이다. 치기 전에 반드시 승산부터 본다. 참모의 승산은 실제 병력과 성벽으로 계산한 값이다.',goal:'지도에서 「대야성」을 누르십시오.',voice:'「대야성」',tgt:'daeya'},
- {name:'7. 증원',say:'승산이 낮다. 45% 아래면 참모는 권하지 않는다. 이럴 때는 무리하지 말고 병력을 보탠다. 웅진에서 증원을 부른다.',goal:'「📜 작전 회의: 웅진에서 7,000 증원」을 누르십시오.',voice:'「증원」'},
- {name:'8. 공격',say:'승산이 55%를 넘었다. 참모가 권하는 선이다. 이제 친다!',goal:'「⚔ 대야성 공격」을 누르십시오.',voice:'「공격」'},
- {name:'9. 말로 지휘',say:'마지막 훈련이다. 이 게임은 화면을 안 봐도 말로 지휘할 수 있다. 마이크로 말하거나, 칸에 글로 써도 똑같다. 참모에게 전황을 물어본다.',goal:'아래 칸에 「보고」라고 쓰고(또는 말하고) 보내십시오. 그다음 「다음 달」.',voice:'「보고」 다음에 「다음 달」'}
+ {say:'신병 장군, 충성! 이 게임은 참모에게 말로 지휘한다. 먼저 지금 형편부터 물어본다.',big:'보고',alt:'「상황」, 「현황」도 됩니다',re:/보고|상황|현황|보구|버고/,act:sReport},
+ {say:'좋다. 어디를 칠지 모를 때는 참모에게 길을 묻는다.',big:'공략 안내',alt:'「공략」만 말해도 됩니다',re:/공략|공약|어디쳐|어디를|칠곳|안내/,act:sGuide},
+ {say:'참모가 권하고 물었다. 권한 대로 하려면 이렇게 받는다. 창에 보이는 단추 글자를 그대로 말해도 된다.',big:'그렇게 해',alt:'「오케이」, 「좋아」, 「알아서 해」도 됩니다',re:/그렇게|그래|오케이|오케|오키|좋아|좋다|알았|알아서|실시|증원/,act:sOk},
+ {say:'승산이 55%를 넘었다. 참모가 공격을 여쭈면 이렇게 답한다.',big:'공격',alt:'「쳐라」, 「돌격」도 됩니다',re:/공격|쳐|돌격|가자/,act:sAttack},
+ {say:'성을 얻었다. 할 일을 다 했으면 한 달을 넘긴다.',big:'다음 달',alt:'「넘겨」, 「진행」도 됩니다',re:/다음달|다음|한달|넘겨|진행|넘어가/,act:sNext},
+ {say:'달이 바뀌면 참모가 길게 보고한다. 길면 중간에 이 한마디로 멈춘다. 하던 일을 그만둘 때도 같다.',big:'그만',alt:'참모가 말하는 중에 말하면 됩니다',re:/그만|조용|멈춰|됐어|스톱|그마/,act:sStop,stop:1},
+ {say:'마지막이다. 판을 지킬 때는 이렇게 말한다.',big:'저장해',alt:'「저장」도 됩니다',re:/저장|저정|자장/,act:sSave}
 ];
-var SNAP=[];
-function snap(n){SNAP[n]=JSON.stringify({S:S,C:CITY})}
-function restore(n){var o=JSON.parse(SNAP[n]);S=o.S;CITY=o.C}
-function stepBar(){var h='';for(var i=0;i<STEPS.length;i++)h+='<i class="'+(i<S.step?'d':i===S.step?'n':'')+'"></i>';$('steps').innerHTML=h;$('pick').value=String(S.step)}
-function coach(){var s=STEPS[S.step];if(!s)return;$('say').textContent=s.say;
-  $('goal').textContent=s.goal+(OPT.mic?' (말: '+s.voice+')':'');target=s.tgt||null;stepBar();draw();
-  $('nextBtn').style.boxShadow=S.step===4?'0 0 0 3px #e7b54a':'';
-  $('bPrev').disabled=S.step===0;speak(s.say+' '+s.goal)}
-function hint(t){$('say').textContent=t;speak(t)}
-var BUSY=false;   // 행군·전투 연출 중에는 단계 이동을 잠깐 막음
-function go(n){S.step=n;if(!SNAP[n]||!QUIET)snap(n);if(QUIET){target=(STEPS[n]&&STEPS[n].tgt)||null;return}coach();panelFor(n)}
+var STEP=0,WAITING=false,BUSY=false;
+function stepBar(){var h='';for(var i=0;i<STEPS.length;i++)h+='<i class="'+(i<STEP?'d':i===STEP?'n':'')+'"></i>';$('steps').innerHTML=h}
+function setCard(s){$('say').textContent=s.say;$('pBig').textContent='「'+s.big+'」';$('pAlt').textContent=s.alt;$('phrase').classList.remove('got');stepBar()}
+function showStep(){var s=STEPS[STEP];setCard(s);WAITING=true;LISTEN_WHILE_SPEAK=false;speak(s.say+' 이렇게 말해 보십시오. '+s.big+'.')}
+function go(n){STEP=n;if(n>=STEPS.length){finish();return}if(STEPS[n].stop){showStop();return}showStep()}
+function log(c,t){var l=$('log');l.insertAdjacentHTML('beforeend','<p class="'+c+'"></p>');l.lastChild.textContent=t;$('panel').scrollTop=1e6}
+function sys(t){log('sys',t)}
+function staff(t,cb){log('st','참모: '+t);speak(t,cb)}
+function quick(alts){if(!WAITING||!STEPS[STEP])return false;var t=alts.map(nrm).join('|');return nrm(STEPS[STEP].big).length<=3&&STEPS[STEP].re.test(t)}
+function heard(raw,alts){if(!WAITING||BUSY)return;var s=STEPS[STEP];if(!s)return;var t=(alts&&alts.length?alts:[raw]).map(nrm).join('|');
+  if(s.stop&&SPK&&!/그만|조용|멈춰|됐어|스톱/.test(t))return;  // 참모 말이 마이크로 새어 들어온 것은 버림
+  if(s.re.test(t)){accept(raw);return}
+  log('me','장군: '+raw);var m='「'+s.big+'」라고 말씀하십시오. 카드를 눌러도 됩니다.';log('st','교관: '+m);if(!s.stop)speak(m)}
+function accept(raw){if(!WAITING||BUSY)return;WAITING=false;var s=STEPS[STEP];micPause();$('phrase').classList.add('got');log('me','장군: '+(raw||s.big));
+  if(!s.stop)stopSpeak();BUSY=true;s.act(function(){BUSY=false;go(STEP+1)})}
 
-/* 단계마다 「교관이 대신 하기」(건너뛰기·단계 고르기에 씀) */
-var ACT=[
- function(){go(1)},
- function(){doDraft()},
- function(){doOut()},
- function(){march(CITY.tanhyeon)},
- function(){nextMonth();go(5)},
- function(){go(6)},
- function(){doReinf()},
- function(){if(CITY.daeya.own==='bj')go(8);else battle(true)},
- function(){S.gotReport=true;nextMonth();finish()}
-];
-function doDraft(){drum();CITY.sabi.troops+=3000;S.food-=1500;S.farm-=3;S.officers.seongchung='징병 중';go(2)}
-function doOut(){drum();CITY.sabi.troops-=8000;S.officers.gyebaek='출진';S.army={c:CITY.sabi.c,r:CITY.sabi.r,troops:8000,morale:80,cut:false};reveal();go(3)}
-function doReinf(){drum();CITY.ungjin.troops-=7000;S.army.troops+=7000;draw();go(7)}
+/* 단계마다 참모가 하는 일 */
+function sReport(next){staff('보고드립니다. 우리 성은 사비, 웅진, 탄현 셋입니다. 계백 부대 '+fmt(ARMY.troops)+'이 탄현에 있습니다. 동쪽 신라 대야성은 수비 '+fmt(CITY.daeya.troops)+', 지금 승산 '+odds()+'퍼센트입니다.',next)}
+function sGuide(next){target='daeya';draw();
+  $('log').insertAdjacentHTML('beforeend','<div class="mcard"><h4>참모의 건의 — 대야성 공략</h4>승산 '+odds()+'% · 권하지 않음<br>웅진에서 7,000 증원하면 승산 '+odds(7000)+'%<div class="btns" style="margin-top:6px"><span class="bt main">그렇게 해</span><span class="bt">그만두자</span></div></div>');
+  staff('대야성을 권합니다. 다만 지금 승산 '+odds()+'퍼센트로 낮습니다. 웅진에서 7천을 보내면 '+odds(7000)+'퍼센트가 됩니다. 증원할까요?',next)}
+function sOk(next){CITY.ungjin.troops-=7000;ARMY.troops+=7000;SUP=true;drum();draw();staff('명 받았습니다. 웅진에서 7천이 계백 부대에 합류했습니다. 승산 '+odds()+'퍼센트. 공격할까요?',next)}
+function sAttack(next){drum();ARMY.c=5;ARMY.r=2;draw();log('sys','📻 해설: 계백 부대가 대야성으로 달려듭니다. 북소리 속에 성문이 무너집니다. 대야성 함락!');
+  speak('해설. 계백 부대가 대야성으로 달려듭니다. 북소리 속에 성문이 무너집니다. 대야성 함락!',function(){
+    var lost=Math.round(ARMY.troops*.28);ARMY.troops-=lost+3000;CITY.daeya.own='bj';CITY.daeya.troops=3000;ARMY.c=6;ARMY.r=2;target=null;draw();fanfare();petals();
+    staff('와! 장군님 만세! 대야성을 얻었습니다. 잃은 병력 '+fmt(lost)+'.',next)})}
+function sNext(next){MONTH++;draw();sys('— 660년 8월 —');next()}
+var STOPTXT='8월 보고입니다. 사비 들판은 곡식이 익어 가고, 웅진은 병력이 줄어 수비가 얇습니다. 대야성 백성들은 아직 마음을 열지 않았습니다. 신라는 국경에 군사를 모은다는 소문이 있고, 탐라에서는 사신을 보내겠다는 기별이 왔습니다. 군량은 넉넉하나 겨울에는 한 배 반이 듭니다. 이어서 성마다 자세히 아룁니다. 사비성은 백성이 늘고 시장이 붐빕니다. 웅진성은 성벽을 고쳐야 합니다. 탄현은 산길이라 지키기 좋습니다.';
+function showStop(){var s=STEPS[STEP];setCard(s);WAITING=false;
+  speak(s.say,function(){WAITING=true;LISTEN_WHILE_SPEAK=true;log('st','참모: '+STOPTXT.slice(0,60)+'…');
+    // 참모가 길게 말하는 동안 듣는다 → 「그만」. 말이 다 끝나도 계속 기다린다
+    speak(STOPTXT,function(){LISTEN_WHILE_SPEAK=false;micResume()});micResume()})}
+function sStop(next){stopSpeak();LISTEN_WHILE_SPEAK=false;setTimeout(function(){staff('예, 멈추겠습니다.',next)},200)}
+function sSave(next){staff('저장했습니다. 연습 판이라 실제로는 저장하지 않습니다. 본 판에서는 이 한마디로 저장됩니다.',next)}
+function finish(){WAITING=false;micPause();try{localStorage.setItem('donghae_tut_done','1')}catch(e){}$('done').classList.remove('hide');fanfare();
+  speak('훈련 수료! 계급 소위. 보고, 공략 안내, 그렇게 해, 공격, 다음 달, 그만, 저장해. 이 일곱 마디면 본 판을 끝까지 갈 수 있다. 출정하십시오. 충성!')}
 
-function jumpTo(n){ // 처음부터 n단계 앞까지 교관이 대신 해 놓고 n단계에서 멈춤
-  stopSpeak();finished=false;CITY=freshCities();S=freshState();initOwn();SNAP=[];QUIET=true;
-  try{snap(0);for(var i=0;i<n;i++){ACT[i]()}}finally{QUIET=false}
-  $('done').classList.add('hide');S.step=n;snap(n);coach();panelFor(n)}
-
-/* ───── 아래 창 ───── */
-function cityPanel(k,extra){var t=CITY[k],own=t.own==='bj'?'백제':t.own==='sl'?'신라':'주인 없음';
-  var h='<h3>🏯 '+t.n+' <span class="chip">'+own+'</span>'+(t.cap?'<span class="chip">수도</span>':'')+'</h3><div class="stats"><div>병력<b>'+fmt(t.troops)+'</b></div><div>성벽<b>'+t.wall+'</b></div>';
-  if(k==='sabi')h+='<div>군량<b>'+fmt(S.food)+'</b></div><div>농업<b>'+S.farm+'</b></div><div>계백<b>'+S.officers.gyebaek+'</b></div><div>성충<b>'+S.officers.seongchung+'</b></div>';
-  h+='</div>'+(extra||'');$('pbody').innerHTML=h}
-function panelFor(n){
-  if(n===0){$('pbody').innerHTML='<p class="note">교관의 임무를 따라가십시오. 깜빡이는 금테가 누를 곳입니다. 막히면 「건너뛰기 ▶」를 누르면 교관이 대신 해 줍니다.</p>';return}
-  if(n===1){cityPanel('sabi','<div class="btns"><button class="bt hl" id="bDraft">👤 성충: 징병</button><button class="bt" id="bFarm">🌾 성충: 개간</button><button class="bt" disabled>⚔ 출진</button></div>');
-    $('bDraft').onclick=doDraft;$('bFarm').onclick=function(){hint('개간도 좋은 명령이다. 다만 이번 훈련은 징병을 익힌다. 징병을 눌러 보십시오.')};return}
-  if(n===2){cityPanel('sabi','<div class="btns"><button class="bt" disabled>👤 성충: 명령 받음</button><button class="bt hl main" id="bOut">⚔ 계백 출진 (병력 8,000)</button></div><p class="note">출진은 장수 최대 3명과 병력을 골라 부대를 만드는 명령입니다.</p>');
-    $('bOut').onclick=doOut;return}
-  if(n===3){armyPanel('<p class="note">지도에서 갈 곳을 누르면 그쪽으로 갑니다. 적의 성에 닿으면 공격, 우리 성이면 입성입니다.</p>');return}
-  if(n===4){armyPanel('<p class="note">보급: <b style="color:#5fd08a">이어짐</b> (사비 → 탄현, 우리 땅)</p>');return}
-  if(n===5){armyPanel('');return}
-  if(n===6||n===7){siegePanel();return}
-  if(n===8){talkPanel();return}}
-function armyPanel(extra){var a=S.army;
-  $('pbody').innerHTML='<h3>⚑ 계백 부대 <span class="chip">백제</span></h3><div class="stats"><div>병력<b>'+fmt(a.troops)+'</b></div><div>사기<b>'+a.morale+'</b></div><div>보급<b style="color:'+(a.cut?'#ff7a6a':'#5fd08a')+'">'+(a.cut?'끊김':'이어짐')+'</b></div><div>특기<b>결사</b></div></div>'+extra}
-function odds(k,add){var c=CITY[k||'daeya'],atk=(S.army.troops+(add||0))*1.6,def=c.troops*(1+c.wall/100);
-  var p=atk/(atk+def);p=Math.max(.05,Math.min(.95,(p-.5)*1.9+.5));return Math.round(p*100)}
-function need(k){for(var add=0;add<60000;add+=500){if(odds(k,add)>=55)return S.army.troops+add}return -1}
-function oddsHtml(k){var p=odds(k),c=CITY[k];
-  return '<div class="stats"><div>적 병력<b>'+fmt(c.troops)+'</b></div><div>성벽<b>'+c.wall+'</b></div><div>우리 병력<b>'+fmt(S.army.troops)+'</b></div><div>필요 병력<b>'+fmt(need(k))+'</b></div></div>'+
-   '<div>함락 승산 <b style="color:'+(p>=55?'#5fd08a':p>=45?'#e7b54a':'#ff7a6a')+'">'+p+'%</b>'+(p<45?' · <span style="color:#ff9a8a">권하지 않음</span>':p>=55?' · 참모 권함':'')+'</div><div class="bar"><i id="oddBar" data-w="'+p+'"></i></div>'}
-function barGo(){setTimeout(function(){var b=$('oddBar');if(b)b.style.width=b.dataset.w+'%'},30)}
-function siegePanel(){var h='<h3>🎯 대야성 공략 <span class="chip">신라</span></h3>'+oddsHtml('daeya');
-  if(S.step===6)h+='<div class="btns"><button class="bt hl main" id="bReinf">📜 작전 회의: 웅진에서 7,000 증원</button><button class="bt" id="bRush">⚔ 그냥 공격</button></div><p class="note">필요 병력 = 함락 승산 55%에 드는 병력.</p>';
-  else h+='<div class="btns"><button class="bt hl main" id="bAtk">⚔ 대야성 공격</button></div>';
-  $('pbody').innerHTML=h;barGo();
-  if(S.step===6){$('bReinf').onclick=doReinf;$('bRush').onclick=rushWarn}else $('bAtk').onclick=function(){battle()}}
-function rushWarn(){hint('멈추십시오! 승산 '+odds('daeya')+'%로 치면 군사를 잃습니다. 본 판에서도 승산이 낮으면 참모가 말립니다. 먼저 증원하십시오.')}
-
-/* 전투(라디오 장면처럼: 해설 → 우리 장수 → 적장 → 결과). 말이 끝나면 다음 줄, 소리가 없으면 시간으로 */
-function battle(auto){if(BUSY)return;if(CITY.daeya.own==='bj'){go(8);return}
-  var lines=[['해설','황산벌을 지난 백제군이 대야성 앞에 섰습니다. 성 위에 신라 깃발이 펄럭입니다.'],
-   ['계백','우리 검끝보다 우리 마음이 먼저 성을 넘는다. 북을 울려라!'],
-   ['신라 장수','성벽이 높다. 백제군은 넘지 못한다!'],
-   ['해설','함성과 북소리 속에 성문이 무너집니다. 대야성 함락!']];
-  var win=function(){var lost=Math.round(S.army.troops*.28);S.army.troops-=lost;var keep=3000;S.army.troops-=keep;
-    var d=CITY.daeya;d.troops=keep;d.own='bj';d.wall=40;S.army.c=d.c;S.army.r=d.r;
-    S.owned[key(d.c,d.r)]=1;nb(d.c,d.r).forEach(function(n){S.owned[key(n[0],n[1])]=1});reveal();return lost};
-  if(QUIET){win();go(8);return}
-  BUSY=true;target=null;var i=0;$('pbody').innerHTML='<h3>📻 전투 장면</h3><div id="radio"></div>';
-  (function nx(){if(!$('radio')){BUSY=false;return}
-    if(i<lines.length){var l=lines[i++];drum();$('radio').insertAdjacentHTML('beforeend','<p><b style="color:#e7b54a">'+l[0]+'</b> '+l[1]+'</p>');speak(l[0]+'. '+l[1],nx);return}
-    var lost=win();draw();fanfare();petals();BUSY=false;
-    $('radio').insertAdjacentHTML('beforeend','<p style="font-size:20px" class="my">와! 장군님 만세!</p><p>잃은 병력 '+fmt(lost)+' · 성에 남긴 병력 '+fmt(CITY.daeya.troops)+' · 성벽 40(다친 상태)</p><div class="btns"><button class="bt hl main" id="bNext">다음 훈련 ▶</button></div>');
-    speak('와! 장군님 만세! 다음 훈련으로 넘어가려면 다음 훈련을 누르거나 다음이라고 말씀하십시오.');$('bNext').onclick=function(){go(8)};if(auto===true)setTimeout(function(){if(S.step===7)go(8)},1500)})()}
-
-/* 말(글)로 지휘 */
-function talkPanel(){
-  $('pbody').innerHTML='<h3>🎙 참모에게 지휘하기</h3><div id="talk"><input id="tIn" placeholder="예: 보고 / 다음 달 / 공략 안내" enterkeyhint="send" autocomplete="off"><button class="bt main" id="tGo">보내기</button>'+
-   (OPT.mic?'':'<button class="bt" id="tMic" title="말로 한 번 하기">🎙</button>')+'</div><div class="btns" style="margin-top:6px"><button class="bt" id="qRep">「보고」</button><button class="bt" id="qNext">「다음 달」</button></div><div id="log"></div>'+
-   '<p class="note">'+(OPT.mic?'마이크가 켜져 있습니다. 그냥 「보고」라고 말씀하십시오. ':'')+'본 판에서는 우하단 🎙 단추나 「듣는 중」 띠를 누르면 같은 칸이 열립니다.</p>';
-  $('tGo').onclick=function(){send($('tIn').value)};
-  $('tIn').onkeydown=function(e){if(e.key==='Enter')send(this.value)};
-  $('qRep').onclick=function(){send('보고')};$('qNext').onclick=function(){send('다음 달')};
-  if($('tMic')){if(!SR)$('tMic').disabled=true;else $('tMic').onclick=function(){OPT.mic=true;micUI();addLog('st','(마이크를 켰습니다. 말씀하십시오.)');micResume()}}
-  if(!matchMedia('(pointer:coarse)').matches)setTimeout(function(){try{$('tIn').focus()}catch(e){}},50)}
-function addLog(c,t){var l=$('log');if(!l)return;l.insertAdjacentHTML('beforeend','<p class="'+c+'"></p>');l.lastChild.textContent=t;l.scrollTop=l.scrollHeight}
-function send(raw){var t=nrm(raw);if(!t)return;if($('tIn'))$('tIn').value='';addLog('me','장군: '+raw);var say;
-  if(/보고|전황|상황/.test(t)){S.gotReport=true;
-    say='보고드립니다. 대야성을 얻어 우리 성은 넷입니다. 계백 부대 '+fmt(S.army.troops)+', 사기 높음, 보급 이어짐. 금 '+fmt(S.gold)+', 군량 '+fmt(S.food)+'. 다음 달이라 하시면 한 달을 넘기겠습니다.'}
-  else if(/다음달|넘겨|오케이|그렇게해|진행/.test(t)){
-    if(!S.gotReport)say='넘기기 전에 보고부터 한 번 들어 보시지요.';
-    else{nextMonth();say='9월로 넘어갑니다. 추수 철이라 군량이 들어왔습니다. 훈련을 마칩니다.';addLog('st','참모: '+say);speak(say,finish);return}}
-  else if(/공략|어디쳐|칠곳/.test(t))say='공략 안내: 본 판에서는 승산 높은 성부터 권해 드립니다. 지금은 훈련이니 보고를 해 보십시오.';
-  else if(/저장/.test(t))say='연습 판은 저장하지 않습니다. 본 판에서는 저장해 한마디면 됩니다.';
-  else say='「보고」, 「다음 달」 가운데 말씀하십시오.';
-  addLog('st','참모: '+say);speak(say)}
-function nextMonth(){S.month++;S.food+=(S.month===9?6000:0)-900;S.gold+=300;S.officers.seongchung='대기';
-  if(S.prac)S.prac.drafted=false;if(!QUIET)draw()}
-var finished=false;
-function finish(){if(QUIET){S.step=9;return}if(finished)return;finished=true;try{localStorage.setItem('donghae_tut_done','1')}catch(e){}
-  $('doneH').textContent='훈련 수료';$('certT').textContent='동해천하 신병 훈련소 수료증';$('certR').textContent='계급: 소위 (少尉)';
-  $('certD').textContent='위 장군은 성 지휘·출진·보급·승산·말 지휘를 익혔기에 출정을 허락한다.';$('toPrac').classList.remove('hide');
-  $('done').classList.remove('hide');fanfare();speak('훈련 수료! 계급 소위. 본 게임으로 출정하거나, 실전 연습으로 혼자 한 번 더 해 보십시오. 충성!')}
-
-/* ───── 실전 연습: 교관 금테 없이 혼자 독산성을 친다 ───── */
-function startPrac(){stopSpeak();jumpTo(8);finished=false;QUIET=true;ACT[8]();QUIET=false;
-  CITY.doksan={n:'독산성',c:4,r:5,own:'sl',troops:7000,wall:100};
-  [[4,5],[3,5],[5,4],[4,4]].forEach(function(p){S.seen[key(p[0],p[1])]=1});
-  S.prac={looked:false,won:false,drafted:false,tries:0};S.step=99;target=null;
-  $('done').classList.add('hide');$('steps').innerHTML='';$('pick').value='';
-  $('say').textContent='실전 연습이다. 이번엔 금테가 없다. 남쪽 산성 「독산성」을 혼자 얻어 보십시오. 막히면 「💡 도움」을 누르거나 「도움」이라고 말하십시오.';
-  $('goal').textContent='독산성 함락 (승산부터 보고, 모자라면 증원·징병·한 달 진행)';draw();pracPanel();speak($('say').textContent)}
-function pracPanel(msg){var p=S.prac;
-  var h='<h3>🗡 실전 연습 · 독산성</h3><ul class="mission"><li class="'+(p.looked?'ok':'')+'">독산성을 눌러 승산 보기</li><li class="'+(odds('doksan')>=55?'ok':'')+'">승산 55% 넘기기 (지금 '+odds('doksan')+'%)</li><li class="'+(p.won?'ok':'')+'">독산성 함락</li></ul>'+
-   (msg?'<p>'+msg+'</p>':'')+'<div class="btns"><button class="bt" id="pHelp">💡 도움</button><button class="bt" id="pRe">↺ 실전 처음부터</button><button class="bt" id="pOut">훈련소로</button></div>';
-  $('pbody').innerHTML=h;$('pHelp').onclick=pracHelp;$('pRe').onclick=startPrac;$('pOut').onclick=function(){jumpTo(0)}}
-function pracHelp(){var p=S.prac,o=odds('doksan'),t;
-  if(!p.looked)t='먼저 지도 아래쪽 「독산성」을 눌러 승산을 보십시오.';
-  else if(o<55&&CITY.sabi.troops>1000)t='승산이 모자랍니다. 독산성 창에서 「사비에서 증원」을 써 보십시오.';
-  else if(o<55&&!p.drafted)t='사비 병력이 바닥났습니다. 「사비」를 눌러 징병한 뒤 증원하십시오.';
-  else if(o<55)t='이번 달 징병은 했습니다. 「▶ 한 달」로 넘기면 다시 징병할 수 있습니다.';
-  else t='승산이 55%를 넘었습니다. 독산성 창에서 「공격」하십시오.';
-  hint(t)}
-function doksanPanel(){var c=CITY.doksan,s=CITY.sabi.troops-500,u=CITY.ungjin.troops-500;S.prac.looked=true;
-  var h='<h3>🎯 독산성 공략 <span class="chip">신라</span></h3>'+oddsHtml('doksan')+'<div class="btns">'+
-   '<button class="bt" id="rS"'+(s<500?' disabled':'')+'>📜 사비에서 증원 ('+fmt(Math.max(0,s))+')</button>'+
-   '<button class="bt" id="rU"'+(u<500?' disabled':'')+'>📜 웅진에서 증원 ('+fmt(Math.max(0,u))+')</button>'+
-   '<button class="bt main" id="pAtk">⚔ 독산성 공격</button><button class="bt" id="pBack">◀ 임무 보기</button></div><p class="note">증원은 성마다 500명을 남기고 보냅니다.</p>';
-  $('pbody').innerHTML=h;barGo();
-  $('rS').onclick=function(){reinfFrom('sabi')};$('rU').onclick=function(){reinfFrom('ungjin')};$('pAtk').onclick=pracAttack;$('pBack').onclick=function(){pracPanel()}}
-function reinfFrom(k){var n=CITY[k].troops-500;if(n<500){hint(CITY[k].n+'에는 보낼 병력이 없습니다.');return}
-  drum();CITY[k].troops-=n;S.army.troops+=n;draw();doksanPanel();speak(CITY[k].n+'에서 '+fmt(n)+' 증원. 승산 '+odds('doksan')+'%.')}
-function sabiPrac(){var c=CITY.sabi;cityPanel('sabi','<div class="btns"><button class="bt" id="pDraft"'+(S.prac.drafted?' disabled':'')+'>👤 성충: 징병 (+3,000)</button><button class="bt" id="pBack">◀ 임무 보기</button></div>'+
-  (S.prac.drafted?'<p class="note">성충은 이번 달 명령을 받았습니다. 「▶ 한 달」 뒤 다시.</p>':''));
-  if($('pDraft'))$('pDraft').onclick=function(){drum();c.troops+=3000;S.food-=1500;S.farm-=3;S.prac.drafted=true;S.officers.seongchung='징병 중';draw();sabiPrac();speak('징병. 사비 병력 '+fmt(c.troops)+'.')};
-  $('pBack').onclick=function(){pracPanel()}}
-function pracAttack(){if(BUSY)return;var o=odds('doksan'),c=CITY.doksan;S.prac.tries++;
-  if(o<50){var lost=Math.round(S.army.troops*.2);S.army.troops-=lost;S.army.morale=Math.max(30,S.army.morale-15);draw();
-    pracPanel('⚠ 물러났습니다. 승산 '+o+'%로 쳐서 '+fmt(lost)+'을 잃었습니다. 승산을 55% 넘게 올린 뒤 다시 치십시오.');
-    speak('공격 실패. 승산 '+o+'퍼센트로는 성이 버팁니다. 증원하거나 징병해서 승산을 올리십시오.');return}
-  BUSY=true;drum();speak('해설. 계백 부대가 독산성 산길을 오릅니다. 성문이 열립니다. 독산성 함락!',function(){
-    S.army.troops-=Math.round(S.army.troops*.25);c.own='bj';c.troops=2000;c.wall=40;S.army.c=c.c;S.army.r=c.r;S.owned[key(c.c,c.r)]=1;
-    nb(c.c,c.r).forEach(function(n){if(TER[n[1]][n[0]]!=='s')S.owned[key(n[0],n[1])]=1});S.prac.won=true;draw();fanfare();petals();BUSY=false;
-    $('doneH').textContent='실전 연습 통과';$('certT').textContent='동해천하 신병 훈련소 실전 연습';$('certR').textContent='계급: 중위 (中尉)';
-    $('certD').textContent='금테 없이 승산을 읽고 병력을 모아 성을 얻었다. 이제 본 판에서 천하를 노린다.';$('toPrac').classList.add('hide');
-    setTimeout(function(){$('done').classList.remove('hide');speak('실전 연습 통과! 계급 중위. 본 게임으로 출정하십시오. 충성!')},900)})}
-
-/* ───── 말 받기 ───── */
-function heard(raw){var t=nrm(raw);if(!t)return;showHeard('🎙 들음: '+raw);
-  if(SPK)return;  // 교관이 말하는 중 들어온 소리는 버림(겹침 방지)
-  if(!$('done').classList.contains('hide')){
-    if(/실전|연습/.test(t)&&!$('toPrac').classList.contains('hide'))startPrac();
-    else if(/출정|본게임|게임/.test(t))location.href='index.html';
-    else if(/처음|다시/.test(t))jumpTo(0);return}
-  if(/조용|그만말|말그만/.test(t)){stopSpeak();return}
-  if(/다시들|뭐라고|다시말/.test(t)){$('bSay').click();return}
-  if(S.prac){
-    if(/도움|뭐해|어떻게|힌트/.test(t))pracHelp();
-    else if(/독산/.test(t))doksanPanel();
-    else if(/사비.*증원|증원/.test(t)){if(!S.prac.looked)doksanPanel();reinfFrom(/웅진/.test(t)?'ungjin':'sabi')}
-    else if(/징병|사비/.test(t))sabiPrac();
-    else if(/다음달|한달|넘겨/.test(t)){$('nextBtn').click()}
-    else if(/공격|쳐|돌격/.test(t))pracAttack();
-    else hint('「독산성」, 「증원」, 「징병」, 「다음 달」, 「공격」, 「도움」 가운데 말씀하십시오.');return}
-  if(/^(다시|다시해|처음부터)$/.test(t)){$('bRedo').click();return}
-  if(/건너|스킵|넘어가/.test(t)){$('bSkip').click();return}
-  if(/이전|뒤로|앞단계/.test(t)){$('bPrev').click();return}
-  if(/도움|뭐해|어떻게|모르겠/.test(t)){hint(STEPS[S.step].goal+' 말로는 '+STEPS[S.step].voice+'.');return}
-  if(BUSY)return;
-  var n=S.step,ok=false;
-  if(n===0&&/사비|사위|사피/.test(t)){go(1);ok=true}
-  else if(n===1&&/징병|증병|징벙/.test(t)){doDraft();ok=true}
-  else if(n===1&&/개간/.test(t)){$('bFarm').click();ok=true}
-  else if(n===2&&/출진|출정|출전|계백/.test(t)){doOut();ok=true}
-  else if(n===3&&/탄현|탄연|타년|탄혀/.test(t)){march(CITY.tanhyeon);ok=true}
-  else if(n===4&&/다음달|한달|넘겨|진행/.test(t)){nextMonth();go(5);ok=true}
-  else if(n===5&&/대야|대여|대아/.test(t)){go(6);ok=true}
-  else if(n===6&&/증원|웅진|작전회의/.test(t)){doReinf();ok=true}
-  else if(n===6&&/공격|쳐/.test(t)){rushWarn();ok=true}
-  else if(n===7&&/공격|쳐|돌격|가자/.test(t)){battle();ok=true}
-  else if(n===7&&$('bNext')&&/다음/.test(t)){go(8);ok=true}
-  else if(n===8){send(raw);ok=true}
-  if(!ok)hint('잘 못 알아들었습니다. 지금은 '+STEPS[n].voice+'라고 말씀하시거나 금테를 누르십시오.')}
-
-/* ───── 지도 누르기 ───── */
-svg.addEventListener('click',function(e){var el=e.target.closest('[data-c]');if(!el)return;var c=+el.dataset.c,r=+el.dataset.r;
-  if(!S.seen[key(c,r)]){hint('안개 낀 곳은 아직 모른다. 부대가 가까이 가야 걷힌다.');return}
-  if(BUSY)return;var ck=cityAt(c,r);
-  if(S.prac){if(ck==='doksan')doksanPanel();else if(ck==='sabi')sabiPrac();else if(ck)hint(CITY[ck].n+': 병력 '+fmt(CITY[ck].troops)+'.');return}
-  if(S.step===0){if(ck==='sabi')go(1);else hint('그곳이 아니다. 금테가 깜빡이는 「사비」를 누르십시오.');return}
-  if(S.step===3){if(ck==='tanhyeon')march(CITY.tanhyeon);else hint('「탄현」을 누르십시오. 동쪽 산길 쪽 회색 성입니다.');return}
-  if(S.step===5){if(ck==='daeya')go(6);else hint('동쪽 금빛 깃발의 「대야성」을 누르십시오.');return}
-  if(ck&&(S.step===4||S.step===8))hint(CITY[ck].n+': 병력 '+fmt(CITY[ck].troops)+'. 지금 임무는 위 상자에 있습니다.')});
-function march(dst){if(BUSY)return;target=null;var path=[[S.army.c,S.army.r],[3,3],[dst.c,dst.r]],i=0;
-  function arrive(){drum();dst.own='bj';dst.troops=500;S.army.troops-=700;
-    nb(dst.c,dst.r).forEach(function(n){if(TER[n[1]][n[0]]!=='s')S.owned[key(n[0],n[1])]=1});
-    var d=CITY.daeya;delete S.owned[key(d.c,d.r)];S.seen[key(d.c,d.r)]=1;nb(d.c,d.r).forEach(function(n){S.seen[key(n[0],n[1])]=1});
-    BUSY=false;if(!QUIET)draw();go(4)}
-  if(QUIET){path.forEach(function(p){S.army.c=p[0];S.army.r=p[1];S.owned[key(p[0],p[1])]=1});reveal();arrive();return}
-  BUSY=true;(function stepM(){if(i>=path.length){arrive();return}S.army.c=path[i][0];S.army.r=path[i][1];S.owned[key(path[i][0],path[i][1])]=1;reveal();draw();i++;setTimeout(stepM,420)})()}
-
-/* ───── 위 단추 ───── */
-$('nextBtn').onclick=function(){if(BUSY)return;
-  if(S.prac){nextMonth();CITY.sabi.troops+=800;CITY.ungjin.troops+=600;draw();pracPanel('한 달이 지났습니다. 성마다 병력이 조금 모였고(사비 +800, 웅진 +600), 성충이 다시 명령을 받을 수 있습니다.');speak('한 달이 지났습니다. 성마다 병력이 조금 모였습니다.');return}
-  if(S.step===4){nextMonth();go(5);return}
-  if(S.step===8){hint('여기서는 아래 칸에 「다음 달」이라고 말(글)로 해 보십시오.');return}
-  hint('지금은 한 달을 넘길 때가 아니다. 위 상자의 임무부터 하십시오.')};
-$('bPrev').onclick=function(){if(BUSY||S.prac||S.step===0)return;jumpTo(S.step-1)};
-$('bRedo').onclick=function(){if(BUSY)return;if(S.prac){startPrac();return}jumpTo(S.step)};
-$('bSkip').onclick=function(){if(BUSY)return;if(S.prac){pracHelp();return}stopSpeak();ACT[S.step]()};
-$('bSay').onclick=function(){if(S.prac){speak($('say').textContent+' '+$('goal').textContent);return}var s=STEPS[S.step];if(s)speak(s.say+' '+s.goal)};
-(function(){var h='';STEPS.forEach(function(s,i){h+='<option value="'+i+'">'+s.name+'</option>'});h+='<option value="p">🗡 실전 연습</option>';$('pick').innerHTML=h})();
-$('pick').onchange=function(){if(BUSY){this.value=String(S.step);return}if(this.value==='p')startPrac();else jumpTo(+this.value)};
-$('vBtn').onclick=function(){OPT.voice=!OPT.voice;SYNBAD=false;SYNMISS=0;this.textContent=OPT.voice?'🔊':'🔇';if(!OPT.voice)stopSpeak();else speak('교관 목소리를 켭니다.');micResume()};
-$('micBtn').onclick=function(){if(!SR){hint('이 브라우저는 말 듣기를 지원하지 않습니다. 크롬이나 사파리에서는 됩니다. 누르기로도 끝까지 갑니다.');return}
-  OPT.mic=!OPT.mic;if(OPT.mic){showHeard('🎙 말로 지휘를 켰습니다. 교관 말이 끝난 뒤 말씀하십시오.');micResume()}else{micPause();showHeard('')}micUI();coach()};
-
-/* 시작: 소리·마이크는 첫 누름 안에서 켠다(사파리·크롬 규칙) */
-var AC=null;
-function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended'){try{AC.resume()}catch(e){}}return AC}
-function drum(){if(QUIET)return;var a=ac();if(!a)return;var o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(120,a.currentTime);o.frequency.exponentialRampToValueAtTime(45,a.currentTime+.25);g.gain.setValueAtTime(.5,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.35);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.4)}
-function fanfare(){if(QUIET)return;var a=ac();if(!a)return;[523,659,784,1047].forEach(function(f,i){var o=a.createOscillator(),g=a.createGain(),t=a.currentTime+i*.16;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+(i==3?.8:.2));o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.9)})}
-function petals(){if(QUIET)return;var cv=$('fx'),x=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;var P=[];
-  for(var i=0;i<120;i++)P.push({x:Math.random()*cv.width,y:-Math.random()*cv.height,v:1.5+Math.random()*2.5,s:4+Math.random()*5,w:Math.random()*6,c:['#2f7bff','#e7b54a','#ffffff','#8fd0ff'][i%4]});
+/* ───── 소리 ───── */
+var AC=null;function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended'){try{AC.resume()}catch(e){}}return AC}
+function drum(){var a=ac();if(!a)return;var o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(120,a.currentTime);o.frequency.exponentialRampToValueAtTime(45,a.currentTime+.25);g.gain.setValueAtTime(.5,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.35);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.4)}
+function fanfare(){var a=ac();if(!a)return;[523,659,784,1047].forEach(function(f,i){var o=a.createOscillator(),g=a.createGain(),t=a.currentTime+i*.16;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+(i==3?.8:.2));o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.9)})}
+function petals(){var cv=$('fx'),x=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;var P=[];
+  for(var i=0;i<110;i++)P.push({x:Math.random()*cv.width,y:-Math.random()*cv.height,v:1.5+Math.random()*2.5,s:4+Math.random()*5,w:Math.random()*6,c:['#2f7bff','#e7b54a','#ffffff','#8fd0ff'][i%4]});
   var t0=performance.now();(function f(t){x.clearRect(0,0,cv.width,cv.height);P.forEach(function(p){p.y+=p.v;p.x+=Math.sin((t/400)+p.w)*.8;x.fillStyle=p.c;x.fillRect(p.x,p.y,p.s,p.s*.6)});
-    if(t-t0<3500)requestAnimationFrame(f);else x.clearRect(0,0,cv.width,cv.height)})(t0)}
-function start(v,m){OPT.voice=v;OPT.mic=!!(m&&SR);$('vBtn').textContent=v?'🔊':'🔇';ac();
-  // 첫 교관 말은 이 누름 안에서 바로 시작된다(go → speak가 기다림 없이 말함) → 사파리·크롬의 첫 누름 규칙을 지킴
-  if(m&&!SR)showHeard('이 브라우저는 말 듣기를 지원하지 않습니다. 누르기로 진행합니다.');
-  $('intro').classList.add('hide');micUI();go(0)}
-$('goMic').onclick=function(){start(true,true)};
-$('goVoice').onclick=function(){start(true,false)};
-$('goText').onclick=function(){start(false,false)};
+    if(t-t0<3000)requestAnimationFrame(f);else x.clearRect(0,0,cv.width,cv.height)})(t0)}
+
+/* ───── 단추 ───── */
+$('phrase').addEventListener('click',function(){if(WAITING&&!BUSY)accept(STEPS[STEP].big)});
+$('phrase').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();$('phrase').click()}});
+$('bSay').onclick=function(){var s=STEPS[STEP];if(!s||BUSY)return;if(s.stop){if(WAITING)speak(STOPTXT)}else speak(s.say+' 이렇게 말해 보십시오. '+s.big+'.')};
+$('bSkip').onclick=function(){if(WAITING&&!BUSY)accept(STEPS[STEP].big)};
+$('bRe').onclick=function(){begin()};
+$('vBtn').onclick=function(){VOICE=!VOICE;SYNBAD=false;SYNMISS=0;this.textContent=VOICE?'🔊':'🔇';if(!VOICE){stopSpeak();micResume()}};
+$('micBtn').onclick=function(){if(MIC)micOff('마이크를 껐습니다. 카드를 눌러 진행하십시오.');else micOn()};
+function begin(){stopSpeak();micPause();reset();target=null;draw();$('log').innerHTML='';$('done').classList.add('hide');BUSY=false;go(0)}
+function start(mic){ac();$('intro').classList.add('hide');if(mic)micOn();earUI();begin()} // 첫 말은 이 누름 안에서 바로 시작(사파리 규칙)
+$('goMic').onclick=function(){start(true)};
+$('goTap').onclick=function(){start(false)};
 $('toGame').onclick=function(){location.href='index.html'};
-$('toPrac').onclick=startPrac;
-$('again').onclick=function(){finished=false;jumpTo(0)};
-document.addEventListener('visibilitychange',function(){if(document.hidden){stopSpeak();micPause()}else micResume()}); // 다른 창으로 가면 말·마이크 멈춤
+$('again').onclick=function(){begin()};
+document.addEventListener('visibilitychange',function(){if(document.hidden){stopSpeak();micPause()}else micResume()});
 window.addEventListener('pagehide',function(){stopSpeak();micPause()});
-initOwn();snap(0);draw();micUI();
-window.__tut={get S(){return S},get C(){return CITY},heard:heard,jumpTo:jumpTo,OPT:OPT}; // 시험용
+reset();draw();earUI();
+window.__tut={get step(){return STEP},heard:function(t){heard(t,[t])},get waiting(){return WAITING},get mic(){return MIC}}; // 시험용
 })();
 </script>
 </body>

@@ -4489,7 +4489,9 @@ function voPlay(key, id) { return stPlayUrl('vo/' + key + '.mp3?v=st2', id).then
    손가락으로 처음 누르는 순간 소리를 깨우고, 참모가 말할 때는 말 듣기를 잠깐 쉰다(애플은 듣는 동안 말소리가 막힘). */
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const VD = { unlock: 0, start: 0, end: 0, err: '', last: '' };
-function vdShow() { if (!(IS_IOS || /diag=1/.test(location.search))) return; let d = document.getElementById('voDiag');
+/* 1230zh 1월 1일 공개: 목소리·말 듣기 점검 줄은 처음 오는 분께는 숨김(첫 카드를 가림). 예전부터 하던 기기·?diag=1·「점검 줄 켜」·오류가 날 때만 보임 */
+const DIAG_ON = (() => { try { const v = localStorage.getItem('donghae_diag'); return /diag=1/.test(location.search) || v === '1' || (v !== '0' && !!localStorage.getItem('haedong_cheonha_v1')); } catch (e) { return /diag=1/.test(location.search); } })();
+function vdShow() { if (!(IS_IOS || /diag=1/.test(location.search))) return; if (!DIAG_ON && !VD.err) return; let d = document.getElementById('voDiag');
   if (!d) { d = document.createElement('button'); d.id = 'voDiag'; d.style.cssText = 'position:fixed;left:6px;bottom:92px;z-index:9999;background:rgba(0,0,0,.75);color:#bfe3ff;font:12px sans-serif;padding:5px 9px;border-radius:6px;border:1px solid #4a7aa0;max-width:94vw;text-align:left';
     d.addEventListener('click', e => { e.stopPropagation(); voUnlock(); VD.last = '시험'; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance('참모 목소리 시험입니다. 충성!'); u.lang = 'ko-KR'; const v = bestVoice(); if (v) u.voice = v; u.onstart = () => { VD.start++; vdShow(); }; u.onend = () => { VD.end++; vdShow(); }; u.onerror = ev => { VD.err = ev.error || '오류'; vdShow(); }; speechSynthesis.speak(u); } catch (er) { VD.err = String(er.message || er).slice(0, 30); } vdShow(); });
     document.body.appendChild(d); }
@@ -5278,7 +5280,7 @@ if (IS_WV) { if (document.readyState === 'loading') document.addEventListener('D
 const MD = { st: '', aud: 0, sp: 0, res: 0, err: '', perm: '?' };
 const SMALL = () => matchMedia('(max-width:600px),(max-height:500px)').matches;
 function diagFold(d, bad) { if (!SMALL()) return; d.style.display = ''; clearTimeout(d._t); if (!bad) d._t = setTimeout(() => { d.style.display = 'none'; }, 8000); } /* 1229w 핸드폰: 점검 줄은 잠깐 보이고 접힘(오류면 남음) */
-function mdShow() { if (!(IS_AND || /diag=1/.test(location.search))) return; let d = document.getElementById('micDiag');
+function mdShow() { if (!(IS_AND || /diag=1/.test(location.search))) return; if (!DIAG_ON && !MD.err) return; let d = document.getElementById('micDiag');
   if (!d) { d = document.createElement('div'); d.id = 'micDiag'; d.style.cssText = 'position:fixed;left:6px;bottom:64px;z-index:9999;background:rgba(0,0,0,.72);color:#ffe9a8;font:12px sans-serif;padding:4px 8px;border-radius:6px;max-width:94vw;pointer-events:none'; document.body.appendChild(d); }
   const y = v => v ? '✓' : '✗';
   d.textContent = `말 듣기 점검 · ${IS_WV ? '앱 안 창 ✗' : '크롬'} · 인식 기능 ${y(hasWebSpeech())} · 마이크 권한 ${MD.perm} · 듣기 시작 ${y(MD.st)} · 소리 들어옴 ${y(MD.aud)} · 말소리 ${y(MD.sp)} · 알아들음 ${MD.res}회${MD.err ? ' · 오류 ' + MD.err : ''}`; diagFold(d, !!MD.err); }
@@ -8419,6 +8421,8 @@ window.GUNGA = GUNGA; window.ggOpen = ggOpen; window.ggAdd = ggAdd; window.ggPla
       if (S && /^목소리(점검|테스트|검사)(해|하자|해줘|시작)?$/.test(h)) { vpCheck(); return; }
       if (/^(내|플레이어)?목소리(지워|삭제|초기화|잊어)/.test(h)) { staffSay(vpForget()); return; }
       if (/^말귀(점수|적중률|정확도)/.test(h)) { const a = acc(), n = a.ok + a.miss, L = Object.keys(ld()).length; staffSay(n ? `장군님 말씀 ${n}번 가운데 ${a.ok}번, ${Math.round(a.ok * 100 / n)}퍼센트를 한 번에 알아들었습니다. 익힌 말 ${L}개.` : '아직 잰 것이 없습니다.'); return; }
+      if (/^점검줄(켜|보여)/.test(h)) { localStorage.setItem('donghae_diag', '1'); staffSay('점검 줄을 켭니다. 새로 고치면 보입니다.'); return; }
+      if (/^점검줄(꺼|숨겨|치워)/.test(h)) { localStorage.setItem('donghae_diag', '0'); ['voDiag', 'micDiag'].forEach(i => $(i)?.remove()); staffSay('점검 줄을 껐습니다.'); return; }
       if (/^말귀(초기화|지워|삭제)/.test(h)) { localStorage.removeItem(LK); localStorage.removeItem(AK); staffSay('익힌 말과 점수를 지웠습니다.'); return; }
       if (/^(방금|아까)(배운|익힌)(거|것|말)(지워|취소|잊어)/.test(h)) { const m = ld(), k = STAFF.learnLast; if (k && m[k]) { delete m[k]; sv(LK, m); staffSay(`「${k}」 짝을 지웠습니다.`); } else staffSay('지울 짝이 없습니다.'); return; }
       const m = ld(); if (h && m[h] && h !== nrm(m[h])) { toast(`「${text}」 → 「${m[h]}」로 알아들었습니다`, 2500); text = m[h]; alts = [m[h]]; }

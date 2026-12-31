@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#05060a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="수면병">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>수면병</title>
+<style>
+  html,body{margin:0;height:100%;background:#05060a;color:#cfc8b6;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;word-break:keep-all}
+  canvas{position:fixed;inset:0;width:100%;height:100%}
+  #ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;text-align:center;transition:opacity 2s}
+  .logo{font-size:30px;font-weight:800;letter-spacing:3px;color:#e2c478;line-height:1}
+  .logo2{font-size:15px;color:#e2c478;margin:6px 0 10px}
+  h1{font-size:22px;margin:0 0 4px;color:#ebe3cc;font-weight:600}
+  .scene{font-size:13px;color:#8f8877;margin-bottom:18px}
+  .book{font-size:18px;color:#e9dcb6}
+  .tag{font-size:13px;color:#8f8775;margin:4px 0 18px}
+  #go{font:inherit;font-size:24px;padding:22px 44px;border-radius:40px;border:1px solid #7a6c4c;background:#1b1710;color:#f1e4c0}
+  .opts{margin-top:20px;font-size:14px;color:#a69d88;display:flex;flex-direction:column;gap:12px;align-items:center}
+  select{font:inherit;font-size:14px;background:#14120e;color:#d8cfb6;border:1px solid #4b4436;border-radius:8px;padding:6px 8px;max-width:86vw}
+  .note{font-size:11px;color:#5f5a4f;margin-top:16px;line-height:1.6}
+  #mini{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:#6d675a;display:none}
+  #mini button{font:inherit;font-size:13px;margin-left:8px;padding:6px 14px;border-radius:14px;border:1px solid #4b4436;background:#120f0b;color:#a69d88}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="ui">
+  <div class="logo">II[]II</div>
+  <div class="logo2">[전략]</div>
+  <h1>수면병</h1>
+  <div class="scene" id="sceneName"></div>
+  <div class="book" id="bookTitle"></div>
+  <div class="tag" id="bookTag"></div>
+  <button id="go">🌙 잠자기 시작</button>
+  <div class="opts">
+    <select id="bookSel" aria-label="책 고르기"></select>
+    <label>자연 소리 <select id="natVol"><option value="0">끔</option><option value="0.1">아주 작게</option><option value="0.18" selected>작게</option><option value="0.3">보통</option></select></label>
+    <label><input type="checkbox" id="extra"> 🎲 수면병 추천 한 권 더</label>
+  </div>
+  <div class="note">한글판 → 영문판을 한 번만 들려드리고, 마지막 1분은 소리를 줄여 완전히 멈춥니다.<br>화면을 꺼도 끝까지 나옵니다. 천둥·번개 소리는 없습니다.</div>
+</div>
+<div id="mini"><span id="st"></span><button id="stop">■ 멈춤</button></div>
+<audio id="a" preload="metadata" playsinline></audio>
+<script src="books.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),a=$('a'),BOOKS=window.BOOKS||[],LS=localStorage;
+const latest=BOOKS[BOOKS.length-1];
+BOOKS.slice().reverse().forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=(b===latest?'★ 오늘의 책 · ':'')+b.date+' '+b.title;$('bookSel').appendChild(o)});
+$('bookSel').value=latest.id;
+const cur=()=>BOOKS.find(b=>b.id===$('bookSel').value)||latest;
+function showBook(){const b=cur();$('bookTitle').textContent=b.title+' · '+b.author;$('bookTag').textContent=b.tag}
+$('bookSel').onchange=showBook;showBook();
+[['extra','checked'],['natVol','value']].forEach(([id,k])=>{const v=LS.getItem('sp_'+id);if(v!==null)$(id)[k]=k==='checked'?v==='1':v;
+  $(id).addEventListener('change',()=>LS.setItem('sp_'+id,k==='checked'?($(id).checked?'1':'0'):$(id).value))});
+
+/* 장면: 날마다 바뀜 (천둥·번개 없음) */
+const SCENES=[
+ {id:'field',name:'밤 들판 캠핑 · 풀벌레와 바람',mix:{wind:.55,crickets:.45}},
+ {id:'sea',name:'바닷가 캠핑 · 잔잔한 파도',mix:{waves:1,wind:.15}},
+ {id:'space',name:'우주 명상 · 깊은 밤바람',mix:{space:1}},
+ {id:'rain',name:'빗속 텐트 · 천둥 없는 빗소리',mix:{rain:1}},
+ {id:'stream',name:'숲 시냇가 캠핑 · 시냇물',mix:{stream:1,crickets:.2}}];
+const scene=SCENES[Math.floor((Date.now()+9*3600e3)/864e5)%SCENES.length];
+$('sceneName').textContent='🏕 오늘 밤: '+scene.name;
+
+/* 하늘 그림 (화면 꺼지면 저절로 쉼) */
+const cv=$('sky'),cx=cv.getContext('2d');let W,H,stars=[],drawOn=true,t0=performance.now();
+function rs(){const r=Math.min(devicePixelRatio||1,2);W=cv.width=innerWidth*r;H=cv.height=innerHeight*r;stars=[];for(let i=0;i<W*H/5000;i++)stars.push([Math.random()*W,Math.random()*H*.75,Math.random()*1.6*r+.4,Math.random()*6.3])}
+addEventListener('resize',rs);rs();
+function draw(){if(!drawOn)return;const t=(performance.now()-t0)/1000,s=scene.id;
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#03040c');g.addColorStop(1,s==='sea'?'#06111e':'#080a0e');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  for(const[x,y,r,p]of stars){cx.globalAlpha=(s==='rain'?.15:1)*(.45+.35*Math.sin(t*.6+p));cx.fillStyle='#e9eefc';cx.fillRect(x,y,r,r)}cx.globalAlpha=1;
+  if(s==='sea'){cx.fillStyle='#030a14';cx.fillRect(0,H*.7,W,H);cx.strokeStyle='rgba(170,190,220,.15)';for(let i=0;i<8;i++){const y=H*.72+i*H*.035;cx.beginPath();cx.moveTo(0,y);for(let x=0;x<=W;x+=30)cx.lineTo(x,y+Math.sin(x/90+t*.5+i)*3);cx.stroke()}}
+  else if(s==='rain'){cx.strokeStyle='rgba(160,175,200,.12)';cx.beginPath();for(let i=0;i<90;i++){const x=(i*97+t*40)%W,y=(i*53+t*420)%H;cx.moveTo(x,y);cx.lineTo(x-3,y+16)}cx.stroke()}
+  else if(s!=='space'){cx.fillStyle='#050605';cx.beginPath();cx.moveTo(0,H);for(let x=0;x<=W;x+=20)cx.lineTo(x,H*.82-Math.sin(x/W*3.2)*H*.05);cx.lineTo(W,H);cx.fill()}
+  setTimeout(()=>requestAnimationFrame(draw),120)}
+draw();
+
+/* 자연 소리: 페이지에서 직접 합성(외부 음원 없음). 끄는 때를 오디오 시계에 미리 걸어 둠 → 화면이 꺼져 있어도 반드시 0으로 */
+let ac=null,natGain=null;
+async function render(kind,sec){const sr=22050,ctx=new OfflineAudioContext(1,sr*sec,sr),N=sr*sec,nb=ctx.createBuffer(1,N,sr),d=nb.getChannelData(0);
+  let b=0;for(let i=0;i<N;i++){const w=Math.random()*2-1;if(kind==='waves'||kind==='wind'||kind==='space'){b=(b+.02*w)/1.02;d[i]=b*3.5}else d[i]=w}
+  const src=ctx.createBufferSource();src.buffer=nb;const out=ctx.createGain();out.connect(ctx.destination);const R=(x,y)=>x+Math.random()*(y-x);
+  const F=(type,f,q)=>{const n=ctx.createBiquadFilter();n.type=type;n.frequency.value=f;if(q)n.Q.value=q;return n};
+  if(kind==='rain'){src.connect(F('highpass',450)).connect(F('lowpass',5500)).connect(out);out.gain.value=.35}
+  if(kind==='stream'){const bp=F('bandpass',1500,1.4);src.connect(bp).connect(out);for(let t=0;t<sec;t+=.12){bp.frequency.linearRampToValueAtTime(R(900,2600),t);out.gain.linearRampToValueAtTime(R(.5,.95),t)}}
+  if(kind==='waves'){src.connect(F('lowpass',650)).connect(out);out.gain.setValueAtTime(.12,0);for(let t=.5;t<sec-1;){const up=R(2.8,4),dn=R(4,6.5);out.gain.linearRampToValueAtTime(R(.75,1),t+up);out.gain.linearRampToValueAtTime(.12,t+up+dn);t+=up+dn}}
+  if(kind==='wind'){const bp=F('bandpass',400,.8);src.connect(bp).connect(out);for(let t=0;t<sec;t+=2){bp.frequency.linearRampToValueAtTime(R(250,600),t);out.gain.linearRampToValueAtTime(R(.35,1),t)}}
+  if(kind==='space'){src.connect(F('lowpass',260)).connect(out);for(let t=0;t<sec;t+=6)out.gain.linearRampToValueAtTime(R(.5,1),t)}
+  if(kind==='crickets'){out.gain.value=0;const o=ctx.createOscillator();o.frequency.value=4600;o.connect(out);
+    for(let t=.3;t<sec-1;t+=R(.7,1.1))if(Math.random()>.12)for(let k=0;k<3;k++){const s=t+k*.055;out.gain.setValueAtTime(0,s);out.gain.linearRampToValueAtTime(.1,s+.008);out.gain.linearRampToValueAtTime(0,s+.03)}o.start()}
+  else src.start();
+  const buf=await ctx.startRendering(),c=buf.getChannelData(0),X=sr*2,M=N-X;for(let i=0;i<X;i++){const k=i/X;c[i]=c[i]*k+c[M+i]*(1-k)}
+  const lb=ac.createBuffer(1,M,sr);lb.copyToChannel(c.subarray(0,M),0);return lb}
+async function startNature(level,narrSec){
+  if(!level)return;
+  for(const k in scene.mix){const s=ac.createBufferSource();s.buffer=await render(k,k==='crickets'?23:41);s.loop=true;const g=ac.createGain();g.gain.value=scene.mix[k];s.connect(g).connect(natGain);s.start()}
+  const n=ac.currentTime;natGain.gain.setValueAtTime(0,n);natGain.gain.linearRampToValueAtTime(level,n+10);
+  natGain.gain.setValueAtTime(level,n+narrSec+600);natGain.gain.linearRampToValueAtTime(0,n+narrSec+900); // 낭독 끝 + 10분 유지, 5분 줄여 0
+}
+
+/* 낭독: 책 한 권 = 한글+영문 한 파일(끝 1분 줄임이 파일에 들어 있음) */
+let queue=[],qi=-1,started=false,finished=false,guard=null;
+const say=t=>$('st').textContent=t;
+function media(b){if(!('mediaSession'in navigator))return;navigator.mediaSession.metadata=new MediaMetadata({title:b.title+' · 한글→영문',artist:'II[]II 수면병',album:'이순신검도 오디오북',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
+  navigator.mediaSession.setActionHandler('pause',()=>stopAll('멈춤'));navigator.mediaSession.setActionHandler('stop',()=>stopAll('멈춤'));}
+function next(){qi++;if(qi>=queue.length){a.removeAttribute('src');a.load();if(ac&&+$('natVol').value>0&&!finished){say('낭독 끝 · 자연 소리가 15분 뒤 완전히 멈춥니다');document.title='🌙 수면병';if('mediaSession'in navigator)navigator.mediaSession.metadata=null;return}return stopAll()}const b=queue[qi];a.src=b.src;media(b);
+  a.play().then(()=>{say((qi?'🎲 추천 ':'')+b.title+' 낭독 중');document.title='▶ '+b.title+' · 수면병'}).catch(()=>{say('⚠ 재생이 막혔습니다 · 다시 눌러 주십시오');started=false;qi--;$('ui').style.opacity=1;$('ui').style.pointerEvents='auto'})}
+a.addEventListener('ended',()=>{if(finished)return;next();if(qi>=queue.length&&!finished){clearTimeout(guard);guard=setTimeout(()=>stopAll(),905e3);if(ac){const n=ac.currentTime,v=natGain.gain.value;natGain.gain.cancelScheduledValues(n);natGain.gain.setValueAtTime(v,n);natGain.gain.setValueAtTime(v,n+600);natGain.gain.linearRampToValueAtTime(0,n+900)}}});
+function stopAll(msg){if(finished)return;finished=true;try{a.pause()}catch(e){}a.removeAttribute('src');a.load();
+  if(ac){const n=ac.currentTime;natGain.gain.cancelScheduledValues(n);natGain.gain.setValueAtTime(0,n);setTimeout(()=>{ac&&ac.close().catch(()=>{});ac=null},300)}
+  clearTimeout(guard);drawOn=false;cx.fillStyle='#000';cx.fillRect(0,0,W,H);
+  if('mediaSession'in navigator){navigator.mediaSession.metadata=null;try{navigator.mediaSession.playbackState='none'}catch(e){}}
+  say(msg||'작전 종료 · 잘 주무십시오. 더는 소리가 나지 않습니다.');document.title='⏹ 수면병';$('mini').style.display='block';$('stop').style.display='none'}
+$('stop').onclick=()=>stopAll('총사령관 명령으로 멈춤');
+$('go').onclick=()=>{
+  if(started)return;started=true;
+  ac=new (window.AudioContext||window.webkitAudioContext)();natGain=ac.createGain();natGain.gain.value=0;natGain.connect(ac.destination);ac.resume();
+  const b=cur();queue=[b];if($('extra').checked){const p=BOOKS.filter(x=>x.id!==b.id);queue.push(p[Math.floor(Math.random()*p.length)])}
+  const narr=queue.reduce((s,x)=>s+(x.dur||1300),0);
+  next();                                     // 탭과 같은 순간에 재생 시작 (휴대폰 자동재생 규칙)
+  startNature(+$('natVol').value,narr).catch(()=>{});
+  // 자연 소리가 꺼진 뒤 정리 (타이머가 늦어도 소리는 이미 0)
+  guard=setTimeout(()=>stopAll(),(narr+905)*1000);
+  $('ui').style.opacity=0;$('ui').style.pointerEvents='none';$('mini').style.display='block';
+};
+</script>
+</body>
+</html>

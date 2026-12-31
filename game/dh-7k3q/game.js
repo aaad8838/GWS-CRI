@@ -1419,6 +1419,11 @@ function hongMonth() {
     (S.hongAsk ||= {})[f] = S.turn + 6;
     const fn = F(f).n, r = rel(S.player, f);
     if (bigEarly(f)) continue; // 1229q 시뮬: 큰 나라는 80% 전엔 손잡기를 청하지 않음(휴전을 거듭 청하면 41%에서 멈춤)
+    if (r === 'blood' || r === 'son') { /* 1230zf 총재: 혈맹(아들 나라)은 이미 한 집안 → 「손을 잡자」가 아니라 문화동맹을 청함. 혈맹 규칙은 그대로(영원) */
+      staffCard('문화동맹을 청함 — ' + fn, `장군님, ${esc(fn)}의 사신이 왔습니다. 「우리는 이미 피로 맺은 한 집안입니다. 이제 학문과 노래와 무예도 함께 나눕시다. 문화동맹을 맺읍시다.」 <span class="sc">(상상 대사)</span><br><span class="sc">혈맹은 그대로 영원합니다. 문화동맹을 맺으면 문화가 오르고 홍익인간 벗나라로 셉니다.</span>`, `장군님, 혈맹 ${iga(fn)} 문화동맹을 청합니다. 맺을까요?`,
+        [{ t: '문화동맹을 맺는다', kw: 'ok', f: () => { (S.hongAlly ||= {})[f] = 1; addCult(S.player, 3); news(`📜 혈맹 ${gwa(fn)} 문화동맹을 맺었습니다. 문화로 맺은 벗이 ${hongFriends().length}나라입니다.`); } },
+         { t: '다음에', kw: 'no' }]);
+      break; }
     staffCard('손잡기를 청함 — ' + fn, `장군님, ${esc(fn)}의 사신이 왔습니다. 「백제의 문화와 마음을 우리 백성이 좋아합니다. 검을 거두고 손을 잡읍시다.」 <span class="sc">(상상 대사)</span><br>호감 ${hogOf(f)}.<br><span class="sc">손을 잡은 나라의 땅은 치지 않아도 됩니다. 적국을 모두 얻고 동맹국만 남으면 천하통일입니다.</span>`, `장군님, ${fn}이 손을 잡자고 청합니다. 받아들일까요?`,
       [{ t: '손을 잡는다', kw: 'ok', f: () => { (S.hongAlly ||= {})[f] = 1; if (r !== 'blood' && r !== 'son') setRel(S.player, f, 'ally'); addCult(S.player, 3); news(`${fn}과 손을 잡았습니다. 문화로 맺은 벗이 ${hongFriends().length}나라입니다.`); } },
        { t: '다음에', kw: 'no' }]);
@@ -1848,6 +1853,7 @@ function monthlyStory() {
   if (S.sid !== 's660') return;
   const ev = S.ev; ev.queue = ev.queue || [];
   // 혈맹 제안: 세 번째 달 또는 황산벌 뒤
+  if (ev.pact !== 'done' && rel(S.player, 'goguryeo') === 'blood') ev.pact = 'done'; /* 1230zf 총재 「이미 혈맹인데 왜 또 동맹하러 와?」: 이미 혈맹이면 혈맹 제안 사신 안 옴 */
   if (!ev.pact && (S.turn >= 2 || ev.hwangShown)) { ev.pact = 'offer'; ev.pactBy = S.turn + 12; ev.queue.push('pactOffer'); }
   if (ev.pact === 'offer' && S.turn > ev.pactBy) { ev.pactBy = S.turn + 12; ev.queue.push('pactAgain'); }
   // 고구려의 요청
@@ -4524,17 +4530,20 @@ async function stPlayUrl(url, id) { try { let ab = VOBUF.get(url); if (!ab) { co
 function fieldVoice() { try { return localStorage.getItem('donghae_fieldv') || 'M1'; } catch (e) { return 'M1'; } }
 function stReq(text, voice) { const id = ++ST.n; voice = voice || STAFF.voiceKind || 'F1'; return new Promise(r => { ST.q.set(id, r); ST.w.postMessage({ type: 'say', id, text, steps: 5, speed: voice === 'F1' ? 1.05 : 1.12, voice }); }); }
 function stCancel() { if (ST.w) ST.w.postMessage({ type: 'cancel', upTo: ST.n }); for (const [k, r] of ST.q) r({ err: 'cancel' }); ST.q.clear(); try { ST.src?.stop(); } catch (e) {} ST.src = null; }
-function stSplit(t) { const a = String(t).replace(/\s+/g, ' ').trim().split(/(?<=[.!?。])\s+/); const o = []; for (const x of a) { if (o.length && (o[o.length - 1].length < 10 || x.length < 6) && o[o.length - 1].length + x.length < 70) o[o.length - 1] += ' ' + x; else o.push(x); } return o.filter(Boolean); }
+function stSplit(t) { const a = String(t).replace(/\s+/g, ' ').trim().split(/(?<=[.!?。])\s+/); const o = []; for (const x of a) { if (o.length && x.replace(/[^가-힣a-zA-Z0-9]/g, '').length < 2) o[o.length - 1] += ' ' + x; else o.push(x); } return o.filter(Boolean); } /* 1230zf 총재 「홍익인간 (쉼) 땅이 아니라」: 짧은 문장(제목)을 다음 문장에 붙이지 않음 — 붙이면 쉼 없이 「홍익인간 땅이」로 들림 */
+const SAY_GAP = 320; const sayWait = ms => new Promise(r => setTimeout(r, ms));
+function sayPause(t) { /* 1230zf 끊어 읽기 공통 규칙: 제목·결과와 부르는 말·이름과 설명 사이에 쉼 */
+  return String(t).replace(/\s*[—–]\s*/g, '. ').replace(/(승리|패배|함락|대승|완승|참패|통일|합류|항복)(!|！)?\s+(?=(장군|총재|총사령관|전하|폐하))/g, '$1! ').replace(/([가-힣])\s*:\s+/g, '$1. ').replace(/\.\s*\./g, '.'); }
 async function stSay(plain, id) { // 첫 문장부터 만들어 틀고, 트는 동안 다음 문장을 만든다
   const parts = stSplit(plain); const T0 = performance.now(); const reqs = parts.map(p => stReq(p)); let first = true;
   for (const rq of reqs) { const m = await rq; if (id !== STAFF.sayId) return; if (m.err || !m.pcm) continue;
     const ac = stAC(); const ab = ac.createBuffer(1, m.pcm.length, m.sr); ab.copyToChannel(m.pcm, 0);
     if (first) { first = false; ST.firstMs = Math.round(performance.now() - T0); }
-    await stPlayBuf(ab, id); if (id !== STAFF.sayId) return; }
+    await stPlayBuf(ab, id); if (id !== STAFF.sayId) return; await sayWait(SAY_GAP); if (id !== STAFF.sayId) return; }
 }
 async function voSplit(plain, id) { // 앞에서부터 녹음이 있는 대사는 파일로, 남은 말은 돌려줌
   let rest = plain.trim();
-  while (VO && rest) { const hit = VO.find(([k, t]) => rest.startsWith(t)); if (!hit) break; const ok = await voPlay(hit[0], id); if (id !== STAFF.sayId) return ''; if (!ok) break; rest = rest.slice(hit[1].length).trim(); }
+  while (VO && rest) { const hit = VO.find(([k, t]) => rest.startsWith(t)); if (!hit) break; const ok = await voPlay(hit[0], id); if (id !== STAFF.sayId) return ''; if (!ok) break; rest = rest.slice(hit[1].length).trim(); if (rest) { await sayWait(SAY_GAP); if (id !== STAFF.sayId) return ''; } }
   return rest;
 }
 function sayNow(plain, id) {
@@ -4542,13 +4551,13 @@ function sayNow(plain, id) {
   return sayNow2(plain, id);
 }
 function sayNow2(plain, id) {
-  plain = koSpeak(plain); // 숫자는 우리말로 읽기
+  plain = koSpeak(sayPause(plain)); // 숫자는 우리말로 읽기 · 1230zf 끊어 읽기
   // 소리 장치가 바뀌어 말이 끊겨도 게임은 넘어가도록: 길이에 맞춘 시한
   if (ST.state === 'ready') { const lim2 = new Promise(r => setTimeout(r, 8000 + plain.length * 220));
     return Promise.race([stSay(plain, id), lim2]).then(() => { if (id !== STAFF.sayId) return; STAFF.speaking = false; STAFF.saidAt = Date.now(); micUI(); if (STAFF.keep && !STAFF.listening) setTimeout(() => micListen(), 150); }); }
-  const lim = new Promise(r => setTimeout(r, 3000 + plain.length * 170));
+  const lim = new Promise(r => setTimeout(r, 3000 + plain.length * 170 + stSplit(plain).length * SAY_GAP));
   if (STAFF.tts) setTimeout(() => { if (id === STAFF.sayId) STAFF.sayStart = Date.now(); }, 600);
-  const p = Promise.race([STAFF.tts ? STAFF.tts.speak(plain, { language: 'ko', rate: 1.05 }).catch(() => fallbackSay(plain)) : fallbackSay(plain), lim]);
+  const p = Promise.race([STAFF.tts ? STAFF.tts.speak(plain, { language: 'ko', rate: 1.05 }).catch(() => fallbackSeq(plain, id)) : fallbackSeq(plain, id), lim]);
   return p.then(() => { if (id !== STAFF.sayId) return; STAFF.speaking = false; STAFF.saidAt = Date.now(); micUI(); if (STAFF.keep && !STAFF.listening) setTimeout(() => micListen(), 150); });
 }
 // 가장 자연스러운 한국어 목소리 고르기 (설정에서 고른 것이 있으면 그것)
@@ -4559,6 +4568,8 @@ function bestVoice() {
   return vs.slice().sort((a, b) => rank(a) - rank(b))[0];
 }
 try { speechSynthesis.getVoices(); if (!IS_IOS) speechSynthesis.onvoiceschanged = () => {}; } catch (e) {}
+async function fallbackSeq(t, id) { /* 1230zf 브라우저 목소리도 문장마다 끊어 쉼(한 줄로 읽으면 제목과 본문이 붙음) */
+  const parts = stSplit(t); for (let i = 0; i < parts.length; i++) { if (id != null && id !== STAFF.sayId) return; await fallbackSay(parts[i]); if (i < parts.length - 1) await sayWait(SAY_GAP - 120); } }
 function fallbackSay(t) {
   return new Promise(res => {
     try {
@@ -8314,5 +8325,5 @@ function inpumSay() { const I = inpum(), vs = Object.entries(I.virt).map(([k, n]
 window.GUNGA = GUNGA; window.ggOpen = ggOpen; window.ggAdd = ggAdd; window.ggPlay = ggPlay; window.ggHide = ggHide; window.ggNext = ggNext; window.ggStop = ggStop;
 { const _zh = heardFinal; heardFinal = function (text, alts) { try { if (S && !$('title').classList.contains('on') && window.__zoomVoice && window.__zoomVoice((t => typeof fixHeard === 'function' ? fixHeard(t) : t)(String(text || '').replace(/[\s.,!?·…「」'"()~-]/g, '')))) return; } catch (e) { logErr('zoom', e); } return _zh(text, alts); }; }
 { const _bxH = heardFinal; heardFinal = function (text, alts) { try { const m = $('modal'); if (S && m.classList.contains('on')) { const k = s => String(s || '').replace(/[^가-힣a-zA-Z0-9]/g, ''); const h = k(text); if (h.length >= 3) { const eb = [...$('mbox').querySelectorAll('[data-m]')].find(b => b.offsetParent && k(b.textContent) === h); if (eb) { eb.click(); return; } } } } catch (e) { console.warn('btnExact', e); } return _bxH(text, alts); }; } /* 1230y 시험병 고장 4: 단추 글자를 그대로 말하면 그 단추 */
-window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { cueFire, conteCard, tearsAsk, sageMeet, bookOpen, bookClose, inpum, inpumB, aSweep, liveS: () => S, makeArmy, fight, winHome, staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
+window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { monthlyStory, sayPause, stSplit, hongMonth, rel, hogOf, addHog, cueFire, conteCard, tearsAsk, sageMeet, bookOpen, bookClose, inpum, inpumB, aSweep, liveS: () => S, makeArmy, fight, winHome, staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
 }

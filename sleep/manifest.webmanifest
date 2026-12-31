@@ -1,2 +1,1 @@
-{"name":"II[]II 수면병","short_name":"수면병","start_url":"./","scope":"./","display":"standalone","background_color":"#05060a","theme_color":"#05060a","lang":"ko",
- "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}]}
+{"name": "이순신검도 달빛 서재", "short_name": "달빛 서재", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#05060a", "theme_color": "#05060a", "lang": "ko", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]}

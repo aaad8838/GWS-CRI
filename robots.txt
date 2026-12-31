@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /sleep/
+Disallow: /sleep-kids/
 Sitemap: https://eastseasword.com/sitemap.xml

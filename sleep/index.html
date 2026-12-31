@@ -8,11 +8,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="수면병">
+<meta name="apple-mobile-web-app-title" content="달빛 서재">
+<script src="app-name.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>수면병</title>
+<title>달빛 서재</title>
 <style>
   html,body{margin:0;height:100%;background:#05060a;color:#cfc8b6;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;word-break:keep-all}
   canvas{position:fixed;inset:0;width:100%;height:100%}
@@ -36,7 +37,8 @@
 <div id="ui">
   <div class="logo">II[]II</div>
   <div class="logo2">[전략]</div>
-  <h1>수면병</h1>
+  <h1 class="appName"></h1>
+  <div class="appSub" style="font-size:14px;color:#a69d88;margin-bottom:6px"></div>
   <div class="scene" id="sceneName"></div>
   <div class="book" id="bookTitle"></div>
   <div class="tag" id="bookTag"></div>
@@ -44,7 +46,7 @@
   <div class="opts">
     <select id="bookSel" aria-label="책 고르기"></select>
     <label>자연 소리 <select id="natVol"><option value="0">끔</option><option value="0.1">아주 작게</option><option value="0.18" selected>작게</option><option value="0.3">보통</option></select></label>
-    <label><input type="checkbox" id="extra"> 🎲 수면병 추천 한 권 더</label>
+    <label><input type="checkbox" id="extra"> 🎲 추천 한 권 더</label>
   </div>
   <div class="note">한글판 → 영문판을 한 번만 들려드리고, 마지막 1분은 소리를 줄여 완전히 멈춥니다.<br>화면을 꺼도 끝까지 나옵니다. 천둥·번개 소리는 없습니다.</div>
 </div>
@@ -112,16 +114,16 @@ async function startNature(level,narrSec){
 /* 낭독: 책 한 권 = 한글+영문 한 파일(끝 1분 줄임이 파일에 들어 있음) */
 let queue=[],qi=-1,started=false,finished=false,guard=null;
 const say=t=>$('st').textContent=t;
-function media(b){if(!('mediaSession'in navigator))return;navigator.mediaSession.metadata=new MediaMetadata({title:b.title+' · 한글→영문',artist:'II[]II 수면병',album:'이순신검도 오디오북',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
+function media(b){if(!('mediaSession'in navigator))return;navigator.mediaSession.metadata=new MediaMetadata({title:b.title+' · 한글→영문',artist:'II[]II '+APP.name,album:'이순신검도 오디오북',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
   navigator.mediaSession.setActionHandler('pause',()=>stopAll('멈춤'));navigator.mediaSession.setActionHandler('stop',()=>stopAll('멈춤'));}
-function next(){qi++;if(qi>=queue.length){a.removeAttribute('src');a.load();if(ac&&+$('natVol').value>0&&!finished){say('낭독 끝 · 자연 소리가 15분 뒤 완전히 멈춥니다');document.title='🌙 수면병';if('mediaSession'in navigator)navigator.mediaSession.metadata=null;return}return stopAll()}const b=queue[qi];a.src=b.src;media(b);
-  a.play().then(()=>{say((qi?'🎲 추천 ':'')+b.title+' 낭독 중');document.title='▶ '+b.title+' · 수면병'}).catch(()=>{say('⚠ 재생이 막혔습니다 · 다시 눌러 주십시오');started=false;qi--;$('ui').style.opacity=1;$('ui').style.pointerEvents='auto'})}
+function next(){qi++;if(qi>=queue.length){a.removeAttribute('src');a.load();if(ac&&+$('natVol').value>0&&!finished){say('낭독 끝 · 자연 소리가 15분 뒤 완전히 멈춥니다');document.title='🌙 '+APP.short+'';if('mediaSession'in navigator)navigator.mediaSession.metadata=null;return}return stopAll()}const b=queue[qi];a.src=b.src;media(b);
+  a.play().then(()=>{say((qi?'🎲 추천 ':'')+b.title+' 낭독 중');document.title='▶ '+b.title+' · '+APP.short}).catch(()=>{say('⚠ 재생이 막혔습니다 · 다시 눌러 주십시오');started=false;qi--;$('ui').style.opacity=1;$('ui').style.pointerEvents='auto'})}
 a.addEventListener('ended',()=>{if(finished)return;next();if(qi>=queue.length&&!finished){clearTimeout(guard);guard=setTimeout(()=>stopAll(),905e3);if(ac){const n=ac.currentTime,v=natGain.gain.value;natGain.gain.cancelScheduledValues(n);natGain.gain.setValueAtTime(v,n);natGain.gain.setValueAtTime(v,n+600);natGain.gain.linearRampToValueAtTime(0,n+900)}}});
 function stopAll(msg){if(finished)return;finished=true;try{a.pause()}catch(e){}a.removeAttribute('src');a.load();
   if(ac){const n=ac.currentTime;natGain.gain.cancelScheduledValues(n);natGain.gain.setValueAtTime(0,n);setTimeout(()=>{ac&&ac.close().catch(()=>{});ac=null},300)}
   clearTimeout(guard);drawOn=false;cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   if('mediaSession'in navigator){navigator.mediaSession.metadata=null;try{navigator.mediaSession.playbackState='none'}catch(e){}}
-  say(msg||'작전 종료 · 잘 주무십시오. 더는 소리가 나지 않습니다.');document.title='⏹ 수면병';$('mini').style.display='block';$('stop').style.display='none'}
+  say(msg||'작전 종료 · 잘 주무십시오. 더는 소리가 나지 않습니다.');document.title='⏹ '+APP.short;$('mini').style.display='block';$('stop').style.display='none'}
 $('stop').onclick=()=>stopAll('총사령관 명령으로 멈춤');
 $('go').onclick=()=>{
   if(started)return;started=true;

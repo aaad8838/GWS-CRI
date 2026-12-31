@@ -45,10 +45,10 @@
   <button id="go">🌙 잠자기 시작</button>
   <div class="opts">
     <select id="bookSel" aria-label="책 고르기"></select>
-    <label>자연 소리 <select id="natVol"><option value="0">끔</option><option value="0.1">아주 작게</option><option value="0.18" selected>작게</option><option value="0.3">보통</option></select></label>
+    <label>자연 소리 <select id="natVol"><option value="0" selected>끔</option><option value="0.1">아주 작게</option><option value="0.18">작게</option><option value="0.3">보통</option></select></label>
     <label><input type="checkbox" id="extra"> 🎲 추천 한 권 더</label>
   </div>
-  <div class="note">한글판 → 영문판을 한 번만 들려드리고, 마지막 1분은 소리를 줄여 완전히 멈춥니다.<br>화면을 꺼도 끝까지 나옵니다. 천둥·번개 소리는 없습니다.</div>
+  <div class="note">한글판 → 영문판을 한 번만 들려드리고, 마지막 1분은 소리를 줄여 완전히 멈춥니다.<br>자연 소리는 처음엔 꺼져 있습니다. 켜시면 낭독 뒤 15분 더 나오다가 멈춥니다.<br>화면을 꺼도 끝까지 나옵니다. 천둥·번개 소리는 없습니다.</div>
 </div>
 <div id="mini"><span id="st"></span><button id="stop">■ 멈춤</button></div>
 <audio id="a" preload="metadata" playsinline></audio>
@@ -62,8 +62,8 @@ $('bookSel').value=latest.id;
 const cur=()=>BOOKS.find(b=>b.id===$('bookSel').value)||latest;
 function showBook(){const b=cur();$('bookTitle').textContent=b.title+' · '+b.author;$('bookTag').textContent=b.tag}
 $('bookSel').onchange=showBook;showBook();
-[['extra','checked'],['natVol','value']].forEach(([id,k])=>{const v=LS.getItem('sp_'+id);if(v!==null)$(id)[k]=k==='checked'?v==='1':v;
-  $(id).addEventListener('change',()=>LS.setItem('sp_'+id,k==='checked'?($(id).checked?'1':'0'):$(id).value))});
+[['extra','checked'],['natVol','value']].forEach(([id,k])=>{const v=LS.getItem('sp2_'+id);if(v!==null)$(id)[k]=k==='checked'?v==='1':v;
+  $(id).addEventListener('change',()=>LS.setItem('sp2_'+id,k==='checked'?($(id).checked?'1':'0'):$(id).value))});
 
 /* 장면: 날마다 바뀜 (천둥·번개 없음) */
 const SCENES=[
@@ -94,8 +94,8 @@ async function render(kind,sec){const sr=22050,ctx=new OfflineAudioContext(1,sr*
   let b=0;for(let i=0;i<N;i++){const w=Math.random()*2-1;if(kind==='waves'||kind==='wind'||kind==='space'){b=(b+.02*w)/1.02;d[i]=b*3.5}else d[i]=w}
   const src=ctx.createBufferSource();src.buffer=nb;const out=ctx.createGain();out.connect(ctx.destination);const R=(x,y)=>x+Math.random()*(y-x);
   const F=(type,f,q)=>{const n=ctx.createBiquadFilter();n.type=type;n.frequency.value=f;if(q)n.Q.value=q;return n};
-  if(kind==='rain'){src.connect(F('highpass',450)).connect(F('lowpass',5500)).connect(out);out.gain.value=.35}
-  if(kind==='stream'){const bp=F('bandpass',1500,1.4);src.connect(bp).connect(out);for(let t=0;t<sec;t+=.12){bp.frequency.linearRampToValueAtTime(R(900,2600),t);out.gain.linearRampToValueAtTime(R(.5,.95),t)}}
+  if(kind==='rain'){src.connect(F('highpass',180)).connect(F('lowpass',1300)).connect(F('lowpass',1300)).connect(out);out.gain.value=.5;for(let t=0;t<sec;t+=3)out.gain.linearRampToValueAtTime(R(.4,.6),t)}
+  if(kind==='stream'){const bp=F('bandpass',1500,1.4);src.connect(bp).connect(out);src.disconnect();src.connect(F('lowpass',2200)).connect(bp);for(let t=0;t<sec;t+=.6){bp.frequency.linearRampToValueAtTime(R(900,1800),t);out.gain.linearRampToValueAtTime(R(.6,.9),t)}}
   if(kind==='waves'){src.connect(F('lowpass',650)).connect(out);out.gain.setValueAtTime(.12,0);for(let t=.5;t<sec-1;){const up=R(2.8,4),dn=R(4,6.5);out.gain.linearRampToValueAtTime(R(.75,1),t+up);out.gain.linearRampToValueAtTime(.12,t+up+dn);t+=up+dn}}
   if(kind==='wind'){const bp=F('bandpass',400,.8);src.connect(bp).connect(out);for(let t=0;t<sec;t+=2){bp.frequency.linearRampToValueAtTime(R(250,600),t);out.gain.linearRampToValueAtTime(R(.35,1),t)}}
   if(kind==='space'){src.connect(F('lowpass',260)).connect(out);for(let t=0;t<sec;t+=6)out.gain.linearRampToValueAtTime(R(.5,1),t)}

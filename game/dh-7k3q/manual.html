@@ -35,6 +35,9 @@ code,.say{background:rgba(47,123,255,.18);border:1px solid rgba(47,123,255,.4);b
 .patch li{margin:6px 0}
 .patch .v{color:var(--gold);font-weight:700;margin-right:6px}
 a{color:#9cc2ff}
+details.sp{background:var(--card);border:1px dashed var(--gold);border-radius:12px;padding:10px 16px;margin:14px 0}details.sp summary{cursor:pointer;color:var(--gold);font-weight:700}
+.qs{background:linear-gradient(180deg,rgba(47,123,255,.18),rgba(47,123,255,.05));border:2px solid var(--blue);border-radius:14px;padding:14px 18px;margin:0 0 22px}.qs h2{margin-top:4px;border:0}.qs ol li{margin:7px 0}.qs .go{display:inline-block;background:var(--gold);color:#1a1200;font-weight:700;border-radius:10px;padding:8px 16px;text-decoration:none;margin:4px 6px 0 0}
+.faq dt{font-weight:700;color:#fff;margin-top:14px}.faq dt:before{content:'문. ';color:var(--gold)}.faq dd{margin:4px 0 0 0}.faq dd:before{content:'답. ';color:#9cc2ff;font-weight:700}
 footer{margin-top:44px;text-align:center;color:var(--sub);font-size:14px;border-top:1px solid var(--line);padding-top:16px}
 .top{position:fixed;right:14px;bottom:14px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--gold);text-decoration:none;font-size:14px}
 @media (max-width:600px){nav ol{columns:1}.logo{font-size:36px}h1{font-size:24px}th{white-space:normal}}
@@ -51,6 +54,37 @@ footer{margin-top:44px;text-align:center;color:var(--sub);font-size:14px;border-
 <p class="sub">게임 매뉴얼 + 최신 패치 내용</p>
 <div class="ver"><span>기준 판 1230zg · 2026년 12월 31일 · 매뉴얼병 작성</span></div>
 
+<section class="qs" id="s0">
+<h2>🔰 처음 오신 장군께 — 5분 시작 안내</h2>
+<p>전략 게임이 처음이어도 괜찮습니다. 아래 순서대로만 하시면 첫 승리까지 갑니다.</p>
+<ol>
+<li><b>신병 훈련소부터.</b> 첫 화면 「🎓 신병 훈련소 (5분 튜토리얼)」를 누르십시오(말: <span class="say">훈련소</span>). 본 게임 저장은 건드리지 않으니 몇 번이고 다시 연습해도 됩니다.</li>
+<li><b>「⟲ 처음부터 시작」</b>으로 660년 계백 이야기를 엽니다. 첫 카드의 나레이션은 <span class="say">넘겨</span>로 건너뛸 수 있습니다.</li>
+<li><b>성을 누르고</b> 장수에게 일을 시킵니다(징병·개간·상업·인재 탐색). 한 달에 장수 한 명이 명령 하나.</li>
+<li><b>출진</b>: 성에서 장수와 병력을 골라 부대를 만들고, 칠 성을 누릅니다.</li>
+<li><b>오른쪽 아래 「▶ 한 달 진행」</b>을 누르면 한 달이 흐릅니다.</li>
+<li><b>모르면 참모에게.</b> 🎙 단추를 누르고 <span class="say">공략 안내</span>라고 말하거나, 위 ⚔ 군사 → 🎯 남은 성 공략 안내를 누르십시오. 참모가 칠 성과 병력을 권합니다.</li>
+<li><b>소리가 겹치면</b> 왼쪽 아래 「🔊 소리」에서 참모 목소리·효과음·배경 소리를 따로 끄고 켭니다.</li>
+</ol>
+<a class="go" href="tutorial.html">🎓 신병 훈련소 바로 가기</a><a class="go" href="./">▶ 게임 시작</a>
+</section>
+
+<section id="faq">
+<h2>❓ 자주 묻는 것</h2>
+<dl class="faq">
+<dt>문화시설은 어떻게 짓나요?</dt>
+<dd>위 🎓 문화 → 「🏛 백가제해 K 콘텐츠 회의」를 누르거나 <span class="say">K 콘텐츠 회의</span>(또는 <span class="say">문화 회의</span>)라고 말하십시오. 참모가 성의 형편을 보고 한 수를 권하고, 「모두 실시」로 한꺼번에 짓습니다. 직접 고르려면 🎓 문화 → 「🎓 백가제해 스승들」에서 스승(오경박사·의박사 등, 금 300)을 성에 모시면 그 성에 문화센터가 서고, 「🏯 절 짓기 → 성 고르기」(금 500)로 절을 세웁니다. 절은 민심·시주(금)·임전무퇴(가까운 부대 사기) 가운데 하나를 고릅니다.</dd>
+<dt>군가는 어떻게 멈추나요?</dt>
+<dd><span class="say">군가 꺼</span>(또는 <span class="say">군가 멈춰</span>, <span class="say">군가 그만</span>)라고 말하십시오. 단추로는 왼쪽 아래 「🔊 소리」 → 「🎵 군가 앨범」 → 「⏹ 멈춤」입니다. 휴대폰·아이패드는 잠금 화면의 멈춤 단추로도 멈춥니다.</dd>
+<dt>진행이 멈춘 것 같아요.</dt>
+<dd>위 💾 판 → 「🩹 막혔어 (진행 풀기)」를 누르십시오. 창이 떠 있으면 창 단추 글자를 그대로 말해도 됩니다.</dd>
+<dt>훈련소를 하다 말았어요. 다시 할 수 있나요?</dt>
+<dd>네. 첫 화면 「🎓 신병 훈련소」를 다시 누르면 처음부터 연습합니다. 끝내기 전까지 단추가 금테로 보입니다.</dd>
+<dt>도장(지부)은 어떻게 늘리나요? · 통일 뒤에는 무엇을 하나요?</dt>
+<dd>천하통일을 이룬 뒤의 이야기입니다. 아래 「🔒 통일 뒤 이야기」를 펼쳐 보십시오.</dd>
+</dl>
+</section>
+
 <nav><b>목차</b>
 <ol>
 <li><a href="#s1">작전 개요</a></li>
@@ -61,7 +95,7 @@ footer{margin-top:44px;text-align:center;color:var(--sub);font-size:14px;border-
 <li><a href="#s6">인사 (장수 다루기)</a></li>
 <li><a href="#s7">외교·내정·문화</a></li>
 <li><a href="#s8">천하통일과 엔딩</a></li>
-<li><a href="#s9">2편 이순신검도연맹 리그</a></li>
+<li><a href="#s9">통일 뒤 이야기 (펼쳐 보기)</a></li>
 <li><a href="#s10">켜고 끄는 것들</a></li>
 <li><a href="#s11">막혔을 때 (응급 처치)</a></li>
 <li><a href="#s12">최신 패치 내용</a></li>
@@ -72,7 +106,7 @@ footer{margin-top:44px;text-align:center;color:var(--sub);font-size:14px;border-
 <div class="box">
 <b>주 작전 (본편)</b>: 660년 백제 · 계백 장군. 황산벌에서 시작해 천하통일까지.<br>
 <b>시험판</b>: 1592년 충무공 출정, 189년 시대 판. 제목에 (시험판)으로 표시되어 있다.<br>
-<b>2편</b>: 천하통일 엔딩을 본 장군에게만 열리는 「이순신검도연맹 리그」(9장).
+<b>그 뒤</b>: 천하통일을 이룬 장군에게만 이어지는 이야기가 있다(9장, 접혀 있음).
 </div>
 <p class="sc">게임 속 장수는 기록에 이름이 남은 인물이며, 능력치는 게임이 매긴 것이다. 장면 속 대사·인물 만남은 상상이며, 일부 목소리(참모·장수·막간 꽁트)는 AI로 합성했다.</p>
 
@@ -121,7 +155,7 @@ footer{margin-top:44px;text-align:center;color:var(--sub);font-size:14px;border-
 <tr><td>문화</td><td><span class="say">K 콘텐츠 회의</span>(「문화 회의」도 됨) <span class="say">인품</span> <span class="say">서재</span> <span class="say">논어 들려줘</span></td></tr>
 <tr><td>화면</td><td><span class="say">화면 확대</span> <span class="say">축소</span> <span class="say">더 크게</span> <span class="say">가까이</span> <span class="say">멀리</span> <span class="say">○○ 확대</span> <span class="say">위로</span> <span class="say">왼쪽으로</span></td></tr>
 <tr><td>장수 옮기기</td><td><span class="say">○○성 장수 이동</span> → 명단을 듣고 <span class="say">누구 ○○로</span> → 「맞습니까」에 <span class="say">맞아</span></td></tr>
-<tr><td>판</td><td><span class="say">저장해</span> <span class="say">나머지 위임해</span> <span class="say">천하통일 선언</span> <span class="say">다음 게임 진행</span></td></tr>
+<tr><td>판</td><td><span class="say">저장해</span> <span class="say">나머지 위임해</span> <span class="say">천하통일 선언</span></td></tr>
 </table>
 <p class="sc">참모가 말하는 중에도 끼어들어 명령할 수 있다. 판을 시작하면 10초 동안 목소리를 점검한다(<span class="say">목소리 점검</span>으로 다시, <span class="say">목소리 지워</span>로 지움). 참모는 장군의 말버릇을 익힌다: <span class="say">말귀 점수</span> <span class="say">방금 배운 거 지워</span> <span class="say">말귀 초기화</span>.</p>
 <p class="sc">말을 잘못 알아들으면 단추로 되묻는다. 성 이름은 비슷하게 들려도(예: 한산조→한산주) 가까운 이름으로 맞춰 준다.</p>
@@ -178,17 +212,28 @@ footer{margin-top:44px;text-align:center;color:var(--sub);font-size:14px;border-
 <li>천하의 80%에 이르면 「중간 엔딩」을 볼 수 있고, 남은 나라들이 달마다 항복하거나 동맹을 청해 온다.</li>
 <li>동맹국만 남았는데 우리 몫이 아직 작으면 「천하통일을 선언할까요?」를 여쭌다(선언 / 한 집안 청하기 / 더 넓히기).</li>
 <li><span class="say">나머지 위임해</span>: 남은 곳이 귀순하고 장수 상당수가 합류한다.</li>
-<li>통일 끝 장면 뒤 한 번 「안경이 젖으셨습니까?」를 묻는다. 이어서 「다음 게임 ▶」으로 2편이 열린다.</li>
+<li>통일 끝 장면 뒤 한 번 「안경이 젖으셨습니까?」를 묻는다. 그 뒤 이어지는 이야기는 직접 보시라.</li>
 </ul>
 
-<h2 id="s9">9장. 2편 이순신검도연맹 리그</h2>
-<p>1편이 전쟁이라면, 2편은 <b>무예를 경영하는 게임</b>이다. 장수는 사범, 병력은 관원, 점령은 지부 개관이 된다.</p>
+<h2 id="s9">9장. 통일 뒤 이야기</h2>
+<details class="sp"><summary>🔒 천하통일을 이룬 장군만 펼치십시오 (도장 늘리기 · 통일 뒤 할 일)</summary>
+<p>통일 끝 장면 뒤 「다음 게임 ▶」(말: <span class="say">다음 게임 진행</span>)을 고르면 2편이 열린다. 1편이 전쟁이라면, 2편은 <b>무예를 경영하는 게임</b>이다. 장수는 사범, 병력은 관원, 점령은 지부 개관이 된다.</p>
 <ul>
 <li>무진주(지금의 빛고을 광주) 본관에서 출발. 나라·국경 상관없이(동맹국 성에도) 도장을 연다. 한 나라의 첫 도장 = 지부, 3곳 = 그 나라 협회.</li>
-<li>매달 본관과 가까운 지부 셋, 네 팀이 경기한다(검형 작전 옥포형·명량형·부산포형 또는 맡김). 이긴 팀이 깃발을 하나 얻고, 진 쪽도 배운다.</li>
+<li>매달 본관과 가까운 지부 셋, 네 팀이 경기한다(검형 작전 옥포형·명량형·부산포형 또는 맡김). 관원 20명이 넘어야 팀이 나간다. 이긴 팀이 깃발을 하나 얻고, 진 쪽도 배운다.</li>
 <li>깃발 10개면 여섯 달마다 지역대회, 24달마다 <b>빛고을 광주 세계대회</b>.</li>
 <li>모든 성의 깃발, 네 협회, 4만 관원이 모이면 대단원: 「인류정기(人類精氣) 실현」 해피엔딩. 실패 엔딩은 없다.</li>
 </ul>
+<h3>문. 도장(지부)은 어떻게 늘리나요?</h3>
+<p>🎓 문화 → 「🥋 도장 열기 → 성 고르기」(금 800). 도장을 열려면 그 성에 <b>스승</b>(수도이거나, 스승을 모신 성이거나, 가까이에 관원 50명 넘는 도장)이 있고 <b>민심 70</b> 이상이어야 한다. 모자란 것은 「🥋 도장 보기」 창과 참모가 알려 준다. 가장 쉬운 길은 🎓 문화 → 「🥋 도장 준비 참모에게 맡기기」: 참모가 달마다 가까운 성에 스승을 모시고, 민심이 낮으면 절을 세우고, 갖춰지면 도장을 연다(금이 넉넉해야 한다). 다른 나라에서 「지도자 초빙」을 청해 오면 무력 60 넘는 사범을 보내 바로 지부를 세울 수 있다.</p>
+<h3>문. 2편에서 다음엔 무엇을 하나요?</h3>
+<ol>
+<li>도장마다 미션을 해내며 관원을 100명까지 기른다(검법 및 검형 → 명상·단전호흡 → 문식법 → 음악줄넘기 → 경기). 막힌 미션은 「🥋 도장 보기」에 까닭이 적혀 있다.</li>
+<li>관원 20명이 넘은 팀으로 매달 지부 경기에 나가 깃발을 모은다.</li>
+<li>깃발 10개로 지역대회, 그다음 빛고을 광주 세계대회를 노린다.</li>
+<li>모든 성 깃발 · 네 협회 · 관원 4만 = 대단원.</li>
+</ol>
+</details>
 
 <h2 id="s10">10장. 켜고 끄는 것들</h2>
 <table>
@@ -199,7 +244,6 @@ footer{margin-top:44px;text-align:center;color:var(--sub);font-size:14px;border-
 <tr><td>전략사령부 군가</td><td><span class="say">군가 틀어</span> / <span class="say">다음 곡</span> / <span class="say">군가 꺼</span> (새벽의 출정 · 이천의 함성). 아이패드·휴대폰 잠금 화면에 곡 이름·II[]II 로고·다음 곡·멈춤 단추가 나온다.</td></tr>
 <tr><td>소리</td><td>💾 판 → 🔊 소리 켜기·끄기</td></tr>
 <tr><td>화면 배치</td><td>💾 판 → ⚙ 화면 배치</td></tr>
-<tr><td>도장 준비 맡김(2막)</td><td>🎓 문화 → 🥋 도장 준비 참모에게 맡기기</td></tr>
 </table>
 
 <h2 id="s11">11장. 막혔을 때 (응급 처치)</h2>
@@ -223,7 +267,7 @@ footer{margin-top:44px;text-align:center;color:var(--sub);font-size:14px;border-
 <li><span class="v">1230zb</span>첫 화면 휴대폰 다듬기: 목소리 점검 띠를 첫 화면에서 숨김, 작은 세로 화면에서 제목 한 줄. 부대·성 창과 메뉴바를 홀로그램처럼 반투명하게(지도가 비쳐 보이게).</li>
 <li><span class="v">1230za</span>첫 화면에서 아래 단추·목소리 알림·신문고가 이야기 카드 제목을 가리던 것 → 오른쪽 위로 옮김.</li>
 <li><span class="v">1230z</span>승산 낮은 성을 칠 때 권하는 대안 성: 50%짜리가 없으면 지금보다 확실히 나은 성을 첫 단추로(같은 성에서 맴돌지 않게).</li>
-<li><span class="v">1230y</span>통일 끝 장면 물음 중 2편으로 먼저 넘어가던 고장 고침. 창 단추 글자를 그대로 말하면 그 단추가 눌림(「그냥 넘어가」 오인식 고침).</li>
+<li><span class="v">1230y</span>통일 끝 장면 물음 중 다음 장면으로 먼저 넘어가던 고장 고침. 창 단추 글자를 그대로 말하면 그 단추가 눌림(「그냥 넘어가」 오인식 고침).</li>
 <li><span class="v">1230x</span>오디오북 듣는 중 뜬 창도 말로 대답 가능. 휴대폰 가로 화면에서 명령 막대가 참모 단추와 겹치던 것 → 두 줄 배치. 「일기 당첨」→「일기당천」 말귀 고침.</li>
 <li><span class="v">1230w</span>필요 병력이 「99만 9천」처럼 터무니없이 나오던 것 고침 → 어려운 성은 까닭과 함께 「병력만으로는 어렵습니다」.</li>
 <li><span class="v">1230v</span>아이패드: 창이 떠 있어도 손가락으로 끌면 지도가 움직임.</li>

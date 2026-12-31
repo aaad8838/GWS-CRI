@@ -8120,6 +8120,7 @@ window.HD_FIX = t => tyFix(t).t;
 const GG_BUILTIN_ON = true;
 const GG_BUILTIN = GG_BUILTIN_ON ? [{ id: 'b_dawn', name: '전략사령부 군가 — 새벽의 출정 (나팔판)', url: 'gunga/dawn.mp3', mood: '신남', builtin: 1 }, { id: 'b_ichon', name: '전략사령부 군가 — 이천의 함성 (합창판)', url: 'gunga/ichon.mp3', mood: '웅장', builtin: 1 },
   /* 1230zm 총재 「우리 군가 집에 있는 거 다 넣어도 괜찮지 않을까」: 우리가 만든 곡만(노량의 빛 = 총재 수노 곡·비상업, 계백 행진 = 우리가 직접 합성한 연주) */
+  { id: 'b_guardian', name: '전략사령부 군가 — 빛의 수호자', url: 'gunga/guardian.mp3', mood: '웅장', builtin: 1 }, { id: 'b_guardian2', name: '전략사령부 군가 — 빛의 수호자 (둘째 판)', url: 'gunga/guardian2.mp3', mood: '웅장', builtin: 1 },
   { id: 'b_noryang', name: '전략사령부 군가 — 노량의 빛 (웅장판)', url: 'gunga/noryang.mp3', mood: '웅장', builtin: 1 }, { id: 'b_gyebaek', name: '황산벌의 푸른 깃발 — 계백 행진 (연주)', url: 'gunga/gyebaek.mp3', mood: '신남', builtin: 1 },
   /* 총재 12/31 「폴더에 있는 건 다 우리가 만든 거」 → 크리스마스 돌격가(총재 수노 곡·비상업)도. 같은 곡 이어 붙인 긴 믹스는 뺌 */
   { id: 'b_santa', name: '크리스마스 돌격가 — 산타 돌격대', url: 'gunga/santa.mp3', mood: '신남', builtin: 1 }, { id: 'b_merry', name: '크리스마스 돌격가 — 다 함께 메리 크리스마스', url: 'gunga/merry.mp3', mood: '신남', builtin: 1 },

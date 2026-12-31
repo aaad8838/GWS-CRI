@@ -46,6 +46,7 @@
   <button id="go">🌙 화면 끄고 듣기</button>
   <button id="ytGo" style="font:inherit;font-size:17px;margin-top:12px;padding:12px 26px;border-radius:30px;border:1px solid #7a6c4c;background:#120f0b;color:#e9dcb6">📺 화면 보며 듣기 (유튜브)</button>
   <div class="opts">
+    <button id="modeBtn" style="font:inherit;font-size:16px;padding:9px 22px;border-radius:20px;border:1px solid #e2c478;background:#1b1710;color:#e2c478">📖 동화책</button>
     <select id="bookSel" aria-label="책 고르기"></select>
     <label>자연 소리 <select id="natVol"><option value="0" selected>끔</option><option value="0.1">아주 작게</option><option value="0.18">작게</option><option value="0.3">보통</option></select></label>
     <label><input type="checkbox" id="extra"> 🎲 추천 한 권 더</label>
@@ -62,15 +63,22 @@
 <audio id="a" preload="metadata" playsinline></audio>
 <script src="books.js"></script>
 <script src="yt.js"></script>
+<script src="../sleep-kids/kids-books.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id),a=$('a'),BOOKS=window.BOOKS||[],LS=localStorage;
 const latest=BOOKS[BOOKS.length-1];
-BOOKS.slice().reverse().forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=(b===latest?'★ 오늘의 책 · ':'')+b.date+' '+b.title;$('bookSel').appendChild(o)});
-$('bookSel').value=latest.id;
-const cur=()=>BOOKS.find(b=>b.id===$('bookSel').value)||latest;
+const KIDSB=(window.KIDS||[]).map(k=>Object.assign({},k,{src:'../sleep-kids/'+k.src,author:'어린이 동화',tag:'한국어 한 번 → 영어 한 번'}));
+let mode='adult';const list=()=>mode==='kids'?KIDSB:BOOKS;
+function fillSel(){const s=$('bookSel');s.innerHTML='';
+  if(mode==='kids')KIDSB.forEach((b,i)=>{const o=document.createElement('option');o.value=b.id;o.textContent=(i===0?'★ 새 동화 · ':'')+b.date+' '+b.title;s.appendChild(o)});
+  else BOOKS.slice().reverse().forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=(b===latest?'★ 오늘의 책 · ':'')+b.date+' '+b.title;s.appendChild(o)});
+  s.selectedIndex=0;$('modeBtn').textContent=mode==='kids'?'📚 명상 오디오북으로':'📖 동화책'}
+fillSel();
+const cur=()=>list().find(b=>b.id===$('bookSel').value)||list()[0];
 function showBook(){const b=cur();$('bookTitle').textContent=b.title+' · '+b.author;$('bookTag').textContent=b.tag}
 $('bookSel').onchange=showBook;showBook();
+$('modeBtn').addEventListener('click',()=>{if(started)return;mode=mode==='kids'?'adult':'kids';fillSel();showBook()});
 [['extra','checked'],['natVol','value']].forEach(([id,k])=>{const v=LS.getItem('sp2_'+id);if(v!==null)$(id)[k]=k==='checked'?v==='1':v;
   $(id).addEventListener('change',()=>LS.setItem('sp2_'+id,k==='checked'?($(id).checked?'1':'0'):$(id).value))});
 
@@ -137,7 +145,7 @@ $('stop').onclick=()=>stopAll('총사령관 명령으로 멈춤');
 $('go').onclick=()=>{
   if(started)return;started=true;
   ac=new (window.AudioContext||window.webkitAudioContext)();natGain=ac.createGain();natGain.gain.value=0;natGain.connect(ac.destination);ac.resume();
-  const b=cur();queue=[b];if($('extra').checked){const p=BOOKS.filter(x=>x.id!==b.id);queue.push(p[Math.floor(Math.random()*p.length)])}
+  const b=cur();queue=[b];if($('extra').checked){const p=list().filter(x=>x.id!==b.id);queue.push(p[Math.floor(Math.random()*p.length)])}
   const narr=queue.reduce((s,x)=>s+(x.dur||1300),0);
   next();                                     // 탭과 같은 순간에 재생 시작 (휴대폰 자동재생 규칙)
   startNature(+$('natVol').value,narr).catch(()=>{});
@@ -162,13 +170,13 @@ $('go').onclick=()=>{
       if(step===0&&ids[1]){step=1;yp.loadVideoById(ids[1]);setTimeout(()=>{if(yp&&yp.getPlayerState&&yp.getPlayerState()!==1)msg('영문판 ▶ 를 눌러 주십시오')},4000)}
       else close('🌙 한글판·영문판 끝 · 더는 재생되지 않습니다')}}
   $('ytGo').addEventListener('click',async()=>{
-    ids=(window.YT_IDS||{})[cur().id];if(!ids){alert('이 책은 아직 유튜브 영상이 없습니다');return}
+    ids=(window.YT_IDS||{})[cur().id]||cur().yt;if(!ids){alert('이 책은 아직 유튜브 영상이 없습니다');return}
     if(started&&!finished)stopAll('화면 보며 듣기로 바꿨습니다');
     step=0;box.style.display='flex';$('ytClose').textContent='■ 그만 보기';msg('유튜브 재생기를 불러오는 중…');
     try{await api()}catch(e){msg('유튜브를 열 수 없습니다(막힌 폰일 수 있습니다). 「화면 끄고 듣기」를 써 주십시오.');return}
     yp=new YT.Player('ytP',{width:'100%',height:'100%',videoId:ids[0],playerVars:{rel:0,playsinline:1,modestbranding:1,iv_load_policy:3},
       events:{onReady:()=>{window.__yp=yp;msg('가운데 ▶ 를 누르면 '+cur().title+' 한글판부터 시작합니다')},onStateChange:onState}});
-    const b=BOOKS.find(x=>x.id===cur().id);guardT=setTimeout(()=>close('⏹ 안전 정지'),((b?b.dur:1500)+900)*1000);
+    const b=list().find(x=>x.id===cur().id);guardT=setTimeout(()=>close('⏹ 안전 정지'),((b?b.dur:1500)+900)*1000);
   });
   $('ytClose').addEventListener('click',()=>close());
 })();

@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
+Disallow: /sleep/
 Sitemap: https://eastseasword.com/sitemap.xml

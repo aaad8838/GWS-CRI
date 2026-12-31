@@ -4528,7 +4528,7 @@ function stGet() { try { localStorage.setItem('donghae_st', '1'); } catch (e) {}
 function stOffer() { // 판을 시작하면 한 번 권함 (PC만, 정하지 않은 기기만)
   let v = null; try { v = localStorage.getItem('donghae_st'); } catch (e) {} if (v != null || V.stAsked || !stOK()) return; V.stAsked = 1;
   staffCard('🔊 더 좋은 참모 목소리 (약 430MB)', '<p>지금은 브라우저 기본 목소리로 말합니다. 더 자연스러운 참모 목소리를 받을 수 있습니다.</p><p class="sc">약 430MB · 처음 한 번만 받고 이 PC에 둡니다 · 받는 동안에도 게임은 그대로 · 핸드폰 데이터를 나눠 쓰시면 와이파이에서 받으십시오 · 나중에 「좋은 목소리 받기」</p>',
-    '장군님, 더 좋은 참모 목소리를 받을까요? 사백삼십 메가바이트, 처음 한 번만입니다.', [{ t: '받기 (430MB)', kw: 'ok', f: () => staffSay(stGet()) }, { t: '지금은 기본 목소리', kw: 'no' }, { t: '다시 묻지 마', f: () => { try { localStorage.setItem('donghae_st', '0'); } catch (e) {} } }]); showEventsSoon(); }
+    '장군님, 더 좋은 참모 목소리를 받을 수 있습니다. 사백삼십 메가바이트, 처음 한 번만입니다. 받으시려면 「받기」라고 말씀하십시오.', [{ t: '지금은 기본 목소리', kw: 'ok' }, { t: '받기 (430MB)', f: () => staffSay(stGet()) }, { t: '다시 묻지 마', f: () => { try { localStorage.setItem('donghae_st', '0'); } catch (e) {} } }]); showEventsSoon(); }
 function stAC() { if (ST.ac) { if (ST.ac.state !== 'running') ST.ac.resume(); return ST.ac; }
   const ac = ST.ac = new AudioContext(); const an = ST.an = ac.createAnalyser(); an.fftSize = 1024; an.connect(ac.destination);
   const d = (() => { try { return localStorage.getItem('donghae_out_dev') || ''; } catch (e) { return ''; } })(); if (d && ac.setSinkId) ac.setSinkId(d).catch(() => {});
@@ -8443,6 +8443,6 @@ window.GUNGA = GUNGA; window.ggOpen = ggOpen; window.ggAdd = ggAdd; window.ggPla
           const mm = ld(); mm[ms.h] = String(text); const ks = Object.keys(mm); if (ks.length > 150) delete mm[ks[0]]; sv(LK, mm); STAFF.learnLast = ms.h; STAFF.miss = null;
           toast(`앞으로 「${ms.raw}」도 「${text}」로 알아듣겠습니다 (「방금 배운 거 지워」로 취소)`, 4000); } } } catch (x) { logErr('learnH1', x); } }, 450);
     return r; }; }
-setInterval(() => { try { if (S && !$('title').classList.contains('on') && !$('modal').classList.contains('on')) { if (STAFF.keep) vpOffer(); if (S.turn >= 1 || V.stT) stOffer(); else V.stT = 1; } } catch (e) {} }, 5000);
+setInterval(() => { try { if (S && !$('title').classList.contains('on') && !$('modal').classList.contains('on')) { if (STAFF.keep) vpOffer(); if (S.turn >= 3) stOffer(); /* 시험병 건의: 첫 판 몇 달 뒤 */ } } catch (e) {} }, 5000);
 window.TYP = TYP; window.tyFix = tyFix; window.tyEn2Ko = tyEn2Ko; window.__hdHear = (t, al) => heardFinal(t, al); Object.assign(window.__hd, { monthlyStory, sayPause, stSplit, hongMonth, rel, hogOf, addHog, cueFire, conteCard, tearsAsk, sageMeet, bookOpen, bookClose, inpum, inpumB, aSweep, liveS: () => S, makeArmy, fight, winHome, staffAdvise, setRel, campaignPlan, runQueue, uniState, uniDelegate, milestones, allyJoin, go2nd, endEnvoy, ending, act2Test, lg, leagueMonth, monthMatch, regionCup, worldCup, teamOf, teamPow, LG, ownShare, bigEarly, hongMonth, idleVoice, idleArmies, idleAsk, offMoveVoice, cultureCouncil, shipVoice }); /* 시험용: 모든 감싸개를 거친 말 받기 */
 }

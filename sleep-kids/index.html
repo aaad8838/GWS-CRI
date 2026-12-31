@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="어린이 달빛">
 <script src="app-name.js"></script>
 <script src="install.js"></script>
+<script src="kids-books.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -54,6 +55,7 @@
   <h1 class="appName"></h1>
   <div class="sub appSub" style="margin:-12px 0 16px"></div>
   <div class="book" id="bookTitle"></div>
+  <select id="storySel" aria-label="동화 고르기" style="font:inherit;font-size:17px;margin:6px 0 10px;padding:8px 10px;border-radius:10px;background:#14173f;color:#fff6d8;border:1px solid #5a5f9a;max-width:90vw"></select>
   <div class="sub">한국어로 한 번, 영어로 한 번 듣고 저절로 멈춰요</div>
   <div id="pic"><img id="p0" alt="이야기 그림" src="img/i00.jpg"><img id="p1" alt="" src="img/i00.jpg" style="opacity:0"></div>
   <button id="go">🌙<br>잠자기<br>시작</button>
@@ -79,12 +81,16 @@
 </main>
 <script>
 "use strict";
-const BOOK={id:"kids06",title:"미운 오리 새끼",src:"a/kids06k.mp3",dur:501.6};
-const CUES=[[0.0, 0], [29.39, 1], [38.54, 2], [52.5, 3], [76.96, 4], [93.2, 5], [114.7, 6], [129.38, 7], [147.88, 8], [175.04, 9], [186.1, 10], [197.18, 11], [232.64, 12], [265.83, 0], [296.37, 1], [305.41, 2], [315.31, 3], [336.81, 4], [353.33, 5], [371.09, 6], [385.21, 7], [401.29, 8], [424.79, 9], [437.75, 10], [446.89, 11], [473.91, 12]];;
+let BOOK=KIDS[0];
+const CUES06=[[0.0, 0], [29.39, 1], [38.54, 2], [52.5, 3], [76.96, 4], [93.2, 5], [114.7, 6], [129.38, 7], [147.88, 8], [175.04, 9], [186.1, 10], [197.18, 11], [232.64, 12], [265.83, 0], [296.37, 1], [305.41, 2], [315.31, 3], [336.81, 4], [353.33, 5], [371.09, 6], [385.21, 7], [401.29, 8], [424.79, 9], [437.75, 10], [446.89, 11], [473.91, 12]];;
 const FORM="https://docs.google.com/forms/d/e/1FAIpQLSeK348u891sEGr92i6-OS2Gqsn86CSEyCLpOtI7XSMUKDKCTA/formResponse";
 const E_TEXT="entry.878159752", E_CTX="entry.417517310";
 const $=id=>document.getElementById(id);
-$("bookTitle").textContent="오늘 이야기 · "+BOOK.title;
+let CUES=[];
+KIDS.forEach((b,i)=>{const o=document.createElement("option");o.value=b.id;o.textContent=(i===0?"★ 새 이야기 · ":"")+b.title;$("storySel").appendChild(o)});
+function pickStory(){BOOK=KIDS.find(b=>b.id===$("storySel").value)||KIDS[0];CUES=BOOK.id==="kids06"?CUES06:[];
+  $("bookTitle").textContent="오늘 이야기 · "+BOOK.title;$("pic").style.display=CUES.length?"":"none";curImg=-1;if(CUES.length)showImg(0)}
+$("storySel").addEventListener("change",()=>{if(!au&&!done)pickStory()});
 
 /* 별 하늘 */
 const cv=$("sky"),cx=cv.getContext("2d");let stars=[];
@@ -108,7 +114,7 @@ function stopAll(msg){
   if("mediaSession" in navigator){try{navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState="none"}catch(e){}}
 }
 $("go").addEventListener("click",()=>{
-  if(au||done)return;
+  if(au||done)return;$("storySel").disabled=true;
   au=new Audio(BOOK.src);au.preload="auto";au.loop=false;
   au.addEventListener("ended",()=>stopAll());
   au.addEventListener("timeupdate",()=>{if(au)syncImg(au.currentTime)});
@@ -128,6 +134,7 @@ let curImg=0,front=0;
 function showImg(n){if(n===curImg)return;curImg=n;const a=$("p"+front),b=$("p"+(1-front));b.src="img/i"+String(n).padStart(2,"0")+".jpg";b.style.opacity=1;a.style.opacity=0;front=1-front}
 function syncImg(t){let n=0;for(const c of CUES){if(t>=c[0])n=c[1];else break}showImg(n)}
 for(let i=1;i<13;i++){const im=new Image();im.src="img/i"+String(i).padStart(2,"0")+".jpg"}
+pickStory();
 /* 부모님 의견 → 도장 신문고(구글 폼) */
 let rate="";
 document.querySelectorAll(".rates button").forEach(b=>b.addEventListener("click",()=>{

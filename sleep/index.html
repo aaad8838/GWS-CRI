@@ -43,7 +43,8 @@
   <div class="scene" id="sceneName"></div>
   <div class="book" id="bookTitle"></div>
   <div class="tag" id="bookTag"></div>
-  <button id="go">🌙 잠자기 시작</button>
+  <button id="go">🌙 화면 끄고 듣기</button>
+  <button id="ytGo" style="font:inherit;font-size:17px;margin-top:12px;padding:12px 26px;border-radius:30px;border:1px solid #7a6c4c;background:#120f0b;color:#e9dcb6">📺 화면 보며 듣기 (유튜브)</button>
   <div class="opts">
     <select id="bookSel" aria-label="책 고르기"></select>
     <label>자연 소리 <select id="natVol"><option value="0" selected>끔</option><option value="0.1">아주 작게</option><option value="0.18">작게</option><option value="0.3">보통</option></select></label>
@@ -53,8 +54,14 @@
   <div class="note">한글판 → 영문판을 한 번만 들려드리고, 마지막 1분은 소리를 줄여 완전히 멈춥니다.<br>자연 소리는 처음엔 꺼져 있습니다. 켜시면 낭독 뒤 15분 더 나오다가 멈춥니다.<br>화면을 꺼도 끝까지 나옵니다. 천둥·번개 소리는 없습니다.</div>
 </div>
 <div id="mini"><span id="st"></span><button id="stop">■ 멈춤</button></div>
+<div id="ytBox" style="display:none;position:fixed;inset:0;z-index:30;background:#000;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:10px;box-sizing:border-box">
+  <div id="ytMsg" style="color:#e9dcb6;font-size:15px;line-height:1.6"></div>
+  <div style="width:100%;max-width:900px;aspect-ratio:16/9"><div id="ytP" style="width:100%;height:100%"></div></div>
+  <button id="ytClose" style="font:inherit;font-size:15px;padding:8px 22px;border-radius:16px;border:1px solid #4b4436;background:#120f0b;color:#a69d88">■ 그만 보기</button>
+</div>
 <audio id="a" preload="metadata" playsinline></audio>
 <script src="books.js"></script>
+<script src="yt.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id),a=$('a'),BOOKS=window.BOOKS||[],LS=localStorage;
@@ -138,6 +145,33 @@ $('go').onclick=()=>{
   guard=setTimeout(()=>stopAll(),(narr+905)*1000);
   $('ui').style.opacity=0;$('ui').style.pointerEvents='none';$('mini').style.display='block';
 };
+
+/* 화면 보며 듣기: 유튜브 공식 재생기로 한글판 → 영문판 → 완전 정지(다음 영상 없음) */
+(function(){
+  let yp=null,step=0,ids=null,guardT=null,apiP=null;
+  const box=$('ytBox'),msg=t=>$('ytMsg').textContent=t;
+  function api(){if(window.YT&&YT.Player)return Promise.resolve();if(apiP)return apiP;
+    apiP=new Promise((ok,no)=>{window.onYouTubeIframeAPIReady=ok;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=no;document.head.appendChild(s);setTimeout(()=>no(),15000)});return apiP}
+  function close(text){clearTimeout(guardT);if(yp){try{yp.stopVideo();yp.destroy()}catch(e){}yp=null}
+    const h=document.createElement('div');h.id='ytP';h.style.cssText='width:100%;height:100%';const o=$('ytP');o.replaceWith(h);
+    if(text){msg(text);$('ytClose').textContent='닫기';document.title='⏹ '+APP.short}else{box.style.display='none'}}
+  function title(){return cur().title+(step===0?' · 한글판':' · 영문판')}
+  function onState(e){
+    if(e.data===YT.PlayerState.PLAYING){msg('▶ '+title()+(step===0?' · 끝나면 영문판이 이어지고 멈춥니다':' · 끝나면 완전히 멈춥니다'));document.title='▶ '+title()}
+    if(e.data===YT.PlayerState.ENDED){
+      if(step===0&&ids[1]){step=1;yp.loadVideoById(ids[1]);setTimeout(()=>{if(yp&&yp.getPlayerState&&yp.getPlayerState()!==1)msg('영문판 ▶ 를 눌러 주십시오')},4000)}
+      else close('🌙 한글판·영문판 끝 · 더는 재생되지 않습니다')}}
+  $('ytGo').addEventListener('click',async()=>{
+    ids=(window.YT_IDS||{})[cur().id];if(!ids){alert('이 책은 아직 유튜브 영상이 없습니다');return}
+    if(started&&!finished)stopAll('화면 보며 듣기로 바꿨습니다');
+    step=0;box.style.display='flex';$('ytClose').textContent='■ 그만 보기';msg('유튜브 재생기를 불러오는 중…');
+    try{await api()}catch(e){msg('유튜브를 열 수 없습니다(막힌 폰일 수 있습니다). 「화면 끄고 듣기」를 써 주십시오.');return}
+    yp=new YT.Player('ytP',{width:'100%',height:'100%',videoId:ids[0],playerVars:{rel:0,playsinline:1,modestbranding:1,iv_load_policy:3},
+      events:{onReady:()=>{window.__yp=yp;msg('가운데 ▶ 를 누르면 '+cur().title+' 한글판부터 시작합니다')},onStateChange:onState}});
+    const b=BOOKS.find(x=>x.id===cur().id);guardT=setTimeout(()=>close('⏹ 안전 정지'),((b?b.dur:1500)+900)*1000);
+  });
+  $('ytClose').addEventListener('click',()=>close());
+})();
 </script>
 </body>
 </html>

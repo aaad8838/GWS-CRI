@@ -1,4 +1,4 @@
-/* book id -> [English title, author]. Add one line for each new book */
+/* book id -> [English title, author]. daily_add.py adds new books */
 window.EN_TITLES={
 "sunzi": [
 "The Art of War",
@@ -95,5 +95,9 @@ window.EN_TITLES={
 "republic": [
 "The Republic",
 "Plato"
+],
+"discourse": [
+"Descartes' Discourse on Method",
+""
 ]
 };

@@ -112,6 +112,7 @@ def translate(code, T, src):
     head = head.replace('content="ko_KR"', f'content="{locale}"')
     head = head.replace('href="favicon.svg"', 'href="../favicon.svg"')
     body = re.sub(r'<section id="en".*?</section>\n?', '', body, flags=re.S)  # 한국어판의 짧은 영어 안내 칸
+    body = re.sub(r'<section id="(?:dhband|donghae)".*?</section>\n?(?:<style>@media[^<]*#donghae[^<]*</style>\n?)?', '', body, flags=re.S)  # 동해천하(한국어 게임) 띠·소개 칸은 한국어판에만
     body = body.replace('href="/xmas/"', f'href="/xmas/?lang={code}"')
     body = body.replace('href="/globe/"', f'href="/globe/?lang={code}"')  # 세계 지부 지구본
     body = re.sub(r'href="/hwadam/(#\w+)?"', lambda m: f'href="/hwadam/?lang=en{m.group(1) or ""}"', body)  # 화담서원 방은 한·영 두 말뿐 → 외국어판은 영어로

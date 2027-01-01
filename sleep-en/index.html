@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#05060a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Moonlight">
+<script src="install.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Moonlight</title>
+<style>
+  html,body{margin:0;min-height:100%;background:#05060a;color:#cfc8b6;font-family:-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;-webkit-user-select:none;user-select:none;word-break:keep-all}
+  canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+  #ui{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 20px 40px;box-sizing:border-box;text-align:center;transition:opacity 2s}
+  .ko{display:block;font-size:.62em;color:#9c9582;font-weight:400;margin-top:2px}
+  .logo{font-size:30px;font-weight:800;letter-spacing:3px;color:#e2c478;line-height:1}
+  .logo2{font-size:15px;color:#e2c478;margin:6px 0 12px}
+  h1{font-size:22px;margin:0 0 4px;color:#ebe3cc;font-weight:600}
+  .sub{font-size:15px;color:#a69d88;margin-bottom:16px}
+  .book{font-size:19px;color:#e9dcb6}
+  .tag{font-size:13px;color:#8f8775;margin:4px 0 18px}
+  #instBtn{font:inherit;font-size:19px;font-weight:700;padding:14px 26px;border-radius:30px;border:2px solid #f4d27a;background:#2a2210;color:#f4d27a;margin:0 0 22px;line-height:1.35}
+  #instBtn small{font-size:13px;font-weight:400;color:#d9c48c}
+  #go{font:inherit;font-size:22px;padding:18px 36px;border-radius:40px;border:1px solid #7a6c4c;background:#1b1710;color:#f1e4c0;line-height:1.3}
+  #ytGo{font:inherit;font-size:16px;margin-top:12px;padding:11px 24px;border-radius:30px;border:1px solid #7a6c4c;background:#120f0b;color:#e9dcb6;line-height:1.3}
+  select{font:inherit;font-size:14px;background:#14120e;color:#d8cfb6;border:1px solid #4b4436;border-radius:8px;padding:6px 8px;max-width:88vw;margin-top:18px}
+  .note{font-size:12px;color:#6f695c;margin-top:16px;line-height:1.6}
+  #mini{position:fixed;z-index:2;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:#6d675a;display:none}
+  #mini button{font:inherit;font-size:13px;margin-left:8px;padding:6px 14px;border-radius:14px;border:1px solid #4b4436;background:#120f0b;color:#a69d88}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="ui">
+  <button id="instBtn">📲 Install on my phone<br><small>핸드폰에 설치</small></button>
+  <div class="logo">II[]II</div>
+  <div class="logo2">[전략]</div>
+  <h1>Yi Sun-sin Gumdo Moonlight Library<span class="ko">이순신검도 달빛 서재</span></h1>
+  <div class="sub">Classic audiobooks for bedtime · English, then Korean<span class="ko">잘 때 듣는 명상 오디오북 · 영어 → 한국어</span></div>
+  <div class="book" id="bookTitle"></div>
+  <div class="tag" id="bookTag"></div>
+  <button id="go">🌙 Listen with screen off<span class="ko">화면 끄고 듣기</span></button>
+  <button id="ytGo">📺 Watch on YouTube<span class="ko">화면 보며 듣기</span></button>
+  <select id="bookSel" aria-label="Choose a book"></select>
+  <div class="note">Plays the English reading once, then the Korean reading once, then stops completely.<br>Keeps playing with the screen off. No ads.<span class="ko" style="font-size:11px;color:#5f5a4f">영어 낭독 한 번, 이어서 한국어 낭독 한 번 들려드리고 완전히 멈춥니다. 화면을 꺼도 끝까지 나옵니다.</span></div>
+</div>
+<div id="mini"><span id="st"></span><button id="stop">■ Stop · 멈춤</button></div>
+<div id="ytBox" style="display:none;position:fixed;inset:0;z-index:30;background:#000;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:10px;box-sizing:border-box">
+  <div id="ytMsg" style="color:#e9dcb6;font-size:15px;line-height:1.6"></div>
+  <div style="width:100%;max-width:900px;aspect-ratio:16/9"><div id="ytP" style="width:100%;height:100%"></div></div>
+  <button id="ytClose" style="font:inherit;font-size:15px;padding:8px 22px;border-radius:16px;border:1px solid #4b4436;background:#120f0b;color:#a69d88">■ Close · 닫기</button>
+</div>
+<audio id="a" preload="metadata" playsinline></audio>
+<script src="../sleep/books.js"></script>
+<script src="../sleep/yt.js"></script>
+<script src="en-titles.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),a=$('a'),ET=window.EN_TITLES||{},YTI=window.YT_IDS||{};
+/* only books that have both English and Korean readings */
+const BOOKS=(window.BOOKS||[]).filter(b=>b.koDur&&b.dur-b.koDur>60).map(b=>{const t=ET[b.id];return Object.assign({},b,{en:t?t[0]:'New audiobook',enA:t?t[1]:'',src:'../sleep/'+b.src})});
+const latest=BOOKS[BOOKS.length-1];
+const s=$('bookSel');BOOKS.slice().reverse().forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=(b===latest?'★ Newest · ':'')+b.date+' '+b.en+' · '+b.title;s.appendChild(o)});s.selectedIndex=0;
+const cur=()=>BOOKS.find(b=>b.id===s.value)||latest;
+function showBook(){const b=cur();$('bookTitle').innerHTML='';const e=document.createElement('span');e.textContent=b.en+(b.enA?' · '+b.enA:'');const k=document.createElement('span');k.className='ko';k.textContent=b.title+' · '+b.author;$('bookTitle').append(e,k);$('bookTag').textContent='English '+Math.round((b.dur-b.koDur)/60)+' min → Korean '+Math.round(b.koDur/60)+' min'}
+s.onchange=showBook;showBook();
+
+/* starry sky (pauses when screen is off) */
+const cv=$('sky'),cx=cv.getContext('2d');let W,H,stars=[],drawOn=true,t0=performance.now();
+function rs(){const r=Math.min(devicePixelRatio||1,2);W=cv.width=innerWidth*r;H=cv.height=innerHeight*r;stars=[];for(let i=0;i<W*H/5000;i++)stars.push([Math.random()*W,Math.random()*H*.8,Math.random()*1.6*r+.4,Math.random()*6.3])}
+addEventListener('resize',rs);rs();
+function draw(){if(!drawOn)return;const t=(performance.now()-t0)/1000;cx.fillStyle='#04050b';cx.fillRect(0,0,W,H);
+  for(const[x,y,r,p]of stars){cx.globalAlpha=.45+.35*Math.sin(t*.6+p);cx.fillStyle='#e9eefc';cx.fillRect(x,y,r,r)}cx.globalAlpha=1;
+  cx.fillStyle='#050605';cx.beginPath();cx.moveTo(0,H);for(let x=0;x<=W;x+=20)cx.lineTo(x,H*.86-Math.sin(x/W*3.2)*H*.04);cx.lineTo(W,H);cx.fill();
+  setTimeout(()=>requestAnimationFrame(draw),120)}
+draw();
+
+/* playback: each file = Korean + 2s + English. English part first, then Korean part, then stop. */
+let phase=-1,started=false,finished=false,guard=null,b=null;
+const say=t=>$('st').textContent=t;
+function media(){if(!('mediaSession'in navigator))return;navigator.mediaSession.metadata=new MediaMetadata({title:b.en+(phase===0?' · English':' · 한국어'),artist:'II[]II Moonlight Library',album:'Yi Sun-sin Gumdo Audiobooks',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
+  navigator.mediaSession.setActionHandler('pause',()=>stopAll('Stopped · 멈춤'));navigator.mediaSession.setActionHandler('stop',()=>stopAll('Stopped · 멈춤'))}
+function stopAll(msg){if(finished)return;finished=true;try{a.pause()}catch(e){}a.removeAttribute('src');a.load();clearTimeout(guard);drawOn=false;cx.fillStyle='#000';cx.fillRect(0,0,W,H);
+  if('mediaSession'in navigator){navigator.mediaSession.metadata=null;try{navigator.mediaSession.playbackState='none'}catch(e){}}
+  say(msg||'Finished · Good night. No more sound. (끝 · 더는 소리가 나지 않습니다)');document.title='⏹ Moonlight';$('mini').style.display='block';$('stop').style.display='none'}
+a.addEventListener('loadedmetadata',()=>{if(phase===0&&a.currentTime<b.koDur-1)a.currentTime=b.koDur});
+a.addEventListener('timeupdate',()=>{if(phase!==1||finished)return;const left=b.koDur-a.currentTime;
+  if(left<=15){try{a.volume=Math.max(0,left/15)}catch(e){}}
+  if(left<=.25)stopAll()});
+a.addEventListener('ended',()=>{if(finished)return;
+  if(phase===0){phase=1;a.currentTime=0;try{a.volume=1}catch(e){}media();a.play().then(()=>{say(b.en+' · Korean reading · 한국어 낭독 중');document.title='▶ '+b.title+' · Moonlight'}).catch(()=>{say('⚠ Tap to continue in Korean · 눌러서 한국어 계속');$('stop').textContent='▶ Korean · 한국어';$('stop').onclick=()=>{a.play();$('stop').textContent='■ Stop · 멈춤';$('stop').onclick=()=>stopAll('Stopped · 멈춤')}})}
+  else stopAll()});
+$('stop').onclick=()=>stopAll('Stopped · 멈춤');
+$('go').onclick=()=>{if(started)return;started=true;b=cur();phase=0;
+  a.src=b.src+'#t='+b.koDur;media();
+  a.play().then(()=>{say(b.en+' · English reading · 영어 낭독 중');document.title='▶ '+b.en+' · Moonlight'}).catch(()=>{say('⚠ Playback was blocked · tap again (다시 눌러 주세요)');started=false;phase=-1;$('ui').style.opacity=1;$('ui').style.pointerEvents='auto'});
+  guard=setTimeout(()=>stopAll(),(b.dur+180)*1000);
+  $('ui').style.opacity=0;$('ui').style.pointerEvents='none';$('mini').style.display='block'};
+
+/* YouTube: English video → Korean video → stop (no next video) */
+(function(){
+  let yp=null,step=0,ids=null,guardT=null,apiP=null;const box=$('ytBox'),msg=t=>$('ytMsg').textContent=t;
+  function api(){if(window.YT&&YT.Player)return Promise.resolve();if(apiP)return apiP;apiP=new Promise((ok,no)=>{window.onYouTubeIframeAPIReady=ok;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=no;document.head.appendChild(sc);setTimeout(()=>no(),15000)});return apiP}
+  function close(text){clearTimeout(guardT);if(yp){try{yp.stopVideo();yp.destroy()}catch(e){}yp=null}const h=document.createElement('div');h.id='ytP';h.style.cssText='width:100%;height:100%';$('ytP').replaceWith(h);
+    if(text){msg(text);document.title='⏹ Moonlight'}else box.style.display='none'}
+  function onState(e){const bb=cur();
+    if(e.data===YT.PlayerState.PLAYING){msg('▶ '+bb.en+(step===0?' · English → Korean next, then stops (영어 → 다음은 한국어)':' · Korean · stops after this (한국어 · 끝나면 멈춤)'))}
+    if(e.data===YT.PlayerState.ENDED){if(step===0&&ids[0]){step=1;yp.loadVideoById(ids[0]);setTimeout(()=>{if(yp&&yp.getPlayerState&&yp.getPlayerState()!==1)msg('Tap ▶ for the Korean video · 한국어판 ▶ 를 눌러 주세요')},4000)}
+      else close('🌙 English + Korean finished · nothing more will play (끝 · 더는 재생되지 않습니다)')}}
+  $('ytGo').addEventListener('click',async()=>{ids=YTI[cur().id];if(!ids||!ids[1]){alert('No YouTube video yet for this book.');return}
+    if(started&&!finished)stopAll('Switched to YouTube');step=0;box.style.display='flex';msg('Loading YouTube… · 불러오는 중');
+    try{await api()}catch(e){msg('YouTube is blocked on this device. Please use «Listen with screen off». (유튜브가 막힌 기기입니다)');return}
+    yp=new YT.Player('ytP',{width:'100%',height:'100%',videoId:ids[1],playerVars:{rel:0,playsinline:1,modestbranding:1,iv_load_policy:3},
+      events:{onReady:()=>msg('Tap ▶ to start in English · ▶ 를 누르면 영어판부터'),onStateChange:onState}});
+    guardT=setTimeout(()=>close('⏹ Safety stop'),(cur().dur+900)*1000)});
+  $('ytClose').addEventListener('click',()=>close());
+})();
+if(location.hash==='#auto')setTimeout(()=>$('go').click(),1200);
+</script>
+</body>
+</html>

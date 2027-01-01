@@ -16,6 +16,8 @@ SEC = f'''<section id="donghae" class="band" style="background:radial-gradient(e
   <div class="kicker mono" translate="no" style="color:#f2c14e">II[]II [전략] · 새해 선물 · 무료 시험판</div>
   <h2>새해 첫날,<br>동해천하의 문을 엽니다</h2>
   <p style="color:#d6d2c8">이순신검도가 만든 한·중·일 역사 전략게임입니다. 백제의 기상을 품고 그날의 역사 속으로 들어가, 스스로 판단하고 뜻을 세워 보세요. 누르기만으로 끝까지 할 수 있고, 마이크를 켜면 참모에게 말로 지휘할 수도 있습니다.</p>
+  <p style="margin:18px 0 0;font-family:'Noto Serif KR',serif;font-size:clamp(22px,3vw,30px);font-weight:700;color:#f2c14e;line-height:1.35">「용량은 작지만, 들어와 보면 유니버스다」</p>
+  <p style="margin:4px 0 0;color:#d6d2c8;font-size:15px">설치 없이, 누르면 바로 출정</p>
   <ul style="color:#bdbbb4;margin:14px 0 0;padding-left:1.2em;line-height:1.9">
    <li>처음이시면 <b style="color:#f4f1e8">신병 훈련소(3분)</b>부터 해 보세요. 참모에게 말로 지휘하는 법을 배우는 곳입니다.</li>
    <li>막히면 <b style="color:#f4f1e8">작전 교범</b>에 다 있습니다.</li>

@@ -9,21 +9,22 @@ G = '/game/dh-7k3q/'
 
 BAND = ('<section id="dhband" style="background:#5a1a1d;color:#f4f1e8;text-align:center;padding:9px 12px;font-size:14px;line-height:1.6;border-bottom:1px solid #f2c14e55">'
         '🎁 <b>새해 선물</b> · <a href="#donghae" style="color:#f2c14e;font-weight:700;text-decoration:underline;text-underline-offset:3px">'
-        'II[]II 역사 전략게임 「동해천하」 무료 시험판 공개</a></section>')
+        'II[]II 「동해천하」 말로만 지휘하는 게임, 지금 총사령관이 되어보세요</a></section>')
 
 SEC = f'''<section id="donghae" class="band" style="background:radial-gradient(ellipse at 80% 0,#f2c14e1f,transparent 45%),linear-gradient(180deg,#0d1b33,#10172a);border-top:1px solid #f2c14e55;border-bottom:1px solid #f2c14e55"><div class="wrap" style="display:grid;grid-template-columns:1fr 1.15fr;gap:36px;align-items:center">
  <div>
   <div class="kicker mono" translate="no" style="color:#f2c14e">II[]II [전략] · 새해 선물 · 무료 시험판</div>
-  <h2>새해 첫날,<br>동해천하의 문을 엽니다</h2>
-  <p style="color:#d6d2c8">이순신검도가 만든 한·중·일 역사 전략게임입니다. 백제의 기상을 품고 그날의 역사 속으로 들어가, 스스로 판단하고 뜻을 세워 보세요. 누르기만으로 끝까지 할 수 있고, 마이크를 켜면 참모에게 말로 지휘할 수도 있습니다.</p>
+  <h2>말로만 지휘하는 게임.<br>지금 총사령관이 되어보세요!</h2>
   <p style="margin:18px 0 0;font-family:'Noto Serif KR',serif;font-size:clamp(22px,3vw,30px);font-weight:700;color:#f2c14e;line-height:1.35">「용량은 작지만, 들어와 보면 유니버스다」</p>
   <p style="margin:4px 0 0;color:#d6d2c8;font-size:15px">설치 없음 · 하드웨어 비용 없음 · 누르면 바로 출정</p>
+  <p style="color:#d6d2c8">이순신검도가 만든 한·중·일 역사 전략게임입니다. 백제의 기상을 품고 그날의 역사 속으로 들어가, 스스로 판단하고 뜻을 세워 보세요. 누르기만으로 끝까지 할 수 있고, 마이크를 켜면 참모에게 말로 지휘할 수도 있습니다.</p>
   <ul style="color:#bdbbb4;margin:14px 0 0;padding-left:1.2em;line-height:1.9">
    <li>처음이시면 <b style="color:#f4f1e8">신병 훈련소(3분)</b>부터 해 보세요. 참모에게 말로 지휘하는 법을 배우는 곳입니다.</li>
    <li>막히면 <b style="color:#f4f1e8">작전 교범</b>에 다 있습니다.</li>
    <li>의견은 게임 안 <b style="color:#f4f1e8">🥁 신문고</b>로 보내 주세요.</li>
   </ul>
   <div class="doors" style="margin-top:20px"><a class="btn" href="{G}">▶ 동해천하 시작</a><a class="btn w" href="{G}tutorial.html">🎓 신병 훈련소 (3분)</a><a class="btn w" href="{G}manual.html">📖 작전 교범</a></div>
+  <p style="color:#d6d2c8;font-size:13px;margin:8px 0 0">마이크가 없어도 괜찮습니다. 손으로도 할 수 있습니다.</p>
   <p style="color:#8f8c85;font-size:13px;margin-top:14px">무료 시험판입니다. 결제는 없습니다. 하던 판은 지금 쓰는 기기의 브라우저에만 저장됩니다.</p>
  </div>
  <a href="{G}" style="display:block;border:2px solid #c9a045;border-radius:6px;overflow:hidden;box-shadow:0 18px 40px #000a"><img src="img/donghae-card.jpg" alt="동해천하 첫 화면, 해 뜨는 동해와 백제 수군" width="1200" height="630" loading="lazy" style="display:block;width:100%;height:auto"></a>

@@ -8,7 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 G = '/game/dh-7k3q/'
 
 BAND = ('<section id="dhband" style="background:#5a1a1d;color:#f4f1e8;text-align:center;padding:9px 12px;font-size:14px;line-height:1.6;border-bottom:1px solid #f2c14e55">'
-        '🎁 <b>새해 선물</b> · <a href="#donghae" style="color:#f2c14e;font-weight:700;text-decoration:underline;text-underline-offset:3px">'
+        '🎁 <b>새해 복 많이 받으십시오!</b> · <a href="#donghae" style="color:#f2c14e;font-weight:700;text-decoration:underline;text-underline-offset:3px">'
         'II[]II 「동해천하」 말로만 지휘하는 게임, 지금 총사령관이 되어보세요</a></section>')
 
 SEC = f'''<section id="donghae" class="band" style="background:radial-gradient(ellipse at 80% 0,#f2c14e1f,transparent 45%),linear-gradient(180deg,#0d1b33,#10172a);border-top:1px solid #f2c14e55;border-bottom:1px solid #f2c14e55"><div class="wrap" style="display:grid;grid-template-columns:1fr 1.15fr;gap:36px;align-items:center">

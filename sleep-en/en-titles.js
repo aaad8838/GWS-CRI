@@ -99,5 +99,9 @@ window.EN_TITLES={
 "discourse": [
 "Descartes' Discourse on Method",
 ""
+],
+"gallic": [
+"Caesar's Gallic War",
+""
 ]
 };
